@@ -1,5 +1,5 @@
 import { App, TFile } from 'obsidian';
-import type FireflyPlugin from '../main';
+import type FeatherFlamePlugin from '../main';
 import type { Scene } from '../models/Scene';
 
 export class SceneReader {
@@ -9,7 +9,7 @@ export class SceneReader {
 		this.app = app;
 	}
 
-	getAllScenes(plugin: FireflyPlugin): Scene[] {
+	getAllScenes(plugin: FeatherFlamePlugin): Scene[] {
 		// Guard: brak projektu lub brak folderu → nie szukaj
 		const project = plugin.projectManager.getActiveProject();
 		if (!project?.rootFolder) return [];
@@ -49,7 +49,7 @@ export class SceneReader {
 
 	/**
 	 * Sprawdza czy plik reprezentuje scenę.
-	 * Kompatybilny z Firefly (type: scene) oraz Radial Timeline (Class: Scene).
+	 * Kompatybilny z FeatherFlame (type: scene) oraz Radial Timeline (Class: Scene).
 	 */
 	isSceneFrontmatter(fm: Record<string, unknown>): boolean {
 		const classVal = this.getString(fm, ['class', 'Class']);
@@ -196,7 +196,7 @@ export class SceneReader {
 		};
 	}
 
-	getSceneByPath(plugin: FireflyPlugin, filePath: string): Scene | null {
+	getSceneByPath(plugin: FeatherFlamePlugin, filePath: string): Scene | null {
 		const file = this.app.vault.getAbstractFileByPath(filePath);
 		if (!(file instanceof TFile)) return null;
 		const cache = this.app.metadataCache.getFileCache(file);
@@ -357,7 +357,7 @@ export class SceneReader {
 		}
 	}
 
-	getAllCharacters(plugin: FireflyPlugin): string[] {
+	getAllCharacters(plugin: FeatherFlamePlugin): string[] {
 		const scenes = this.getAllScenes(plugin);
 		const set = new Set<string>();
 		for (const s of scenes) {
@@ -369,7 +369,7 @@ export class SceneReader {
 		return Array.from(set).sort();
 	}
 
-	getAllLocations(plugin: FireflyPlugin): string[] {
+	getAllLocations(plugin: FeatherFlamePlugin): string[] {
 		const scenes = this.getAllScenes(plugin);
 		const set = new Set<string>();
 		for (const s of scenes) {
@@ -378,7 +378,7 @@ export class SceneReader {
 		return Array.from(set).sort();
 	}
 
-	getAllTags(plugin: FireflyPlugin): string[] {
+	getAllTags(plugin: FeatherFlamePlugin): string[] {
 		const scenes = this.getAllScenes(plugin);
 		const set = new Set<string>();
 		for (const s of scenes) {

@@ -1,6 +1,6 @@
 import { Menu, setIcon } from 'obsidian';
 import type { PlotGridState, PlotGridTabId } from '../state/PlotGridState';
-import type { FireflyProject } from '../../../../models/Project';
+import type { FeatherFlameProject } from '../../../../models/Project';
 import { renderValidationBadge } from './ValidationBadge';
 
 export interface PlotGridHeaderCallbacks {
@@ -27,12 +27,12 @@ const TAB_DEFS: Array<{ id: PlotGridTabId; label: string }> = [
 ];
 
 /**
- * Buduje kontrolki akcji, wskaźniki i menu dla PlotGridu wewnątrz firefly-topbar (prawa strona).
+ * Buduje kontrolki akcji, wskaźniki i menu dla PlotGridu wewnątrz feather-flame-topbar (prawa strona).
  */
 export function renderPlotGridTopbarControls(
 	rightCol: HTMLElement,
 	state: PlotGridState,
-	project: FireflyProject,
+	project: FeatherFlameProject,
 	callbacks: PlotGridHeaderCallbacks,
 ): void {
 	if (state.activeTab === 'plotgrid') {
@@ -51,7 +51,7 @@ export function renderPlotGridTopbarControls(
 		});
 
 		// Separator
-		rightCol.createDiv('firefly-topbar-separator');
+		rightCol.createDiv('feather-flame-topbar-separator');
 
 		// Pojedynczy przycisk z menu kontekstowym (zastępuje 4 osobne przyciski)
 		const menuBtn = rightCol.createEl('button', {
@@ -148,7 +148,7 @@ export function renderPlotGridTopbarControls(
 export function renderPlotGridHeader(
 	container: HTMLElement,
 	state: PlotGridState,
-	project: FireflyProject,
+	project: FeatherFlameProject,
 	callbacks: PlotGridHeaderCallbacks,
 ): HTMLElement {
 	const header = container.createDiv('ff-pg-header ff-pg-header-compact');

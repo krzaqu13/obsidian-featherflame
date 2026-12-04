@@ -1,13 +1,13 @@
-import type FireflyPlugin from '../../main';
+import type FeatherFlamePlugin from '../../main';
 import { PlotGridView } from '../writing/PlotGridView';
 import type { PlotGridTabId } from '../writing/plotgrid/state/PlotGridState';
 
 export class PlotGridArea {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private onStateChange?: () => void;
 	public view: PlotGridView | null = null;
 
-	constructor(plugin: FireflyPlugin, onStateChange?: () => void) {
+	constructor(plugin: FeatherFlamePlugin, onStateChange?: () => void) {
 		this.plugin = plugin;
 		this.onStateChange = onStateChange;
 	}

@@ -1,9 +1,9 @@
-import type FireflyPlugin from '../main';
+import type FeatherFlamePlugin from '../main';
 import type { AreaConfig, NavState } from '../models/Area';
 import type { AreaId } from '../constants';
-import { AREA_ORDER, FIREFLY_EVENT_AREA_CHANGED, FIREFLY_EVENT_TAB_CHANGED } from '../constants';
+import { AREA_ORDER, FEATHER_FLAME_EVENT_AREA_CHANGED, FEATHER_FLAME_EVENT_TAB_CHANGED } from '../constants';
 
-const NAV_STATE_KEY = 'firefly-nav-state';
+const NAV_STATE_KEY = 'feather-flame-nav-state';
 
 const DEFAULT_AREA_CONFIGS: AreaConfig[] = [
 	{ id: 'home',          label: 'Strona główna', icon: 'home',             rootFolder: '', allowedFileTypes: [], allowedTags: [] },
@@ -15,10 +15,10 @@ const DEFAULT_AREA_CONFIGS: AreaConfig[] = [
 ];
 
 export class AreaManager {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private navState: NavState;
 
-	constructor(plugin: FireflyPlugin) {
+	constructor(plugin: FeatherFlamePlugin) {
 		this.plugin = plugin;
 		this.navState = this.loadNavState();
 	}
@@ -49,14 +49,14 @@ export class AreaManager {
 		if (this.navState.currentAreaId === targetId) return;
 		this.navState.currentAreaId = targetId;
 		this.persistNavState();
-		this.plugin.app.workspace.trigger(FIREFLY_EVENT_AREA_CHANGED as any, targetId);
+		this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_AREA_CHANGED as any, targetId);
 	}
 
 	setActiveTab(areaId: AreaId, tabId: string): void {
 		const targetId = (areaId as string) === 'databases' ? 'plotgrid' : areaId;
 		this.navState.activeTabPerArea[targetId] = tabId;
 		this.persistNavState();
-		this.plugin.app.workspace.trigger(FIREFLY_EVENT_TAB_CHANGED as any, { areaId: targetId, tabId });
+		this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_TAB_CHANGED as any, { areaId: targetId, tabId });
 	}
 
 	private loadNavState(): NavState {

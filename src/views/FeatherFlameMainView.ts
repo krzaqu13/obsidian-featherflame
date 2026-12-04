@@ -1,24 +1,24 @@
 import { ItemView, WorkspaceLeaf, setIcon } from 'obsidian';
 import { WritingBoard } from '../areas/writing/WritingBoard';
 import type { BoardGroupBy, BoardMode } from '../areas/writing/WritingBoard';
-import type FireflyPlugin from '../main';
+import type FeatherFlamePlugin from '../main';
 import {
-	FIREFLY_MAIN_VIEW_TYPE,
-	FIREFLY_EVENT_TAB_CHANGED,
+	FEATHER_FLAME_MAIN_VIEW_TYPE,
+	FEATHER_FLAME_EVENT_TAB_CHANGED,
 } from '../constants';
 import type { AreaId } from '../constants';
-import { FireflyLayout } from '../layout/FireflyLayout';
+import { FeatherFlameLayout } from '../layout/FeatherFlameLayout';
 import { TABS_BY_AREA, getActiveTab, type TabDef } from '../areas/AreaRouter';
 import { WritingArea } from '../areas/writing/WritingArea';
 import { PlotGridArea } from '../areas/plotgrid/PlotGridArea';
 import { PlotlinesView } from '../areas/connections/PlotlinesView';
 import { StoryGraphView } from '../areas/writing/StoryGraphView';
 
-export class FireflyMainView extends ItemView {
-	private plugin: FireflyPlugin;
+export class FeatherFlameMainView extends ItemView {
+	private plugin: FeatherFlamePlugin;
 	public areaId: AreaId = 'writing';
 
-	private layout: FireflyLayout | null = null;
+	private layout: FeatherFlameLayout | null = null;
 	private topbarEl: HTMLElement | null = null;
 	private mainEl: HTMLElement | null = null;
 	private activeBoard: WritingBoard | null = null;
@@ -27,18 +27,18 @@ export class FireflyMainView extends ItemView {
 	private plotlinesArea: PlotlinesView | null = null;
 	private storyGraphArea: StoryGraphView | null = null;
 
-	constructor(leaf: WorkspaceLeaf, plugin: FireflyPlugin) {
+	constructor(leaf: WorkspaceLeaf, plugin: FeatherFlamePlugin) {
 		super(leaf);
 		this.plugin = plugin;
 	}
 
 	getViewType(): string {
-		return FIREFLY_MAIN_VIEW_TYPE;
+		return FEATHER_FLAME_MAIN_VIEW_TYPE;
 	}
 
 	getDisplayText(): string {
 		const config = this.plugin.areaManager?.getAreaConfig(this.areaId);
-		return config ? config.label : 'Firefly';
+		return config ? config.label : 'FeatherFlame';
 	}
 
 	getIcon(): string {
@@ -62,16 +62,16 @@ export class FireflyMainView extends ItemView {
 	}
 
 	async onOpen(): Promise<void> {
-		this.containerEl.addClass('firefly-leaf-content');
+		this.containerEl.addClass('feather-flame-leaf-content');
 		const viewHeader = this.containerEl.querySelector('.view-header') as HTMLElement | null;
 		if (viewHeader) viewHeader.style.display = 'none';
 
 		const container = (this.containerEl.children[1] || this.containerEl) as HTMLElement;
 		container.empty();
-		container.addClass('firefly-main-view');
+		container.addClass('feather-flame-main-view');
 
-		const rootEl = container.createDiv('firefly-root');
-		this.layout = new FireflyLayout(this.plugin, rootEl);
+		const rootEl = container.createDiv('feather-flame-root');
+		this.layout = new FeatherFlameLayout(this.plugin, rootEl);
 		this.topbarEl = this.layout.topbarEl;
 		this.mainEl = this.layout.mainEl;
 		this.writingArea = new WritingArea(this.plugin, () => {
@@ -90,7 +90,7 @@ export class FireflyMainView extends ItemView {
 
 		this.registerEvent(
 			this.app.workspace.on(
-				FIREFLY_EVENT_TAB_CHANGED as any,
+				FEATHER_FLAME_EVENT_TAB_CHANGED as any,
 				(({ areaId }: { areaId: AreaId; tabId: string }) => {
 					if (areaId !== this.areaId) return;
 					this.renderMain(this.areaId);
@@ -100,14 +100,14 @@ export class FireflyMainView extends ItemView {
 		);
 
 		this.registerEvent(
-			this.app.workspace.on('firefly:project-changed' as any, () => {
+			this.app.workspace.on('feather-flame:project-changed' as any, () => {
 				this.plotGridArea?.reload();
 				this.renderMain(this.areaId);
 				this.renderTopbar(this.areaId);
 			}),
 		);
 
-		await this.plugin.openFireflySidebar();
+		await this.plugin.openFeatherFlameSidebar();
 	}
 
 	async onClose(): Promise<void> {
@@ -141,22 +141,22 @@ export class FireflyMainView extends ItemView {
 		const isPlotlines   = areaId === 'connections' && activeTab?.id === 'plotlines';
 		const isPlotGrid    = areaId === 'plotgrid';
 
-		const leftEl = this.topbarEl.createDiv('firefly-topbar-left');
+		const leftEl = this.topbarEl.createDiv('feather-flame-topbar-left');
 
 		// Nawigacja wewnątrz poszczególnych kart area
 		const tabs = TABS_BY_AREA[areaId] ?? [];
 		if (tabs.length > 1) {
-			const navEl = leftEl.createDiv('firefly-topbar-nav');
+			const navEl = leftEl.createDiv('feather-flame-topbar-nav');
 			for (const tab of tabs) {
 				const isActive = tab.id === activeTab?.id;
 				const btn = navEl.createDiv({
-					cls: `firefly-topbar-tab-btn${isActive ? ' is-active' : ''}`,
+					cls: `feather-flame-topbar-tab-btn${isActive ? ' is-active' : ''}`,
 					attr: { 'data-tab-id': tab.id },
 				});
 				if (tab.icon) {
-					setIcon(btn.createSpan({ cls: 'firefly-topbar-tab-icon' }), tab.icon);
+					setIcon(btn.createSpan({ cls: 'feather-flame-topbar-tab-icon' }), tab.icon);
 				}
-				btn.createSpan({ cls: 'firefly-topbar-tab-label', text: tab.label });
+				btn.createSpan({ cls: 'feather-flame-topbar-tab-label', text: tab.label });
 				btn.addEventListener('click', () => {
 					this.plugin.areaManager.setActiveTab(areaId, tab.id);
 					this.renderMain(areaId);
@@ -164,10 +164,10 @@ export class FireflyMainView extends ItemView {
 				});
 			}
 		} else if (tabs.length === 1) {
-			leftEl.createSpan({ cls: 'firefly-topbar-title', text: tabs[0]?.label ?? '' });
+			leftEl.createSpan({ cls: 'feather-flame-topbar-title', text: tabs[0]?.label ?? '' });
 		}
 
-		const rightEl = this.topbarEl.createDiv('firefly-topbar-right');
+		const rightEl = this.topbarEl.createDiv('feather-flame-topbar-right');
 		if (isBoard)      this.buildBoardControls(rightEl);
 		if (isTimeline)   this.writingArea?.buildTimelineControls(rightEl);
 		if (isManuscript) this.writingArea?.buildManuscriptControls(rightEl);
@@ -177,9 +177,9 @@ export class FireflyMainView extends ItemView {
 	}
 
 	private buildBoardControls(rightEl: HTMLElement): void {
-		const groupWrap = rightEl.createDiv('firefly-topbar-group');
-		groupWrap.createSpan({ cls: 'firefly-topbar-group-label', text: 'Grupuj:' });
-		const groupSelect = groupWrap.createEl('select', { cls: 'firefly-topbar-select' });
+		const groupWrap = rightEl.createDiv('feather-flame-topbar-group');
+		groupWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Grupuj:' });
+		const groupSelect = groupWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 		for (const [value, label] of [['act','Akt'],['chapter','Rozdział'],['status','Status']] as const) {
 			const opt = groupSelect.createEl('option', { text: label, value });
 			if (value === (this.activeBoard?.groupBy ?? 'act')) opt.selected = true;
@@ -190,13 +190,13 @@ export class FireflyMainView extends ItemView {
 			this.activeBoard.rerender();
 		});
 
-		rightEl.createDiv('firefly-topbar-separator');
+		rightEl.createDiv('feather-flame-topbar-separator');
 
-		const modeWrap = rightEl.createDiv('firefly-topbar-mode-toggle');
+		const modeWrap = rightEl.createDiv('feather-flame-topbar-mode-toggle');
 		for (const [value, label, icon] of [['kanban','Kanban','columns-2'],['corkboard','Korkboard','layout-grid']] as const) {
 			const isActive = (this.activeBoard?.boardMode ?? 'kanban') === value;
 			const btn = modeWrap.createEl('button', {
-				cls:  `firefly-topbar-mode-btn${isActive ? ' is-active' : ''}`,
+				cls:  `feather-flame-topbar-mode-btn${isActive ? ' is-active' : ''}`,
 				attr: { 'aria-label': label },
 			});
 			setIcon(btn.createSpan(), icon);
@@ -204,15 +204,15 @@ export class FireflyMainView extends ItemView {
 			btn.addEventListener('click', () => {
 				if (!this.activeBoard) return;
 				this.activeBoard.boardMode = value as BoardMode;
-				modeWrap.querySelectorAll('.firefly-topbar-mode-btn').forEach(b => b.classList.remove('is-active'));
+				modeWrap.querySelectorAll('.feather-flame-topbar-mode-btn').forEach(b => b.classList.remove('is-active'));
 				btn.classList.add('is-active');
 				this.activeBoard.rerender();
 			});
 		}
 
-		rightEl.createDiv('firefly-topbar-separator');
+		rightEl.createDiv('feather-flame-topbar-separator');
 
-		const newBtn = rightEl.createEl('button', { cls: 'firefly-topbar-btn-primary' });
+		const newBtn = rightEl.createEl('button', { cls: 'feather-flame-topbar-btn-primary' });
 		setIcon(newBtn.createSpan(), 'plus');
 		newBtn.createSpan({ text: 'Nowa scena' });
 		newBtn.addEventListener('click', () => { /* TODO */ });
@@ -229,7 +229,7 @@ export class FireflyMainView extends ItemView {
 		this.plotlinesArea = null;
 		this.activeBoard = null;
 		this.mainEl.empty();
-		this.mainEl.className = 'firefly-main';
+		this.mainEl.className = 'feather-flame-main';
 
 		const activeTab = this.getActiveTab(areaId);
 		if (!activeTab) {
@@ -270,9 +270,9 @@ export class FireflyMainView extends ItemView {
 	}
 
 	private renderPlaceholder(el: HTMLElement, icon: string, title: string, subtitle: string): void {
-		const ph = el.createDiv('firefly-placeholder');
-		setIcon(ph.createDiv({ cls: 'firefly-placeholder-icon' }), icon);
-		ph.createEl('h2', { cls: 'firefly-placeholder-title', text: title });
-		ph.createEl('p',  { cls: 'firefly-placeholder-subtitle', text: subtitle });
+		const ph = el.createDiv('feather-flame-placeholder');
+		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), icon);
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: title });
+		ph.createEl('p',  { cls: 'feather-flame-placeholder-subtitle', text: subtitle });
 	}
 }

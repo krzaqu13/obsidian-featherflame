@@ -1,13 +1,13 @@
 import { Notice, setIcon } from 'obsidian';
-import type FireflyPlugin from '../main';
+import type FeatherFlamePlugin from '../main';
 import { ALL_STRUCTURE_PRESETS, createDefaultStructureSettings } from '../models/StructurePresets';
 
 export class ProjectStructureSettingSection {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private containerEl: HTMLElement;
 	private activeTab: 'preset' | 'beats' | 'preview' = 'preset';
 
-	constructor(containerEl: HTMLElement, plugin: FireflyPlugin) {
+	constructor(containerEl: HTMLElement, plugin: FeatherFlamePlugin) {
 		this.containerEl = containerEl;
 		this.plugin = plugin;
 		if (!this.plugin.settings.projectStructure) {
@@ -17,13 +17,13 @@ export class ProjectStructureSettingSection {
 
 	public render(): void {
 		this.containerEl.empty();
-		const sectionEl = this.containerEl.createDiv({ cls: 'firefly-project-structure-section' });
-		const header = sectionEl.createDiv({ cls: 'firefly-project-structure-header' });
-		const icon = header.createSpan({ cls: 'firefly-project-structure-icon' });
+		const sectionEl = this.containerEl.createDiv({ cls: 'feather-flame-project-structure-section' });
+		const header = sectionEl.createDiv({ cls: 'feather-flame-project-structure-header' });
+		const icon = header.createSpan({ cls: 'feather-flame-project-structure-icon' });
 		setIcon(icon, 'folder-tree');
-		header.createSpan({ cls: 'firefly-project-structure-title', text: 'Struktura projektu' });
+		header.createSpan({ cls: 'feather-flame-project-structure-title', text: 'Struktura projektu' });
 
-		const content = sectionEl.createDiv({ cls: 'firefly-project-structure-content' });
+		const content = sectionEl.createDiv({ cls: 'feather-flame-project-structure-content' });
 		const activeProject = this.plugin.projectManager.getActiveProject();
 		const activeProfile = this.plugin.structureManager.getActiveProfile();
 		if (!activeProfile) {
@@ -32,12 +32,12 @@ export class ProjectStructureSettingSection {
 		}
 
 		const summary = content.createDiv({
-			cls: 'firefly-project-structure-summary',
+			cls: 'feather-flame-project-structure-summary',
 			text: `${activeProfile.name} · ${activeProfile.beats.length} beatów · ${activeProfile.arcElements.length} elementów arcu`,
 		});
 		summary.style.marginBottom = '12px';
 
-		const tabBar = content.createDiv({ cls: 'firefly-project-structure-tabs' });
+		const tabBar = content.createDiv({ cls: 'feather-flame-project-structure-tabs' });
 		const tabs = [
 			{ id: 'preset', label: 'Preset' },
 			{ id: 'beats', label: 'Beaty' },
@@ -47,7 +47,7 @@ export class ProjectStructureSettingSection {
 		const tabPanels: Record<string, HTMLElement> = {};
 		tabs.forEach(tab => {
 			const button = tabBar.createEl('button', {
-				cls: `firefly-project-structure-tab${tab.id === this.activeTab ? ' is-active' : ''}`,
+				cls: `feather-flame-project-structure-tab${tab.id === this.activeTab ? ' is-active' : ''}`,
 				text: tab.label,
 			});
 			button.addEventListener('click', () => {
@@ -56,15 +56,15 @@ export class ProjectStructureSettingSection {
 			});
 		});
 
-		const presetPanel = content.createDiv({ cls: 'firefly-project-structure-panel is-visible' });
+		const presetPanel = content.createDiv({ cls: 'feather-flame-project-structure-panel is-visible' });
 		tabPanels.preset = presetPanel;
-		const presetRow = presetPanel.createDiv({ cls: 'firefly-project-structure-presets' });
+		const presetRow = presetPanel.createDiv({ cls: 'feather-flame-project-structure-presets' });
 		ALL_STRUCTURE_PRESETS.forEach(preset => {
 			const card = presetRow.createDiv({
-				cls: `firefly-project-structure-card${preset.id === activeProfile.basedOn || preset.id === activeProfile.id ? ' is-active' : ''}`,
+				cls: `feather-flame-project-structure-card${preset.id === activeProfile.basedOn || preset.id === activeProfile.id ? ' is-active' : ''}`,
 			});
-			card.createDiv({ cls: 'firefly-project-structure-card-name', text: preset.name });
-			card.createDiv({ cls: 'firefly-project-structure-card-desc', text: preset.description ?? 'Brak opisu.' });
+			card.createDiv({ cls: 'feather-flame-project-structure-card-name', text: preset.name });
+			card.createDiv({ cls: 'feather-flame-project-structure-card-desc', text: preset.description ?? 'Brak opisu.' });
 			card.addEventListener('click', async () => {
 				const profile = this.plugin.structureManager.createProfileFromPreset(preset.id);
 				this.plugin.structureManager.setActiveProfile(profile.id);
@@ -73,10 +73,10 @@ export class ProjectStructureSettingSection {
 			});
 		});
 
-		const formPanel = content.createDiv({ cls: 'firefly-project-structure-panel' });
+		const formPanel = content.createDiv({ cls: 'feather-flame-project-structure-panel' });
 		tabPanels.beats = formPanel;
-		const form = formPanel.createDiv({ cls: 'firefly-project-structure-form' });
-		const nameRow = form.createDiv({ cls: 'firefly-project-structure-row' });
+		const form = formPanel.createDiv({ cls: 'feather-flame-project-structure-form' });
+		const nameRow = form.createDiv({ cls: 'feather-flame-project-structure-row' });
 		nameRow.createSpan({ text: 'Nazwa profilu' });
 		const nameInput = nameRow.createEl('input', { type: 'text', value: activeProfile.name });
 		nameInput.addEventListener('change', async () => {
@@ -85,7 +85,7 @@ export class ProjectStructureSettingSection {
 			this.render();
 		});
 
-		const projectTitleRow = form.createDiv({ cls: 'firefly-project-structure-row' });
+		const projectTitleRow = form.createDiv({ cls: 'feather-flame-project-structure-row' });
 		projectTitleRow.createSpan({ text: 'Tytuł książki' });
 		const defaultProjectTitle = activeProject?.title || 'Nowa książka';
 		const defaultProjectRoot = activeProject?.rootFolder || activeProject?.filePath || defaultProjectTitle;
@@ -96,11 +96,11 @@ export class ProjectStructureSettingSection {
 			this.render();
 		});
 
-		const beatsBox = form.createDiv({ cls: 'firefly-project-structure-beats' });
-		const beatsHeader = beatsBox.createDiv({ cls: 'firefly-project-structure-beats-header' });
-		beatsHeader.createDiv({ cls: 'firefly-project-structure-section-label', text: 'Beaty' });
+		const beatsBox = form.createDiv({ cls: 'feather-flame-project-structure-beats' });
+		const beatsHeader = beatsBox.createDiv({ cls: 'feather-flame-project-structure-beats-header' });
+		beatsHeader.createDiv({ cls: 'feather-flame-project-structure-section-label', text: 'Beaty' });
 		const mapBeatsButton = beatsHeader.createEl('button', {
-			cls: 'mod-cta firefly-project-structure-map-beats',
+			cls: 'mod-cta feather-flame-project-structure-map-beats',
 			attr: { type: 'button' },
 			text: 'Mapuj istniejące beaty',
 		});
@@ -119,14 +119,14 @@ export class ProjectStructureSettingSection {
 			this.render();
 		});
 		if (activeProfile.beats.length === 0) {
-			beatsBox.createDiv({ cls: 'firefly-project-structure-empty', text: 'Brak beatów. Wybierz preset lub dodaj pierwszy beat.' });
+			beatsBox.createDiv({ cls: 'feather-flame-project-structure-empty', text: 'Brak beatów. Wybierz preset lub dodaj pierwszy beat.' });
 		} else {
 			activeProfile.beats.forEach((beat, index) => {
-				const row = beatsBox.createDiv({ cls: 'firefly-project-structure-beat-row' });
-				const enabledWrap = row.createDiv({ cls: 'firefly-project-structure-toggle-wrap' });
+				const row = beatsBox.createDiv({ cls: 'feather-flame-project-structure-beat-row' });
+				const enabledWrap = row.createDiv({ cls: 'feather-flame-project-structure-toggle-wrap' });
 				const enabled = enabledWrap.createEl('input', { type: 'checkbox' });
 				enabled.checked = beat.enabled !== false;
-				enabled.className = 'firefly-project-structure-checkbox';
+				enabled.className = 'feather-flame-project-structure-checkbox';
 				enabled.addEventListener('change', async () => {
 					beat.enabled = enabled.checked;
 					await this.plugin.saveSettings();
@@ -176,7 +176,7 @@ export class ProjectStructureSettingSection {
 			this.render();
 		});
 
-		const previewPanel = content.createDiv({ cls: 'firefly-project-structure-panel' });
+		const previewPanel = content.createDiv({ cls: 'feather-flame-project-structure-panel' });
 		tabPanels.preview = previewPanel;
 		const plan = this.plugin.structureManager.buildPlan(
 			activeProfile,
@@ -184,17 +184,17 @@ export class ProjectStructureSettingSection {
 			['Protagonista', 'Antagonista'],
 			defaultProjectRoot,
 		);
-		const preview = previewPanel.createDiv({ cls: 'firefly-project-structure-preview' });
-		preview.createDiv({ cls: 'firefly-project-structure-section-label', text: 'Podgląd wygenerowania' });
+		const preview = previewPanel.createDiv({ cls: 'feather-flame-project-structure-preview' });
+		preview.createDiv({ cls: 'feather-flame-project-structure-section-label', text: 'Podgląd wygenerowania' });
 		plan.slice(0, 8).forEach(entry => {
-			preview.createDiv({ cls: 'firefly-project-structure-entry', text: entry.path });
+			preview.createDiv({ cls: 'feather-flame-project-structure-entry', text: entry.path });
 		});
 
 		Object.entries(tabPanels).forEach(([key, panel]) => {
 			panel.toggleClass('is-visible', key === this.activeTab);
 		});
 
-		const actions = content.createDiv({ cls: 'firefly-project-structure-actions' });
+		const actions = content.createDiv({ cls: 'feather-flame-project-structure-actions' });
 		const saveButton = actions.createEl('button', { cls: 'mod-cta', text: 'Zapisz profil' });
 		saveButton.addEventListener('click', async () => {
 			const validation = this.plugin.structureManager.validateProfile(activeProfile);

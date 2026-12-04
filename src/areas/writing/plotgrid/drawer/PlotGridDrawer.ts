@@ -1,18 +1,34 @@
-import { setIcon, App } from 'obsidian';
+import { App } from 'obsidian';
 import type { PlotGridState } from '../state/PlotGridState';
 import { cellKey, cellValue } from '../../../../services/PlotGridReader';
 import { renderSecretChip } from '../components/SecretChip';
+import {
+	renderEditableFieldBox,
+	type EditableFieldSpec,
+	type EditableFieldType,
+} from '../components/EditableFieldRow';
+import {
+	renderEntryGroups,
+	type EntryGroupSpec,
+} from '../components/EditableEntryList';
 import type { SecretEventKind } from '../../../../models/Secret';
 
 export interface PlotGridDrawerCallbacks {
 	onClose: () => void;
 	onModeChange: (mode: 'cell' | 'column') => void;
 	onOpenFile: (path: string) => void;
+	/** Widoczne poza zakładką PlotGrid — tam mają realne zastosowanie. */
 	onShowInPlotGrid?: (colId?: string, beatFilePath?: string) => void;
 	onShowBeat?: (beatFilePath: string) => void;
-	onAddEntry?: (beatFilePath: string, key: string) => void;
-	onSaveEntry?: (beatFilePath: string, key: string, newEntry: string) => Promise<void>;
+	onAddEntry?: (beatFilePath: string, key: string, value: string) => Promise<void>;
+	onEditEntry?: (beatFilePath: string, key: string, index: number, value: string) => Promise<void>;
 	onDeleteEntry?: (beatFilePath: string, key: string, index: number) => Promise<void>;
+	onSaveField?: (
+		filePath: string,
+		key: string,
+		value: string,
+		type: EditableFieldType,
+	) => Promise<void>;
 }
 
 export function renderPlotGridDrawer(
@@ -25,22 +41,11 @@ export function renderPlotGridDrawer(
 		cls: `ff-pg-drawer${state.drawerOpen ? ' is-open' : ''}`,
 	});
 
-	// --- Nagłówek Drawera ---
-	const head = drawer.createDiv('ff-pg-drawer-head');
-	const headTop = head.createDiv('ff-pg-drawer-head-top');
-	headTop.createDiv({ cls: 'ff-pg-drawer-eyebrow', text: 'SZCZEGÓŁY' });
-
-	const closeBtn = headTop.createEl('button', {
-		cls: 'ff-pg-drawer-close-btn',
-		attr: { type: 'button', 'aria-label': 'Zamknij szczegóły' },
-	});
-	setIcon(closeBtn, 'x');
-	closeBtn.addEventListener('click', () => callbacks.onClose());
-
-	// Przełącznik Komórka / Kolumna (widoczny przy zaznaczeniu komórki lub kolumny)
+	// --- Nagłówek Drawera: wyłącznie przełącznik Komórka / Kolumna ---
 	const sel = state.selection;
 	const showModeToggle = sel?.kind === 'cell' || sel?.kind === 'column';
 	if (showModeToggle) {
+		const head = drawer.createDiv('ff-pg-drawer-head');
 		const toggleGroup = head.createDiv('ff-pg-drawer-mode-toggle');
 		const cellBtn = toggleGroup.createEl('button', {
 			cls: `ff-pg-mode-btn${state.drawerMode === 'cell' ? ' is-active' : ''}`,
@@ -73,15 +78,20 @@ export function renderPlotGridDrawer(
 		renderSecretContent(body, state, sel.secretId, callbacks);
 	} else if (sel.kind === 'cell' || sel.kind === 'column') {
 		if (state.drawerMode === 'column') {
-			const colId = sel.colId;
-			renderColumnContent(body, state, colId, callbacks);
+			renderColumnContent(body, state, sel.colId, 'sub' in sel ? sel.sub : undefined, callbacks);
 		} else {
 			// Tryb 'cell' (Komórka)
-			let cellSel = sel.kind === 'cell' ? sel : null;
+			let cellSel: {
+				kind: 'cell';
+				beatFilePath: string;
+				colId: string;
+				sub: string | null;
+				colType: 'arc' | 'subplot' | 'mechanic';
+			} | null = sel.kind === 'cell' ? sel : null;
 			if (!cellSel && sel.kind === 'column') {
 				const col = state.data.cols.find(c => c.source.id.toLowerCase() === sel.colId.toLowerCase());
 				const leaves = col?.leaves.length ? col.leaves : [null];
-				const sub = leaves[0] ?? null;
+				const sub = sel.sub !== undefined ? sel.sub : (leaves[0] ?? null);
 				const targetBeat = (state.lastSelectedCell && state.lastSelectedCell.colId.toLowerCase() === sel.colId.toLowerCase())
 					? state.data.beats.find(b => b.filePath === state.lastSelectedCell!.beatFilePath)
 					: (state.data.beats.find(b => col ? cellValue(b, col.source.id, sub, sel.colType).length > 0 : false) ?? state.data.beats[0]);
@@ -123,192 +133,17 @@ function renderCellContent(
 	const col = state.data.cols.find(c => c.source.id.toLowerCase() === sel.colId.toLowerCase());
 	if (!beat || !col) return;
 
-	const titleText = sel.sub ? `${beat.name} · ${sel.sub}` : `${beat.name} · ${col.source.nazwa}`;
-	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: titleText });
-
-	const colLabel = col.type === 'Arc' ? `Arc: ${col.source.nazwa}` : col.type === 'Subplot' ? `Subplot: ${col.source.nazwa}` : `Mechanic: ${col.source.nazwa}`;
-	const rangeText = beat.range ? `Range ${beat.range}%` : '';
-	const subText = [colLabel, `Akt ${beat.act}`, rangeText].filter(Boolean).join(' · ');
-	body.createDiv({ cls: 'ff-pg-drawer-subinfo', text: subText });
-
-	// Sekcja: WPISY
-	const entriesSection = body.createDiv('ff-pg-drawer-section');
-	entriesSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'WPISY' });
-
 	const values = cellValue(beat, col.source.id, sel.sub, sel.colType);
 	const canonicalKey = cellKey(col.source.id, sel.sub, sel.colType);
 
-	if (values.length > 0) {
-		const list = entriesSection.createDiv('ff-pg-drawer-entry-list');
-		values.forEach((val, idx) => {
-			const item = list.createDiv('ff-pg-drawer-entry-item');
-			item.createDiv({ cls: 'ff-pg-entry-text', text: val });
-
-			if (callbacks.onDeleteEntry) {
-				const delBtn = item.createEl('button', {
-					cls: 'ff-pg-entry-del-btn',
-					attr: { type: 'button', 'aria-label': 'Usuń ten wpis' },
-				});
-				setIcon(delBtn, 'trash-2');
-				delBtn.addEventListener('click', (e) => {
-					e.stopPropagation();
-					callbacks.onDeleteEntry?.(beat.filePath, canonicalKey, idx);
-				});
-			}
-		});
-	} else {
-		entriesSection.createDiv({ cls: 'ff-pg-drawer-entry-empty', text: '(Brak wpisu w tej komórce)' });
-	}
-
-	// Formularz dodawania wpisu (inline)
-	const addContainer = entriesSection.createDiv('ff-pg-add-entry-container');
-	const addEntryBtn = addContainer.createEl('button', {
-		cls: 'ff-pg-btn-add-entry',
-		text: '+ Dodaj wpis',
-		attr: { type: 'button' },
+	const groups: EntryGroupSpec[] = [{
+		title: 'WPISY',
+		items: [{ filePath: beat.filePath, key: canonicalKey, values }],
+	}];
+	renderEntryGroups(body, groups, callbacks, {
+		emptyText: 'Brak wpisu w tej komórce',
+		addTarget: { filePath: beat.filePath, key: canonicalKey },
 	});
-
-	const formBox = addContainer.createDiv({ cls: 'ff-pg-inline-add-box is-hidden' });
-	const textarea = formBox.createEl('textarea', {
-		cls: 'ff-pg-inline-textarea',
-		attr: { placeholder: 'Wpisz treść zdarzenia fabularnego...', rows: '2' },
-	});
-	const btnRow = formBox.createDiv('ff-pg-inline-btn-row');
-	const saveBtn = btnRow.createEl('button', {
-		cls: 'ff-pg-action-btn mod-cta',
-		text: 'Zapisz',
-		attr: { type: 'button' },
-	});
-	const cancelBtn = btnRow.createEl('button', {
-		cls: 'ff-pg-action-btn',
-		text: 'Anuluj',
-		attr: { type: 'button' },
-	});
-
-	addEntryBtn.addEventListener('click', () => {
-		addEntryBtn.addClass('is-hidden');
-		formBox.removeClass('is-hidden');
-		textarea.focus();
-	});
-
-	cancelBtn.addEventListener('click', () => {
-		formBox.addClass('is-hidden');
-		addEntryBtn.removeClass('is-hidden');
-		textarea.value = '';
-	});
-
-	saveBtn.addEventListener('click', async () => {
-		const trimmed = textarea.value.trim();
-		if (!trimmed) return;
-		if (callbacks.onSaveEntry) {
-			await callbacks.onSaveEntry(beat.filePath, canonicalKey, trimmed);
-		} else {
-			callbacks.onAddEntry?.(beat.filePath, canonicalKey);
-		}
-	});
-
-	// Sekcja: DEFINICJA KOLUMNY
-	if (col.type === 'Arc') {
-		const arc = col.source as any;
-		const defSection = body.createDiv('ff-pg-drawer-section');
-		defSection.createDiv({
-			cls: 'ff-pg-drawer-section-title',
-			text: `DEFINICJA KOLUMNY (ARC: ${arc.nazwa.toUpperCase()})`,
-		});
-
-		const kvBox = defSection.createDiv('ff-pg-def-kv-box');
-		const keysToCheck: Array<[string, string]> = [
-			['lie', 'lie'],
-			['truth', 'truth'],
-			['want', 'want'],
-			['need', 'need'],
-			['ghost', 'ghost'],
-			['flaws', 'flaws'],
-			['limitations', 'limitations'],
-		];
-		for (const [prop, label] of keysToCheck) {
-			const val = arc[prop] || arc.definitions?.[prop];
-			if (val || ['lie', 'truth', 'want', 'need'].includes(prop)) {
-				const row = kvBox.createDiv('ff-pg-def-kv-row');
-				row.createSpan({ cls: 'ff-pg-def-k', text: label });
-				const displayVal = val || 'jeszcze niezdefiniowane';
-				row.createSpan({ cls: `ff-pg-def-v${displayVal === 'jeszcze niezdefiniowane' ? ' is-empty' : ''}`, text: displayVal });
-			}
-		}
-	} else if (col.type === 'Subplot') {
-		const sub = col.source as any;
-		const defSection = body.createDiv('ff-pg-drawer-section');
-		defSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'OPIS SUBPLOTU' });
-		defSection.createDiv({ cls: 'ff-pg-def-text', text: sub.description || '(Brak opisu w pliku subplotu)' });
-	} else if (col.type === 'Mechanic') {
-		const mech = col.source as any;
-		const defSection = body.createDiv('ff-pg-drawer-section');
-		defSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'PLIK KOLUMNY' });
-		const kvBox = defSection.createDiv('ff-pg-def-kv-box');
-		const row1 = kvBox.createDiv('ff-pg-def-kv-row');
-		row1.createSpan({ cls: 'ff-pg-def-k', text: 'Plik' });
-		row1.createSpan({ cls: 'ff-pg-def-v font-mono', text: mech.filePath || '—' });
-		const row2 = kvBox.createDiv('ff-pg-def-kv-row');
-		row2.createSpan({ cls: 'ff-pg-def-k', text: 'id' });
-		row2.createSpan({ cls: 'ff-pg-def-v font-mono', text: mech.id });
-		const row3 = kvBox.createDiv('ff-pg-def-kv-row');
-		row3.createSpan({ cls: 'ff-pg-def-k', text: 'column_order' });
-		row3.createSpan({ cls: 'ff-pg-def-v', text: String(mech.columnOrder ?? 1) });
-	}
-
-	// Sekcja: ZAPIS W PLIKU
-	const saveSection = body.createDiv('ff-pg-drawer-section');
-	saveSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ZAPIS W PLIKU' });
-	saveSection.createDiv({ cls: 'ff-pg-drawer-path font-mono', text: beat.filePath });
-
-	const snippet = values.length > 0
-		? `${canonicalKey}:\n${values.map(v => `  - "${v}"`).join('\n')}`
-		: `${canonicalKey}: []`;
-	saveSection.createEl('pre', { cls: 'ff-pg-yaml-snippet font-mono', text: snippet });
-
-	// Sekcja: SĄSIEDNIE BEATY
-	const currentIndex = state.data.beats.findIndex(b => b.filePath === beat.filePath);
-	if (currentIndex >= 0) {
-		const prevBeat = currentIndex > 0 ? state.data.beats[currentIndex - 1] : null;
-		const nextBeat = currentIndex < state.data.beats.length - 1 ? state.data.beats[currentIndex + 1] : null;
-		if (prevBeat || nextBeat) {
-			const neighborSection = body.createDiv('ff-pg-drawer-section');
-			neighborSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'SĄSIEDNIE BEATY' });
-
-			if (prevBeat) {
-				const pBox = neighborSection.createDiv('ff-pg-neighbor-box');
-				pBox.createDiv({ cls: 'ff-pg-neighbor-label', text: `Poprzedni: ${prevBeat.name}` });
-				const pVals = cellValue(prevBeat, col.source.id, sel.sub, sel.colType);
-				pBox.createDiv({ cls: pVals.length > 0 ? 'ff-pg-neighbor-text' : 'ff-pg-neighbor-empty', text: pVals[0] ?? '(Brak wpisu)' });
-			}
-
-			if (nextBeat) {
-				const nBox = neighborSection.createDiv('ff-pg-neighbor-box');
-				nBox.createDiv({ cls: 'ff-pg-neighbor-label', text: `Następny: ${nextBeat.name}` });
-				const nVals = cellValue(nextBeat, col.source.id, sel.sub, sel.colType);
-				nBox.createDiv({ cls: nVals.length > 0 ? 'ff-pg-neighbor-text' : 'ff-pg-neighbor-empty', text: nVals[0] ?? '(Brak wpisu)' });
-			}
-		}
-	}
-
-	// Sekcja: SCENY W TYM BEACIE
-	const scenesInBeat = state.data.scenes.filter(s => {
-		const bName = s.beat?.replace(/\[\[|\]\]/g, '').split('|')[0]?.trim();
-		return bName && (bName.toLowerCase() === beat.name.toLowerCase() || bName.toLowerCase() === beat.filePath.toLowerCase());
-	});
-	if (scenesInBeat.length > 0) {
-		const scSection = body.createDiv('ff-pg-drawer-section');
-		scSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'SCENY W TYM BEACIE' });
-		const scList = scSection.createDiv('ff-pg-related-scene-list');
-		for (const sc of scenesInBeat) {
-			const scItem = scList.createEl('button', {
-				cls: 'ff-pg-related-scene-link',
-				text: sc.title,
-				attr: { type: 'button' },
-			});
-			scItem.addEventListener('click', () => callbacks.onOpenFile(sc.filePath));
-		}
-	}
 
 	// Przyciski akcji na dole
 	const actions = body.createDiv('ff-pg-drawer-actions');
@@ -330,13 +165,14 @@ function renderCellContent(
 }
 
 // ---------------------------------------------------------------------------
-// 2. Tryb Kolumna
+// 2. Tryb Kolumna (cała kolumna lub konkretna podkolumna)
 // ---------------------------------------------------------------------------
 
 function renderColumnContent(
 	body: HTMLElement,
 	state: PlotGridState,
 	colId: string,
+	sub: string | null | undefined,
 	callbacks: PlotGridDrawerCallbacks,
 ): void {
 	const col = state.data.cols.find(c => c.source.id.toLowerCase() === colId.toLowerCase());
@@ -344,60 +180,112 @@ function renderColumnContent(
 
 	const source = col.source as any;
 	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: source.nazwa });
-
-	const ownerInfo = source.owner ? `owner: ${source.owner}` : '';
-	const orderInfo = `column_order ${source.columnOrder ?? 1}`;
-	body.createDiv({
-		cls: 'ff-pg-drawer-subinfo',
-		text: [col.type, ownerInfo, orderInfo].filter(Boolean).join(' · '),
-	});
-
-	// Sekcja: PLIK
-	const fileSection = body.createDiv('ff-pg-drawer-section');
-	fileSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'PLIK' });
-	fileSection.createDiv({ cls: 'ff-pg-drawer-path font-mono', text: source.filePath || '(Brak dedykowanego pliku)' });
-
-	// Sekcja: FRONTMATTER
-	const fmSection = body.createDiv('ff-pg-drawer-section');
-	fmSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'FRONTMATTER' });
-	const subcolsYaml = (source.podkolumny && source.podkolumny.length > 0)
-		? `subcolumns:\n${source.podkolumny.map((s: string) => `  - ${s}`).join('\n')}`
-		: 'subcolumns: []';
-	const fmSnippet = [
-		`Class: ${col.type}`,
-		`id: ${source.id}`,
-		`name: ${source.nazwa}`,
-		source.owner ? `owner: "[[Postacie/${source.owner}|${source.owner}]]"` : null,
-		`color: "${col.color}"`,
-		`column_order: ${source.columnOrder ?? 1}`,
-		subcolsYaml,
-		source.status ? `Status: ${source.status}` : null,
-	].filter(Boolean).join('\n');
-	fmSection.createEl('pre', { cls: 'ff-pg-yaml-snippet font-mono', text: fmSnippet });
-
-	// Sekcja: WYPEŁNIENIE
-	const fillSection = body.createDiv('ff-pg-drawer-section');
-	fillSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'WYPEŁNIENIE' });
-	const fillTable = fillSection.createDiv('ff-pg-fill-table');
-
 	const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
 	const leaves = col.leaves.length > 0 ? col.leaves : [null];
-	let beatsWithoutEntries = 0;
+	const subsToCheck = sub !== undefined ? [sub] : leaves;
 
-	for (const sub of leaves) {
-		const row = fillTable.createDiv('ff-pg-fill-row');
-		row.createSpan({ cls: 'ff-pg-fill-name', text: sub ?? source.nazwa });
-		const filledCount = state.data.beats.filter(b => cellValue(b, col.source.id, sub, colType).length > 0).length;
-		row.createSpan({ cls: 'ff-pg-fill-val', text: `${filledCount} ${filledCount === 1 ? 'beat' : filledCount < 5 ? 'beaty' : 'beatów'}` });
+	// Mały, jednolinijkowy licznik: beaty z wpisem / wszystkie beaty.
+	const filledBeats = state.data.beats.filter(b =>
+		subsToCheck.some(s => cellValue(b, col.source.id, s, colType).length > 0),
+	).length;
+	body.createDiv({
+		cls: 'ff-pg-drawer-fill-inline',
+		text: `${filledBeats}/${state.data.beats.length}`,
+	});
+
+	// Sekcja: DEFINICJA KOLUMNY — pola edytowalne w wyglądzie ff-pg-def-kv-box
+	const defSection = body.createDiv('ff-pg-drawer-section');
+	if (col.type === 'Arc') {
+		defSection.createDiv({
+			cls: 'ff-pg-drawer-section-title',
+			text: `DEFINICJA KOLUMNY (ARC: ${source.nazwa.toUpperCase()})`,
+		});
+	} else if (col.type === 'Subplot') {
+		defSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'DEFINICJA KOLUMNY (SUBPLOT)' });
+	} else {
+		defSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'DEFINICJA KOLUMNY' });
 	}
 
-	beatsWithoutEntries = state.data.beats.filter(b => {
-		return leaves.every(sub => cellValue(b, col.source.id, sub, colType).length === 0);
-	}).length;
+	const fieldCb = { onSaveField: callbacks.onSaveField };
+	if (col.type === 'Arc') {
+		const keysToCheck: Array<[string, string]> = [
+			['lie', 'lie'],
+			['truth', 'truth'],
+			['want', 'want'],
+			['need', 'need'],
+			['ghost', 'ghost'],
+			['flaws', 'flaws'],
+			['handicaps', 'handicaps'],
+			['limitations', 'limitations'],
+		];
+		const specs: EditableFieldSpec[] = [];
+		for (const [prop, label] of keysToCheck) {
+			const val = source[prop] || source.definitions?.[prop];
+			if (val || ['lie', 'truth', 'want', 'need'].includes(prop)) {
+				specs.push({
+					label,
+					fmKey: prop,
+					value: val,
+					type: 'textarea',
+					readOnly: !source.filePath,
+				});
+			}
+		}
+		renderEditableFieldBox(defSection, source.filePath, specs, fieldCb, { className: 'is-definition' });
+	} else if (col.type === 'Subplot') {
+		renderEditableFieldBox(defSection, source.filePath, [{
+			label: 'opis',
+			fmKey: 'opis',
+			value: source.description,
+			type: 'textarea',
+			readOnly: !source.filePath,
+		}], fieldCb, { className: 'is-definition' });
+	} else {
+		renderEditableFieldBox(defSection, source.filePath, [{
+			label: 'id',
+			fmKey: 'id',
+			value: source.id,
+			readOnly: true,
+		}], fieldCb, { className: 'is-definition' });
+	}
 
-	const emptyRow = fillTable.createDiv('ff-pg-fill-row is-muted');
-	emptyRow.createSpan({ cls: 'ff-pg-fill-name', text: 'Beaty bez wpisu' });
-	emptyRow.createSpan({ cls: 'ff-pg-fill-val', text: `${beatsWithoutEntries} z ${state.data.beats.length}` });
+	// Sekcja: WPISY W ZAKRESIE (kolumna lub podkolumna)
+	const rangeTitle = sub === undefined
+		? 'WPISY W ZAKRESIE (CAŁA KOLUMNA)'
+		: `WPISY W ZAKRESIE (${String(sub).toUpperCase()})`;
+	const rangeSection = body.createDiv('ff-pg-drawer-section');
+	rangeSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: rangeTitle });
+	const rangeGroups: EntryGroupSpec[] = [];
+	for (const beat of state.data.beats) {
+		const items: EntryGroupSpec['items'] = [];
+		for (const s of subsToCheck) {
+			const values = cellValue(beat, col.source.id, s, colType);
+			if (values.length > 0) {
+				items.push({
+					label: s ?? undefined,
+					filePath: beat.filePath,
+					key: cellKey(col.source.id, s, colType),
+					values,
+				});
+			}
+		}
+		if (items.length > 0) {
+			rangeGroups.push({
+				title: `Beat ${beat.order} — ${beat.name}`,
+				items,
+			});
+		}
+	}
+	const firstRangeBeat = state.data.beats[0];
+	renderEntryGroups(rangeSection, rangeGroups, callbacks, {
+		emptyText: 'Brak wpisów w tym zakresie',
+		addTarget: firstRangeBeat
+			? {
+				filePath: firstRangeBeat.filePath,
+				key: cellKey(col.source.id, subsToCheck[0] ?? null, colType),
+			}
+			: undefined,
+	});
 
 	// Sekcja: WALIDACJE
 	const valSection = body.createDiv('ff-pg-drawer-section');
@@ -448,12 +336,6 @@ function renderColumnContent(
 		});
 		openFileBtn.addEventListener('click', () => callbacks.onOpenFile(source.filePath));
 	}
-	const showInGridBtn = actions.createEl('button', {
-		cls: 'ff-pg-action-btn mod-cta',
-		text: 'Pokaż w PlotGrid',
-		attr: { type: 'button' },
-	});
-	showInGridBtn.addEventListener('click', () => callbacks.onShowInPlotGrid?.(col.source.id));
 }
 
 // ---------------------------------------------------------------------------
@@ -473,27 +355,62 @@ function renderBeatContent(
 	const subinfo = [`Akt ${beat.act}`, beat.range ? `Range ${beat.range}` : null, `Order ${beat.order}`].filter(Boolean).join(' · ');
 	body.createDiv({ cls: 'ff-pg-drawer-subinfo', text: subinfo });
 
-	// PURPOSE
-	if (beat.purpose) {
-		const pSection = body.createDiv('ff-pg-drawer-section');
-		pSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'PURPOSE' });
-		pSection.createDiv({ cls: 'ff-pg-def-text', text: beat.purpose });
-	}
-
-	// FRONTMATTER
+	// ATRYBUTY — dane frontmattera w wyglądzie definicji kolumny, z edycją wartości
 	const fmSection = body.createDiv('ff-pg-drawer-section');
-	fmSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'FRONTMATTER' });
-	const fmSnippet = [
-		'Class: Beat',
-		`Act: ${beat.act}`,
-		`Order: ${beat.order}`,
-		beat.range ? `Range: ${beat.range}` : null,
-		beat.tension ? `StoryTension: ${beat.tension}` : null,
-		beat.pacing ? `StoryPacing: ${beat.pacing}` : null,
-		beat.pov ? `POV: "[[Postacie/${beat.pov}|${beat.pov}]]"` : null,
-		beat.status ? `Status: ${beat.status}` : null,
-	].filter(Boolean).join('\n');
-	fmSection.createEl('pre', { cls: 'ff-pg-yaml-snippet font-mono', text: fmSnippet });
+	fmSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ATRYBUTY' });
+	const fieldCb = { onSaveField: callbacks.onSaveField };
+	// Class i Order są ustawiane przez aplikację — nie są wystawione do edycji.
+	const fields: EditableFieldSpec[] = [
+		{ label: 'Act', fmKey: 'Act', value: beat.act, type: 'number' },
+		{ label: 'Range', fmKey: 'Range', value: beat.range },
+		{ label: 'StoryTension', fmKey: 'StoryTension', value: beat.tension, type: 'number' },
+		{ label: 'StoryPacing', fmKey: 'StoryPacing', value: beat.pacing, type: 'number' },
+		{ label: 'Purpose', fmKey: 'Purpose', value: beat.purpose, type: 'textarea' },
+		{ label: 'POV', fmKey: 'POV', value: beat.pov },
+		{ label: 'Status', fmKey: 'Status', value: beat.status },
+	];
+	renderEditableFieldBox(fmSection, beat.filePath, fields, fieldCb, { className: 'is-attributes' });
+
+	// WPISY W WIERSZU — wszystkie wpisy beatu pogrupowane wg kolumn/podkolumn
+	const entriesSection = body.createDiv('ff-pg-drawer-section');
+	entriesSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'WPISY W WIERSZU' });
+	const beatGroups: EntryGroupSpec[] = [];
+	for (const col of state.data.cols) {
+		const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
+		const leaves = col.leaves.length > 0 ? col.leaves : [null];
+		const items: EntryGroupSpec['items'] = [];
+		for (const sub of leaves) {
+			const values = cellValue(beat, col.source.id, sub, colType);
+			if (values.length > 0) {
+				items.push({
+					label: sub ?? undefined,
+					filePath: beat.filePath,
+					key: cellKey(col.source.id, sub, colType),
+					values,
+				});
+			}
+		}
+		if (items.length > 0) {
+			beatGroups.push({
+				title: `${col.type.toUpperCase()}: ${(col.source as any).nazwa}`,
+				items,
+			});
+		}
+	}
+	const firstBeatCol = state.data.cols[0];
+	renderEntryGroups(entriesSection, beatGroups, callbacks, {
+		emptyText: 'Brak wpisów w tym wierszu',
+		addTarget: firstBeatCol
+			? {
+				filePath: beat.filePath,
+				key: cellKey(
+					firstBeatCol.source.id,
+					firstBeatCol.leaves[0] ?? null,
+					firstBeatCol.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic',
+				),
+			}
+			: undefined,
+	});
 
 	// SCENY W BEACIE
 	const beatScenes = state.data.scenes.filter(s => s.beat && s.beat.toLowerCase() === beat.name.toLowerCase());
@@ -520,12 +437,15 @@ function renderBeatContent(
 	});
 	openBtn.addEventListener('click', () => callbacks.onOpenFile(beat.filePath));
 
-	const showInGridBtn = actions.createEl('button', {
-		cls: 'ff-pg-action-btn mod-cta',
-		text: 'Pokaż w PlotGrid',
-		attr: { type: 'button' },
-	});
-	showInGridBtn.addEventListener('click', () => callbacks.onShowInPlotGrid?.(undefined, beat.filePath));
+	// Pokaż w PlotGrid ma sens tylko poza zakładką PlotGrid
+	if (state.activeTab !== 'plotgrid') {
+		const showInGridBtn = actions.createEl('button', {
+			cls: 'ff-pg-action-btn mod-cta',
+			text: 'Pokaż w PlotGrid',
+			attr: { type: 'button' },
+		});
+		showInGridBtn.addEventListener('click', () => callbacks.onShowInPlotGrid?.(undefined, beat.filePath));
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -592,7 +512,7 @@ function renderSceneContent(
 	});
 	openBtn.addEventListener('click', () => callbacks.onOpenFile(scene.filePath));
 
-	if (scene.beat) {
+	if (scene.beat && state.activeTab !== 'plotgrid') {
 		const beatFile = state.data.beats.find(b => b.name.toLowerCase() === scene.beat?.toLowerCase());
 		const showBeatBtn = actions.createEl('button', {
 			cls: 'ff-pg-action-btn mod-cta',
@@ -648,20 +568,26 @@ function renderSecretContent(
 		}
 	}
 
-	// FRONTMATTER
-	const fmSection = body.createDiv('ff-pg-drawer-section');
-	fmSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'FRONTMATTER' });
-	const fmSnippet = [
-		'Class: Secret',
-		`id: ${secret.id}`,
-		`title: ${secret.tytul}`,
-		`known_by: [${secret.ktoWie.join(', ')}]`,
-		secret.revealTarget ? `reveal_target: "[[Beats/${secret.revealTarget}|${secret.revealTarget}]]"` : null,
-		`twist: ${secret.twist}`,
-		`seed_required: ${secret.zasiewWymagany}`,
-		secret.status ? `Status: ${secret.status}` : null,
-	].filter(Boolean).join('\n');
-	fmSection.createEl('pre', { cls: 'ff-pg-yaml-snippet font-mono', text: fmSnippet });
+	// ATRYBUTY — tak samo jak w inspektorze beatu, z edycją w miejscu i autosave.
+	const attrSection = body.createDiv('ff-pg-drawer-section');
+	attrSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ATRYBUTY' });
+	const secretFields: EditableFieldSpec[] = [
+		{ label: 'id', fmKey: 'id', value: secret.id, readOnly: true },
+		{ label: 'title', fmKey: 'title', value: secret.tytul },
+		{ label: 'prawda', fmKey: 'prawda', value: secret.prawda, type: 'textarea' },
+		{ label: 'known_by', fmKey: 'known_by', value: secret.ktoWie.join(', ') },
+		{ label: 'reveal_target', fmKey: 'reveal_target', value: secret.revealTarget },
+		{ label: 'twist', fmKey: 'twist', value: secret.twist ? 'tak' : 'nie' },
+		{ label: 'seed_required', fmKey: 'seed_required', value: secret.zasiewWymagany ? 'tak' : 'nie' },
+		{ label: 'Status', fmKey: 'Status', value: secret.status },
+	];
+	renderEditableFieldBox(
+		attrSection,
+		secret.filePath,
+		secretFields,
+		{ onSaveField: callbacks.onSaveField },
+		{ className: 'is-attributes' },
+	);
 
 	// Przyciski akcji
 	const actions = body.createDiv('ff-pg-drawer-actions');
@@ -672,10 +598,12 @@ function renderSecretContent(
 	});
 	openBtn.addEventListener('click', () => callbacks.onOpenFile(secret.filePath));
 
-	const showInGridBtn = actions.createEl('button', {
-		cls: 'ff-pg-action-btn mod-cta',
-		text: 'Pokaż w PlotGrid',
-		attr: { type: 'button' },
-	});
-	showInGridBtn.addEventListener('click', () => callbacks.onShowInPlotGrid?.(secret.id));
+	if (state.activeTab !== 'plotgrid') {
+		const showInGridBtn = actions.createEl('button', {
+			cls: 'ff-pg-action-btn mod-cta',
+			text: 'Pokaż w PlotGrid',
+			attr: { type: 'button' },
+		});
+		showInGridBtn.addEventListener('click', () => callbacks.onShowInPlotGrid?.(secret.id));
+	}
 }

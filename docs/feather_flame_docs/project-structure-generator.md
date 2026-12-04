@@ -8,7 +8,7 @@ Wdrożono podstawę modelu danych i serwisu wtyczki do obsługi profili struktur
 - preset `Sanderson — 9 punktów`
 - pusty preset `Pusty`
 - `StructureManager` do tworzenia, walidacji i planowania plików projektu
-- integrację ustawień i prosty widok sekcji w ustawieniach Firefly
+- integrację ustawień i prosty widok sekcji w ustawieniach FeatherFlame
 
 ## Założenia
 
@@ -44,7 +44,7 @@ Zdefiniowane w `src/models/StructurePresets.ts`:
 
 ## Integracja z ustawieniami
 
-Plugin zapisuje ustawienia w `FireflySettings` oraz wyświetla sekcję w panelu ustawień:
+Plugin zapisuje ustawienia w `FeatherFlameSettings` oraz wyświetla sekcję w panelu ustawień:
 
 - `src/settings.ts`
 - `src/views/ProjectStructureSettingSection.ts`

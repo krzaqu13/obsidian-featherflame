@@ -1,10 +1,15 @@
 import type { PlotGridState } from '../state/PlotGridState';
 import { renderTensionTempoBars } from '../components/TensionTempoBars';
 import { renderSecretChip } from '../components/SecretChip';
-import { cellValue } from '../../../../services/PlotGridReader';
+import { cellKey, cellValue } from '../../../../services/PlotGridReader';
+import {
+	renderEntryGroups,
+	type EntryGroupSpec,
+	type EntryEditCallbacks,
+} from '../components/EditableEntryList';
 import type { SecretEventKind } from '../../../../models/Secret';
 
-export interface PlotGridBeatsViewCallbacks {
+export interface PlotGridBeatsViewCallbacks extends EntryEditCallbacks {
 	onSelectBeat: (beatFilePath: string) => void;
 	onSelectSecret: (secretId: string) => void;
 }
@@ -33,6 +38,7 @@ export function renderPlotGridBeatsView(
 	// TBODY
 	const tbody = table.createEl('tbody');
 	const totalCols = state.data.cols.length;
+	const totalTableCols = trHead.children.length;
 
 	for (const beat of state.data.beats) {
 		const isSelected = state.selection?.kind === 'beat' && state.selection.beatFilePath === beat.filePath;
@@ -110,6 +116,53 @@ export function renderPlotGridBeatsView(
 		tr.addEventListener('click', () => {
 			callbacks.onSelectBeat(beat.filePath);
 		});
+
+		// Rozwinięcie wpisów z wiersza beatu (gdy beat jest zaznaczony)
+		if (isSelected) {
+			const entriesTr = tbody.createEl('tr', { cls: 'ff-pg-beat-entries-tr' });
+			const tdEntries = entriesTr.createEl('td', {
+				attr: { colspan: String(totalTableCols) },
+			});
+			tdEntries.createDiv({ cls: 'ff-pg-beat-entries-head', text: `WPISY — ${beat.name}` });
+
+			const groups: EntryGroupSpec[] = [];
+			for (const col of state.data.cols) {
+				const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
+				const leaves = col.leaves.length > 0 ? col.leaves : [null];
+				const items: EntryGroupSpec['items'] = [];
+				for (const sub of leaves) {
+					const values = cellValue(beat, col.source.id, sub, colType);
+					if (values.length > 0) {
+						items.push({
+							label: sub ?? undefined,
+							filePath: beat.filePath,
+							key: cellKey(col.source.id, sub, colType),
+							values,
+						});
+					}
+				}
+				if (items.length > 0) {
+					groups.push({
+						title: `${col.type.toUpperCase()}: ${(col.source as any).nazwa}`,
+						items,
+					});
+				}
+			}
+			const firstCol = state.data.cols[0];
+			renderEntryGroups(tdEntries, groups, callbacks, {
+				emptyText: 'Brak wpisów w tym wierszu',
+				addTarget: firstCol
+					? {
+						filePath: beat.filePath,
+						key: cellKey(
+							firstCol.source.id,
+							firstCol.leaves[0] ?? null,
+							firstCol.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic',
+						),
+					}
+					: undefined,
+			});
+		}
 	}
 
 	return scrollWrap;

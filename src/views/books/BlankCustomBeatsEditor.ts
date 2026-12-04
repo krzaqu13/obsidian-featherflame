@@ -39,17 +39,17 @@ export class BlankCustomBeatsEditor {
 	render(container: HTMLElement): void {
 		this.containerEl = container;
 		container.empty();
-		container.addClass('firefly-custom-beats-editor');
+		container.addClass('feather-flame-custom-beats-editor');
 
 		// 1. Nazwa modelu Beatów
-		const nameSection = container.createDiv('firefly-custom-model-name-row');
-		const nameLabel = nameSection.createEl('label', { cls: 'firefly-model-name-label' });
-		setIcon(nameLabel.createSpan('firefly-icon-span'), 'tag');
+		const nameSection = container.createDiv('feather-flame-custom-model-name-row');
+		const nameLabel = nameSection.createEl('label', { cls: 'feather-flame-model-name-label' });
+		setIcon(nameLabel.createSpan('feather-flame-icon-span'), 'tag');
 		nameLabel.createSpan({ text: 'Nazwa Beat Modelu:' });
 
 		const nameInput = nameSection.createEl('input', {
 			type: 'text',
-			cls: 'firefly-model-name-input',
+			cls: 'feather-flame-model-name-input',
 			value: this.modelName,
 			placeholder: 'Wpisz nazwę Beat Modelu (np. Moja 4-aktowa struktura)...',
 		});
@@ -59,20 +59,20 @@ export class BlankCustomBeatsEditor {
 		};
 
 		// 2. Header listy z przyciskami
-		const header = container.createDiv('firefly-custom-beats-header');
-		const headerLeft = header.createDiv('firefly-custom-beats-title-wrap');
-		setIcon(headerLeft.createSpan('firefly-custom-beats-icon'), 'list-ordered');
+		const header = container.createDiv('feather-flame-custom-beats-header');
+		const headerLeft = header.createDiv('feather-flame-custom-beats-title-wrap');
+		setIcon(headerLeft.createSpan('feather-flame-custom-beats-icon'), 'list-ordered');
 		headerLeft.createEl('strong', { text: `Zdefiniowane Beaty (${this.beats.length})` });
 
-		const headerActions = header.createDiv('firefly-custom-beats-header-actions');
+		const headerActions = header.createDiv('feather-flame-custom-beats-header-actions');
 
 		if (this.onSaveGlobal) {
 			const saveGlobalBtn = headerActions.createEl('button', {
-				cls: 'firefly-btn-save-global',
+				cls: 'feather-flame-btn-save-global',
 				text: 'Zapisz Beat Model w wtyczce',
 				attr: { title: 'Zapisuje ten model do ustawień wtyczki — będzie dostępny we wszystkich książkach' },
 			});
-			setIcon(saveGlobalBtn.createSpan('firefly-icon-span-btn'), 'bookmark');
+			setIcon(saveGlobalBtn.createSpan('feather-flame-icon-span-btn'), 'bookmark');
 			saveGlobalBtn.onclick = async () => {
 				saveGlobalBtn.disabled = true;
 				try {
@@ -84,7 +84,7 @@ export class BlankCustomBeatsEditor {
 		}
 
 		const addBtn = headerActions.createEl('button', {
-			cls: 'mod-cta firefly-btn-add-beat',
+			cls: 'mod-cta feather-flame-btn-add-beat',
 			text: '+ Dodaj beat',
 		});
 		addBtn.onclick = () => {
@@ -99,16 +99,16 @@ export class BlankCustomBeatsEditor {
 		};
 
 		if (this.beats.length === 0) {
-			const empty = container.createDiv('firefly-empty-state');
+			const empty = container.createDiv('feather-flame-empty-state');
 			empty.createEl('p', { text: 'Brak zdefiniowanych beatów. Kliknij „+ Dodaj beat”, aby stworzyć swój pierwszy rytm.' });
 			return;
 		}
 
 		// 3. Lista beatów z Drag & Drop
-		const list = container.createDiv('firefly-custom-beats-list');
+		const list = container.createDiv('feather-flame-custom-beats-list');
 
 		this.beats.forEach((beat, index) => {
-			const itemEl = list.createDiv('firefly-custom-beat-item');
+			const itemEl = list.createDiv('feather-flame-custom-beat-item');
 			itemEl.setAttribute('draggable', 'true');
 
 			itemEl.ondragstart = (e) => {
@@ -123,7 +123,7 @@ export class BlankCustomBeatsEditor {
 			itemEl.ondragend = () => {
 				this.draggedIndex = null;
 				itemEl.removeClass('is-dragging');
-				list.querySelectorAll('.firefly-custom-beat-item').forEach(el => el.removeClass('drag-over'));
+				list.querySelectorAll('.feather-flame-custom-beat-item').forEach(el => el.removeClass('drag-over'));
 			};
 
 			itemEl.ondragover = (e) => {
@@ -149,14 +149,14 @@ export class BlankCustomBeatsEditor {
 				}
 			};
 
-			const leftControls = itemEl.createDiv('firefly-beat-left-controls');
-			const dragHandle = leftControls.createSpan('firefly-drag-handle');
+			const leftControls = itemEl.createDiv('feather-flame-beat-left-controls');
+			const dragHandle = leftControls.createSpan('feather-flame-drag-handle');
 			setIcon(dragHandle, 'grip-vertical');
 			dragHandle.setAttribute('title', 'Przeciągnij, aby zmienić kolejność');
 
-			leftControls.createSpan({ cls: 'firefly-beat-num-badge', text: `#${index + 1}` });
+			leftControls.createSpan({ cls: 'feather-flame-beat-num-badge', text: `#${index + 1}` });
 
-			const actSelect = leftControls.createEl('select', { cls: 'firefly-beat-act-select' });
+			const actSelect = leftControls.createEl('select', { cls: 'feather-flame-beat-act-select' });
 			for (let a = 1; a <= 5; a++) {
 				const opt = actSelect.createEl('option', { value: String(a), text: `Akt ${a}` });
 				if (beat.act === a) opt.selected = true;
@@ -166,10 +166,10 @@ export class BlankCustomBeatsEditor {
 				this.onChange(this.beats, this.modelName);
 			};
 
-			const bodyEl = itemEl.createDiv('firefly-beat-item-body');
+			const bodyEl = itemEl.createDiv('feather-flame-beat-item-body');
 			const nameInput = bodyEl.createEl('input', {
 				type: 'text',
-				cls: 'firefly-beat-name-input',
+				cls: 'feather-flame-beat-name-input',
 				value: beat.name,
 				placeholder: 'Nazwa beatu...',
 			});
@@ -182,7 +182,7 @@ export class BlankCustomBeatsEditor {
 
 			const purposeInput = bodyEl.createEl('input', {
 				type: 'text',
-				cls: 'firefly-beat-purpose-input',
+				cls: 'feather-flame-beat-purpose-input',
 				value: beat.purpose || '',
 				placeholder: 'Cel / funkcja beatu w fabule (opcjonalnie)...',
 			});
@@ -193,9 +193,9 @@ export class BlankCustomBeatsEditor {
 				this.onChange(this.beats, this.modelName);
 			};
 
-			const rightActions = itemEl.createDiv('firefly-beat-right-actions');
+			const rightActions = itemEl.createDiv('feather-flame-beat-right-actions');
 			const deleteBtn = rightActions.createEl('button', {
-				cls: 'mod-warning firefly-icon-btn',
+				cls: 'mod-warning feather-flame-icon-btn',
 				attr: { title: 'Usuń beat' },
 			});
 			setIcon(deleteBtn, 'trash-2');

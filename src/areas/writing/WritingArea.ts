@@ -1,18 +1,18 @@
 import { setIcon } from 'obsidian';
-import type FireflyPlugin from '../../main';
+import type FeatherFlamePlugin from '../../main';
 import { WritingBoard } from './WritingBoard';
 import { TimelineView } from './TimelineView';
 import { ManuscriptView } from './ManuscriptView';
 import { StoryGraphView } from './StoryGraphView';
 
 export class WritingArea {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private onStateChange?: () => void;
 	activeTimeline: TimelineView | null = null;
 	activeManuscript: ManuscriptView | null = null;
 	activeStoryGraph: StoryGraphView | null = null;
 
-	constructor(plugin: FireflyPlugin, onStateChange?: () => void) {
+	constructor(plugin: FeatherFlamePlugin, onStateChange?: () => void) {
 		this.plugin = plugin;
 		this.onStateChange = onStateChange;
 	}
@@ -82,7 +82,7 @@ export class WritingArea {
 
 	/**
 	 * Buduje kontrolki osi czasu w przekazanym kontenerze topbara.
-	 * Wywoływane przez FireflyMainView.renderTopbar() gdy aktywna zakładka to 'timeline'.
+	 * Wywoływane przez FeatherFlameMainView.renderTopbar() gdy aktywna zakładka to 'timeline'.
 	 */
 	buildTimelineControls(rightEl: HTMLElement): void {
 		const tl = this.activeTimeline;
@@ -90,7 +90,7 @@ export class WritingArea {
 
 		// Swimlane toggle
 		const swimBtn = rightEl.createEl('button', {
-			cls: `firefly-topbar-mode-btn${tl.swimlaneMode ? ' is-active' : ''}`,
+			cls: `feather-flame-topbar-mode-btn${tl.swimlaneMode ? ' is-active' : ''}`,
 			attr: { 'aria-label': tl.swimlaneMode ? 'Widok liniowy' : 'Widok swimlane' },
 		});
 		setIcon(swimBtn.createSpan(), 'columns-2');
@@ -103,10 +103,10 @@ export class WritingArea {
 
 		// Swimlane group-by (widoczny tylko gdy swimlane włączony)
 		if (tl.swimlaneMode) {
-			rightEl.createDiv('firefly-topbar-separator');
-			const groupWrap = rightEl.createDiv('firefly-topbar-group');
-			groupWrap.createSpan({ cls: 'firefly-topbar-group-label', text: 'Pasy wg:' });
-			const groupSelect = groupWrap.createEl('select', { cls: 'firefly-topbar-select' });
+			rightEl.createDiv('feather-flame-topbar-separator');
+			const groupWrap = rightEl.createDiv('feather-flame-topbar-group');
+			groupWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Pasy wg:' });
+			const groupSelect = groupWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 			groupSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 			for (const [value, label] of [
 				['pov', 'POV'],
@@ -123,12 +123,12 @@ export class WritingArea {
 			});
 		}
 
-		rightEl.createDiv('firefly-topbar-separator');
+		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// Kolejność
-		const orderWrap = rightEl.createDiv('firefly-topbar-group');
-		orderWrap.createSpan({ cls: 'firefly-topbar-group-label', text: 'Kolejność:' });
-		const orderSelect = orderWrap.createEl('select', { cls: 'firefly-topbar-select' });
+		const orderWrap = rightEl.createDiv('feather-flame-topbar-group');
+		orderWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Kolejność:' });
+		const orderSelect = orderWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 		orderSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 		for (const [value, label] of [
 			['reading', 'Czytania'],
@@ -142,11 +142,11 @@ export class WritingArea {
 			tl.rerender();
 		});
 
-		rightEl.createDiv('firefly-topbar-separator');
+		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// Zoom out
 		const zoomOut = rightEl.createEl('button', {
-			cls: 'firefly-topbar-icon-btn',
+			cls: 'feather-flame-topbar-icon-btn',
 			attr: { 'aria-label': 'Pomniejsz' },
 		});
 		setIcon(zoomOut, 'minus');
@@ -157,12 +157,12 @@ export class WritingArea {
 		});
 
 		const zoomLabel = rightEl.createSpan({
-			cls: 'firefly-topbar-zoom-label',
+			cls: 'feather-flame-topbar-zoom-label',
 			text: `${Math.round(tl.zoomLevel * 100)}%`,
 		});
 
 		const zoomIn = rightEl.createEl('button', {
-			cls: 'firefly-topbar-icon-btn',
+			cls: 'feather-flame-topbar-icon-btn',
 			attr: { 'aria-label': 'Powiększ' },
 		});
 		setIcon(zoomIn, 'plus');
@@ -172,11 +172,11 @@ export class WritingArea {
 			tl.rerender();
 		});
 
-		rightEl.createDiv('firefly-topbar-separator');
+		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// Refresh
 		const refreshBtn = rightEl.createEl('button', {
-			cls: 'firefly-topbar-icon-btn',
+			cls: 'feather-flame-topbar-icon-btn',
 			attr: { 'aria-label': 'Odśwież' },
 		});
 		setIcon(refreshBtn, 'refresh-cw');
@@ -206,9 +206,9 @@ export class WritingArea {
 	}
 
 	private renderPlaceholder(el: HTMLElement, icon: string, title: string, subtitle: string): void {
-		const ph = el.createDiv('firefly-placeholder');
-		setIcon(ph.createDiv({ cls: 'firefly-placeholder-icon' }), icon);
-		ph.createEl('h2', { cls: 'firefly-placeholder-title', text: title });
-		ph.createEl('p', { cls: 'firefly-placeholder-subtitle', text: subtitle });
+		const ph = el.createDiv('feather-flame-placeholder');
+		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), icon);
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: title });
+		ph.createEl('p', { cls: 'feather-flame-placeholder-subtitle', text: subtitle });
 	}
 }

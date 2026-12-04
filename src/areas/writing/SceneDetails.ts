@@ -6,7 +6,7 @@ import {
 	TFile,
 	setIcon,
 } from 'obsidian';
-import type FireflyPlugin from '../../main';
+import type FeatherFlamePlugin from '../../main';
 import {
 	Scene,
 	SceneStatus,
@@ -53,18 +53,18 @@ export class ConfirmModal extends Modal {
 	onOpen(): void {
 		const { contentEl } = this;
 		contentEl.empty();
-		contentEl.addClass('firefly-confirm-modal');
+		contentEl.addClass('feather-flame-confirm-modal');
 
 		contentEl.createEl('h2', { text: this.titleText });
 		contentEl.createEl('p', { text: this.messageText });
 
-		const btnRow = contentEl.createDiv('firefly-modal-btn-row');
-		const cancelBtn = btnRow.createEl('button', { text: 'Anuluj', cls: 'firefly-modal-btn' });
+		const btnRow = contentEl.createDiv('feather-flame-modal-btn-row');
+		const cancelBtn = btnRow.createEl('button', { text: 'Anuluj', cls: 'feather-flame-modal-btn' });
 		cancelBtn.addEventListener('click', () => this.close());
 
 		const confirmBtn = btnRow.createEl('button', {
 			text: this.confirmLabel,
-			cls: 'firefly-modal-btn firefly-modal-btn-warning mod-warning',
+			cls: 'feather-flame-modal-btn feather-flame-modal-btn-warning mod-warning',
 		});
 		confirmBtn.addEventListener('click', () => {
 			this.close();
@@ -93,22 +93,22 @@ export function renderTagPillInput(opts: {
 	let currentValues = [...(opts.values || [])];
 
 	container.empty();
-	container.addClass('firefly-tag-pill-container');
+	container.addClass('feather-flame-tag-pill-container');
 
-	const listEl = container.createDiv('firefly-tag-pill-list');
+	const listEl = container.createDiv('feather-flame-tag-pill-list');
 
 	const renderPills = () => {
 		listEl.empty();
 		for (const val of currentValues) {
 			const isHighlight = highlightValue && val.toLowerCase() === highlightValue.toLowerCase();
 			const pill = listEl.createSpan({
-				cls: `firefly-tag-pill${isHighlight ? ' is-highlight' : ''}`,
+				cls: `feather-flame-tag-pill${isHighlight ? ' is-highlight' : ''}`,
 			});
-			pill.createSpan({ text: val, cls: 'firefly-tag-pill-text' });
+			pill.createSpan({ text: val, cls: 'feather-flame-tag-pill-text' });
 			if (isHighlight && highlightLabel) {
-				pill.createSpan({ text: ` ${highlightLabel}`, cls: 'firefly-tag-pill-badge' });
+				pill.createSpan({ text: ` ${highlightLabel}`, cls: 'feather-flame-tag-pill-badge' });
 			}
-			const removeBtn = pill.createSpan({ text: '×', cls: 'firefly-tag-pill-remove' });
+			const removeBtn = pill.createSpan({ text: '×', cls: 'feather-flame-tag-pill-remove' });
 			removeBtn.addEventListener('click', (e) => {
 				e.stopPropagation();
 				currentValues = currentValues.filter((v) => v !== val);
@@ -118,13 +118,13 @@ export function renderTagPillInput(opts: {
 		}
 
 		// Input do wpisywania i wyszukiwania
-		const inputWrapper = listEl.createDiv('firefly-tag-pill-input-wrap');
+		const inputWrapper = listEl.createDiv('feather-flame-tag-pill-input-wrap');
 		const input = inputWrapper.createEl('input', {
-			cls: 'firefly-tag-pill-input',
+			cls: 'feather-flame-tag-pill-input',
 			attr: { type: 'text', placeholder: currentValues.length === 0 ? (placeholder || 'Dodaj…') : '+' },
 		});
 
-		const dropdown = inputWrapper.createDiv('firefly-suggest-dropdown');
+		const dropdown = inputWrapper.createDiv('feather-flame-suggest-dropdown');
 		dropdown.setCssStyles({ display: 'none' });
 
 		const showDropdown = () => {
@@ -143,7 +143,7 @@ export function renderTagPillInput(opts: {
 			}
 
 			filtered.slice(0, 10).forEach((item, idx) => {
-				const opt = dropdown.createDiv('firefly-suggest-item');
+				const opt = dropdown.createDiv('feather-flame-suggest-item');
 				opt.setText(item);
 				opt.addEventListener('mousedown', (e) => {
 					e.preventDefault();
@@ -201,21 +201,21 @@ export function renderAutocompleteInput(opts: {
 }): void {
 	const { container, value, getSuggestions, onChange, placeholder, icon } = opts;
 	container.empty();
-	container.addClass('firefly-autocomplete-container');
+	container.addClass('feather-flame-autocomplete-container');
 
-	const wrap = container.createDiv('firefly-autocomplete-input-wrap');
+	const wrap = container.createDiv('feather-flame-autocomplete-input-wrap');
 	if (icon) {
-		const iconEl = wrap.createSpan({ cls: 'firefly-autocomplete-icon' });
+		const iconEl = wrap.createSpan({ cls: 'feather-flame-autocomplete-icon' });
 		setIcon(iconEl, icon);
 	}
 
 	const input = wrap.createEl('input', {
-		cls: 'firefly-autocomplete-input',
+		cls: 'feather-flame-autocomplete-input',
 		attr: { type: 'text', placeholder: placeholder || 'Wyszukaj…' },
 	});
 	input.value = value || '';
 
-	const dropdown = wrap.createDiv('firefly-suggest-dropdown');
+	const dropdown = wrap.createDiv('feather-flame-suggest-dropdown');
 	dropdown.setCssStyles({ display: 'none' });
 
 	const showDropdown = () => {
@@ -230,7 +230,7 @@ export function renderAutocompleteInput(opts: {
 		}
 
 		filtered.slice(0, 10).forEach((item) => {
-			const opt = dropdown.createDiv('firefly-suggest-item');
+			const opt = dropdown.createDiv('feather-flame-suggest-item');
 			opt.setText(item);
 			opt.addEventListener('mousedown', (e) => {
 				e.preventDefault();
@@ -265,14 +265,14 @@ export function renderAutocompleteInput(opts: {
  * Zawiera wszystkie funkcje i pola z InspectorComponent w obsidian-storyline-1.10.78.
  */
 export class SceneDetails {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private container: HTMLElement;
 	private currentScene: Scene | null = null;
 	private callbacks: SceneDetailsCallbacks;
 
 	constructor(
 		container: HTMLElement,
-		plugin: FireflyPlugin,
+		plugin: FeatherFlamePlugin,
 		callbacks: SceneDetailsCallbacks
 	) {
 		this.container = container;
@@ -320,26 +320,26 @@ export class SceneDetails {
 		if (!scene) return;
 
 		this.container.empty();
-		this.container.addClass('firefly-inspector-panel');
+		this.container.addClass('feather-flame-inspector-panel');
 
-		const inspector = this.container.createDiv('firefly-inspector');
+		const inspector = this.container.createDiv('feather-flame-inspector');
 
 		// ── 1. Header ───────────────────────────────────────────────
-		const header = inspector.createDiv('firefly-inspector-header');
-		header.createEl('h3', { text: 'Szczegóły sceny', cls: 'firefly-inspector-title' });
+		const header = inspector.createDiv('feather-flame-inspector-header');
+		header.createEl('h3', { text: 'Szczegóły sceny', cls: 'feather-flame-inspector-title' });
 
 		const closeBtn = header.createEl('button', {
-			cls: 'firefly-inspector-close clickable-icon',
+			cls: 'feather-flame-inspector-close clickable-icon',
 			attr: { 'aria-label': 'Zamknij panel szczegółów' },
 		});
 		setIcon(closeBtn, 'x');
 		closeBtn.addEventListener('click', () => this.hide());
 
 		// ── 2. Tytuł & Podtytuł ─────────────────────────────────────
-		const titleSection = inspector.createDiv('firefly-inspector-title-section');
+		const titleSection = inspector.createDiv('feather-flame-inspector-title-section');
 
 		const titleInput = titleSection.createEl('input', {
-			cls: 'firefly-inspector-title-input',
+			cls: 'feather-flame-inspector-title-input',
 			attr: { type: 'text', placeholder: 'Tytuł sceny…' },
 		});
 		titleInput.value = scene.title || '';
@@ -353,7 +353,7 @@ export class SceneDetails {
 		});
 
 		const subtitleInput = titleSection.createEl('input', {
-			cls: 'firefly-inspector-subtitle-input',
+			cls: 'feather-flame-inspector-subtitle-input',
 			attr: { type: 'text', placeholder: 'Podtytuł (opcjonalny)…' },
 		});
 		subtitleInput.value = scene.subtitle || '';
@@ -364,13 +364,13 @@ export class SceneDetails {
 		});
 
 		// ── 3. Akt / Rozdział / Sekwencja ────────────────────────────
-		const acRow = inspector.createDiv('firefly-inspector-section firefly-inspector-grid-3');
+		const acRow = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-grid-3');
 
 		// Akt
-		const actGroup = acRow.createDiv('firefly-inspector-field');
-		actGroup.createSpan({ cls: 'firefly-inspector-label', text: 'Akt' });
+		const actGroup = acRow.createDiv('feather-flame-inspector-field');
+		actGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Akt' });
 		const actInput = actGroup.createEl('input', {
-			cls: 'firefly-inspector-input',
+			cls: 'feather-flame-inspector-input',
 			attr: { type: 'text', placeholder: 'np. 1' },
 		});
 		actInput.value = scene.act !== undefined ? String(scene.act) : '';
@@ -383,9 +383,9 @@ export class SceneDetails {
 		});
 
 		// Prologue / Epilogue buttons
-		const actQuick = actGroup.createDiv('firefly-inspector-act-quick');
+		const actQuick = actGroup.createDiv('feather-flame-inspector-act-quick');
 		const proBtn = actQuick.createEl('button', {
-			cls: `firefly-inspector-quick-btn${String(scene.act).toLowerCase() === 'prologue' || String(scene.act).toLowerCase() === 'prolog' ? ' is-active' : ''}`,
+			cls: `feather-flame-inspector-quick-btn${String(scene.act).toLowerCase() === 'prologue' || String(scene.act).toLowerCase() === 'prolog' ? ' is-active' : ''}`,
 			text: 'Prolog',
 		});
 		proBtn.addEventListener('click', async () => {
@@ -399,7 +399,7 @@ export class SceneDetails {
 		});
 
 		const epiBtn = actQuick.createEl('button', {
-			cls: `firefly-inspector-quick-btn${String(scene.act).toLowerCase() === 'epilogue' || String(scene.act).toLowerCase() === 'epilog' ? ' is-active' : ''}`,
+			cls: `feather-flame-inspector-quick-btn${String(scene.act).toLowerCase() === 'epilogue' || String(scene.act).toLowerCase() === 'epilog' ? ' is-active' : ''}`,
 			text: 'Epilog',
 		});
 		epiBtn.addEventListener('click', async () => {
@@ -413,10 +413,10 @@ export class SceneDetails {
 		});
 
 		// Rozdział
-		const chGroup = acRow.createDiv('firefly-inspector-field');
-		chGroup.createSpan({ cls: 'firefly-inspector-label', text: 'Rozdział' });
+		const chGroup = acRow.createDiv('feather-flame-inspector-field');
+		chGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Rozdział' });
 		const chInput = chGroup.createEl('input', {
-			cls: 'firefly-inspector-input',
+			cls: 'feather-flame-inspector-input',
 			attr: { type: 'text', placeholder: 'np. 1' },
 		});
 		chInput.value = scene.chapter !== undefined ? String(scene.chapter) : '';
@@ -429,10 +429,10 @@ export class SceneDetails {
 		});
 
 		// Sekwencja
-		const seqGroup = acRow.createDiv('firefly-inspector-field');
-		seqGroup.createSpan({ cls: 'firefly-inspector-label', text: 'Sekwencja' });
+		const seqGroup = acRow.createDiv('feather-flame-inspector-field');
+		seqGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Sekwencja' });
 		const seqInput = seqGroup.createEl('input', {
-			cls: 'firefly-inspector-input',
+			cls: 'feather-flame-inspector-input',
 			attr: { type: 'number', placeholder: '#' },
 		});
 		seqInput.value = scene.sequence !== undefined ? String(scene.sequence) : '';
@@ -444,10 +444,10 @@ export class SceneDetails {
 		});
 
 		// ── 4. Chronological Order ──────────────────────────────────
-		const chronoSection = inspector.createDiv('firefly-inspector-section');
-		chronoSection.createSpan({ cls: 'firefly-inspector-label', text: 'Kolejność chronologiczna: ' });
+		const chronoSection = inspector.createDiv('feather-flame-inspector-section');
+		chronoSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Kolejność chronologiczna: ' });
 		const chronoInput = chronoSection.createEl('input', {
-			cls: 'firefly-inspector-input',
+			cls: 'feather-flame-inspector-input',
 			attr: { type: 'text', placeholder: 'Taka sama jak sekwencja jeśli puste' },
 		});
 		chronoInput.value = scene.chronologicalOrder !== undefined ? String(scene.chronologicalOrder) : '';
@@ -459,33 +459,33 @@ export class SceneDetails {
 		});
 
 		// ── 5. Status dropdown ──────────────────────────────────────
-		const statusSection = inspector.createDiv('firefly-inspector-section firefly-inspector-status-row');
-		statusSection.createSpan({ cls: 'firefly-inspector-label', text: 'Status: ' });
+		const statusSection = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-status-row');
+		statusSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Status: ' });
 
-		const statusDropdown = statusSection.createDiv('firefly-inspector-status-dropdown');
+		const statusDropdown = statusSection.createDiv('feather-flame-inspector-status-dropdown');
 		const currentStatus = scene.status || 'idea';
 		const currentCfg = getStatusCfg(currentStatus);
 
 		const statusButton = statusDropdown.createEl('button', {
-			cls: 'firefly-inspector-status-button',
+			cls: 'feather-flame-inspector-status-button',
 		});
-		const btnIcon = statusButton.createSpan({ cls: 'firefly-inspector-status-icon' });
+		const btnIcon = statusButton.createSpan({ cls: 'feather-flame-inspector-status-icon' });
 		setIcon(btnIcon, currentCfg.icon);
 		btnIcon.style.color = currentCfg.color;
 
-		const btnText = statusButton.createSpan({ text: currentCfg.label, cls: 'firefly-inspector-status-text' });
-		const btnChevron = statusButton.createSpan({ cls: 'firefly-inspector-status-chevron' });
+		const btnText = statusButton.createSpan({ text: currentCfg.label, cls: 'feather-flame-inspector-status-text' });
+		const btnChevron = statusButton.createSpan({ cls: 'feather-flame-inspector-status-chevron' });
 		setIcon(btnChevron, 'chevron-down');
 
-		const statusMenu = statusDropdown.createDiv('firefly-inspector-status-menu');
+		const statusMenu = statusDropdown.createDiv('feather-flame-inspector-status-menu');
 		statusMenu.setCssStyles({ display: 'none' });
 
 		STATUS_ORDER.forEach((s) => {
 			const cfg = getStatusCfg(s);
 			const item = statusMenu.createDiv({
-				cls: `firefly-inspector-status-item${s === currentStatus ? ' is-active' : ''}`,
+				cls: `feather-flame-inspector-status-item${s === currentStatus ? ' is-active' : ''}`,
 			});
-			const itemIcon = item.createSpan({ cls: 'firefly-inspector-status-icon' });
+			const itemIcon = item.createSpan({ cls: 'feather-flame-inspector-status-icon' });
 			setIcon(itemIcon, cfg.icon);
 			itemIcon.style.color = cfg.color;
 			item.createSpan({ text: cfg.label });
@@ -518,13 +518,13 @@ export class SceneDetails {
 		});
 
 		// ── 6. Nieaktywna scena (Checkbox) ──────────────────────────
-		const inactiveSection = inspector.createDiv('firefly-inspector-section firefly-inspector-inactive');
-		const inactiveLabel = inactiveSection.createEl('label', { cls: 'firefly-inspector-checkbox-row' });
+		const inactiveSection = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-inactive');
+		const inactiveLabel = inactiveSection.createEl('label', { cls: 'feather-flame-inspector-checkbox-row' });
 		const inactiveCheckbox = inactiveLabel.createEl('input', { type: 'checkbox' });
 		inactiveCheckbox.checked = !!scene.inactive;
 		inactiveLabel.createSpan({ text: 'Nieaktywna scena' });
 		inactiveSection.createDiv({
-			cls: 'firefly-inspector-help-text',
+			cls: 'feather-flame-inspector-help-text',
 			text: 'Nieaktywne sceny pozostają w projekcie, ale są ukrywane w manuskrypcie i eksporcie.',
 		});
 		inactiveCheckbox.addEventListener('change', async () => {
@@ -534,9 +534,9 @@ export class SceneDetails {
 		});
 
 		// ── 7. POV (Autocomplete) ───────────────────────────────────
-		const povSection = inspector.createDiv('firefly-inspector-section');
-		povSection.createSpan({ cls: 'firefly-inspector-label', text: 'POV (Punkt widzenia):' });
-		const povContainer = povSection.createDiv('firefly-inspector-field-wrap');
+		const povSection = inspector.createDiv('feather-flame-inspector-section');
+		povSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'POV (Punkt widzenia):' });
+		const povContainer = povSection.createDiv('feather-flame-inspector-field-wrap');
 		renderAutocompleteInput({
 			container: povContainer,
 			value: scene.pov || '',
@@ -551,9 +551,9 @@ export class SceneDetails {
 		});
 
 		// ── 8. Postacie (Tag-pill / chip list) ──────────────────────
-		const charSection = inspector.createDiv('firefly-inspector-section');
-		charSection.createSpan({ cls: 'firefly-inspector-label', text: 'Postacie w scenie:' });
-		const charPillContainer = charSection.createDiv('firefly-inspector-field-wrap');
+		const charSection = inspector.createDiv('feather-flame-inspector-section');
+		charSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Postacie w scenie:' });
+		const charPillContainer = charSection.createDiv('feather-flame-inspector-field-wrap');
 		renderTagPillInput({
 			container: charPillContainer,
 			values: scene.characters || [],
@@ -569,9 +569,9 @@ export class SceneDetails {
 		});
 
 		// ── 9. Lokacja (Autocomplete) ───────────────────────────────
-		const locSection = inspector.createDiv('firefly-inspector-section');
-		locSection.createSpan({ cls: 'firefly-inspector-label', text: 'Lokacja / Miejsce:' });
-		const locContainer = locSection.createDiv('firefly-inspector-field-wrap');
+		const locSection = inspector.createDiv('feather-flame-inspector-section');
+		locSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Lokacja / Miejsce:' });
+		const locContainer = locSection.createDiv('feather-flame-inspector-field-wrap');
 		renderAutocompleteInput({
 			container: locContainer,
 			value: scene.location || '',
@@ -586,11 +586,11 @@ export class SceneDetails {
 		});
 
 		// ── 10. Timeline Mode / Strand ──────────────────────────────
-		const tmRow = inspector.createDiv('firefly-inspector-section firefly-inspector-grid-2');
+		const tmRow = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-grid-2');
 
-		const tmGroup = tmRow.createDiv('firefly-inspector-field');
-		tmGroup.createSpan({ cls: 'firefly-inspector-label', text: 'Tryb osi czasu' });
-		const tmSelect = tmGroup.createEl('select', { cls: 'firefly-inspector-select' });
+		const tmGroup = tmRow.createDiv('feather-flame-inspector-field');
+		tmGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Tryb osi czasu' });
+		const tmSelect = tmGroup.createEl('select', { cls: 'feather-flame-inspector-select' });
 		for (const m of TIMELINE_MODES) {
 			const opt = tmSelect.createEl('option', { text: TIMELINE_MODE_LABELS[m], value: m });
 			if ((scene.timeline_mode || 'linear') === m) opt.selected = true;
@@ -601,10 +601,10 @@ export class SceneDetails {
 			await this.plugin.sceneReader.updateScene(scene.filePath, { timeline_mode: val });
 		});
 
-		const strandGroup = tmRow.createDiv('firefly-inspector-field');
-		strandGroup.createSpan({ cls: 'firefly-inspector-label', text: 'Pasmo (Strand)' });
+		const strandGroup = tmRow.createDiv('feather-flame-inspector-field');
+		strandGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Pasmo (Strand)' });
 		const strandInput = strandGroup.createEl('input', {
-			cls: 'firefly-inspector-input',
+			cls: 'feather-flame-inspector-input',
 			attr: { type: 'text', placeholder: 'np. "1943", "wątek główny"' },
 		});
 		strandInput.value = scene.timeline_strand || '';
@@ -615,15 +615,15 @@ export class SceneDetails {
 		});
 
 		// ── 11. Punkt łuku (Arc Point toggle) ───────────────────────
-		const arcRow = inspector.createDiv('firefly-inspector-section firefly-inspector-arc-row');
+		const arcRow = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-arc-row');
 		const arcCheckbox = arcRow.createEl('input', {
-			attr: { type: 'checkbox', id: 'firefly-arc-toggle' },
+			attr: { type: 'checkbox', id: 'feather-flame-arc-toggle' },
 		});
 		arcCheckbox.checked = !!scene.arcAnchor;
 		const arcLabel = arcRow.createEl('label', {
-			attr: { for: 'firefly-arc-toggle' },
+			attr: { for: 'feather-flame-arc-toggle' },
 			text: 'Kluczowy punkt łuku narracyjnego (Arc point)',
-			cls: 'firefly-inspector-checkbox-row',
+			cls: 'feather-flame-inspector-checkbox-row',
 		});
 		arcCheckbox.addEventListener('change', async () => {
 			scene.arcAnchor = arcCheckbox.checked || undefined;
@@ -631,12 +631,12 @@ export class SceneDetails {
 		});
 
 		// ── 12. Data fabularna & Godzina ────────────────────────────
-		const dtRow = inspector.createDiv('firefly-inspector-section firefly-inspector-grid-2');
+		const dtRow = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-grid-2');
 
-		const dateGroup = dtRow.createDiv('firefly-inspector-field');
-		dateGroup.createSpan({ cls: 'firefly-inspector-label', text: 'Data fabularna' });
+		const dateGroup = dtRow.createDiv('feather-flame-inspector-field');
+		dateGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Data fabularna' });
 		const dateInput = dateGroup.createEl('input', {
-			cls: 'firefly-inspector-input',
+			cls: 'feather-flame-inspector-input',
 			attr: { type: 'text', placeholder: 'np. 2026-02-17, Dzień 3' },
 		});
 		dateInput.value = scene.storyDate || scene.when || '';
@@ -648,10 +648,10 @@ export class SceneDetails {
 			this.callbacks.onRefresh();
 		});
 
-		const timeGroup = dtRow.createDiv('firefly-inspector-field');
-		timeGroup.createSpan({ cls: 'firefly-inspector-label', text: 'Pora / Godzina' });
+		const timeGroup = dtRow.createDiv('feather-flame-inspector-field');
+		timeGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Pora / Godzina' });
 		const timeInput = timeGroup.createEl('input', {
-			cls: 'firefly-inspector-input',
+			cls: 'feather-flame-inspector-input',
 			attr: { type: 'text', placeholder: 'np. Poranek, 14:00' },
 		});
 		timeInput.value = scene.storyTime || '';
@@ -662,17 +662,17 @@ export class SceneDetails {
 		});
 
 		// ── 13. Liczba słów + Cel ───────────────────────────────────
-		const wcRow = inspector.createDiv('firefly-inspector-section firefly-inspector-grid-2');
+		const wcRow = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-grid-2');
 
-		const wcGroup = wcRow.createDiv('firefly-inspector-field');
-		wcGroup.createSpan({ cls: 'firefly-inspector-label', text: 'Słowa' });
-		const wcDisplay = wcGroup.createDiv('firefly-inspector-badge-display');
+		const wcGroup = wcRow.createDiv('feather-flame-inspector-field');
+		wcGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Słowa' });
+		const wcDisplay = wcGroup.createDiv('feather-flame-inspector-badge-display');
 		wcDisplay.textContent = `${scene.wordcount || 0} słów`;
 
-		const targetGroup = wcRow.createDiv('firefly-inspector-field');
-		targetGroup.createSpan({ cls: 'firefly-inspector-label', text: 'Cel (słów)' });
+		const targetGroup = wcRow.createDiv('feather-flame-inspector-field');
+		targetGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Cel (słów)' });
 		const targetInput = targetGroup.createEl('input', {
-			cls: 'firefly-inspector-input',
+			cls: 'feather-flame-inspector-input',
 			attr: { type: 'number', placeholder: 'np. 1500' },
 		});
 		targetInput.value = scene.target_wordcount ? String(scene.target_wordcount) : '';
@@ -683,9 +683,9 @@ export class SceneDetails {
 		});
 
 		// ── 14. Wątki / Tagi ────────────────────────────────────────
-		const tagSection = inspector.createDiv('firefly-inspector-section');
-		tagSection.createSpan({ cls: 'firefly-inspector-label', text: 'Wątki / Tagi (Plotlines):' });
-		const tagPillContainer = tagSection.createDiv('firefly-inspector-field-wrap');
+		const tagSection = inspector.createDiv('feather-flame-inspector-section');
+		tagSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Wątki / Tagi (Plotlines):' });
+		const tagPillContainer = tagSection.createDiv('feather-flame-inspector-field-wrap');
 		renderTagPillInput({
 			container: tagPillContainer,
 			values: scene.tags || [],
@@ -699,10 +699,10 @@ export class SceneDetails {
 		});
 
 		// ── 15. Synopsis / Streszczenie ─────────────────────────────
-		const synSection = inspector.createDiv('firefly-inspector-section');
-		synSection.createSpan({ cls: 'firefly-inspector-label', text: 'Streszczenie (Synopsis):' });
+		const synSection = inspector.createDiv('feather-flame-inspector-section');
+		synSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Streszczenie (Synopsis):' });
 		const synInput = synSection.createEl('textarea', {
-			cls: 'firefly-inspector-textarea',
+			cls: 'feather-flame-inspector-textarea',
 			attr: { placeholder: 'Krótkie podsumowanie sceny (1-2 zdania)…', rows: '4' },
 		});
 		synInput.value = scene.synopsis || '';
@@ -714,10 +714,10 @@ export class SceneDetails {
 		});
 
 		// ── 16. Treść sceny (Scene draft / markdown body) ───────────
-		const bodySection = inspector.createDiv('firefly-inspector-section');
-		bodySection.createSpan({ cls: 'firefly-inspector-label', text: 'Szkic / Treść sceny:' });
+		const bodySection = inspector.createDiv('feather-flame-inspector-section');
+		bodySection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Szkic / Treść sceny:' });
 		const bodyInput = bodySection.createEl('textarea', {
-			cls: 'firefly-inspector-textarea firefly-inspector-body-textarea',
+			cls: 'feather-flame-inspector-textarea feather-flame-inspector-body-textarea',
 			attr: { placeholder: 'Napisz szkic lub treść sceny…', rows: '8' },
 		});
 		void this.plugin.sceneReader.readSceneBody(scene.filePath).then((bodyText) => {
@@ -730,10 +730,10 @@ export class SceneDetails {
 		});
 
 		// ── 17. Konflikt (Conflict) ─────────────────────────────────
-		const conflictSection = inspector.createDiv('firefly-inspector-section');
-		conflictSection.createSpan({ cls: 'firefly-inspector-label', text: 'Główny konflikt:' });
+		const conflictSection = inspector.createDiv('feather-flame-inspector-section');
+		conflictSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Główny konflikt:' });
 		const conflictInput = conflictSection.createEl('textarea', {
-			cls: 'firefly-inspector-textarea',
+			cls: 'feather-flame-inspector-textarea',
 			attr: { placeholder: 'Jaki konflikt zachodzi w tej scenie?', rows: '3' },
 		});
 		conflictInput.value = scene.conflict || '';
@@ -744,10 +744,10 @@ export class SceneDetails {
 		});
 
 		// ── 18. Emocje & Intensywność ───────────────────────────────
-		const emotionSection = inspector.createDiv('firefly-inspector-section');
-		emotionSection.createSpan({ cls: 'firefly-inspector-label', text: 'Emocja czytelnika: ' });
+		const emotionSection = inspector.createDiv('feather-flame-inspector-section');
+		emotionSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Emocja czytelnika: ' });
 		const emotionInput = emotionSection.createEl('input', {
-			cls: 'firefly-inspector-input',
+			cls: 'feather-flame-inspector-input',
 			attr: { type: 'text', placeholder: 'np. Napięcie, nadzieja, groza' },
 		});
 		emotionInput.value = scene.emotion || '';
@@ -758,11 +758,11 @@ export class SceneDetails {
 		});
 
 		// Suwak intensywności
-		const intensityRow = emotionSection.createDiv('firefly-inspector-intensity-row');
-		intensityRow.createSpan({ cls: 'firefly-inspector-label', text: 'Intensywność:' });
+		const intensityRow = emotionSection.createDiv('feather-flame-inspector-intensity-row');
+		intensityRow.createSpan({ cls: 'feather-flame-inspector-label', text: 'Intensywność:' });
 
 		const intensitySlider = intensityRow.createEl('input', {
-			cls: 'firefly-inspector-intensity-slider',
+			cls: 'feather-flame-inspector-intensity-slider',
 			attr: {
 				type: 'range',
 				min: '-10',
@@ -773,14 +773,14 @@ export class SceneDetails {
 		});
 
 		const intensityValLabel = intensityRow.createSpan({
-			cls: 'firefly-inspector-intensity-val',
+			cls: 'feather-flame-inspector-intensity-val',
 			text: this.formatIntensity(scene.intensity ?? 0),
 		});
 
 		const updateIntensityColor = (val: number) => {
 			intensityValLabel.textContent = this.formatIntensity(val);
 			intensityValLabel.className =
-				'firefly-inspector-intensity-val ' +
+				'feather-flame-inspector-intensity-val ' +
 				(val > 0 ? 'is-positive' : val < 0 ? 'is-negative' : 'is-neutral');
 		};
 		updateIntensityColor(scene.intensity ?? 0);
@@ -802,20 +802,20 @@ export class SceneDetails {
 		this.renderNotesSection(inspector, scene);
 
 		// ── 21. Action buttons ──────────────────────────────────────
-		const actions = inspector.createDiv('firefly-inspector-actions');
+		const actions = inspector.createDiv('feather-flame-inspector-actions');
 
 		const editBtn = actions.createEl('button', {
-			cls: 'firefly-btn-primary mod-cta',
+			cls: 'feather-flame-btn-primary mod-cta',
 			text: 'Otwórz scenę',
 		});
-		setIcon(editBtn.createSpan({ cls: 'firefly-btn-icon' }), 'external-link');
+		setIcon(editBtn.createSpan({ cls: 'feather-flame-btn-icon' }), 'external-link');
 		editBtn.addEventListener('click', () => this.callbacks.onEdit(scene));
 
 		const deleteBtn = actions.createEl('button', {
-			cls: 'firefly-btn-warning mod-warning',
+			cls: 'feather-flame-btn-warning mod-warning',
 			text: 'Usuń scenę',
 		});
-		setIcon(deleteBtn.createSpan({ cls: 'firefly-btn-icon' }), 'trash-2');
+		setIcon(deleteBtn.createSpan({ cls: 'feather-flame-btn-icon' }), 'trash-2');
 		deleteBtn.addEventListener('click', () => {
 			new ConfirmModal(this.plugin.app, {
 				title: 'Usuń scenę',
@@ -833,8 +833,8 @@ export class SceneDetails {
 	 * Setup / Payoff dwukierunkowe powiązania scen
 	 */
 	private renderSetupPayoff(parent: HTMLElement, scene: Scene): void {
-		const section = parent.createDiv('firefly-inspector-section firefly-inspector-setup-payoff');
-		section.createSpan({ cls: 'firefly-inspector-label', text: 'Powiązania wątkowe (Setup / Payoff):' });
+		const section = parent.createDiv('feather-flame-inspector-section feather-flame-inspector-setup-payoff');
+		section.createSpan({ cls: 'feather-flame-inspector-label', text: 'Powiązania wątkowe (Setup / Payoff):' });
 
 		const allScenes = this.plugin.sceneReader.getAllScenes(this.plugin);
 		const otherSceneTitles = allScenes
@@ -843,12 +843,12 @@ export class SceneDetails {
 			.filter(Boolean);
 
 		// "Sets up" (Buduje / Przygotowuje sceny)
-		const payoffRow = section.createDiv('firefly-inspector-sp-row');
+		const payoffRow = section.createDiv('feather-flame-inspector-sp-row');
 		const payoffIcon = payoffRow.createSpan();
 		setIcon(payoffIcon, 'arrow-right');
-		payoffRow.createSpan({ text: ' Buduje sceny (Payoff):', cls: 'firefly-inspector-sp-label' });
+		payoffRow.createSpan({ text: ' Buduje sceny (Payoff):', cls: 'feather-flame-inspector-sp-label' });
 
-		const payoffContainer = section.createDiv('firefly-inspector-field-wrap');
+		const payoffContainer = section.createDiv('feather-flame-inspector-field-wrap');
 		renderTagPillInput({
 			container: payoffContainer,
 			values: scene.payoff_scenes || [],
@@ -888,12 +888,12 @@ export class SceneDetails {
 		});
 
 		// "Set up by" (Przygotowana przez sceny)
-		const setupRow = section.createDiv('firefly-inspector-sp-row');
+		const setupRow = section.createDiv('feather-flame-inspector-sp-row');
 		const setupIcon = setupRow.createSpan();
 		setIcon(setupIcon, 'arrow-left');
-		setupRow.createSpan({ text: ' Przygotowana przez (Setup):', cls: 'firefly-inspector-sp-label' });
+		setupRow.createSpan({ text: ' Przygotowana przez (Setup):', cls: 'feather-flame-inspector-sp-label' });
 
-		const setupContainer = section.createDiv('firefly-inspector-field-wrap');
+		const setupContainer = section.createDiv('feather-flame-inspector-field-wrap');
 		renderTagPillInput({
 			container: setupContainer,
 			values: scene.setup_scenes || [],
@@ -937,13 +937,13 @@ export class SceneDetails {
 	 * Notatki / Komentarze redaktorskie z Live Markdown Preview
 	 */
 	private renderNotesSection(parent: HTMLElement, scene: Scene): void {
-		const section = parent.createDiv('firefly-inspector-section firefly-inspector-notes');
-		const header = section.createDiv('firefly-inspector-notes-header');
+		const section = parent.createDiv('feather-flame-inspector-section feather-flame-inspector-notes');
+		const header = section.createDiv('feather-flame-inspector-notes-header');
 		const icon = header.createSpan();
 		setIcon(icon, 'message-square');
-		header.createSpan({ cls: 'firefly-inspector-label', text: ' Notatki i komentarze:' });
+		header.createSpan({ cls: 'feather-flame-inspector-label', text: ' Notatki i komentarze:' });
 
-		const container = section.createDiv('firefly-inspector-notes-container');
+		const container = section.createDiv('feather-flame-inspector-notes-container');
 		this.renderNotesLive(container, scene);
 	}
 
@@ -952,7 +952,7 @@ export class SceneDetails {
 		const notesText = (scene.notes || '').trim();
 
 		if (!notesText) {
-			const placeholder = container.createDiv('firefly-inspector-notes-empty');
+			const placeholder = container.createDiv('feather-flame-inspector-notes-empty');
 			placeholder.createSpan({ text: 'Kliknij, aby dodać notatki markdown…' });
 			placeholder.addEventListener('click', () => {
 				this.renderNotesEditor(container, scene, '');
@@ -961,7 +961,7 @@ export class SceneDetails {
 		}
 
 		// Preview
-		const previewEl = container.createDiv('firefly-inspector-notes-preview');
+		const previewEl = container.createDiv('feather-flame-inspector-notes-preview');
 		void MarkdownRenderer.render(
 			this.plugin.app,
 			notesText,
@@ -1009,9 +1009,9 @@ export class SceneDetails {
 
 	private renderNotesEditor(container: HTMLElement, scene: Scene, currentText: string): void {
 		container.empty();
-		const wrap = container.createDiv('firefly-inspector-notes-editor-wrap');
+		const wrap = container.createDiv('feather-flame-inspector-notes-editor-wrap');
 		const textarea = wrap.createEl('textarea', {
-			cls: 'firefly-inspector-textarea firefly-inspector-notes-textarea',
+			cls: 'feather-flame-inspector-textarea feather-flame-inspector-notes-textarea',
 			attr: { placeholder: 'Wpisz notatki w markdownie (np. - [ ] zadanie, **ważne**)…', rows: '6' },
 		});
 		textarea.value = currentText;

@@ -2,10 +2,11 @@ import type { PlotGridState } from '../state/PlotGridState';
 import type { Arc } from '../../../../models/Arc';
 import { renderArcFoundationCards } from '../components/ArcFoundationCards';
 import { cellValue } from '../../../../services/PlotGridReader';
-import { renderCellEntries } from '../components/CellEntryRenderer';
+import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
 
 export interface PlotGridArcsViewCallbacks {
 	onSelectArc: (arcId: string) => void;
+	onSelectColumn: (arcId: string, sub: string | null) => void;
 	onSelectCell: (beatFilePath: string, colId: string, sub: string | null, colType: 'arc') => void;
 }
 
@@ -93,11 +94,16 @@ export function renderPlotGridArcsView(
 	trHead.createEl('th', { cls: 'ff-pg-th-beat', text: 'BEAT' });
 
 	const leaves = activeArc.podkolumny.length > 0 ? activeArc.podkolumny : [null];
+	const selectedColumn = state.selection?.kind === 'column' && state.selection.colId === activeArc.id
+		? state.selection
+		: null;
 	for (const sub of leaves) {
-		trHead.createEl('th', {
-			cls: 'ff-pg-th-subcol',
+		const isSelected = !!selectedColumn && (selectedColumn.sub === undefined || selectedColumn.sub === sub);
+		const th = trHead.createEl('th', {
+			cls: `ff-pg-th-subcol${isSelected ? ' is-selected' : ''}`,
 			text: (sub ?? activeArc.nazwa).toUpperCase(),
 		});
+		th.addEventListener('click', () => callbacks.onSelectColumn(activeArc.id, sub));
 	}
 
 	// TBODY
@@ -106,6 +112,8 @@ export function renderPlotGridArcsView(
 		const tr = tbody.createEl('tr', { cls: 'ff-pg-arc-tr' });
 		tr.createEl('td', { cls: 'ff-pg-td-num', text: String(beat.order) });
 		tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
+		const isBeatSelected = state.selection?.kind === 'beat'
+			&& state.selection.beatFilePath === beat.filePath;
 
 		for (const sub of leaves) {
 			const values = cellValue(beat, activeArc.id, sub, 'arc');
@@ -113,12 +121,14 @@ export function renderPlotGridArcsView(
 				&& state.selection.beatFilePath === beat.filePath
 				&& state.selection.colId === activeArc.id
 				&& state.selection.sub === sub;
+			const isColumnActive = !!selectedColumn
+				&& (selectedColumn.sub === undefined || selectedColumn.sub === sub);
 
 			const td = tr.createEl('td', {
-				cls: `ff-pg-arc-cell${isCellSelected ? ' is-selected' : ''}${values.length === 0 ? ' is-empty' : ''}`,
+				cls: `ff-pg-arc-cell${isCellSelected ? ' is-selected' : ''}${isColumnActive ? ' is-column-active' : ''}${values.length === 0 ? ' is-empty' : ''}`,
 			});
 
-			renderCellEntries(td, values, '—', 4);
+			renderCellEntriesInteractive(td, values, '—', 4, isColumnActive || isBeatSelected);
 
 			td.addEventListener('click', (e) => {
 				e.stopPropagation();

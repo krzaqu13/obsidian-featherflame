@@ -29,7 +29,7 @@ Autor zaczyna od pustej tabeli i sam dokłada kolumny („Etap testu Kłamstwa�
 - **Nowy folder pojawia się tylko przy nowej zakładce** (np. „Świat”).
 - **Bez wymaganych pól.** Do dodania podkolumny wystarczy nazwa.
 - **Kolejność** zmienia listę `subcolumns` (dla właścicieli: `column_order`).
-- **Usuwanie ostrożnie.** Domyślnie „Ukryj”. „Usuń” pokazuje liczbę beatów z wpisami w tej podkolumnie i robi kopię zapasową w `.firefly/backups/`.
+- **Usuwanie ostrożnie.** Domyślnie „Ukryj”. „Usuń” pokazuje liczbę beatów z wpisami w tej podkolumnie i robi kopię zapasową w `.feather-flame/backups/`.
 - **Pusty start.** Książka bez szablonu beatów otwiera PlotGrid z pustą siatką, a beaty dodaje się z siatki („+ Beat”).
 
 ### Kroki
@@ -57,7 +57,7 @@ Opcjonalna akcja „Przypisz znaczenie…” (zapis `maps_to` w pliku właścici
 - „+ Kolumna” w Arcs nie tworzy żadnego pliku, zmienia tylko `subcolumns` właściciela.
 - Nowa podkolumna jest widoczna w Arcs i w Plot, a wpis w komórce zapisuje się w beacie jako atrybut.
 - Zmiana nazwy podkolumny nie gubi wpisów w beatach.
-- Usunięcie podkolumny pokazuje liczbę dotkniętych beatów i zostawia kopię w `.firefly/backups/`.
+- Usunięcie podkolumny pokazuje liczbę dotkniętych beatów i zostawia kopię w `.feather-flame/backups/`.
 - Nowa zakładka tworzy folder i wpis w pliku Book, a jej usunięcie nie kasuje plików.
 - Loader i walidator czytają dodane kolumny bez dodatkowych zmian.
 - Z pustej książki da się dodać beat i kolumnę wyłącznie z siatki.

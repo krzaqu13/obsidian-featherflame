@@ -1,5 +1,9 @@
 import { setIcon } from 'obsidian';
 
+interface CellEntryOptions {
+	onMoreClick?: () => void;
+}
+
 /**
  * Renderuje wpisy wewnątrz komórki tabeli PlotGrid z obsługą ucinania tekstu
  * powyżej 4-5 linii oraz indykatorem z ikonką sugerującą więcej treści.
@@ -9,6 +13,7 @@ export function renderCellEntries(
 	values: string[],
 	placeholder: string = '+',
 	maxLines: number = 4,
+	options: CellEntryOptions = {},
 ): void {
 	if (!values || values.length === 0) {
 		container.createSpan({ cls: 'ff-pg-cell-placeholder', text: placeholder });
@@ -55,12 +60,59 @@ export function renderCellEntries(
 	if (hasOverflow) {
 		const remaining = values.length - renderedCount;
 		const indicator = container.createDiv('ff-pg-cell-more-indicator');
+		indicator.setAttribute('role', 'button');
+		indicator.setAttribute('tabindex', '0');
 		const iconEl = indicator.createSpan('ff-pg-cell-more-icon');
 		setIcon(iconEl, 'chevrons-down');
 		indicator.createSpan({
 			cls: 'ff-pg-cell-more-text',
 			text: remaining > 0 ? `+${remaining} więcej` : 'więcej…',
 		});
-		indicator.setAttribute('title', 'Kliknij komórkę, aby zobaczyć pełną treść w prawym panelu');
+		indicator.setAttribute('title', 'Rozwiń tę komórkę ( nad pozostałymi wierszami )');
+
+		indicator.addEventListener('click', (e) => {
+			e.stopPropagation();
+			options.onMoreClick?.();
+		});
+		indicator.addEventListener('keydown', (e) => {
+			const key = (e as KeyboardEvent).key;
+			if (key === 'Enter' || key === ' ') {
+				e.preventDefault();
+				e.stopPropagation();
+				options.onMoreClick?.();
+			}
+		});
+	}
+}
+
+/**
+ * Wersja z obsługą rozwijania:
+ * - klik „więcej" rozwija tylko tę komórkę jako nakładkę nad wierszami,
+ * - forceExpand (zaznaczenie kolumny/podkolumny lub beatu) pokazuje całą
+ *   zawartość wszystkich komórek w danym obszarze.
+ */
+export function renderCellEntriesInteractive(
+	container: HTMLElement,
+	values: string[],
+	placeholder: string = '+',
+	maxLines: number = 4,
+	forceExpand: boolean = false,
+): void {
+	const draw = (expanded: boolean): void => {
+		container.empty();
+		renderCellEntries(container, values, placeholder, expanded ? Number.MAX_SAFE_INTEGER : maxLines, {
+			onMoreClick: () => {
+				const next = !container.hasClass('is-expanded');
+				container.toggleClass('is-expanded', next);
+				draw(next);
+			},
+		});
+	};
+
+	if (forceExpand) {
+		container.removeClass('is-expanded');
+		draw(true);
+	} else {
+		draw(container.hasClass('is-expanded'));
 	}
 }

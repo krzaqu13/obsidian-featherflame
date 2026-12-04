@@ -1,7 +1,12 @@
 import { App, TFile, TFolder, normalizePath } from 'obsidian';
-import type FireflyPlugin from '../main';
-import type { FireflyProject } from '../models/Project';
+import type FeatherFlamePlugin from '../main';
 import type { BeatDefinition } from '../models/StoryBeats';
+
+/** Wynik utworzenia/importu struktury książki — bez wpisu projektu. */
+export interface CreatedBook {
+	rootFolder: string;
+	title: string;
+}
 import type { SavedBeatModel } from '../settings';
 import { ALL_LIBRARY_ITEMS, BLANK_CUSTOM_BEATS } from '../models/StoryBeatsPresets';
 
@@ -69,7 +74,7 @@ export const EXPECTED_CLASS_ATTRIBUTES: Record<string, string[]> = {
 export class BookService {
 	constructor(
 		private readonly app: App,
-		private readonly plugin: FireflyPlugin,
+		private readonly plugin: FeatherFlamePlugin,
 	) {}
 
 	/**
@@ -101,7 +106,7 @@ export class BookService {
 
 	/**
 	 * Zapisuje model beatów globalnie do ustawień wtyczki, dzięki czemu staje się
-	 * dostępny we wszystkich książkach w Firefly.
+	 * dostępny we wszystkich książkach w FeatherFlame.
 	 */
 	async saveGlobalBeatModel(name: string, beats: BeatDefinition[]): Promise<SavedBeatModel> {
 		const trimmedName = name.trim() || 'Własny model Beatów';
@@ -209,9 +214,10 @@ export class BookService {
 	}
 
 	/**
-	 * Tworzy nową książkę: strukturę folderów, szablony oraz rejestruje projekt.
+	 * Tworzy nową książkę: strukturę folderów i szablony. Plik konfiguracji
+	 * i aktywacja należą do `BookConfigService` (kreator w ustawieniach).
 	 */
-	async createBook(options: CreateBookOptions): Promise<FireflyProject> {
+	async createBook(options: CreateBookOptions): Promise<CreatedBook> {
 		const rawTitle = options.title.trim();
 		const safeTitle = rawTitle.replace(/[\\/:*?"<>|]/g, '-').trim();
 		if (!safeTitle) {
@@ -266,26 +272,11 @@ export class BookService {
 			await this.syncBeats(bookRootPath, options.beatPresetId, options.customBeats, options.beatModelName);
 		}
 
-		const id = 'book-' + Date.now();
-		const newProject: FireflyProject = {
-			id,
-			title: rawTitle,
-			filePath: '',
-			rootFolder: bookRootPath,
-			createdAt: Date.now(),
-			structureProfileId: options.beatPresetId,
-			beatModelName: options.beatModelName,
-			customBeats: options.customBeats,
-		};
-
-		this.plugin.projectManager.addProject(newProject);
-		this.plugin.projectManager.setActiveProject(id);
-
-		return newProject;
+		return { rootFolder: bookRootPath, title: rawTitle };
 	}
 
 	/**
-	 * Bada i diagnozuje folder vaulta pod kątem zgodności z Firefly:
+	 * Bada i diagnozuje folder vaulta pod kątem zgodności z FeatherFlame:
 	 * sprawdza obecność podfolderów, plików, klas oraz wykrywa atrybut 'Beat Model'.
 	 */
 	inspectFolder(folderPath: string): FolderInspectionReport {
@@ -465,10 +456,10 @@ export class BookService {
 	}
 
 	/**
-	 * Importuje istniejący folder do Firefly:
+	 * Importuje istniejący folder do FeatherFlame:
 	 * tworzy brakujące foldery, uzupełnia Class oraz przepisuje lub mapuje atrybuty.
 	 */
-	async importBook(options: ImportBookOptions): Promise<FireflyProject> {
+	async importBook(options: ImportBookOptions): Promise<CreatedBook> {
 		const cleanPath = options.folderPath.replace(/\\/g, '/').trim();
 		const normalized = normalizePath(cleanPath);
 		let folderFile = this.app.vault.getAbstractFileByPath(normalized);
@@ -569,32 +560,10 @@ export class BookService {
 			});
 		}
 
-		let matchedPresetId = 'blank';
-		if (options.detectedBeatModel) {
-			const found = ALL_LIBRARY_ITEMS.find(
-				item => item.name.toLowerCase() === options.detectedBeatModel?.toLowerCase() || item.id === options.detectedBeatModel?.toLowerCase()
-			);
-			if (found) {
-				matchedPresetId = found.id;
-			}
-		}
-
-		const id = 'book-' + Date.now();
-		const newProject: FireflyProject = {
-			id,
-			title: options.title.trim() || actualRoot.split('/').pop() || 'Zaimportowana książka',
-			filePath: '',
+		return {
 			rootFolder: actualRoot,
-			structureProfileId: matchedPresetId,
-			beatModelName: options.detectedBeatModel,
-			customBeats: options.customBeats,
-			createdAt: Date.now(),
+			title: options.title.trim() || actualRoot.split('/').pop() || 'Zaimportowana książka',
 		};
-
-		this.plugin.projectManager.addProject(newProject);
-		this.plugin.projectManager.setActiveProject(id);
-
-		return newProject;
 	}
 
 	/**

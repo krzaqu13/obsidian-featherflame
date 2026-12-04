@@ -1,9 +1,10 @@
 import type { PlotGridState } from '../state/PlotGridState';
 import { cellValue } from '../../../../services/PlotGridReader';
-import { renderCellEntries } from '../components/CellEntryRenderer';
+import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
 
 export interface PlotGridMechanicsViewCallbacks {
 	onSelectMechanic: (mechanicId: string) => void;
+	onSelectColumn: (mechanicId: string, sub: string | null) => void;
 	onSelectCell: (beatFilePath: string, colId: string, sub: string | null, colType: 'mechanic') => void;
 }
 
@@ -92,11 +93,17 @@ export function renderPlotGridMechanicsView(
 	trHead.createEl('th', { cls: 'ff-pg-th-num', text: '#' });
 	trHead.createEl('th', { cls: 'ff-pg-th-beat', text: 'BEAT' });
 
+	const selectedColumn = state.selection?.kind === 'column' && state.selection.colId === activeMech.id
+		? state.selection
+		: null;
 	for (const leaf of leaves) {
-		trHead.createEl('th', {
-			cls: 'ff-pg-th-subcol',
+		const sub = leaf === activeMech.nazwa ? null : leaf;
+		const isSelected = !!selectedColumn && (selectedColumn.sub === undefined || selectedColumn.sub === sub);
+		const th = trHead.createEl('th', {
+			cls: `ff-pg-th-subcol${isSelected ? ' is-selected' : ''}`,
 			text: leaf.toUpperCase(),
 		});
+		th.addEventListener('click', () => callbacks.onSelectColumn(activeMech.id, sub));
 	}
 
 	// TBODY
@@ -105,6 +112,8 @@ export function renderPlotGridMechanicsView(
 		const tr = tbody.createEl('tr', { cls: 'ff-pg-arc-tr' });
 		tr.createEl('td', { cls: 'ff-pg-td-num', text: String(beat.order) });
 		tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
+		const isBeatSelected = state.selection?.kind === 'beat'
+			&& state.selection.beatFilePath === beat.filePath;
 
 		for (const leaf of leaves) {
 			const sub = leaf === activeMech.nazwa ? null : leaf;
@@ -113,15 +122,17 @@ export function renderPlotGridMechanicsView(
 				&& state.selection.beatFilePath === beat.filePath
 				&& state.selection.colId === activeMech.id
 				&& state.selection.sub === sub;
+			const isColumnActive = !!selectedColumn
+				&& (selectedColumn.sub === undefined || selectedColumn.sub === sub);
 
 			const isWolno = leaf.toLowerCase() === 'wolno';
 			const isNieWolno = leaf.toLowerCase() === 'nie wolno';
 
 			const td = tr.createEl('td', {
-				cls: `ff-pg-arc-cell${isCellSelected ? ' is-selected' : ''}${values.length === 0 ? ' is-empty' : ''}${isWolno ? ' is-wolno' : ''}${isNieWolno ? ' is-nie-wolno' : ''}`,
+				cls: `ff-pg-arc-cell${isCellSelected ? ' is-selected' : ''}${isColumnActive ? ' is-column-active' : ''}${values.length === 0 ? ' is-empty' : ''}${isWolno ? ' is-wolno' : ''}${isNieWolno ? ' is-nie-wolno' : ''}`,
 			});
 
-			renderCellEntries(td, values, '—', 4);
+			renderCellEntriesInteractive(td, values, '—', 4, isColumnActive || isBeatSelected);
 
 			td.addEventListener('click', (e) => {
 				e.stopPropagation();

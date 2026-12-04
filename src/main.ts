@@ -1,28 +1,30 @@
 import { Plugin, TFile } from 'obsidian';
-import { DEFAULT_SETTINGS, FireflySettings, FireflySettingTab } from './settings';
+import { DEFAULT_SETTINGS, FeatherFlameSettings, FeatherFlameSettingTab } from './settings';
 import { AreaManager } from './services/AreaManager';
 import { ProjectManager } from './services/ProjectManager';
 import { SceneReader } from './services/SceneReader';
 import { StructureManager } from './services/StructureManager';
 import { BookService } from './services/BookService';
-import { FireflyMainView } from './views/FireflyMainView';
-import { FireflySidebarView } from './views/FireflySidebarView';
+import { BookConfigService } from './services/BookConfigService';
+import { FeatherFlameMainView } from './views/FeatherFlameMainView';
+import { FeatherFlameSidebarView } from './views/FeatherFlameSidebarView';
 import { PlotGridDetailsView } from './views/PlotGridDetailsView';
 import {
-	FIREFLY_MAIN_VIEW_TYPE,
-	FIREFLY_SIDEBAR_VIEW_TYPE,
-	FIREFLY_FILE_BROWSER_VIEW_TYPE_LEGACY,
-	FIREFLY_PLOTGRID_DETAILS_VIEW_TYPE,
+	FEATHER_FLAME_MAIN_VIEW_TYPE,
+	FEATHER_FLAME_SIDEBAR_VIEW_TYPE,
+	FEATHER_FLAME_FILE_BROWSER_VIEW_TYPE_LEGACY,
+	FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE,
 	type AreaId,
 } from './constants';
 
-export default class FireflyPlugin extends Plugin {
-	settings!: FireflySettings;
+export default class FeatherFlamePlugin extends Plugin {
+	settings!: FeatherFlameSettings;
 	areaManager!: AreaManager;
 	projectManager!: ProjectManager;
 	sceneReader!: SceneReader;
 	structureManager!: StructureManager;
 	bookService!: BookService;
+	bookConfigService!: BookConfigService;
 
 	async onload() {
 		await this.loadSettings();
@@ -32,6 +34,12 @@ export default class FireflyPlugin extends Plugin {
 		this.sceneReader    = new SceneReader(this.app);
 		this.structureManager = new StructureManager(this);
 		this.bookService    = new BookService(this.app, this);
+		this.bookConfigService = new BookConfigService(this.app, this);
+
+		// Dane starego magazynu projektów trafiają do plików książek jednorazowo.
+		this.app.workspace.onLayoutReady(() => {
+			void this.projectManager.importLegacyOnce();
+		});
 
 		this.registerEvent(this.app.vault.on('modify', file => {
 			if (file instanceof TFile) this.structureManager.scheduleMappedBeatSync(file);
@@ -47,52 +55,52 @@ export default class FireflyPlugin extends Plugin {
 		}));
 
 		this.registerView(
-			FIREFLY_MAIN_VIEW_TYPE,
-			leaf => new FireflyMainView(leaf, this),
+			FEATHER_FLAME_MAIN_VIEW_TYPE,
+			leaf => new FeatherFlameMainView(leaf, this),
 		);
 		this.registerView(
-			FIREFLY_SIDEBAR_VIEW_TYPE,
-			leaf => new FireflySidebarView(leaf, this),
+			FEATHER_FLAME_SIDEBAR_VIEW_TYPE,
+			leaf => new FeatherFlameSidebarView(leaf, this),
 		);
 		this.registerView(
-			FIREFLY_FILE_BROWSER_VIEW_TYPE_LEGACY,
-			leaf => new FireflySidebarView(leaf, this),
+			FEATHER_FLAME_FILE_BROWSER_VIEW_TYPE_LEGACY,
+			leaf => new FeatherFlameSidebarView(leaf, this),
 		);
 		this.registerView(
-			FIREFLY_PLOTGRID_DETAILS_VIEW_TYPE,
+			FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE,
 			leaf => new PlotGridDetailsView(leaf, this),
 		);
 
-		this.addRibbonIcon('feather', 'Otwórz Firefly', () => {
-			this.openFireflyMainView();
+		this.addRibbonIcon('feather', 'Otwórz FeatherFlame', () => {
+			this.openFeatherFlameMainView();
 		});
 
 		this.addCommand({
-			id: 'open-firefly',
-			name: 'Otwórz Firefly',
-			callback: () => this.openFireflyMainView(),
+			id: 'open-featherflame',
+			name: 'Otwórz FeatherFlame',
+			callback: () => this.openFeatherFlameMainView(),
 			hotkeys: [{ modifiers: ['Mod', 'Shift'], key: 'f' }],
 		});
 
 		this.addCommand({
-			id: 'open-firefly-sidebar',
-			name: 'Otwórz Sidebar Firefly',
-			callback: () => this.openFireflySidebar(),
+			id: 'open-feather-flame-sidebar',
+			name: 'Otwórz Sidebar FeatherFlame',
+			callback: () => this.openFeatherFlameSidebar(),
 		});
 
-		this.addSettingTab(new FireflySettingTab(this.app, this));
-		console.log('Firefly loaded.');
+		this.addSettingTab(new FeatherFlameSettingTab(this.app, this));
+		console.log('FeatherFlame loaded.');
 	}
 
 	onunload() {
-		console.log('Firefly unloaded.');
+		console.log('FeatherFlame unloaded.');
 	}
 
 	async openAreaView(areaId: AreaId): Promise<void> {
-		const leaves = this.app.workspace.getLeavesOfType(FIREFLY_MAIN_VIEW_TYPE);
+		const leaves = this.app.workspace.getLeavesOfType(FEATHER_FLAME_MAIN_VIEW_TYPE);
 		const existingLeaf = leaves.find(leaf => {
 			const view = leaf.view;
-			return view instanceof FireflyMainView && view.areaId === areaId;
+			return view instanceof FeatherFlameMainView && view.areaId === areaId;
 		});
 
 		if (existingLeaf) {
@@ -101,11 +109,11 @@ export default class FireflyPlugin extends Plugin {
 			return;
 		}
 
-		const activeMainView = this.app.workspace.getActiveViewOfType(FireflyMainView);
+		const activeMainView = this.app.workspace.getActiveViewOfType(FeatherFlameMainView);
 		const targetLeaf = activeMainView?.leaf ?? (leaves.length > 0 ? leaves[0] : null);
 		if (targetLeaf) {
 			await targetLeaf.setViewState({
-				type: FIREFLY_MAIN_VIEW_TYPE,
+				type: FEATHER_FLAME_MAIN_VIEW_TYPE,
 				state: { areaId },
 				active: true,
 			});
@@ -116,58 +124,58 @@ export default class FireflyPlugin extends Plugin {
 
 		const leaf = this.app.workspace.getLeaf('tab');
 		await leaf.setViewState({
-			type: FIREFLY_MAIN_VIEW_TYPE,
+			type: FEATHER_FLAME_MAIN_VIEW_TYPE,
 			state: { areaId },
 			active: true,
 		});
 		this.app.workspace.revealLeaf(leaf);
 	}
 
-	async openFireflyMainView(): Promise<void> {
+	async openFeatherFlameMainView(): Promise<void> {
 		const areaId = this.areaManager.getCurrentAreaId();
 		await this.openAreaView(areaId);
 	}
 
-	async openFireflySidebar(): Promise<void> {
-		const existing = this.app.workspace.getLeavesOfType(FIREFLY_SIDEBAR_VIEW_TYPE)
-			.concat(this.app.workspace.getLeavesOfType(FIREFLY_FILE_BROWSER_VIEW_TYPE_LEGACY));
+	async openFeatherFlameSidebar(): Promise<void> {
+		const existing = this.app.workspace.getLeavesOfType(FEATHER_FLAME_SIDEBAR_VIEW_TYPE)
+			.concat(this.app.workspace.getLeavesOfType(FEATHER_FLAME_FILE_BROWSER_VIEW_TYPE_LEGACY));
 		if (existing.length > 0) {
 			this.app.workspace.revealLeaf(existing[0]!);
 			return;
 		}
 		const leaf = this.app.workspace.getLeftLeaf(false);
 		if (!leaf) return;
-		await leaf.setViewState({ type: FIREFLY_SIDEBAR_VIEW_TYPE, active: true });
+		await leaf.setViewState({ type: FEATHER_FLAME_SIDEBAR_VIEW_TYPE, active: true });
 	}
 
-	async openFireflyInnerSidebar(): Promise<void> {
-		return this.openFireflySidebar();
+	async openFeatherFlameInnerSidebar(): Promise<void> {
+		return this.openFeatherFlameSidebar();
 	}
 
-	async openFireflyFileBrowser(): Promise<void> {
-		return this.openFireflySidebar();
+	async openFeatherFlameFileBrowser(): Promise<void> {
+		return this.openFeatherFlameSidebar();
 	}
 
 	async openPlotGridDetails(): Promise<PlotGridDetailsView | null> {
-		const existing = this.app.workspace.getLeavesOfType(FIREFLY_PLOTGRID_DETAILS_VIEW_TYPE);
+		const existing = this.app.workspace.getLeavesOfType(FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE);
 		if (existing.length > 0) {
 			this.app.workspace.revealLeaf(existing[0]!);
 			return existing[0]!.view as PlotGridDetailsView;
 		}
 		const leaf = this.app.workspace.getRightLeaf(false);
 		if (!leaf) return null;
-		await leaf.setViewState({ type: FIREFLY_PLOTGRID_DETAILS_VIEW_TYPE, active: true });
+		await leaf.setViewState({ type: FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE, active: true });
 		return leaf.view as PlotGridDetailsView;
 	}
 
 	getPlotGridDetailsView(): PlotGridDetailsView | null {
-		const leaves = this.app.workspace.getLeavesOfType(FIREFLY_PLOTGRID_DETAILS_VIEW_TYPE);
+		const leaves = this.app.workspace.getLeavesOfType(FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE);
 		if (leaves.length > 0) return leaves[0]!.view as PlotGridDetailsView;
 		return null;
 	}
 
 	closePlotGridDetails(): void {
-		const leaves = this.app.workspace.getLeavesOfType(FIREFLY_PLOTGRID_DETAILS_VIEW_TYPE);
+		const leaves = this.app.workspace.getLeavesOfType(FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE);
 		for (const leaf of leaves) leaf.detach();
 	}
 
@@ -175,8 +183,14 @@ export default class FireflyPlugin extends Plugin {
 		this.settings = Object.assign(
 			{},
 			DEFAULT_SETTINGS,
-			(await this.loadData()) as Partial<FireflySettings>,
+			(await this.loadData()) as Partial<FeatherFlameSettings>,
 		);
+		// `books` jest zagnieżdżone — Object.assign nie scalą brakujących pól.
+		this.settings.books = {
+			activeBookPath: null,
+			setupDraft: null,
+			...this.settings.books,
+		};
 	}
 
 	async saveSettings() {

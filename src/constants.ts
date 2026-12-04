@@ -1,12 +1,12 @@
-export const FIREFLY_MAIN_VIEW_TYPE = 'firefly-main';
-export const FIREFLY_SIDEBAR_VIEW_TYPE = 'firefly-sidebar';
-export const FIREFLY_INNER_SIDEBAR_VIEW_TYPE = FIREFLY_SIDEBAR_VIEW_TYPE;
-export const FIREFLY_FILE_BROWSER_VIEW_TYPE = FIREFLY_SIDEBAR_VIEW_TYPE;
-export const FIREFLY_FILE_BROWSER_VIEW_TYPE_LEGACY = 'firefly-file-browser';
+export const FEATHER_FLAME_MAIN_VIEW_TYPE = 'feather-flame-main';
+export const FEATHER_FLAME_SIDEBAR_VIEW_TYPE = 'feather-flame-sidebar';
+export const FEATHER_FLAME_INNER_SIDEBAR_VIEW_TYPE = FEATHER_FLAME_SIDEBAR_VIEW_TYPE;
+export const FEATHER_FLAME_FILE_BROWSER_VIEW_TYPE = FEATHER_FLAME_SIDEBAR_VIEW_TYPE;
+export const FEATHER_FLAME_FILE_BROWSER_VIEW_TYPE_LEGACY = 'feather-flame-file-browser';
 
-export const FIREFLY_EVENT_AREA_CHANGED = 'firefly:area-changed';
-export const FIREFLY_EVENT_TAB_CHANGED = 'firefly:tab-changed';
-export const FIREFLY_PLOTGRID_DETAILS_VIEW_TYPE = 'firefly-plotgrid-details';
+export const FEATHER_FLAME_EVENT_AREA_CHANGED = 'feather-flame:area-changed';
+export const FEATHER_FLAME_EVENT_TAB_CHANGED = 'feather-flame:tab-changed';
+export const FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE = 'feather-flame-plotgrid-details';
 
 export type AreaId = 'home' | 'writing' | 'worldbuilding' | 'plotgrid' | 'connections' | 'dashboard';
 
@@ -18,3 +18,15 @@ export const AREA_ORDER: AreaId[] = [
 	'connections',
 	'dashboard',
 ];
+
+export const TAB_FOLDER_MAP: Record<string, string[]> = {
+	beats: ['Beats', 'beaty', 'rytm'],
+	scenes: ['Scenes', 'sceny', 'rozdzialy', 'rozdziały'],
+	arcs: ['Arcs', 'arcy', 'watki postaci', 'wątki postaci'],
+	subplots: ['Subplots', 'subploty', 'watki', 'wątki'],
+	mechanics: ['Mechanics', 'mechaniki'],
+	secrets: ['Secrets', 'sekrety', 'tajemnice'],
+	characters: ['Characters', 'postacie', 'postaci', 'bohaterowie'],
+	locations: ['Locations', 'miejsca', 'lokacje'],
+	codex: ['Codex', 'kodeks', 'encyklopedia', 'lore'],
+};

@@ -1,5 +1,5 @@
 import { setIcon, TFile } from 'obsidian';
-import type FireflyPlugin from '../../main';
+import type FeatherFlamePlugin from '../../main';
 import { SceneReader } from '../../services/SceneReader';
 import { STATUS_ORDER, getStatusCfg } from '../../models/Scene';
 import type { Scene, BoardColumn } from '../../models/Scene';
@@ -9,7 +9,7 @@ export type BoardGroupBy = 'act' | 'status' | 'chapter';
 export type BoardMode    = 'kanban' | 'corkboard';
 
 export class WritingBoard {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private container: HTMLElement;
 	private reader: SceneReader;
 	private inspector: SceneDetails | null = null;
@@ -18,7 +18,7 @@ export class WritingBoard {
 	groupBy: BoardGroupBy = 'act';
 	boardMode: BoardMode  = 'kanban';
 
-	constructor(plugin: FireflyPlugin, container: HTMLElement) {
+	constructor(plugin: FeatherFlamePlugin, container: HTMLElement) {
 		this.plugin    = plugin;
 		this.container = container;
 		this.reader    = new SceneReader(plugin.app);
@@ -43,9 +43,9 @@ export class WritingBoard {
 		if (scenes.length === 0) { this.renderEmpty(); return; }
 
 		// Kontener główny dla tablicy + panelu szczegółów
-		const layoutWrapper = this.container.createDiv('firefly-board-layout');
-		const boardArea = layoutWrapper.createDiv('firefly-board-main');
-		const inspectorPanel = layoutWrapper.createDiv('firefly-inspector-panel');
+		const layoutWrapper = this.container.createDiv('feather-flame-board-layout');
+		const boardArea = layoutWrapper.createDiv('feather-flame-board-main');
+		const inspectorPanel = layoutWrapper.createDiv('feather-flame-inspector-panel');
 		inspectorPanel.setCssStyles({ display: 'none' });
 
 		this.inspector = new SceneDetails(inspectorPanel, this.plugin, {
@@ -92,7 +92,7 @@ export class WritingBoard {
 	}
 
 	private updateCardSelection(): void {
-		const cards = this.container.querySelectorAll('.firefly-scene-card');
+		const cards = this.container.querySelectorAll('.feather-flame-scene-card');
 		cards.forEach((el) => {
 			const cardEl = el as HTMLElement;
 			if (cardEl.dataset.path === this.selectedScenePath) {
@@ -177,22 +177,22 @@ export class WritingBoard {
 	// ── Renderowanie ──────────────────────────────────────────────
 
 	private renderBoard(boardArea: HTMLElement, columns: BoardColumn[]): void {
-		const board = boardArea.createDiv('firefly-board');
+		const board = boardArea.createDiv('feather-flame-board');
 		for (const col of columns) this.renderColumn(board, col);
 	}
 
 	private renderColumn(board: HTMLElement, col: BoardColumn): void {
-		const colEl  = board.createDiv('firefly-board-column');
-		const header = colEl.createDiv('firefly-board-column-header');
-		header.createSpan({ cls: 'firefly-board-column-title', text: col.title });
-		header.createSpan({ cls: 'firefly-board-column-count', text: String(col.scenes.length) });
-		const list = colEl.createDiv('firefly-board-column-list');
+		const colEl  = board.createDiv('feather-flame-board-column');
+		const header = colEl.createDiv('feather-flame-board-column-header');
+		header.createSpan({ cls: 'feather-flame-board-column-title', text: col.title });
+		header.createSpan({ cls: 'feather-flame-board-column-count', text: String(col.scenes.length) });
+		const list = colEl.createDiv('feather-flame-board-column-list');
 		for (const scene of col.scenes) this.renderCard(list, scene);
 	}
 
 	private renderCard(container: HTMLElement, scene: Scene): void {
 		const cfg  = getStatusCfg(scene.status);
-		const card = container.createDiv('firefly-scene-card');
+		const card = container.createDiv('feather-flame-scene-card');
 		card.dataset.path = scene.filePath;
 		card.style.setProperty('--card-status-color', cfg.color);
 
@@ -200,15 +200,15 @@ export class WritingBoard {
 			card.addClass('is-selected');
 		}
 
-		const body   = card.createDiv('firefly-scene-card-body');
-		const header = body.createDiv('firefly-scene-card-header');
+		const body   = card.createDiv('feather-flame-scene-card-body');
+		const header = body.createDiv('feather-flame-scene-card-header');
 
-		header.createSpan({ cls: 'firefly-scene-card-seq', text: this.formatSeq(scene) });
-		const icon = header.createSpan({ cls: 'firefly-scene-card-status-icon' });
+		header.createSpan({ cls: 'feather-flame-scene-card-seq', text: this.formatSeq(scene) });
+		const icon = header.createSpan({ cls: 'feather-flame-scene-card-status-icon' });
 		setIcon(icon, cfg.icon);
 		icon.style.color = cfg.color;
 
-		body.createDiv({ cls: 'firefly-scene-card-title', text: scene.title || 'Bez tytułu' });
+		body.createDiv({ cls: 'feather-flame-scene-card-title', text: scene.title || 'Bez tytułu' });
 
 		const textContent = scene.synopsis || scene.summary;
 		if (textContent) {
@@ -216,14 +216,14 @@ export class WritingBoard {
 			const text = textContent.length > max
 				? textContent.slice(0, max).trimEnd() + '…'
 				: textContent;
-			body.createDiv({ cls: 'firefly-scene-card-synopsis', text });
+			body.createDiv({ cls: 'feather-flame-scene-card-synopsis', text });
 		}
 
-		const footer = body.createDiv('firefly-scene-card-footer');
+		const footer = body.createDiv('feather-flame-scene-card-footer');
 		if (scene.wordcount !== undefined)
-			footer.createSpan({ cls: 'firefly-scene-card-wordcount', text: `${scene.wordcount} słów` });
+			footer.createSpan({ cls: 'feather-flame-scene-card-wordcount', text: `${scene.wordcount} słów` });
 		if (scene.pov)
-			footer.createSpan({ cls: 'firefly-scene-card-pov', text: scene.pov });
+			footer.createSpan({ cls: 'feather-flame-scene-card-pov', text: scene.pov });
 
 		// Pojedyncze kliknięcie → otwiera szczegóły sceny (inspector)
 		card.addEventListener('click', (e) => {
@@ -243,24 +243,24 @@ export class WritingBoard {
 	// ── Empty states ──────────────────────────────────────────────
 
 	private renderNoProject(): void {
-		const ph = this.container.createDiv('firefly-placeholder');
-		setIcon(ph.createDiv({ cls: 'firefly-placeholder-icon' }), 'folder-open');
-		ph.createEl('h2', { cls: 'firefly-placeholder-title', text: 'Brak aktywnego projektu' });
-		ph.createEl('p',  { cls: 'firefly-placeholder-subtitle', text: 'Wybierz lub utwórz projekt w selectorze po lewej.' });
+		const ph = this.container.createDiv('feather-flame-placeholder');
+		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'folder-open');
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Brak aktywnego projektu' });
+		ph.createEl('p',  { cls: 'feather-flame-placeholder-subtitle', text: 'Wybierz lub utwórz projekt w selectorze po lewej.' });
 	}
 
 	private renderNoFolder(project: { title: string }): void {
-		const ph = this.container.createDiv('firefly-placeholder');
-		setIcon(ph.createDiv({ cls: 'firefly-placeholder-icon' }), 'folder-x');
-		ph.createEl('h2', { cls: 'firefly-placeholder-title', text: 'Brak folderu projektu' });
-		ph.createEl('p',  { cls: 'firefly-placeholder-subtitle', text: `Projekt „${project.title}" nie ma ustawionego folderu. Ustaw go w Zarządzaj projektami.` });
+		const ph = this.container.createDiv('feather-flame-placeholder');
+		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'folder-x');
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Brak folderu projektu' });
+		ph.createEl('p',  { cls: 'feather-flame-placeholder-subtitle', text: `Projekt „${project.title}" nie ma ustawionego folderu. Ustaw go w Zarządzaj projektami.` });
 	}
 
 	private renderEmpty(): void {
-		const ph = this.container.createDiv('firefly-placeholder');
-		setIcon(ph.createDiv({ cls: 'firefly-placeholder-icon' }), 'columns-2');
-		ph.createEl('h2', { cls: 'firefly-placeholder-title', text: 'Brak scen' });
-		ph.createEl('p',  { cls: 'firefly-placeholder-subtitle', text: 'Dodaj pliki z frontmatter type: scene lub Class: Scene do folderu projektu.' });
+		const ph = this.container.createDiv('feather-flame-placeholder');
+		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'columns-2');
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Brak scen' });
+		ph.createEl('p',  { cls: 'feather-flame-placeholder-subtitle', text: 'Dodaj pliki z frontmatter type: scene lub Class: Scene do folderu projektu.' });
 	}
 
 	private formatSeq(scene: Scene): string {

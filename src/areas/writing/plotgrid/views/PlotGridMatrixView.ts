@@ -1,15 +1,19 @@
+import { Menu, setIcon } from 'obsidian';
 import type { PlotGridState } from '../state/PlotGridState';
 import { cellValue } from '../../../../services/PlotGridReader';
 import { renderTensionTempoBars } from '../components/TensionTempoBars';
 import { renderSecretChip } from '../components/SecretChip';
-import { renderCellEntries } from '../components/CellEntryRenderer';
+import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
 import type { SecretEventKind } from '../../../../models/Secret';
 
 export interface PlotGridMatrixViewCallbacks {
 	onSelectCell: (beatFilePath: string, colId: string, sub: string | null, colType: 'arc' | 'subplot' | 'mechanic') => void;
-	onSelectColumn: (colId: string, colType: 'arc' | 'subplot' | 'mechanic') => void;
+	onSelectColumn: (colId: string, colType: 'arc' | 'subplot' | 'mechanic', sub?: string | null) => void;
 	onSelectSecret: (secretId: string) => void;
 	onSelectBeat?: (beatFilePath: string) => void;
+	onAddBeat?: () => void;
+	onReorderBeat?: (sourceFilePath: string, targetFilePath: string) => void;
+	onCreateFile?: (className: string) => void;
 }
 
 export function renderPlotGridMatrixView(
@@ -19,6 +23,8 @@ export function renderPlotGridMatrixView(
 ): HTMLElement {
 	const scrollWrap = container.createDiv('ff-pg-scroll-wrap');
 	const table = scrollWrap.createEl('table', { cls: 'ff-pg-matrix-table' });
+	const selectedColumn = state.selection?.kind === 'column' ? state.selection : null;
+	const selectedBeat = state.selection?.kind === 'beat' ? state.selection.beatFilePath : null;
 
 	// Filtruj ukryte kolumny
 	const visibleCols = state.data.cols.filter(c => !state.hiddenCols.has(c.source.id));
@@ -39,8 +45,9 @@ export function renderPlotGridMatrixView(
 	// Pasma kolumn fabularnych
 	for (const col of visibleCols) {
 		const leaves = col.leaves.length > 0 ? col.leaves : [null];
+		const isWholeColumnSelected = selectedColumn?.colId === col.source.id && selectedColumn.sub === undefined;
 		const thGroup = trGroup.createEl('th', {
-			cls: `ff-pg-th-group ff-pg-group-${col.type.toLowerCase()}`,
+			cls: `ff-pg-th-group ff-pg-group-${col.type.toLowerCase()}${isWholeColumnSelected ? ' is-selected' : ''}`,
 			attr: { colspan: String(leaves.length) },
 		});
 
@@ -63,6 +70,37 @@ export function renderPlotGridMatrixView(
 		});
 	}
 
+	// Plus po ostatniej kolumnie — menu wyboru klasy tworzonego pliku.
+	if (callbacks.onCreateFile) {
+		const thAdd = trGroup.createEl('th', {
+			cls: 'ff-pg-th-add-file',
+			attr: { rowSpan: '2', title: 'Utwórz plik nowej klasy' },
+		});
+		const addFileBtn = thAdd.createEl('button', {
+			cls: 'ff-pg-btn-add-file',
+			attr: { type: 'button', 'aria-label': 'Utwórz plik nowej klasy', title: 'Utwórz plik nowej klasy' },
+		});
+		setIcon(addFileBtn, 'plus');
+		addFileBtn.addEventListener('click', (e: MouseEvent) => {
+			e.stopPropagation();
+			const menu = new Menu();
+			for (const [className, label] of [
+				['Beat', 'Beat'],
+				['Scene', 'Scena'],
+				['Arc', 'Arc'],
+				['Subplot', 'Subplot'],
+				['Mechanic', 'Mechanik'],
+				['Secret', 'Sekret'],
+			] as const) {
+				menu.addItem(item => item
+					.setTitle(label)
+					.setIcon('file-plus-2')
+					.onClick(() => callbacks.onCreateFile?.(className)));
+			}
+			menu.showAtMouseEvent(e);
+		});
+	}
+
 	// Wiersz 2: Podkolumny / Liście
 	const trSub = thead.createEl('tr', { cls: 'ff-pg-tr-sub' });
 
@@ -70,12 +108,14 @@ export function renderPlotGridMatrixView(
 		const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
 		const leaves = col.leaves.length > 0 ? col.leaves : [null];
 		for (const sub of leaves) {
+			const isLeafSelected = selectedColumn?.colId === col.source.id
+				&& (selectedColumn.sub === sub || selectedColumn.sub === undefined);
 			const thLeaf = trSub.createEl('th', {
-				cls: 'ff-pg-th-leaf',
+				cls: `ff-pg-th-leaf${isLeafSelected ? ' is-selected' : ''}`,
 				text: sub ?? col.source.nazwa,
 			});
 			thLeaf.addEventListener('click', () => {
-				callbacks.onSelectColumn(col.source.id, colType);
+				callbacks.onSelectColumn(col.source.id, colType, sub);
 			});
 		}
 	}
@@ -99,7 +139,10 @@ export function renderPlotGridMatrixView(
 	// -------------------------------------------------------------------------
 	const tbody = table.createEl('tbody');
 	let currentAct: number | null = null;
-	const totalColsCount = 1 + visibleCols.reduce((acc, c) => acc + (c.leaves.length || 1), 0) + (showSecrets ? state.data.secrets.length : 0);
+	const totalColsCount = 1
+		+ visibleCols.reduce((acc, c) => acc + (c.leaves.length || 1), 0)
+		+ (showSecrets ? state.data.secrets.length : 0)
+		+ (callbacks.onCreateFile ? 1 : 0);
 
 	for (const beat of state.data.beats) {
 		// Separator Aktu
@@ -113,11 +156,41 @@ export function renderPlotGridMatrixView(
 			});
 		}
 
-		// Wiersz Beatu
+		// Wiersz Beatu — przeciąganie zmienia Order (kolejność globalną).
 		const trBeat = tbody.createEl('tr', { cls: 'ff-pg-tr-beat' });
+		if (callbacks.onReorderBeat) {
+			trBeat.setAttribute('draggable', 'true');
+			trBeat.addClass('is-draggable');
+			trBeat.addEventListener('dragstart', (e: DragEvent) => {
+				if (e.dataTransfer) {
+					e.dataTransfer.setData('text/plain', beat.filePath);
+					e.dataTransfer.effectAllowed = 'move';
+				}
+				trBeat.addClass('is-dragging');
+			});
+			trBeat.addEventListener('dragend', () => {
+				trBeat.removeClass('is-dragging');
+				tbody.querySelectorAll('.is-drop-target').forEach(el => el.classList.remove('is-drop-target'));
+			});
+			trBeat.addEventListener('dragover', (e: DragEvent) => {
+				e.preventDefault();
+				if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+				trBeat.addClass('is-drop-target');
+			});
+			trBeat.addEventListener('dragleave', () => trBeat.removeClass('is-drop-target'));
+			trBeat.addEventListener('drop', (e: DragEvent) => {
+				e.preventDefault();
+				trBeat.removeClass('is-drop-target');
+				const source = e.dataTransfer?.getData('text/plain');
+				if (source && source !== beat.filePath) callbacks.onReorderBeat?.(source, beat.filePath);
+			});
+		}
 
 		// Kolumna Beatu: Numer, Tytuł, Range oraz Napięcie/Tempo pod spodem
-		const tdBeatInfo = trBeat.createEl('td', { cls: 'ff-pg-td-beat-info' });
+		const isBeatSelected = selectedBeat === beat.filePath;
+		const tdBeatInfo = trBeat.createEl('td', {
+			cls: `ff-pg-td-beat-info${isBeatSelected ? ' is-selected' : ''}`,
+		});
 
 		const titleRow = tdBeatInfo.createDiv('ff-pg-beat-title-row');
 		titleRow.createSpan({ cls: 'ff-pg-beat-order-badge', text: String(beat.order) });
@@ -149,12 +222,20 @@ export function renderPlotGridMatrixView(
 					&& state.selection.beatFilePath === beat.filePath
 					&& state.selection.colId === col.source.id
 					&& state.selection.sub === sub;
+				const isColumnActive = selectedColumn?.colId === col.source.id
+					&& (selectedColumn.sub === undefined || selectedColumn.sub === sub);
 
 				const tdCell = trBeat.createEl('td', {
-					cls: `ff-pg-matrix-cell${isSelected ? ' is-selected' : ''}${values.length === 0 ? ' is-empty' : ''}`,
+					cls: `ff-pg-matrix-cell${isSelected ? ' is-selected' : ''}${isColumnActive ? ' is-column-active' : ''}${isBeatSelected ? ' is-beat-active' : ''}${values.length === 0 ? ' is-empty' : ''}`,
 				});
 
-				renderCellEntries(tdCell, values, '+', 4);
+				renderCellEntriesInteractive(
+					tdCell,
+					values,
+					'+',
+					4,
+					isColumnActive || isBeatSelected,
+				);
 
 				tdCell.addEventListener('click', (e) => {
 					e.stopPropagation();
@@ -166,7 +247,6 @@ export function renderPlotGridMatrixView(
 		// Kolumny sekretów
 		if (showSecrets) {
 			for (const secret of state.data.secrets) {
-				const isTargetReveal = secret.revealTarget?.toLowerCase() === beat.name.toLowerCase();
 				const kinds: SecretEventKind[] = [];
 				if (beat.sekretZasiew.includes(secret.id)) kinds.push('zasiew');
 				if (beat.sekretCzesciowo.includes(secret.id)) kinds.push('czesciowo');
@@ -174,14 +254,13 @@ export function renderPlotGridMatrixView(
 				if (beat.sekretPodwazenie.includes(secret.id)) kinds.push('podwazenie');
 
 				const tdSec = trBeat.createEl('td', {
-					cls: `ff-pg-secret-cell${isTargetReveal ? ' is-target-reveal-cell' : ''}`,
+					cls: `ff-pg-secret-cell${isBeatSelected ? ' is-beat-active' : ''}`,
 				});
 
 				if (kinds.length > 0) {
 					for (const k of kinds) {
 						renderSecretChip(tdSec, {
 							kind: k,
-							isTargetReveal: isTargetReveal && k === 'pelne',
 							interactive: true,
 							onClick: () => callbacks.onSelectSecret(secret.id),
 						});
@@ -193,6 +272,22 @@ export function renderPlotGridMatrixView(
 				});
 			}
 		}
+	}
+
+	// Plus pod ostatnim beatem — w komórce Beat, bezpośrednio w tabeli.
+	if (callbacks.onAddBeat) {
+		const trAdd = tbody.createEl('tr', { cls: 'ff-pg-tr-add-beat' });
+		const tdAdd = trAdd.createEl('td', { cls: 'ff-pg-td-add-beat' });
+		const addBeatBtn = tdAdd.createEl('button', {
+			cls: 'ff-pg-btn-add-beat',
+			attr: { type: 'button', 'aria-label': 'Dodaj nowy beat', title: 'Dodaj nowy beat' },
+		});
+		setIcon(addBeatBtn, 'plus');
+		addBeatBtn.addEventListener('click', () => callbacks.onAddBeat?.());
+		trAdd.createEl('td', {
+			cls: 'ff-pg-td-add-filler',
+			attr: { colspan: String(totalColsCount - 1) },
+		});
 	}
 
 	return scrollWrap;

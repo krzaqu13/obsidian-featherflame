@@ -1,6 +1,6 @@
 import { ItemView, WorkspaceLeaf, setIcon } from 'obsidian';
-import type FireflyPlugin from '../main';
-import { FIREFLY_PLOTGRID_DETAILS_VIEW_TYPE } from '../constants';
+import type FeatherFlamePlugin from '../main';
+import { FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE } from '../constants';
 import type { PlotGridState } from '../areas/writing/plotgrid/state/PlotGridState';
 import { renderPlotGridDrawer, type PlotGridDrawerCallbacks } from '../areas/writing/plotgrid/drawer/PlotGridDrawer';
 
@@ -8,16 +8,16 @@ import { renderPlotGridDrawer, type PlotGridDrawerCallbacks } from '../areas/wri
  * Prawy sidebar Obsidiana wyświetlający szczegóły zaznaczenia w PlotGrid (komórka, kolumna, beat, scena, sekret).
  */
 export class PlotGridDetailsView extends ItemView {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private bodyEl: HTMLElement | null = null;
 
-	constructor(leaf: WorkspaceLeaf, plugin: FireflyPlugin) {
+	constructor(leaf: WorkspaceLeaf, plugin: FeatherFlamePlugin) {
 		super(leaf);
 		this.plugin = plugin;
 	}
 
 	getViewType(): string {
-		return FIREFLY_PLOTGRID_DETAILS_VIEW_TYPE;
+		return FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE;
 	}
 
 	getDisplayText(): string {
@@ -29,7 +29,7 @@ export class PlotGridDetailsView extends ItemView {
 	}
 
 	async onOpen(): Promise<void> {
-		this.containerEl.addClass('firefly-plotgrid-details-leaf');
+		this.containerEl.addClass('feather-flame-plotgrid-details-leaf');
 		const viewHeader = this.containerEl.querySelector('.view-header') as HTMLElement | null;
 		if (viewHeader) viewHeader.style.display = 'none';
 

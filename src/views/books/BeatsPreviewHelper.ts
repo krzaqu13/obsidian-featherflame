@@ -7,7 +7,7 @@ export function renderBeatsPreview(
 	savedCustomModels: SavedBeatModel[] = [],
 ): void {
 	container.empty();
-	container.addClass('firefly-beats-preview-wrapper');
+	container.addClass('feather-flame-beats-preview-wrapper');
 
 	let beats = ALL_LIBRARY_ITEMS.find(item => item.id === presetId)?.beats;
 	let modelName = ALL_LIBRARY_ITEMS.find(item => item.id === presetId)?.name;
@@ -22,31 +22,31 @@ export function renderBeatsPreview(
 
 	if (!beats || !beats.length) {
 		container.createEl('div', {
-			cls: 'firefly-empty-state',
+			cls: 'feather-flame-empty-state',
 			text: 'Brak zdefiniowanych beatów w tym profilu.',
 		});
 		return;
 	}
 
-	const header = container.createDiv('firefly-beats-preview-header');
+	const header = container.createDiv('feather-flame-beats-preview-header');
 	header.createEl('span', {
-		cls: 'firefly-beats-count-badge',
+		cls: 'feather-flame-beats-count-badge',
 		text: `${modelName || presetId} (${beats.length} beatów)`,
 	});
 
-	const list = container.createDiv('firefly-beats-preview-list');
+	const list = container.createDiv('feather-flame-beats-preview-list');
 
 	beats.forEach((b, idx) => {
-		const item = list.createDiv('firefly-beat-preview-item');
+		const item = list.createDiv('feather-flame-beat-preview-item');
 
-		const meta = item.createDiv('firefly-beat-preview-meta');
-		meta.createSpan({ cls: 'firefly-beat-order-badge', text: `#${idx + 1}` });
-		meta.createSpan({ cls: 'firefly-beat-act-badge', text: `Akt ${b.act}` });
+		const meta = item.createDiv('feather-flame-beat-preview-meta');
+		meta.createSpan({ cls: 'feather-flame-beat-order-badge', text: `#${idx + 1}` });
+		meta.createSpan({ cls: 'feather-flame-beat-act-badge', text: `Akt ${b.act}` });
 
-		const content = item.createDiv('firefly-beat-preview-content');
-		content.createEl('strong', { text: b.name, cls: 'firefly-beat-name' });
+		const content = item.createDiv('feather-flame-beat-preview-content');
+		content.createEl('strong', { text: b.name, cls: 'feather-flame-beat-name' });
 		if (b.purpose) {
-			content.createEl('p', { text: b.purpose, cls: 'firefly-beat-purpose' });
+			content.createEl('p', { text: b.purpose, cls: 'feather-flame-beat-purpose' });
 		}
 	});
 }

@@ -1,10 +1,11 @@
 import { App, Notice, setIcon, TFile } from 'obsidian';
-import type FireflyPlugin from '../../main';
+import type FeatherFlamePlugin from '../../main';
 import { PlotGridState, type GridCol, type PlotGridTabId } from './plotgrid/state/PlotGridState';
 import { PlotGridReader, cellValue } from '../../services/PlotGridReader';
 import { SceneReader } from '../../services/SceneReader';
 import { validatePlotGrid } from './PlotGridValidator';
 import { renderPlotGridTopbarControls } from './plotgrid/components/PlotGridHeader';
+import { CreateEntityModal, fieldsForClass } from './plotgrid/components/CreateEntityModal';
 import type { PlotGridDrawerCallbacks } from './plotgrid/drawer/PlotGridDrawer';
 import { renderPlotGridMatrixView } from './plotgrid/views/PlotGridMatrixView';
 import { renderPlotGridBeatsView } from './plotgrid/views/PlotGridBeatsView';
@@ -13,6 +14,7 @@ import { renderPlotGridArcsView } from './plotgrid/views/PlotGridArcsView';
 import { renderPlotGridSubplotsView } from './plotgrid/views/PlotGridSubplotsView';
 import { renderPlotGridMechanicsView } from './plotgrid/views/PlotGridMechanicsView';
 import { renderPlotGridSecretsView } from './plotgrid/views/PlotGridSecretsView';
+import type { BookRole } from '../../models/BookConfig';
 import type { Arc } from '../../models/Arc';
 import type { Subplot } from '../../models/Subplot';
 import type { Mechanic } from '../../models/Mechanic';
@@ -22,14 +24,19 @@ import type { Mechanic } from '../../models/Mechanic';
  * Łączy model aktywnej książki z 7 modułowymi zakładkami widoku i prawym drawerem.
  */
 export class PlotGridView {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private container: HTMLElement;
 	private state: PlotGridState = new PlotGridState();
 	private keyHandler?: (e: KeyboardEvent) => void;
 	private onStateChange?: () => void;
+	/** Pozycje przewijania tabel zapamiętane per zakładka (renderShell rebuilding DOM). */
+	private readonly scrollPositions = new Map<PlotGridTabId, Array<{ left: number; top: number }>>();
+	private renderedTab: PlotGridTabId | null = null;
+	/** Chroni przed równoległym ładowaniem (np. render + project-changed) — stąd dublowały się komunikaty. */
+	private loading = false;
 	public isLoaded = false;
 
-	constructor(plugin: FireflyPlugin, container: HTMLElement, onStateChange?: () => void) {
+	constructor(plugin: FeatherFlamePlugin, container: HTMLElement, onStateChange?: () => void) {
 		this.plugin = plugin;
 		this.container = container;
 		this.onStateChange = onStateChange;
@@ -53,7 +60,7 @@ export class PlotGridView {
 
 	render(targetTab?: PlotGridTabId): void {
 		if (targetTab) {
-			this.state.activeTab = targetTab;
+			this.state.switchTab(targetTab);
 		}
 		this.container.empty();
 		this.container.addClass('ff-plotgrid-root');
@@ -66,7 +73,12 @@ export class PlotGridView {
 
 		this.setupKeyboardShortcuts();
 		if (!this.isLoaded) {
-			this.loadData();
+			if (!this.loading) {
+				this.loading = true;
+				void this.loadData().finally(() => {
+					this.loading = false;
+				});
+			}
 		} else {
 			this.renderShell();
 		}
@@ -74,7 +86,13 @@ export class PlotGridView {
 
 	async reload(): Promise<void> {
 		this.isLoaded = false;
-		await this.loadData();
+		if (this.loading) return;
+		this.loading = true;
+		try {
+			await this.loadData();
+		} finally {
+			this.loading = false;
+		}
 	}
 
 	// =========================================================================
@@ -121,6 +139,89 @@ export class PlotGridView {
 		this.state.autoSelectFirst();
 		this.renderShell();
 		this.onStateChange?.();
+	}
+
+	/** Otwiera kreator pliku — pola odpowiadają frontmatterowi danej klasy. */
+	private openCreateEntity(className: string, role: BookRole | null, fallbackFolder: string): void {
+		const project = this.plugin.projectManager.getActiveProject();
+		if (!project) return;
+
+		const bookFile = this.plugin.bookConfigService.getBookFile(project.filePath);
+		const config = bookFile ? this.plugin.bookConfigService.getConfigFromCache(bookFile) : null;
+		const folder = (role && config?.folders?.[role]) || `${project.rootFolder}/${fallbackFolder}`;
+		const isBeat = className === 'Beat';
+		const order = this.state.data.beats.length + 1;
+		const beatModel = this.plugin.structureManager.getActiveProfile()?.name ?? 'Story Beat';
+
+		new CreateEntityModal(this.plugin.app, {
+			className,
+			fields: fieldsForClass(className, { order, beatModel }),
+			prepare: async () => { await this.plugin.bookService.ensureFolder(folder); },
+			buildFilePath: (values) => {
+				const raw = isBeat
+					? (values['Nazwa'] ?? '')
+					: (values['Nazwa'] || values['Title'] || values['Tytul'] || `Nowy ${className}`);
+				const name = raw.replace(/[\\/:*?"<>|]/g, '-').trim() || `Nowy ${className}`;
+				const prefix = isBeat ? `${String(values['Order'] || order).padStart(2, '0')} - ` : '';
+				return `${folder}/${prefix}${name}.md`;
+			},
+			onCreated: (path) => {
+				void this.afterEntityCreated(path, isBeat);
+			},
+		}).open();
+	}
+
+	private async afterEntityCreated(path: string, isBeat: boolean): Promise<void> {
+		await this.loadData();
+		if (isBeat) {
+			this.state.selectBeat(path);
+			this.renderShell();
+		}
+	}
+
+	private createNewBeat(): void {
+		this.openCreateEntity('Beat', 'beats', 'Beats');
+	}
+
+	/** Menu klasy w nagłówku otwiera kreator dla wybranego typu pliku. */
+	private createFileOfClass(className: string): void {
+		const roles: Record<string, { role: BookRole; folder: string }> = {
+			Beat: { role: 'beats', folder: 'Beats' },
+			Scene: { role: 'scenes', folder: 'Scenes' },
+			Arc: { role: 'arcs', folder: 'Arcs' },
+			Subplot: { role: 'subplots', folder: 'Subplots' },
+			Mechanic: { role: 'mechanics', folder: 'Mechanics' },
+			Secret: { role: 'secrets', folder: 'Secrets' },
+		};
+		const spec = roles[className];
+		if (!spec) return;
+		this.openCreateEntity(className, spec.role, spec.folder);
+	}
+
+	/** Przenosi beat w listie i zapisuje nową kolejność w polach `Order`. */
+	private async reorderBeats(sourcePath: string, targetPath: string): Promise<void> {
+		const beats = [...this.state.data.beats];
+		const from = beats.findIndex(beat => beat.filePath === sourcePath);
+		const to = beats.findIndex(beat => beat.filePath === targetPath);
+		if (from < 0 || to < 0 || from === to) return;
+
+		const [moved] = beats.splice(from, 1);
+		beats.splice(to, 0, moved!);
+
+		try {
+			for (let i = 0; i < beats.length; i++) {
+				const beat = beats[i]!;
+				if (beat.order === i + 1) continue;
+				const file = this.plugin.app.vault.getAbstractFileByPath(beat.filePath);
+				if (!(file instanceof TFile)) continue;
+				await this.plugin.app.fileManager.processFrontMatter(file, fm => {
+					fm['Order'] = i + 1;
+				});
+			}
+			await this.loadData();
+		} catch (error) {
+			new Notice(`Nie udało się zmienić kolejności: ${error instanceof Error ? error.message : String(error)}`);
+		}
 	}
 
 	private buildCols(): GridCol[] {
@@ -171,6 +272,8 @@ export class PlotGridView {
 	// =========================================================================
 
 	private renderShell(): void {
+		// Zapisz przewijanie aktualnie wyświetlanej zakładki, zanim DOM zostanie zniszczony.
+		this.captureScroll();
 		this.container.empty();
 		this.container.addClass('ff-plotgrid-root');
 
@@ -188,8 +291,8 @@ export class PlotGridView {
 						this.state.selectCell(beatFilePath, colId, sub, colType);
 						this.renderShell();
 					},
-					onSelectColumn: (colId, colType) => {
-						this.state.selectColumn(colId, colType);
+					onSelectColumn: (colId, colType, sub) => {
+						this.state.selectColumn(colId, colType, sub);
 						this.renderShell();
 					},
 					onSelectSecret: (secretId) => {
@@ -200,11 +303,15 @@ export class PlotGridView {
 						this.state.selectBeat(beatFilePath);
 						this.renderShell();
 					},
+					onAddBeat: () => void this.createNewBeat(),
+					onReorderBeat: (source, target) => void this.reorderBeats(source, target),
+					onCreateFile: (className) => void this.createFileOfClass(className),
 				});
 				break;
 
 			case 'beats':
 				renderPlotGridBeatsView(viewContainer, this.state, {
+					...this.getEntryCallbacks(),
 					onSelectBeat: (beatFilePath) => {
 						this.state.selectBeat(beatFilePath);
 						this.renderShell();
@@ -229,7 +336,12 @@ export class PlotGridView {
 				renderPlotGridArcsView(viewContainer, this.state, {
 					onSelectArc: (arcId) => {
 						this.state.selectedArcId = arcId;
-						this.state.selectColumn(arcId, 'arc');
+						this.state.selectColumn(arcId, 'arc', undefined);
+						this.renderShell();
+					},
+					onSelectColumn: (arcId, sub) => {
+						this.state.selectedArcId = arcId;
+						this.state.selectColumn(arcId, 'arc', sub);
 						this.renderShell();
 					},
 					onSelectCell: (beatFilePath, colId, sub, colType) => {
@@ -243,7 +355,12 @@ export class PlotGridView {
 				renderPlotGridSubplotsView(viewContainer, this.state, {
 					onSelectSubplot: (subplotId) => {
 						this.state.selectedSubplotId = subplotId;
-						this.state.selectColumn(subplotId, 'subplot');
+						this.state.selectColumn(subplotId, 'subplot', undefined);
+						this.renderShell();
+					},
+					onSelectColumn: (subplotId, sub) => {
+						this.state.selectedSubplotId = subplotId;
+						this.state.selectColumn(subplotId, 'subplot', sub);
 						this.renderShell();
 					},
 					onSelectCell: (beatFilePath, colId, sub, colType) => {
@@ -257,7 +374,12 @@ export class PlotGridView {
 				renderPlotGridMechanicsView(viewContainer, this.state, {
 					onSelectMechanic: (mechanicId) => {
 						this.state.selectedMechanicId = mechanicId;
-						this.state.selectColumn(mechanicId, 'mechanic');
+						this.state.selectColumn(mechanicId, 'mechanic', undefined);
+						this.renderShell();
+					},
+					onSelectColumn: (mechanicId, sub) => {
+						this.state.selectedMechanicId = mechanicId;
+						this.state.selectColumn(mechanicId, 'mechanic', sub);
 						this.renderShell();
 					},
 					onSelectCell: (beatFilePath, colId, sub, colType) => {
@@ -281,8 +403,33 @@ export class PlotGridView {
 				break;
 		}
 
-		// 3. Prawy Sidebar — aktualizacja szczegółów
+		// 3. Przywróć pozycję przewijania i zaktualizuj szczegóły
+		this.renderedTab = this.state.activeTab;
+		this.restoreScroll();
 		this.updateDetailsSidebar();
+	}
+
+	/** Zapisuje scrollLeft/scrollTop kontenerów tabel przed przebudową DOM. */
+	private captureScroll(): void {
+		if (!this.renderedTab) return;
+		const wraps = Array.from(this.container.querySelectorAll<HTMLElement>('.ff-pg-scroll-wrap'));
+		this.scrollPositions.set(
+			this.renderedTab,
+			wraps.map(wrap => ({ left: wrap.scrollLeft, top: wrap.scrollTop })),
+		);
+	}
+
+	/** Odtwarza pozycję przewijania dla aktywnej zakładki po przebudowie DOM. */
+	private restoreScroll(): void {
+		const saved = this.scrollPositions.get(this.state.activeTab);
+		if (!saved) return;
+		const wraps = Array.from(this.container.querySelectorAll<HTMLElement>('.ff-pg-scroll-wrap'));
+		saved.forEach((pos, index) => {
+			const wrap = wraps[index];
+			if (!wrap) return;
+			wrap.scrollLeft = pos.left;
+			wrap.scrollTop = pos.top;
+		});
 	}
 
 	// =========================================================================
@@ -316,13 +463,16 @@ export class PlotGridView {
 						kind: 'column',
 						colId: this.state.selection.colId,
 						colType: this.state.selection.colType,
+						sub: this.state.selection.sub,
 					};
 				} else if (mode === 'cell' && this.state.selection?.kind === 'column') {
 					const colId = this.state.selection.colId;
 					const colType = this.state.selection.colType;
 					const col = this.state.data.cols.find(c => c.source.id.toLowerCase() === colId.toLowerCase());
 					const leaves = col?.leaves.length ? col.leaves : [null];
-					const sub = leaves[0] ?? null;
+					const sub = this.state.selection.sub !== undefined
+						? this.state.selection.sub
+						: (leaves[0] ?? null);
 
 					let targetBeat = (this.state.lastSelectedCell && this.state.lastSelectedCell.colId.toLowerCase() === colId.toLowerCase())
 						? this.state.data.beats.find(b => b.filePath === this.state.lastSelectedCell!.beatFilePath)
@@ -353,7 +503,7 @@ export class PlotGridView {
 				this.plugin.app.workspace.openLinkText(filePath, '', true);
 			},
 			onShowInPlotGrid: (colId, beatFilePath) => {
-				this.state.activeTab = 'plotgrid';
+				this.state.switchTab('plotgrid');
 				this.plugin.areaManager.setActiveTab('plotgrid', 'plotgrid');
 				if (colId) {
 					this.state.selectColumn(colId, 'arc');
@@ -364,30 +514,83 @@ export class PlotGridView {
 				this.onStateChange?.();
 			},
 			onShowBeat: (beatFilePath) => {
-				this.state.activeTab = 'plotgrid';
+				this.state.switchTab('plotgrid');
 				this.plugin.areaManager.setActiveTab('plotgrid', 'plotgrid');
 				this.state.selectBeat(beatFilePath);
 				this.renderShell();
 				this.onStateChange?.();
 			},
-			onAddEntry: (beatFilePath, key) => {
-				new Notice(`Edycja komórki: otwórz plik beatu i dodaj wpis pod kluczem "${key}".`);
-				this.plugin.app.workspace.openLinkText(beatFilePath, '', true);
+			...this.getEntryCallbacks(),
+			onSaveField: async (filePath, key, rawValue, type) => {
+				const file = this.plugin.app.vault.getAbstractFileByPath(filePath);
+				if (!(file instanceof TFile)) return;
+
+				const trimmed = rawValue.trim();
+				if (type === 'number' && trimmed && !Number.isFinite(Number(trimmed))) {
+					new Notice('Podaj poprawną liczbę.');
+					return;
+				}
+
+				await this.plugin.app.fileManager.processFrontMatter(file, (fm: Record<string, any>) => {
+					if (!trimmed) {
+						delete fm[key];
+						return;
+					}
+					if (type === 'number') {
+						fm[key] = Number(trimmed);
+					} else if (key === 'POV' && !trimmed.includes('[[')) {
+						// POV jest czytany jako alias linku — zachowujemy format wikilinka.
+						fm[key] = `[[Postacie/${trimmed}|${trimmed}]]`;
+					} else {
+						fm[key] = trimmed;
+					}
+				});
+				new Notice(`Zapisano pole "${key}" w "${file.basename}".`);
+				await this.loadData();
+				this.renderShell();
 			},
-			onSaveEntry: async (beatFilePath, key, newEntry) => {
+		};
+	}
+
+	/** Callbacki edycji wpisów komórek — współdzielone przez drawer i tabelę Beats. */
+	private getEntryCallbacks(): Pick<
+		PlotGridDrawerCallbacks,
+		'onAddEntry' | 'onEditEntry' | 'onDeleteEntry'
+	> {
+		return {
+			onAddEntry: async (beatFilePath, key, value) => {
 				const file = this.plugin.app.vault.getAbstractFileByPath(beatFilePath);
 				if (file instanceof TFile) {
 					await this.plugin.app.fileManager.processFrontMatter(file, (fm: Record<string, any>) => {
 						const existing = fm[key];
 						if (Array.isArray(existing)) {
-							fm[key] = [...existing, newEntry];
+							fm[key] = [...existing, value];
 						} else if (typeof existing === 'string' && existing.trim()) {
-							fm[key] = [existing, newEntry];
+							fm[key] = [existing, value];
 						} else {
-							fm[key] = [newEntry];
+							fm[key] = [value];
 						}
 					});
 					new Notice(`Dodano wpis w "${file.basename}".`);
+					await this.loadData();
+					this.renderShell();
+				}
+			},
+			onEditEntry: async (beatFilePath, key, index, value) => {
+				const file = this.plugin.app.vault.getAbstractFileByPath(beatFilePath);
+				if (file instanceof TFile) {
+					await this.plugin.app.fileManager.processFrontMatter(file, (fm: Record<string, any>) => {
+						const existing = fm[key];
+						if (Array.isArray(existing)) {
+							if (index >= 0 && index < existing.length) {
+								existing[index] = value;
+								fm[key] = existing;
+							}
+						} else if (typeof existing === 'string') {
+							fm[key] = value;
+						}
+					});
+					new Notice(`Zapisano wpis w "${file.basename}".`);
 					await this.loadData();
 					this.renderShell();
 				}
@@ -426,7 +629,7 @@ export class PlotGridView {
 
 		renderPlotGridTopbarControls(rightEl, this.state, project, {
 			onTabChange: (tabId) => {
-				this.state.activeTab = tabId;
+				this.state.switchTab(tabId);
 				this.plugin.areaManager.setActiveTab('plotgrid', tabId);
 				this.renderShell();
 				this.onStateChange?.();
@@ -551,10 +754,12 @@ export class PlotGridView {
 	// =========================================================================
 
 	private renderSetupNotice(message: string): void {
-		const box = this.container.createDiv('ff-plotgrid-empty-state');
-		setIcon(box.createDiv('ff-plotgrid-empty-icon'), 'grid-3x3');
-		box.createEl('h3', { text: 'PlotGrid — Siatka Narracyjna' });
-		box.createEl('p', { text: message });
+		// Niezależnie od liczby wywołań renderu w main section jest jeden komunikat.
+		this.container.querySelector('.feather-flame-placeholder')?.remove();
+		const box = this.container.createDiv('feather-flame-placeholder');
+		setIcon(box.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'library');
+		box.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'PlotGrid — Siatka Narracyjna' });
+		box.createEl('p', { cls: 'feather-flame-placeholder-subtitle', text: message });
 
 		const btn = box.createEl('button', {
 			cls: 'mod-cta',

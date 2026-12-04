@@ -1,5 +1,5 @@
 import { Modal, setIcon, TFile } from 'obsidian';
-import type FireflyPlugin from '../../main';
+import type FeatherFlamePlugin from '../../main';
 import { StoryGraphReader } from '../../services/StoryGraphReader';
 import {
 	type StoryGraphData,
@@ -26,13 +26,22 @@ const ACT_COLORS: Record<number, string> = {
 
 type LayerFlag = 'bars' | 'storyLine' | 'subplots' | 'nodes';
 
+/** Połączenie wyciągnięte z rzeczywistego wikilinka w pliku projektu. */
+type ConnectionItem = {
+	fileName: string;
+	before: string;
+	link: string;
+	after: string;
+	filePath: string;
+};
+
 /**
  * Story Graph — główny widok wykresu narracyjnego.
  * Wszystkie przyciski funkcyjne (warstwy, tryb osi Y, dodawanie beata, odświeżanie)
- * znajdują się w górnym topbarze Firefly.
+ * znajdują się w górnym topbarze FeatherFlame.
  */
 export class StoryGraphView {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private container: HTMLElement;
 	private reader: StoryGraphReader;
 	private onStateChange?: () => void;
@@ -87,7 +96,7 @@ export class StoryGraphView {
 	// Event handlers
 	private documentClickHandler: ((e: MouseEvent) => void) | null = null;
 
-	constructor(plugin: FireflyPlugin, container: HTMLElement, onStateChange?: () => void) {
+	constructor(plugin: FeatherFlamePlugin, container: HTMLElement, onStateChange?: () => void) {
 		this.plugin = plugin;
 		this.container = container;
 		this.onStateChange = onStateChange;
@@ -128,7 +137,7 @@ export class StoryGraphView {
 		this.scenePanelEl = rightCol.createDiv('sg-scene-panel');
 		this.connPanelEl = rightCol.createDiv('sg-panel sg-connections-panel');
 		this.renderSceneDetails(null);
-		this.buildConnectionsPanel(this.connPanelEl);
+		void this.buildConnectionsPanel(this.connPanelEl);
 
 		// Legacy: sceneStrip (puste, aby nie crashować starych referencji)
 		this.sceneStripEl = this.container.createDiv();
@@ -172,7 +181,7 @@ export class StoryGraphView {
 		}
 
 		const filterBtn = controls.createEl('button', {
-			cls: 'firefly-topbar-btn sg-chart-filter-btn',
+			cls: 'feather-flame-topbar-btn sg-chart-filter-btn',
 			attr: { 'aria-label': 'Filtry i warstwy wykresu' },
 		});
 		setIcon(filterBtn.createSpan(), 'sliders-horizontal');
@@ -186,73 +195,92 @@ export class StoryGraphView {
 
 	// ── Panel Połączenia ────────────────────────────────────────────
 
-	private buildConnectionsPanel(panel: HTMLElement): void {
+	private async buildConnectionsPanel(panel: HTMLElement): Promise<void> {
 		panel.empty();
 		const hdr = panel.createDiv('sg-panel-header');
 		const titleGroup = hdr.createDiv('sg-panel-title-group');
 		titleGroup.createDiv({ cls: 'sg-panel-title', text: 'Połączenia' });
 		titleGroup.createDiv({ cls: 'sg-panel-subtitle', text: 'Wątki i relacje między postaciami' });
 
-		const connections = this.scanConnections();
+		const connections = await this.scanConnections();
+		// Panel mógł zostać przebudowany podczas asynchronicznego odczytu plików.
+		if (!panel.isConnected) return;
+
 		const count = connections.length;
 		const badgeText = `${count} wątk${count === 1 ? 'i' : count < 5 ? 'i' : 'ów'}`;
 		hdr.createDiv({ cls: 'sg-panel-badge', text: badgeText });
 
 		const list = panel.createDiv('sg-panel-list');
+		if (connections.length === 0) {
+			list.createDiv({ cls: 'sg-conn-empty', text: 'Brak połączeń w plikach projektu.' });
+			return;
+		}
 		for (const conn of connections) {
 			this.buildConnectionItem(list, conn);
 		}
 	}
 
-	private scanConnections(): Array<{ fileName: string; before: string; link: string; after: string; filePath: string }> {
+	/** Wyciąga wikilinki z plików projektu razem z prawdziwym kontekstem z treści. */
+	private async scanConnections(): Promise<ConnectionItem[]> {
 		const project = this.plugin.projectManager?.getActiveProject?.();
-		const results: Array<{ fileName: string; before: string; link: string; after: string; filePath: string }> = [];
+		const results: ConnectionItem[] = [];
+		if (!project?.rootFolder) return results;
 
-		if (project?.rootFolder) {
-			const root = project.rootFolder.replace(/\\/g, '/').replace(/\/$/, '');
-			const files = this.plugin.app.vault.getMarkdownFiles();
-			const selectedBase = this.selectedScenePath
-				? this.selectedScenePath.split('/').pop()?.replace(/\.md$/, '')
-				: null;
+		const root = project.rootFolder.replace(/\\/g, '/').replace(/\/$/, '');
+		const files = this.plugin.app.vault.getMarkdownFiles();
+		const selectedBase = this.selectedScenePath
+			? this.selectedScenePath.split('/').pop()?.replace(/\.md$/, '')
+			: null;
+		const contents = new Map<TFile, string>();
 
-			for (const file of files) {
-				if (!file.path.startsWith(root)) continue;
-				const cache = this.plugin.app.metadataCache.getFileCache(file);
-				if (!cache?.links || cache.links.length === 0) continue;
+		for (const file of files) {
+			if (!file.path.startsWith(root)) continue;
+			const cache = this.plugin.app.metadataCache.getFileCache(file);
+			if (!cache?.links || cache.links.length === 0) continue;
 
-				for (const lnk of cache.links) {
-					const linkTarget = lnk.link.split('#')[0]?.split('|')[0] ?? '';
-					const isTarget = selectedBase ? (linkTarget === selectedBase || file.basename === selectedBase) : true;
-					if (isTarget || results.length < 3) {
-						results.push({
-							fileName: file.name,
-							before: '"...',
-							link: `[[${lnk.original.replace(/^\[\[|\]\]$/g, '')}]]`,
-							after: ' in the scene..."',
-							filePath: file.path,
-						});
-						if (results.length >= 6) break;
-					}
-				}
+			let content = contents.get(file);
+			if (content === undefined) {
+				content = await this.plugin.app.vault.cachedRead(file);
+				contents.set(file, content);
+			}
+
+			for (const lnk of cache.links) {
+				const linkTarget = lnk.link.split('#')[0]?.split('|')[0] ?? '';
+				const isTarget = selectedBase ? (linkTarget === selectedBase || file.basename === selectedBase) : true;
+				if (!isTarget && results.length >= 3) continue;
+
+				const start = lnk.position?.start?.offset;
+				const end = lnk.position?.end?.offset;
+				results.push({
+					fileName: file.name,
+					before: start === undefined ? '' : this.snippetBefore(content, start),
+					link: `[[${lnk.original.replace(/^\[\[|\]\]$/g, '')}]]`,
+					after: end === undefined ? '' : this.snippetAfter(content, end),
+					filePath: file.path,
+				});
 				if (results.length >= 6) break;
 			}
-		}
-
-		// Fallback na elementy zgodne z designem Figma, jeśli vault nie ma jeszcze linków
-		if (results.length === 0) {
-			results.push(
-				{ fileName: 'Act_1_Outline.md', before: '"...introduces ', link: '[[Protagonist]]', after: ' at the market..."', filePath: '' },
-				{ fileName: 'Antagonist.md', before: '"...operating in shadow ', link: '[[Council]]', after: ' since the fire..."', filePath: '' },
-				{ fileName: 'Climax_Draft.md', before: '"...confrontation with ', link: '[[Arini]]', after: ' under the dome..."', filePath: '' }
-			);
+			if (results.length >= 6) break;
 		}
 
 		return results;
 	}
 
+	private snippetBefore(content: string, offset: number): string {
+		const start = Math.max(0, offset - 48);
+		const text = content.slice(start, offset).replace(/\s+/g, ' ').trim();
+		return `${start > 0 ? '…' : ''}${text}${text ? ' ' : ''}`;
+	}
+
+	private snippetAfter(content: string, offset: number): string {
+		const end = Math.min(content.length, offset + 48);
+		const text = content.slice(offset, end).replace(/\s+/g, ' ').trim();
+		return `${text ? ' ' : ''}${text}${end < content.length ? '…' : ''}`;
+	}
+
 	private buildConnectionItem(
 		parent: HTMLElement,
-		conn: { fileName: string; before: string; link: string; after: string; filePath: string },
+		conn: ConnectionItem,
 	): void {
 		const item = parent.createDiv('sg-conn-item');
 		if (conn.filePath) {
@@ -513,7 +541,7 @@ export class StoryGraphView {
 		this.subplotPanelEl = null;
 	}
 
-	// ── Przyciski funkcyjne w topbarze Firefly ─────────────────────
+	// ── Przyciski funkcyjne w topbarze FeatherFlame ─────────────────────
 
 	buildTopbarControls(rightEl: HTMLElement): void {
 		rightEl.empty();
@@ -684,15 +712,15 @@ export class StoryGraphView {
 				contentEl.createEl('h3', { text: headerText });
 				const input = contentEl.createEl('input', {
 					type: 'text',
-					cls: 'firefly-modal-input',
+					cls: 'feather-flame-modal-input',
 					placeholder: placeholderText,
 				});
 				input.style.width = '100%';
 				input.style.marginBottom = '12px';
 				input.focus();
 
-				const btnRow = contentEl.createDiv({ cls: 'firefly-modal-btn-row' });
-				const cancelBtn = btnRow.createEl('button', { text: 'Anuluj', cls: 'firefly-modal-btn' });
+				const btnRow = contentEl.createDiv({ cls: 'feather-flame-modal-btn-row' });
+				const cancelBtn = btnRow.createEl('button', { text: 'Anuluj', cls: 'feather-flame-modal-btn' });
 				cancelBtn.addEventListener('click', () => {
 					modal.close();
 					resolve(null);
@@ -700,7 +728,7 @@ export class StoryGraphView {
 
 				const submitBtn = btnRow.createEl('button', {
 					text: 'Utwórz',
-					cls: 'firefly-modal-btn firefly-modal-btn-primary',
+					cls: 'feather-flame-modal-btn feather-flame-modal-btn-primary',
 				});
 				const doSubmit = () => {
 					const val = input.value.trim();
@@ -851,7 +879,7 @@ export class StoryGraphView {
 			this.renderSceneDetails(null);
 		}
 
-		if (this.connPanelEl) this.buildConnectionsPanel(this.connPanelEl);
+		if (this.connPanelEl) void this.buildConnectionsPanel(this.connPanelEl);
 	}
 
 	private getStoryBeatCorePoints(
@@ -1915,16 +1943,16 @@ export class StoryGraphView {
 	}
 
 	private renderEmpty(wrap: HTMLElement): void {
-		const ph = wrap.createDiv('firefly-placeholder');
-		ph.createDiv({ cls: 'firefly-placeholder-icon', text: '📈' });
-		ph.createEl('h2', { cls: 'firefly-placeholder-title', text: 'Story Graph — brak danych' });
+		const ph = wrap.createDiv('feather-flame-placeholder');
+		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'git-branch');
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Story Graph — brak danych' });
 		ph.createEl('p', {
-			cls: 'firefly-placeholder-subtitle',
+			cls: 'feather-flame-placeholder-subtitle',
 			text: 'Dodaj pliki beatów lub scen do projektu. Pliki mogą zawierać dowolne częściowe informacje frontmatteru.',
 		});
 
 		const btn = ph.createEl('button', {
-			cls: 'firefly-topbar-btn-primary',
+			cls: 'feather-flame-topbar-btn-primary',
 			text: '+ Dodaj pierwszy Story Beat',
 		});
 		btn.style.marginTop = '16px';

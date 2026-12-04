@@ -31,6 +31,8 @@ export type PlotGridSelection =
 			kind: 'column';
 			colId: string;
 			colType: 'arc' | 'subplot' | 'mechanic';
+			/** undefined = cała kolumna, null = kolumna bez podkolumn, string = konkretna podkolumna. */
+			sub?: string | null;
 	  }
 	| {
 			kind: 'beat';
@@ -87,6 +89,9 @@ export class PlotGridState {
 	public selectedSubplotId: string | null = null;
 	public selectedMechanicId: string | null = null;
 
+	/** Ostatni wybór użytkownika zapamiętany osobno dla każdej zakładki. */
+	private readonly tabSelections = new Map<PlotGridTabId, PlotGridSelection>();
+
 	public data: PlotGridData = {
 		beats: [],
 		arcs: [],
@@ -97,6 +102,39 @@ export class PlotGridState {
 		cols: [],
 		validation: { issues: [], ok: [] },
 	};
+
+	/**
+	 * Przełącza zakładkę. Wybór z opuszczanej zakładki jest zapisywany i wraca
+	 * przy powrocie do niej. Gdy zakładka nie ma jeszcze zapisanego wyboru,
+	 * automatycznie zaznaczana jest pierwsza komórka.
+	 */
+	switchTab(tabId: PlotGridTabId): void {
+		if (tabId === this.activeTab) return;
+
+		if (this.selection) {
+			this.tabSelections.set(this.activeTab, this.selection);
+		}
+
+		this.activeTab = tabId;
+
+		const saved = this.tabSelections.get(tabId);
+		if (saved) {
+			this.selection = saved;
+			if (saved.kind === 'cell') {
+				this.lastSelectedCell = { ...saved };
+			}
+			this.drawerMode = saved.kind === 'column' ? 'column' : 'cell';
+			this.drawerOpen = true;
+			return;
+		}
+
+		this.selection = null;
+		this.autoSelectFirst();
+		if (this.selection) {
+			this.drawerMode = 'cell';
+			this.drawerOpen = true;
+		}
+	}
 
 	/** Wybiera komórkę i otwiera drawer w trybie 'cell'. */
 	selectCell(
@@ -111,9 +149,16 @@ export class PlotGridState {
 		this.drawerOpen = true;
 	}
 
-	/** Wybiera kolumnę i otwiera drawer w trybie 'column'. */
-	selectColumn(colId: string, colType: 'arc' | 'subplot' | 'mechanic'): void {
-		this.selection = { kind: 'column', colId, colType };
+	/**
+	 * Wybiera kolumnę (lub jej podkolumnę) i otwiera drawer w trybie 'column'.
+	 * @param sub undefined = cała kolumna, null = kolumna bez podkolumn, string = podkolumna.
+	 */
+	selectColumn(
+		colId: string,
+		colType: 'arc' | 'subplot' | 'mechanic',
+		sub?: string | null,
+	): void {
+		this.selection = { kind: 'column', colId, colType, sub };
 		this.drawerMode = 'column';
 		this.drawerOpen = true;
 	}

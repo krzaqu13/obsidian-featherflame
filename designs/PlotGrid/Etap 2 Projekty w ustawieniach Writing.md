@@ -7,7 +7,7 @@ Dokument opisuje wyłącznie to, czego nie ma we wdrożonej wersji 1 (tworzenie 
 1. Tryb „Wykorzystaj istniejące foldery”: przypisanie ról do folderów i skanowanie bez zapisu.
 2. ScanReportModal: raport skanowania (makieta: plansza 3 ze starej makiety).
 3. Wykrywanie książek w vaulcie i Stan B sekcji (nowa makieta: „Wykryta książka”, napisy na planszy do zmiany wg sekcji 7).
-4. FixPreviewModal i kopie zapasowe w `.firefly/backups/` (nowa makieta: „Podgląd poprawek”).
+4. FixPreviewModal i kopie zapasowe w `.feather-flame/backups/` (nowa makieta: „Podgląd poprawek”).
 
 Każdy krok da się sprawdzić bez ryzyka dla plików użytkownika, bo zapis pojawia się dopiero w kroku 4.
 
@@ -27,7 +27,7 @@ Każdy krok da się sprawdzić bez ryzyka dla plików użytkownika, bo zapis poj
 
 ## 4. Kopie zapasowe
 
-- Ścieżka: `.firefly/backups/<RRRR-MM-DD_GGmm>/<ścieżka względna pliku>`; jedna kopia na plik, jeden folder na uruchomienie poprawek.
+- Ścieżka: `.feather-flame/backups/<RRRR-MM-DD_GGmm>/<ścieżka względna pliku>`; jedna kopia na plik, jeden folder na uruchomienie poprawek.
 - Kopia powstaje tuż przed zapisem pliku. Jeśli kopii nie da się utworzyć, plik nie jest zmieniany i trafia do raportu błędów.
 - Jeśli plik zmienił się na dysku między skanem a zapisem (inny hash), jest pomijany i raportowany.
 - Zapis tekstowy: wstawiamy tylko brakujące linie we frontmatterze, zachowując CRLF/BOM, komentarze i nieznane klucze.
@@ -35,7 +35,7 @@ Każdy krok da się sprawdzić bez ryzyka dla plików użytkownika, bo zapis poj
 
 ## 5. Wykrywanie książek i Stan B
 
-- Po otwarciu sekcji Książki Firefly przeszukuje już zeskanowane węzły vaultu pod kątem `Class: Book`. Nie czyta plików ponownie.
+- Po otwarciu sekcji Książki FeatherFlame przeszukuje już zeskanowane węzły vaultu pod kątem `Class: Book`. Nie czyta plików ponownie.
 - Stan B pokazuje kartę aktywnej książki (nazwa, ścieżka, Beats System, liczba plików, czas ostatniego skanu) i przyciski „Skanuj ponownie” oraz „Zmień książkę”.
 - Jeśli znaleziono inne książki, pod kartą pojawia się wiersz „Znaleziono jeszcze N książek w tym vaulcie” (odmiana: 1 książkę, 2–4 książki, 5 i więcej książek) z przyciskiem „Przełącz na tę książkę”. Przy kilku książkach: lista.
 - Brak aktywnej książki, ale wykryte są książki: Stan B bez karty aktywnej, od razu z listą do wyboru.
@@ -77,4 +77,4 @@ Pojęcie „projekt” zostaje zastąpione pojęciem „książka” (w kodzie i
 - **Wytyczne: Ustawienia Writing, sekcja Projekty:** zamień „projekt”, „Plik projektu” i `Class: Project` na „książka”, „Plik książki” i `Class: Book`; zmień tytuł dokumentu, jeśli sekcja ustawień zmieni nazwę.
 - **Makieta z etapu 1 (plansze 1–3) i nowa makieta etapu 2:** popraw napisy „Utwórz nowy projekt”, „Nazwa projektu”, „Utwórz projekt”, „Utwórz projekt bez zmian w plikach”, „Zastosuj poprawki i utwórz projekt”, „Zmień projekt”, „Przełącz na ten projekt”, „Wykryty projekt”, „PROJEKTY”.
 - **Szablony beatów (Beats System):** sprawdź, czy słowo „projekt” występuje w opisach pliku beatu; zamień, jeśli tak.
-- **docs/firefly\_docs (vision i dev\_docs):** w tym `feature-status-matrix.md` i dokumentacja modułu Writing/Settings.
+- **docs/featherflame\_docs (vision i dev\_docs):** w tym `feature-status-matrix.md` i dokumentacja modułu Writing/Settings.

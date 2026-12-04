@@ -1,8 +1,9 @@
 import { App, PluginSettingTab } from 'obsidian';
-import type FireflyPlugin from './main';
+import type FeatherFlamePlugin from './main';
 import type { AreaConfig } from './models/Area';
 import type { StoryBeatsSettings, BeatDefinition } from './models/StoryBeats';
 import type { ProjectStructureSettings } from './models/StructureProfile';
+import type { BooksSettingsState } from './models/BookConfig';
 import { createDefaultStructureSettings } from './models/StructurePresets';
 import { BooksSettingSection } from './views/books/BooksSettingSection';
 
@@ -13,13 +14,15 @@ export interface SavedBeatModel {
 	createdAt?: number;
 }
 
-export interface FireflySettings {
+export interface FeatherFlameSettings {
 	defaultArea?: string;
 	areaConfigs?: AreaConfig[];
 	storyBeats?: StoryBeatsSettings;
 	projectStructure?: ProjectStructureSettings;
 	plotGrid?: Record<string, PlotGridState>;
 	customBeatModels?: SavedBeatModel[];
+	/** Stan kreatora książki: aktywny plik i niedokończony formularz. */
+	books?: BooksSettingsState;
 }
 
 export interface PlotGridState {
@@ -28,17 +31,18 @@ export interface PlotGridState {
 	hiddenMappings?: string[];
 }
 
-export const DEFAULT_SETTINGS: FireflySettings = {
+export const DEFAULT_SETTINGS: FeatherFlameSettings = {
 	defaultArea: 'writing',
 	areaConfigs: undefined,
 	projectStructure: createDefaultStructureSettings(),
 	customBeatModels: [],
+	books: { activeBookPath: null, setupDraft: null },
 };
 
-export class FireflySettingTab extends PluginSettingTab {
-	plugin: FireflyPlugin;
+export class FeatherFlameSettingTab extends PluginSettingTab {
+	plugin: FeatherFlamePlugin;
 
-	constructor(app: App, plugin: FireflyPlugin) {
+	constructor(app: App, plugin: FeatherFlamePlugin) {
 		super(app, plugin);
 		this.plugin = plugin;
 	}

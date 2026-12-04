@@ -1,5 +1,5 @@
 import { App, TFile } from 'obsidian';
-import type FireflyPlugin from '../main';
+import type FeatherFlamePlugin from '../main';
 import {
 	SUBPLOT_COLORS,
 	SUBPLOT_DASH_STYLES,
@@ -30,7 +30,7 @@ export class StoryGraphReader {
 
 	// ── Główne wejście ────────────────────────────────────────────
 
-	buildGraphData(plugin: FireflyPlugin, yMode: GraphYMode, containerPlotWidth?: number): StoryGraphData {
+	buildGraphData(plugin: FeatherFlamePlugin, yMode: GraphYMode, containerPlotWidth?: number): StoryGraphData {
 		const project = plugin.projectManager.getActiveProject();
 		if (!project?.rootFolder) {
 			return this.emptyData();

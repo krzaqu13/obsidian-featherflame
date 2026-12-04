@@ -121,6 +121,26 @@ function matchClass(fm: Record<string, unknown>, expected: string): boolean {
 }
 
 // ---------------------------------------------------------------------------
+// Aliasy klucza kolejności kolumny
+// ---------------------------------------------------------------------------
+
+/**
+ * Kreator książki zapisuje `ColumnOrder` (BookService), a narzędzie konfiguracji
+ * akceptuje też `column_order` / `kolumna`. `fmNumber` porównuje klucze dokładnie,
+ * więc wszystkie warianty muszą być wymienione explicite — inaczej poprawnie
+ * ponumerowana kolumna dostaje fallback 999.
+ */
+const COLUMN_ORDER_KEYS: string[] = [
+	'column_order',
+	'columnOrder',
+	'ColumnOrder',
+	'column order',
+	'kolumna',
+	'order',
+	'Order',
+];
+
+// ---------------------------------------------------------------------------
 // Prefiksy kluczy komórek
 // ---------------------------------------------------------------------------
 
@@ -442,7 +462,7 @@ export class PlotGridReader {
 			nazwa,
 			owner: ownerRaw ? extractAlias(ownerRaw) : undefined,
 			kolor: fmString(fm, ['kolor', 'color']) ?? '#c9a24a',
-			columnOrder: fmNumber(fm, ['column_order', 'columnOrder', 'order']) ?? 999,
+			columnOrder: fmNumber(fm, COLUMN_ORDER_KEYS) ?? 999,
 			podkolumny,
 			stan: this.parseStan(fm),
 			definitions: defs,
@@ -470,7 +490,7 @@ export class PlotGridReader {
 			id: fmString(fm, ['id']) ?? this.toId(file.basename),
 			nazwa,
 			kolor: fmString(fm, ['kolor', 'color']) ?? '#3f6e8c',
-			columnOrder: fmNumber(fm, ['column_order', 'columnOrder', 'order']) ?? 999,
+			columnOrder: fmNumber(fm, COLUMN_ORDER_KEYS) ?? 999,
 			podkolumny,
 			stan: this.parseStan(fm),
 			status: fmString(fm, ['Status', 'status', 'stan']),
@@ -490,7 +510,7 @@ export class PlotGridReader {
 			id: fmString(fm, ['id']) ?? this.toId(file.basename),
 			nazwa,
 			kolor: fmString(fm, ['kolor', 'color']) ?? '#8a8a8a',
-			columnOrder: fmNumber(fm, ['column_order', 'columnOrder', 'order']) ?? 999,
+			columnOrder: fmNumber(fm, COLUMN_ORDER_KEYS) ?? 999,
 			podkolumny: podkolumny.length > 0 ? podkolumny : undefined,
 		};
 	}

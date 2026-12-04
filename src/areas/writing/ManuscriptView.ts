@@ -10,7 +10,7 @@ import {
 import { EditorView, Decoration } from '@codemirror/view';
 import { RangeSetBuilder, StateEffect, Compartment, EditorSelection } from '@codemirror/state';
 import { syntaxTree } from '@codemirror/language';
-import type FireflyPlugin from '../../main';
+import type FeatherFlamePlugin from '../../main';
 import { SceneReader } from '../../services/SceneReader';
 import type { Scene, SceneStatus } from '../../models/Scene';
 import { getStatusCfg } from '../../models/Scene';
@@ -19,7 +19,7 @@ import { compareActChapter, getActDisplayLabel } from './actChapter';
 
 /**
  * Pamięć podręczna stanu kursora i scrolla na poziomie modułu
- * (przetrwa przełączanie zakładek wewnątrz Firefly).
+ * (przetrwa przełączanie zakładek wewnątrz FeatherFlame).
  */
 let _lastManuscriptState: {
 	scenePath: string;
@@ -29,7 +29,7 @@ let _lastManuscriptState: {
 } | null = null;
 
 export class ManuscriptView {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private container: HTMLElement;
 	private onStateChange?: () => void;
 	private reader: SceneReader;
@@ -91,7 +91,7 @@ export class ManuscriptView {
 	// Bufor listy scen
 	private lastScenes: Scene[] = [];
 
-	constructor(plugin: FireflyPlugin, container: HTMLElement, onStateChange?: () => void) {
+	constructor(plugin: FeatherFlamePlugin, container: HTMLElement, onStateChange?: () => void) {
 		this.plugin = plugin;
 		this.container = container;
 		this.onStateChange = onStateChange;
@@ -112,7 +112,7 @@ export class ManuscriptView {
 			return;
 		}
 
-		this.rootEl = this.container.createDiv('firefly-manuscript-container');
+		this.rootEl = this.container.createDiv('feather-flame-manuscript-container');
 		this.renderManuscriptStructure();
 	}
 
@@ -137,8 +137,8 @@ export class ManuscriptView {
 		this.lazyObserver = null;
 
 		const body = activeDocument.body;
-		body.removeClass('firefly-focus-active-global');
-		body.style.removeProperty('--firefly-focus-bg');
+		body.removeClass('feather-flame-focus-active-global');
+		body.style.removeProperty('--feather-flame-focus-bg');
 		this.rootEl = null;
 	}
 
@@ -148,7 +148,7 @@ export class ManuscriptView {
 		if (!this.rootEl) return;
 
 		// Pasek formatowania tekstu (ukryty domyślnie, włączany przyciskiem lub focusem)
-		this.fmtToolbarEl = this.rootEl.createDiv('firefly-fmt-toolbar');
+		this.fmtToolbarEl = this.rootEl.createDiv('feather-flame-fmt-toolbar');
 		this.fmtToolbarEl.style.display = this.showFormattingToolbar ? '' : 'none';
 		buildFormattingToolbar(this.fmtToolbarEl, () => this.getActiveCm());
 
@@ -156,9 +156,9 @@ export class ManuscriptView {
 		this.buildSearchPanel(this.rootEl);
 
 		// Główny kontener przewijania tekstu manuskryptu
-		this.scrollArea = this.rootEl.createDiv('firefly-manuscript-scroll');
-		if (this.plainText) this.scrollArea.addClass('firefly-manuscript-plain');
-		if (this.focusMode) this.rootEl.addClass('firefly-manuscript-focus');
+		this.scrollArea = this.rootEl.createDiv('feather-flame-manuscript-scroll');
+		if (this.plainText) this.scrollArea.addClass('feather-flame-manuscript-plain');
+		if (this.focusMode) this.rootEl.addClass('feather-flame-manuscript-focus');
 
 		// Obsługa zdarzeń fokusu w obszarze edycji
 		this.scrollArea.addEventListener('focusin', (e) => {
@@ -171,11 +171,11 @@ export class ManuscriptView {
 					this.editingScenePath = path;
 
 					if (this.focusMode) {
-						this.scrollArea?.querySelectorAll('.firefly-focus-active').forEach(
-							el => el.removeClass('firefly-focus-active'),
+						this.scrollArea?.querySelectorAll('.feather-flame-focus-active').forEach(
+							el => el.removeClass('feather-flame-focus-active'),
 						);
-						const block = splitEl.closest('.firefly-manuscript-scene-block');
-						if (block) block.addClass('firefly-focus-active');
+						const block = splitEl.closest('.feather-flame-manuscript-scene-block');
+						if (block) block.addClass('feather-flame-focus-active');
 					}
 					break;
 				}
@@ -193,7 +193,7 @@ export class ManuscriptView {
 		});
 
 		// Stopka ze statystykami
-		this.footerEl = this.rootEl.createDiv('firefly-manuscript-footer');
+		this.footerEl = this.rootEl.createDiv('feather-flame-manuscript-footer');
 
 		this.setupFocusObserver();
 		this.renderManuscriptContent();
@@ -248,7 +248,7 @@ export class ManuscriptView {
 
 		if (scenes.length === 0) {
 			this.scrollArea.createDiv({
-				cls: 'firefly-manuscript-empty',
+				cls: 'feather-flame-manuscript-empty',
 				text: 'Brak scen pasujących do wybranych filtrów.',
 			});
 			this.footerEl.setText('0 scen · 0 słów');
@@ -285,10 +285,10 @@ export class ManuscriptView {
 				lastAct = scene.act;
 				lastChapter = undefined;
 				if (prevBlock) prevBlock.classList.add('is-before-divider');
-				const actDiv = this.scrollArea.createDiv('firefly-manuscript-act-divider');
+				const actDiv = this.scrollArea.createDiv('feather-flame-manuscript-act-divider');
 				const actDisplay = getActDisplayLabel(scene.act);
 				actDiv.createSpan({
-					cls: 'firefly-manuscript-act-label',
+					cls: 'feather-flame-manuscript-act-label',
 					text: actDisplay,
 				});
 			}
@@ -297,23 +297,23 @@ export class ManuscriptView {
 			if (scene.chapter !== undefined && scene.chapter !== null && scene.chapter !== lastChapter) {
 				lastChapter = scene.chapter;
 				if (prevBlock) prevBlock.classList.add('is-before-divider');
-				const chapDiv = this.scrollArea.createDiv('firefly-manuscript-chapter-divider');
+				const chapDiv = this.scrollArea.createDiv('feather-flame-manuscript-chapter-divider');
 				chapDiv.createSpan({
-					cls: 'firefly-manuscript-chapter-label',
+					cls: 'feather-flame-manuscript-chapter-label',
 					text: `Rozdział ${scene.chapter}`,
 				});
 			}
 
 			// Blok sceny
-			const block = this.scrollArea.createDiv('firefly-manuscript-scene-block');
+			const block = this.scrollArea.createDiv('feather-flame-manuscript-scene-block');
 			prevBlock = block;
 			block.dataset.scenePath = scene.filePath;
 			if (this.focusObserver) this.focusObserver.observe(block);
 
 			// Nagłówek sceny: tytuł + status badge
-			const header = block.createDiv('firefly-manuscript-scene-header');
+			const header = block.createDiv('feather-flame-manuscript-scene-header');
 			const titleEl = header.createSpan({
-				cls: 'firefly-manuscript-scene-title',
+				cls: 'feather-flame-manuscript-scene-title',
 				text: scene.title,
 			});
 			titleEl.setAttribute('title', 'Otwórz scenę w nowej karcie');
@@ -327,22 +327,22 @@ export class ManuscriptView {
 			if (scene.status) {
 				const cfg = getStatusCfg(scene.status);
 				header.createSpan({
-					cls: `firefly-manuscript-status firefly-status-${scene.status}`,
+					cls: `feather-flame-manuscript-status feather-flame-status-${scene.status}`,
 					text: cfg.label,
 				});
 			}
 
 			if (scene.synopsis) {
 				header.createSpan({
-					cls: 'firefly-manuscript-scene-subtitle',
+					cls: 'feather-flame-manuscript-scene-subtitle',
 					text: scene.synopsis,
 				});
 			}
 
 			// Kontener edytora Markdown (Live Preview)
-			const editorWrap = block.createDiv('firefly-manuscript-editor-wrap');
+			const editorWrap = block.createDiv('feather-flame-manuscript-editor-wrap');
 			editorWrap.dataset.scenePath = scene.filePath;
-			editorWrap.createDiv({ cls: 'firefly-manuscript-loading', text: 'Ładowanie sceny…' });
+			editorWrap.createDiv({ cls: 'feather-flame-manuscript-loading', text: 'Ładowanie sceny…' });
 			this.lazyObserver.observe(editorWrap);
 			editorContainers.push({ el: editorWrap, path: scene.filePath });
 
@@ -413,7 +413,7 @@ export class ManuscriptView {
 			);
 			const splitEl: HTMLElement = (split as unknown as { containerEl: HTMLElement }).containerEl;
 			container.appendChild(splitEl);
-			splitEl.classList.add('firefly-manuscript-embedded-split');
+			splitEl.classList.add('feather-flame-manuscript-embedded-split');
 			splitEl.setCssStyles({ height: '300px' });
 
 			const leaf = this.plugin.app.workspace.createLeafInParent(split, 0);
@@ -503,7 +503,7 @@ export class ManuscriptView {
 			}
 		} catch (err) {
 			this.releaseMount(filePath, mountId);
-			console.warn('Firefly: nie udało się osadzić edytora sceny, przejście do trybu czytania', err);
+			console.warn('FeatherFlame: nie udało się osadzić edytora sceny, przejście do trybu czytania', err);
 			if (container.isConnected) {
 				await this.mountReadOnlyPreview(container, file);
 			}
@@ -515,14 +515,14 @@ export class ManuscriptView {
 			const text = await this.plugin.app.vault.read(file);
 			const cleanText = text.replace(/^---[\s\S]*?---\s*/, '').trim();
 			if (cleanText) {
-				const previewEl = container.createDiv('firefly-manuscript-preview');
+				const previewEl = container.createDiv('feather-flame-manuscript-preview');
 				await MarkdownRenderer.render(this.plugin.app, cleanText, previewEl, file.path, this.plugin);
 				this.decodeNbspEntities(previewEl);
 			} else {
-				container.createDiv({ cls: 'firefly-manuscript-scene-empty', text: 'Pusta scena' });
+				container.createDiv({ cls: 'feather-flame-manuscript-scene-empty', text: 'Pusta scena' });
 			}
 		} catch {
-			container.createDiv({ cls: 'firefly-manuscript-scene-empty', text: 'Błąd odczytu sceny' });
+			container.createDiv({ cls: 'feather-flame-manuscript-scene-empty', text: 'Błąd odczytu sceny' });
 		}
 	}
 
@@ -628,15 +628,15 @@ export class ManuscriptView {
 	toggleFocusMode(): void {
 		this.focusMode = !this.focusMode;
 		if (this.rootEl) {
-			this.rootEl.classList.toggle('firefly-manuscript-focus', this.focusMode);
+			this.rootEl.classList.toggle('feather-flame-manuscript-focus', this.focusMode);
 		}
 		const body = activeDocument.body;
 		if (this.focusMode) {
-			body.addClass('firefly-focus-active-global');
+			body.addClass('feather-flame-focus-active-global');
 		} else {
-			body.removeClass('firefly-focus-active-global');
-			this.scrollArea?.querySelectorAll('.firefly-focus-active').forEach(
-				el => el.removeClass('firefly-focus-active'),
+			body.removeClass('feather-flame-focus-active-global');
+			this.scrollArea?.querySelectorAll('.feather-flame-focus-active').forEach(
+				el => el.removeClass('feather-flame-focus-active'),
 			);
 		}
 	}
@@ -644,38 +644,38 @@ export class ManuscriptView {
 	// ── Przeszukiwanie i zamiana (Cross-scene Search) ────────────
 
 	private buildSearchPanel(container: HTMLElement): void {
-		const panel = container.createDiv('firefly-manuscript-search');
+		const panel = container.createDiv('feather-flame-manuscript-search');
 		panel.style.display = 'none';
 		this.searchPanel = panel;
 
-		const row = panel.createDiv('firefly-manuscript-search-row');
+		const row = panel.createDiv('feather-flame-manuscript-search-row');
 		const findIcon = row.createSpan();
 		setIcon(findIcon, 'search');
 
 		const input = row.createEl('input', {
-			cls: 'firefly-manuscript-search-input',
+			cls: 'feather-flame-manuscript-search-input',
 			attr: { type: 'text', placeholder: 'Szukaj w całym manuskrypcie…', 'aria-label': 'Szukaj w manuskrypcie' },
 		});
 		this.searchInput = input;
 
-		row.createSpan({ cls: 'firefly-manuscript-search-count', text: '' });
+		row.createSpan({ cls: 'feather-flame-manuscript-search-count', text: '' });
 
 		const prevBtn = row.createEl('button', {
-			cls: 'firefly-manuscript-search-btn',
+			cls: 'feather-flame-manuscript-search-btn',
 			attr: { 'aria-label': 'Poprzednie dopasowanie', title: 'Poprzednie (Shift+Enter)' },
 		});
 		setIcon(prevBtn, 'chevron-up');
 		prevBtn.addEventListener('click', () => this.searchNext(false));
 
 		const nextBtn = row.createEl('button', {
-			cls: 'firefly-manuscript-search-btn',
+			cls: 'feather-flame-manuscript-search-btn',
 			attr: { 'aria-label': 'Następne dopasowanie', title: 'Następne (Enter)' },
 		});
 		setIcon(nextBtn, 'chevron-down');
 		nextBtn.addEventListener('click', () => this.searchNext(true));
 
 		const caseBtn = row.createEl('button', {
-			cls: 'firefly-manuscript-search-toggle',
+			cls: 'feather-flame-manuscript-search-toggle',
 			attr: { 'aria-label': 'Uwzględniaj wielkość liter', title: 'Wielkość liter' },
 		});
 		caseBtn.setText('Aa');
@@ -686,7 +686,7 @@ export class ManuscriptView {
 		});
 
 		const wordBtn = row.createEl('button', {
-			cls: 'firefly-manuscript-search-toggle',
+			cls: 'feather-flame-manuscript-search-toggle',
 			attr: { 'aria-label': 'Całe słowa', title: 'Całe słowa' },
 		});
 		setIcon(wordBtn, 'whole-word');
@@ -697,7 +697,7 @@ export class ManuscriptView {
 		});
 
 		const regexBtn = row.createEl('button', {
-			cls: 'firefly-manuscript-search-toggle',
+			cls: 'feather-flame-manuscript-search-toggle',
 			attr: { 'aria-label': 'Wyrażenie regularne', title: 'RegEx' },
 		});
 		regexBtn.setText('.*');
@@ -708,32 +708,32 @@ export class ManuscriptView {
 		});
 
 		const closeBtn = row.createEl('button', {
-			cls: 'firefly-manuscript-search-btn',
+			cls: 'feather-flame-manuscript-search-btn',
 			attr: { 'aria-label': 'Zamknij wyszukiwanie', title: 'Zamknij (Esc)' },
 		});
 		setIcon(closeBtn, 'x');
 		closeBtn.addEventListener('click', () => this.closeSearch());
 
 		// Wiersz zamiany
-		const replaceRow = panel.createDiv('firefly-manuscript-search-row firefly-manuscript-replace-row');
+		const replaceRow = panel.createDiv('feather-flame-manuscript-search-row feather-flame-manuscript-replace-row');
 		const repIcon = replaceRow.createSpan();
 		setIcon(repIcon, 'replace');
 
 		const replaceInput = replaceRow.createEl('input', {
-			cls: 'firefly-manuscript-search-input',
+			cls: 'feather-flame-manuscript-search-input',
 			attr: { type: 'text', placeholder: 'Zastąp…', 'aria-label': 'Zastąp' },
 		});
 		this.replaceInput = replaceInput;
 
 		const replaceBtn = replaceRow.createEl('button', {
-			cls: 'firefly-manuscript-search-btn',
+			cls: 'feather-flame-manuscript-search-btn',
 			attr: { 'aria-label': 'Zastąp to dopasowanie', title: 'Zastąp' },
 		});
 		setIcon(replaceBtn, 'replace');
 		replaceBtn.addEventListener('click', () => this.replaceCurrent());
 
 		const replaceAllBtn = replaceRow.createEl('button', {
-			cls: 'firefly-manuscript-search-btn',
+			cls: 'feather-flame-manuscript-search-btn',
 			attr: { 'aria-label': 'Zastąp wszystkie wystąpienia', title: 'Zastąp wszystko' },
 		});
 		setIcon(replaceAllBtn, 'check-check');
@@ -857,7 +857,7 @@ export class ManuscriptView {
 	}
 
 	private updateSearchCount(): void {
-		const el = this.searchPanel?.querySelector('.firefly-manuscript-search-count') as HTMLElement | null;
+		const el = this.searchPanel?.querySelector('.feather-flame-manuscript-search-count') as HTMLElement | null;
 		if (!el) return;
 		if (this.searchMatchTotal === 0) {
 			el.setText(this.searchInput?.value ? 'Brak wyników' : '');
@@ -899,7 +899,7 @@ export class ManuscriptView {
 			const block = this.scrollArea?.querySelector(
 				`[data-scene-path="${CSS.escape(match.path)}"]`,
 			) as HTMLElement | null;
-			const editorWrap = block?.querySelector('.firefly-manuscript-editor-wrap') as HTMLElement | null;
+			const editorWrap = block?.querySelector('.feather-flame-manuscript-editor-wrap') as HTMLElement | null;
 			if (editorWrap) await this.mountEditor(editorWrap, match.path);
 		}
 		const block = this.scrollArea?.querySelector(
@@ -1070,7 +1070,7 @@ export class ManuscriptView {
 		) as HTMLElement | null;
 		if (!block) return;
 
-		const editorWrap = block.querySelector('.firefly-manuscript-editor-wrap') as HTMLElement | null;
+		const editorWrap = block.querySelector('.feather-flame-manuscript-editor-wrap') as HTMLElement | null;
 		if (!editorWrap) return;
 
 		const mountAndFocus = async (): Promise<void> => {
@@ -1110,14 +1110,14 @@ export class ManuscriptView {
 		}
 	}
 
-	// ── Topbar Controls (Umieszczane w firefly-topbar) ─────────────
+	// ── Topbar Controls (Umieszczane w feather-flame-topbar) ─────────────
 
 	buildTopbarControls(rightEl: HTMLElement): void {
 		rightEl.empty();
 
 		// 1. Wyszukiwanie i zamiana
 		const searchBtn = rightEl.createEl('button', {
-			cls: `firefly-topbar-mode-btn${this.searchOpen ? ' is-active' : ''}`,
+			cls: `feather-flame-topbar-mode-btn${this.searchOpen ? ' is-active' : ''}`,
 			attr: { 'aria-label': 'Wyszukaj i zamień w manuskrypcie' },
 		});
 		setIcon(searchBtn.createSpan(), 'search');
@@ -1129,7 +1129,7 @@ export class ManuscriptView {
 
 		// 2. Tryb skupienia (Focus mode)
 		const focusBtn = rightEl.createEl('button', {
-			cls: `firefly-topbar-mode-btn${this.focusMode ? ' is-active' : ''}`,
+			cls: `feather-flame-topbar-mode-btn${this.focusMode ? ' is-active' : ''}`,
 			attr: { 'aria-label': 'Tryb skupienia (Focus Mode)' },
 		});
 		setIcon(focusBtn.createSpan(), 'glasses');
@@ -1141,21 +1141,21 @@ export class ManuscriptView {
 
 		// 3. Czysty tekst (Plain text)
 		const plainBtn = rightEl.createEl('button', {
-			cls: `firefly-topbar-mode-btn${this.plainText ? ' is-active' : ''}`,
+			cls: `feather-flame-topbar-mode-btn${this.plainText ? ' is-active' : ''}`,
 			attr: { 'aria-label': 'Czysty tekst — usuwa formatowanie znaczników linków i tagów' },
 		});
 		setIcon(plainBtn.createSpan(), 'file-text');
 		plainBtn.createSpan({ text: 'Czysty tekst' });
 		plainBtn.addEventListener('click', () => {
 			this.plainText = !this.plainText;
-			this.scrollArea?.classList.toggle('firefly-manuscript-plain', this.plainText);
+			this.scrollArea?.classList.toggle('feather-flame-manuscript-plain', this.plainText);
 			plainBtn.classList.toggle('is-active', this.plainText);
 			this.onStateChange?.();
 		});
 
 		// 4. Blokowanie linków (Lock links)
 		const lockBtn = rightEl.createEl('button', {
-			cls: `firefly-topbar-mode-btn${this.lockLinks ? ' is-active' : ''}`,
+			cls: `feather-flame-topbar-mode-btn${this.lockLinks ? ' is-active' : ''}`,
 			attr: { 'aria-label': 'Zablokuj linki (kursor traktuje linki i tagi atomowo)' },
 		});
 		setIcon(lockBtn.createSpan(), this.lockLinks ? 'lock' : 'unlock');
@@ -1169,7 +1169,7 @@ export class ManuscriptView {
 
 		// 5. Pasek formatowania
 		const fmtBtn = rightEl.createEl('button', {
-			cls: `firefly-topbar-mode-btn${this.showFormattingToolbar ? ' is-active' : ''}`,
+			cls: `feather-flame-topbar-mode-btn${this.showFormattingToolbar ? ' is-active' : ''}`,
 			attr: { 'aria-label': 'Pokaż/ukryj pasek narzędzi formatowania tekstu' },
 		});
 		setIcon(fmtBtn.createSpan(), 'type');
@@ -1183,7 +1183,7 @@ export class ManuscriptView {
 			this.onStateChange?.();
 		});
 
-		rightEl.createDiv('firefly-topbar-separator');
+		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// 6. Filtr Aktów
 		const allScenes = this.reader.getAllScenes(this.plugin);
@@ -1193,9 +1193,9 @@ export class ManuscriptView {
 		}
 		const sortedActs = Array.from(actsSet).sort(compareActChapter);
 
-		const actWrap = rightEl.createDiv('firefly-topbar-group');
-		actWrap.createSpan({ cls: 'firefly-topbar-group-label', text: 'Akt:' });
-		const actSelect = actWrap.createEl('select', { cls: 'firefly-topbar-select' });
+		const actWrap = rightEl.createDiv('feather-flame-topbar-group');
+		actWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Akt:' });
+		const actSelect = actWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 		actSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 
 		const optAllAct = actSelect.createEl('option', { text: 'Wszystkie', value: 'all' });
@@ -1211,9 +1211,9 @@ export class ManuscriptView {
 		});
 
 		// 7. Filtr Statusów
-		const statusWrap = rightEl.createDiv('firefly-topbar-group');
-		statusWrap.createSpan({ cls: 'firefly-topbar-group-label', text: 'Status:' });
-		const statusSelect = statusWrap.createEl('select', { cls: 'firefly-topbar-select' });
+		const statusWrap = rightEl.createDiv('feather-flame-topbar-group');
+		statusWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Status:' });
+		const statusSelect = statusWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 		statusSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 
 		const optAllStatus = statusSelect.createEl('option', { text: 'Wszystkie', value: 'all' });
@@ -1229,12 +1229,12 @@ export class ManuscriptView {
 			this.renderManuscriptContent();
 		});
 
-		rightEl.createDiv('firefly-topbar-separator');
+		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// 8. Sortowanie
-		const sortWrap = rightEl.createDiv('firefly-topbar-group');
-		sortWrap.createSpan({ cls: 'firefly-topbar-group-label', text: 'Kolejność:' });
-		const sortSelect = sortWrap.createEl('select', { cls: 'firefly-topbar-select' });
+		const sortWrap = rightEl.createDiv('feather-flame-topbar-group');
+		sortWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Kolejność:' });
+		const sortSelect = sortWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 		sortSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 
 		for (const [val, label] of [
@@ -1250,17 +1250,17 @@ export class ManuscriptView {
 			this.renderManuscriptContent();
 		});
 
-		rightEl.createDiv('firefly-topbar-separator');
+		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// 9. Etykieta statystyk
 		rightEl.createSpan({
-			cls: 'firefly-topbar-group-label firefly-manuscript-topbar-stats',
+			cls: 'feather-flame-topbar-group-label feather-flame-manuscript-topbar-stats',
 			text: `${this.renderedSceneCount} scen · ${this.totalWordCount.toLocaleString()} słów`,
 		});
 
 		// 10. Przycisk Odśwież
 		const refreshBtn = rightEl.createEl('button', {
-			cls: 'firefly-topbar-icon-btn',
+			cls: 'feather-flame-topbar-icon-btn',
 			attr: { 'aria-label': 'Odśwież manuskrypt' },
 		});
 		setIcon(refreshBtn, 'refresh-cw');
@@ -1271,9 +1271,9 @@ export class ManuscriptView {
 
 	private renderPlaceholder(icon: string, title: string, subtitle: string): void {
 		if (!this.container) return;
-		const ph = this.container.createDiv('firefly-placeholder');
-		setIcon(ph.createDiv({ cls: 'firefly-placeholder-icon' }), icon);
-		ph.createEl('h2', { cls: 'firefly-placeholder-title', text: title });
-		ph.createEl('p', { cls: 'firefly-placeholder-subtitle', text: subtitle });
+		const ph = this.container.createDiv('feather-flame-placeholder');
+		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), icon);
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: title });
+		ph.createEl('p', { cls: 'feather-flame-placeholder-subtitle', text: subtitle });
 	}
 }

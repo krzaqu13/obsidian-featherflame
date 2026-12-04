@@ -1,5 +1,5 @@
 import { setIcon, TFile, Menu, Notice } from 'obsidian';
-import type FireflyPlugin from '../../main';
+import type FeatherFlamePlugin from '../../main';
 import { SceneReader } from '../../services/SceneReader';
 import { getStatusCfg, STATUS_ORDER } from '../../models/Scene';
 import type { Scene } from '../../models/Scene';
@@ -9,12 +9,12 @@ type TimelineOrder = 'reading' | 'chronological';
 type SwimlaneGroupBy = 'pov' | 'character' | 'location' | 'tag';
 
 /**
- * TimelineView — oś czasu scen w Firefly.
- * Kontrolki renderowane są w firefly-topbar przez WritingArea.buildTimelineControls().
+ * TimelineView — oś czasu scen w FeatherFlame.
+ * Kontrolki renderowane są w feather-flame-topbar przez WritingArea.buildTimelineControls().
  * Należy do: src/areas/writing/
  */
 export class TimelineView {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private container: HTMLElement;
 	private reader: SceneReader;
 	private inspector: SceneDetails | null = null;
@@ -29,7 +29,7 @@ export class TimelineView {
 	private rootEl: HTMLElement | null = null;
 	private _pendingRefresh: number | null = null;
 
-	constructor(plugin: FireflyPlugin, container: HTMLElement) {
+	constructor(plugin: FeatherFlamePlugin, container: HTMLElement) {
 		this.plugin = plugin;
 		this.container = container;
 		this.reader = new SceneReader(plugin.app);
@@ -70,9 +70,9 @@ export class TimelineView {
 	private renderView(): void {
 		this.container.empty();
 
-		const layoutContainer = this.container.createDiv('firefly-timeline-layout');
-		const mainArea = layoutContainer.createDiv('firefly-timeline-main-area');
-		const inspectorPanel = layoutContainer.createDiv('firefly-inspector-panel');
+		const layoutContainer = this.container.createDiv('feather-flame-timeline-layout');
+		const mainArea = layoutContainer.createDiv('feather-flame-timeline-main-area');
+		const inspectorPanel = layoutContainer.createDiv('feather-flame-inspector-panel');
 		inspectorPanel.setCssStyles({ display: 'none' });
 
 		this.inspector = new SceneDetails(inspectorPanel, this.plugin, {
@@ -109,7 +109,7 @@ export class TimelineView {
 	}
 
 	private updateCardSelection(): void {
-		const cards = this.container.querySelectorAll('.firefly-timeline-card');
+		const cards = this.container.querySelectorAll('.feather-flame-timeline-card');
 		cards.forEach((el) => {
 			const cardEl = el as HTMLElement;
 			if (cardEl.dataset.path === this.selectedScenePath) {
@@ -126,23 +126,23 @@ export class TimelineView {
 		const scenes = this.getSortedScenes();
 
 		if (scenes.length === 0) {
-			const emptyEl = mainArea.createDiv('firefly-timeline-empty');
-			setIcon(emptyEl.createDiv({ cls: 'firefly-timeline-empty-icon' }), 'clock');
+			const emptyEl = mainArea.createDiv('feather-flame-timeline-empty');
+			setIcon(emptyEl.createDiv({ cls: 'feather-flame-timeline-empty-icon' }), 'clock');
 			emptyEl.createEl('h3', { text: 'Brak scen' });
 			emptyEl.createEl('p', { text: 'Utwórz sceny z frontmatter type: scene lub Class: Scene w folderze projektu.' });
 			return;
 		}
 
-		const track = mainArea.createDiv('firefly-timeline-track');
+		const track = mainArea.createDiv('feather-flame-timeline-track');
 
 		let lastAct: string | undefined = undefined;
 		for (const scene of scenes) {
 			const actKey = scene.act !== undefined ? String(scene.act) : undefined;
 
 			if (actKey !== lastAct) {
-				const divider = track.createDiv('firefly-timeline-act-divider');
+				const divider = track.createDiv('feather-flame-timeline-act-divider');
 				const label = actKey !== undefined ? `Akt ${actKey}` : 'Bez aktu';
-				divider.createSpan({ cls: 'firefly-timeline-act-label', text: label });
+				divider.createSpan({ cls: 'feather-flame-timeline-act-label', text: label });
 				lastAct = actKey;
 			}
 
@@ -151,34 +151,34 @@ export class TimelineView {
 	}
 
 	private renderTimelineEntry(track: HTMLElement, scene: Scene): void {
-		const entry = track.createDiv('firefly-timeline-entry');
+		const entry = track.createDiv('feather-flame-timeline-entry');
 		entry.dataset.path = scene.filePath;
 
 		// Lewa kolumna: sekwencja
-		const seqCol = entry.createDiv('firefly-timeline-seq-col');
+		const seqCol = entry.createDiv('feather-flame-timeline-seq-col');
 		const act = scene.act !== undefined ? String(scene.act).padStart(2, '0') : '??';
 		const seq = scene.sequence !== undefined ? String(scene.sequence).padStart(2, '0') : (scene.id ? String(scene.id) : '??');
-		seqCol.createSpan({ cls: 'firefly-timeline-seq-badge', text: `${act}-${seq}` });
+		seqCol.createSpan({ cls: 'feather-flame-timeline-seq-badge', text: `${act}-${seq}` });
 
 		const displayDate = scene.when ?? scene.date ?? scene.storyDate;
 		if (displayDate) {
-			seqCol.createSpan({ cls: 'firefly-timeline-date-badge', text: String(displayDate) });
+			seqCol.createSpan({ cls: 'feather-flame-timeline-date-badge', text: String(displayDate) });
 		}
 		const storyTime = scene.storyTime;
 		if (storyTime) {
-			seqCol.createSpan({ cls: 'firefly-timeline-time-badge', text: String(storyTime) });
+			seqCol.createSpan({ cls: 'feather-flame-timeline-time-badge', text: String(storyTime) });
 		}
 
 		// Środek: punkt + linia
-		const dotCol = entry.createDiv('firefly-timeline-dot-col');
-		const dot = dotCol.createDiv('firefly-timeline-dot');
+		const dotCol = entry.createDiv('feather-flame-timeline-dot-col');
+		const dot = dotCol.createDiv('feather-flame-timeline-dot');
 		dot.setAttribute('data-status', scene.status || 'idea');
 		const statusCfg = getStatusCfg(scene.status);
 		dot.style.setProperty('--dot-color', statusCfg.color);
 
 		// Prawa kolumna: karta
-		const cardCol = entry.createDiv('firefly-timeline-card-col');
-		const card = cardCol.createDiv('firefly-timeline-card');
+		const cardCol = entry.createDiv('feather-flame-timeline-card-col');
+		const card = cardCol.createDiv('feather-flame-timeline-card');
 		card.dataset.path = scene.filePath;
 		card.setCssStyles({ transform: `scale(${this.zoomLevel})`, transformOrigin: 'left center' });
 
@@ -186,19 +186,19 @@ export class TimelineView {
 			card.addClass('is-selected');
 		}
 
-		card.createDiv({ cls: 'firefly-timeline-card-title', text: scene.title || 'Bez tytułu' });
+		card.createDiv({ cls: 'feather-flame-timeline-card-title', text: scene.title || 'Bez tytułu' });
 
-		const meta = card.createDiv('firefly-timeline-card-meta');
+		const meta = card.createDiv('feather-flame-timeline-card-meta');
 		if (scene.pov) {
-			meta.createSpan({ cls: 'firefly-timeline-card-pov', text: `POV: ${scene.pov}` });
+			meta.createSpan({ cls: 'feather-flame-timeline-card-pov', text: `POV: ${scene.pov}` });
 		}
 		if (scene.location) {
-			const locSpan = meta.createSpan({ cls: 'firefly-timeline-card-location' });
+			const locSpan = meta.createSpan({ cls: 'feather-flame-timeline-card-location' });
 			setIcon(locSpan, 'map-pin');
 			locSpan.appendText(' ' + scene.location);
 		}
 		if (scene.emotion) {
-			const emoSpan = meta.createSpan({ cls: 'firefly-timeline-card-emotion' });
+			const emoSpan = meta.createSpan({ cls: 'feather-flame-timeline-card-emotion' });
 			setIcon(emoSpan, 'smile');
 			emoSpan.appendText(' ' + scene.emotion);
 		}
@@ -207,25 +207,25 @@ export class TimelineView {
 		const excerpt = scene.conflict ?? scene.shift ?? scene.synopsis ?? scene.summary;
 		if (excerpt) {
 			card.createDiv({
-				cls: 'firefly-timeline-card-excerpt',
+				cls: 'feather-flame-timeline-card-excerpt',
 				text: excerpt.length > 120 ? excerpt.substring(0, 120) + '…' : excerpt,
 			});
 		}
 
 		// Stopka: status raw + słowa
-		const footer = card.createDiv('firefly-timeline-card-footer');
+		const footer = card.createDiv('feather-flame-timeline-card-footer');
 		const rawStatus = scene.status || 'idea';
-		const statusBadge = footer.createSpan({ cls: 'firefly-timeline-card-status', text: rawStatus });
+		const statusBadge = footer.createSpan({ cls: 'feather-flame-timeline-card-status', text: rawStatus });
 		statusBadge.style.color = statusCfg.color;
 
 		if (scene.wordcount) {
-			footer.createSpan({ cls: 'firefly-timeline-card-wc', text: `${scene.wordcount} słów` });
+			footer.createSpan({ cls: 'feather-flame-timeline-card-wc', text: `${scene.wordcount} słów` });
 		}
 
 		if (scene.characters?.length) {
-			const chars = card.createDiv('firefly-timeline-card-chars');
+			const chars = card.createDiv('feather-flame-timeline-card-chars');
 			scene.characters.forEach(c => {
-				chars.createSpan({ cls: 'firefly-timeline-char-tag', text: c });
+				chars.createSpan({ cls: 'feather-flame-timeline-char-tag', text: c });
 			});
 		}
 
@@ -256,8 +256,8 @@ export class TimelineView {
 		const scenes = this.getSortedScenes();
 
 		if (scenes.length === 0) {
-			const emptyEl = mainArea.createDiv('firefly-timeline-empty');
-			setIcon(emptyEl.createDiv({ cls: 'firefly-timeline-empty-icon' }), 'clock');
+			const emptyEl = mainArea.createDiv('feather-flame-timeline-empty');
+			setIcon(emptyEl.createDiv({ cls: 'feather-flame-timeline-empty-icon' }), 'clock');
 			emptyEl.createEl('h3', { text: 'Brak scen' });
 			return;
 		}
@@ -270,27 +270,27 @@ export class TimelineView {
 		}
 		const lanes = Array.from(laneSet).sort();
 
-		const swimlaneEl = mainArea.createDiv('firefly-timeline-swimlane');
-		const headerRow = swimlaneEl.createDiv('firefly-timeline-swimlane-header');
-		headerRow.createDiv({ cls: 'firefly-timeline-lane-label-header', text: 'Pasmo' });
+		const swimlaneEl = mainArea.createDiv('feather-flame-timeline-swimlane');
+		const headerRow = swimlaneEl.createDiv('feather-flame-timeline-swimlane-header');
+		headerRow.createDiv({ cls: 'feather-flame-timeline-lane-label-header', text: 'Pasmo' });
 
-		const sceneCols = headerRow.createDiv('firefly-timeline-swimlane-scene-cols');
+		const sceneCols = headerRow.createDiv('feather-flame-timeline-swimlane-scene-cols');
 		scenes.forEach((s) => {
-			const colHeader = sceneCols.createDiv('firefly-timeline-swimlane-scene-col');
+			const colHeader = sceneCols.createDiv('feather-flame-timeline-swimlane-scene-col');
 			const act = s.act !== undefined ? String(s.act).padStart(2, '0') : '??';
 			const seq = s.sequence !== undefined ? String(s.sequence).padStart(2, '0') : '??';
-			colHeader.createSpan({ cls: 'firefly-timeline-seq-badge', text: `${act}-${seq}` });
-			colHeader.createDiv({ cls: 'firefly-timeline-col-title', text: s.title || 'Bez tytułu' });
+			colHeader.createSpan({ cls: 'feather-flame-timeline-seq-badge', text: `${act}-${seq}` });
+			colHeader.createDiv({ cls: 'feather-flame-timeline-col-title', text: s.title || 'Bez tytułu' });
 		});
 
 		for (const lane of lanes) {
-			const row = swimlaneEl.createDiv('firefly-timeline-swimlane-row');
-			const label = row.createDiv('firefly-timeline-lane-label');
+			const row = swimlaneEl.createDiv('feather-flame-timeline-swimlane-row');
+			const label = row.createDiv('feather-flame-timeline-lane-label');
 			label.createSpan({ text: lane });
 
-			const cells = row.createDiv('firefly-timeline-lane-cells');
+			const cells = row.createDiv('feather-flame-timeline-lane-cells');
 			for (const scene of scenes) {
-				const cell = cells.createDiv('firefly-timeline-lane-cell');
+				const cell = cells.createDiv('feather-flame-timeline-lane-cell');
 				const sceneLanes = this.getSceneLaneKeys(scene);
 				if (sceneLanes.includes(lane)) {
 					this.renderSwimlaneCard(cell, scene);
@@ -302,11 +302,11 @@ export class TimelineView {
 	private renderSwimlaneCard(cell: HTMLElement, scene: Scene): void {
 		const statusCfg = getStatusCfg(scene.status);
 
-		const dot = cell.createDiv('firefly-timeline-dot');
+		const dot = cell.createDiv('feather-flame-timeline-dot');
 		dot.setAttribute('data-status', scene.status || 'idea');
 		dot.style.setProperty('--dot-color', statusCfg.color);
 
-		const card = cell.createDiv('firefly-timeline-card firefly-timeline-swimlane-card');
+		const card = cell.createDiv('feather-flame-timeline-card feather-flame-timeline-swimlane-card');
 		card.setCssStyles({ transform: `scale(${this.zoomLevel})`, transformOrigin: 'left top' });
 		card.dataset.path = scene.filePath;
 
@@ -314,21 +314,21 @@ export class TimelineView {
 			card.addClass('is-selected');
 		}
 
-		card.createDiv({ cls: 'firefly-timeline-card-title', text: scene.title || 'Bez tytułu' });
+		card.createDiv({ cls: 'feather-flame-timeline-card-title', text: scene.title || 'Bez tytułu' });
 
-		const meta = card.createDiv('firefly-timeline-card-meta');
+		const meta = card.createDiv('feather-flame-timeline-card-meta');
 		if (this.swimlaneGroupBy !== 'pov' && scene.pov) {
-			meta.createSpan({ cls: 'firefly-timeline-card-pov', text: `POV: ${scene.pov}` });
+			meta.createSpan({ cls: 'feather-flame-timeline-card-pov', text: `POV: ${scene.pov}` });
 		}
 		if (this.swimlaneGroupBy !== 'location' && scene.location) {
-			const locSpan = meta.createSpan({ cls: 'firefly-timeline-card-location' });
+			const locSpan = meta.createSpan({ cls: 'feather-flame-timeline-card-location' });
 			setIcon(locSpan, 'map-pin');
 			locSpan.appendText(' ' + scene.location);
 		}
 
-		const footer = card.createDiv('firefly-timeline-card-footer');
+		const footer = card.createDiv('feather-flame-timeline-card-footer');
 		const rawStatus = scene.status || 'idea';
-		const statusBadge = footer.createSpan({ cls: 'firefly-timeline-card-status', text: rawStatus });
+		const statusBadge = footer.createSpan({ cls: 'feather-flame-timeline-card-status', text: rawStatus });
 		statusBadge.style.color = statusCfg.color;
 
 		// Pojedyncze kliknięcie → pokazuje szczegóły w inspectorze
@@ -440,22 +440,22 @@ export class TimelineView {
 	}
 
 	private renderPlaceholder(icon: string, title: string, subtitle: string): void {
-		const ph = this.container.createDiv('firefly-placeholder');
-		setIcon(ph.createDiv({ cls: 'firefly-placeholder-icon' }), icon);
-		ph.createEl('h2', { cls: 'firefly-placeholder-title', text: title });
-		ph.createEl('p', { cls: 'firefly-placeholder-subtitle', text: subtitle });
+		const ph = this.container.createDiv('feather-flame-placeholder');
+		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), icon);
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: title });
+		ph.createEl('p', { cls: 'feather-flame-placeholder-subtitle', text: subtitle });
 	}
 
 	refresh(): void {
 		if (this._pendingRefresh) cancelAnimationFrame(this._pendingRefresh);
 		this._pendingRefresh = window.requestAnimationFrame(() => {
 			this._pendingRefresh = null;
-			const scrollEl = this.container.querySelector('.firefly-timeline-main-area') as HTMLElement | null;
+			const scrollEl = this.container.querySelector('.feather-flame-timeline-main-area') as HTMLElement | null;
 			const savedScroll = scrollEl ? { top: scrollEl.scrollTop, left: scrollEl.scrollLeft } : null;
 			this.render();
 			if (savedScroll) {
 				const restore = () => {
-					const el = this.container.querySelector('.firefly-timeline-main-area') as HTMLElement | null;
+					const el = this.container.querySelector('.feather-flame-timeline-main-area') as HTMLElement | null;
 					if (el) { el.scrollTop = savedScroll.top; el.scrollLeft = savedScroll.left; }
 				};
 				restore();

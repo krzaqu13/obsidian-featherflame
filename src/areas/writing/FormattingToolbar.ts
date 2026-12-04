@@ -14,7 +14,7 @@ export function buildFormattingToolbar(
 	const getCm = cmProvider;
 
 	const btn = (icon: string, title: string, action: () => void): HTMLElement => {
-		const b = el.createDiv({ cls: 'firefly-fmt-btn', attr: { 'aria-label': title, title } });
+		const b = el.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': title, title } });
 		setIcon(b, icon);
 		b.addEventListener('mousedown', (e) => {
 			e.preventDefault();
@@ -23,7 +23,7 @@ export function buildFormattingToolbar(
 		return b;
 	};
 
-	const sep = () => el.createDiv('firefly-fmt-sep');
+	const sep = () => el.createDiv('feather-flame-fmt-sep');
 
 	// ── Undo / Redo ──
 	btn('undo-2', 'Cofnij', () => { const cm = getCm(); if (cm) undo(cm); });
@@ -39,16 +39,16 @@ export function buildFormattingToolbar(
 	btn('heading-3', 'Nagłówek 3', () => setLinePrefix(getCm(), '### '));
 
 	// Hn dropdown (H1, H4, H5, H6)
-	const hWrap = el.createDiv('firefly-fmt-submenu');
+	const hWrap = el.createDiv('feather-flame-fmt-submenu');
 	const hTrigger = hWrap.createDiv({
-		cls: 'firefly-fmt-btn firefly-fmt-text firefly-fmt-has-sub',
+		cls: 'feather-flame-fmt-btn feather-flame-fmt-text feather-flame-fmt-has-sub',
 		attr: { 'aria-label': 'Więcej nagłówków', title: 'Więcej nagłówków' },
 	});
 	hTrigger.setText('Hn');
-	const hPanel = hWrap.createDiv('firefly-fmt-subpanel');
+	const hPanel = hWrap.createDiv('feather-flame-fmt-subpanel');
 	for (const level of [1, 4, 5, 6]) {
 		const item = hPanel.createDiv({
-			cls: 'firefly-fmt-btn',
+			cls: 'feather-flame-fmt-btn',
 			attr: { 'aria-label': `Nagłówek ${level}`, title: `Nagłówek ${level}` },
 		});
 		setIcon(item, `heading-${level}`);
@@ -68,31 +68,31 @@ export function buildFormattingToolbar(
 	sep();
 
 	// ── Lists dropdown ──
-	const lWrap = el.createDiv('firefly-fmt-submenu');
+	const lWrap = el.createDiv('feather-flame-fmt-submenu');
 	const lTrigger = lWrap.createDiv({
-		cls: 'firefly-fmt-btn firefly-fmt-has-sub',
+		cls: 'feather-flame-fmt-btn feather-flame-fmt-has-sub',
 		attr: { 'aria-label': 'Listy', title: 'Listy' },
 	});
 	setIcon(lTrigger, 'list');
-	const lPanel = lWrap.createDiv('firefly-fmt-subpanel');
+	const lPanel = lWrap.createDiv('feather-flame-fmt-subpanel');
 
-	const lCheck = lPanel.createDiv({ cls: 'firefly-fmt-btn', attr: { 'aria-label': 'Lista zadań', title: 'Lista zadań' } });
+	const lCheck = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Lista zadań', title: 'Lista zadań' } });
 	setIcon(lCheck, 'list-checks');
 	lCheck.addEventListener('mousedown', (e) => { e.preventDefault(); toggleLinePrefix(getCm(), '- [ ] '); });
 
-	const lNum = lPanel.createDiv({ cls: 'firefly-fmt-btn', attr: { 'aria-label': 'Lista numerowana', title: 'Lista numerowana' } });
+	const lNum = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Lista numerowana', title: 'Lista numerowana' } });
 	setIcon(lNum, 'list-ordered');
 	lNum.addEventListener('mousedown', (e) => { e.preventDefault(); toggleNumberedList(getCm()); });
 
-	const lBullet = lPanel.createDiv({ cls: 'firefly-fmt-btn', attr: { 'aria-label': 'Lista punktowana', title: 'Lista punktowana' } });
+	const lBullet = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Lista punktowana', title: 'Lista punktowana' } });
 	setIcon(lBullet, 'list');
 	lBullet.addEventListener('mousedown', (e) => { e.preventDefault(); toggleLinePrefix(getCm(), '- '); });
 
-	const lOutdent = lPanel.createDiv({ cls: 'firefly-fmt-btn', attr: { 'aria-label': 'Zmniejsz wcięcie', title: 'Zmniejsz wcięcie' } });
+	const lOutdent = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Zmniejsz wcięcie', title: 'Zmniejsz wcięcie' } });
 	setIcon(lOutdent, 'indent-decrease');
 	lOutdent.addEventListener('mousedown', (e) => { e.preventDefault(); outdentLines(getCm()); });
 
-	const lIndent = lPanel.createDiv({ cls: 'firefly-fmt-btn', attr: { 'aria-label': 'Zwiększ wcięcie', title: 'Zwiększ wcięcie' } });
+	const lIndent = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Zwiększ wcięcie', title: 'Zwiększ wcięcie' } });
 	setIcon(lIndent, 'indent-increase');
 	lIndent.addEventListener('mousedown', (e) => { e.preventDefault(); indentLines(getCm()); });
 }

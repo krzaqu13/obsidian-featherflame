@@ -1,6 +1,6 @@
 import type { BeatDefinition } from './StoryBeats';
 
-export interface FireflyProject {
+export interface FeatherFlameProject {
 	id: string;           // unikalny slug, np. "shadows-and-elements"
 	title: string;        // wyświetlana nazwa
 	filePath: string;     // ścieżka do pliku .md projektu w vaulcie
@@ -14,6 +14,6 @@ export interface FireflyProject {
 }
 
 export interface ProjectsData {
-	projects: FireflyProject[];
+	projects: FeatherFlameProject[];
 	activeProjectId: string | null;
 }

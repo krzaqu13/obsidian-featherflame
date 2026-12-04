@@ -1,4 +1,4 @@
-# Firefly Plugin — Agent Guide
+# FeatherFlame Plugin — Agent Guide
 
 Obsidian plugin for narrative planning and worldbuilding.
 Do not treat StoryLine or TaskGenius as the architectural source of truth.
@@ -28,7 +28,7 @@ src/
 │   ├── ProjectManager.ts
 │   └── SceneReader.ts
 ├── layout/
-│   └── FireflyLayout.ts
+│   └── FeatherFlameLayout.ts
 ├── areas/
 │   ├── AreaRouter.ts
 │   ├── writing/
@@ -39,9 +39,9 @@ src/
 │   ├── databases/
 │   └── dashboard/
 ├── views/
-│   ├── FireflyMainView.ts
-│   ├── FireflySidebarView.ts
-│   ├── FireflyFileBrowserView.ts
+│   ├── FeatherFlameMainView.ts
+│   ├── FeatherFlameSidebarView.ts
+│   ├── FeatherFlameFileBrowserView.ts
 │   └── ProjectSelector.ts
 └── styles.css
 ```
@@ -68,7 +68,7 @@ Examples:
 
 ## Do not
 
-- create `src/firefly` wrapper folders
+- create `src/featherflame` wrapper folders
 - mix all area logic into one giant file
 - use `innerHTML` for UI
 - use React/Vue/Svelte

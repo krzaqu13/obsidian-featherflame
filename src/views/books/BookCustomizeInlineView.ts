@@ -1,6 +1,6 @@
 import { App, Notice, setIcon, Setting, TFile } from 'obsidian';
-import type FireflyPlugin from '../../main';
-import type { FireflyProject } from '../../models/Project';
+import type FeatherFlamePlugin from '../../main';
+import type { FeatherFlameProject } from '../../models/Project';
 import type { BeatDefinition } from '../../models/StoryBeats';
 import { ALL_LIBRARY_ITEMS, BLANK_CUSTOM_BEATS } from '../../models/StoryBeatsPresets';
 import { renderBeatsPreview } from './BeatsPreviewHelper';
@@ -9,8 +9,8 @@ import { BeatSystemConfirmModal } from './BeatSystemConfirmModal';
 
 export class BookCustomizeInlineView {
 	private app: App;
-	private plugin: FireflyPlugin;
-	private project: FireflyProject;
+	private plugin: FeatherFlamePlugin;
+	private project: FeatherFlameProject;
 	private onUpdated: () => void;
 
 	private activeClass: string = 'Arc';
@@ -20,7 +20,7 @@ export class BookCustomizeInlineView {
 	private expandedFiles: Set<string> = new Set();
 	private customBeats: BeatDefinition[] = [];
 
-	constructor(app: App, plugin: FireflyPlugin, project: FireflyProject, onUpdated: () => void) {
+	constructor(app: App, plugin: FeatherFlamePlugin, project: FeatherFlameProject, onUpdated: () => void) {
 		this.app = app;
 		this.plugin = plugin;
 		this.project = project;
@@ -38,7 +38,7 @@ export class BookCustomizeInlineView {
 		this.loadExistingBeatsFromDisk();
 	}
 
-	setProject(project: FireflyProject): void {
+	setProject(project: FeatherFlameProject): void {
 		this.project = project;
 		if (project.structureProfileId) {
 			this.selectedBeatPresetId = project.structureProfileId;
@@ -86,31 +86,31 @@ export class BookCustomizeInlineView {
 	render(container: HTMLElement): void {
 		this.containerEl = container;
 		container.empty();
-		container.addClass('firefly-book-customize-inline');
+		container.addClass('feather-flame-book-customize-inline');
 
 		// Header sekcji dostosowywania
-		const inlineHeader = container.createDiv('firefly-inline-customize-header');
-		const headerLeft = inlineHeader.createDiv('firefly-inline-header-left');
-		setIcon(headerLeft.createSpan('firefly-inline-header-icon'), 'sliders');
+		const inlineHeader = container.createDiv('feather-flame-inline-customize-header');
+		const headerLeft = inlineHeader.createDiv('feather-flame-inline-header-left');
+		setIcon(headerLeft.createSpan('feather-flame-inline-header-icon'), 'sliders');
 		headerLeft.createEl('h3', { text: `Dostosowywanie: ${this.project.title}` });
 
 		if (this.beatModelName) {
 			inlineHeader.createSpan({
-				cls: 'firefly-active-badge',
+				cls: 'feather-flame-active-badge',
 				text: `Model Beatów: ${this.beatModelName}`,
 			});
 		}
 
 		// SEKCJA A: System Beatów
-		const beatSection = container.createDiv('firefly-customize-section');
+		const beatSection = container.createDiv('feather-flame-customize-section');
 		beatSection.createEl('h4', { text: 'A. System Beatów' });
 		beatSection.createEl('p', {
-			cls: 'firefly-section-desc',
+			cls: 'feather-flame-section-desc',
 			text: 'Zarządzaj modelem struktury rytmu fabularnego. Wybór „Blank custom” pozwala nazwać model, zarządzać beatami i zapisać go globalnie do wtyczki.',
 		});
 
-		const beatPresetWrap = beatSection.createDiv('firefly-beat-preset-wrap');
-		const beatsDisplayContainer = beatSection.createDiv('firefly-beats-display-container');
+		const beatPresetWrap = beatSection.createDiv('feather-flame-beat-preset-wrap');
+		const beatsDisplayContainer = beatSection.createDiv('feather-flame-beats-display-container');
 
 		const renderBeatsArea = () => {
 			beatsDisplayContainer.empty();
@@ -209,19 +209,19 @@ export class BookCustomizeInlineView {
 		renderBeatsArea();
 
 		// SEKCJA B: Edycja poszczególnych Class w plikach
-		const classSection = container.createDiv('firefly-customize-section');
+		const classSection = container.createDiv('feather-flame-customize-section');
 		classSection.createEl('h4', { text: 'B. Edycja poszczególnych Class w plikach' });
 		classSection.createEl('p', {
-			cls: 'firefly-section-desc',
+			cls: 'feather-flame-section-desc',
 			text: 'Przeglądaj elementy fabularne (zwinięte karty), edytuj ich frontmatter oraz zmieniaj nazwy atrybutów bez utraty wartości.',
 		});
 
-		const classTabs = classSection.createDiv('firefly-class-tabs');
+		const classTabs = classSection.createDiv('feather-flame-class-tabs');
 		const classes = ['Arc', 'Subplot', 'Beat', 'Mechanic', 'Secret', 'Scene'];
 
 		for (const clsName of classes) {
 			const tabBtn = classTabs.createEl('button', {
-				cls: `firefly-class-tab-btn ${this.activeClass === clsName ? 'is-active' : ''}`,
+				cls: `feather-flame-class-tab-btn ${this.activeClass === clsName ? 'is-active' : ''}`,
 				text: clsName,
 			});
 			tabBtn.onclick = () => {
@@ -238,14 +238,14 @@ export class BookCustomizeInlineView {
 		const files = this.plugin.bookService.getClassFiles(rootFolder, this.activeClass);
 		const existingAttributes = this.plugin.bookService.getAllAttributesForClass(rootFolder, this.activeClass);
 
-		const editorWrap = container.createDiv('firefly-class-editor-wrap');
+		const editorWrap = container.createDiv('feather-flame-class-editor-wrap');
 
-		const attrRenameBox = editorWrap.createDiv('firefly-attr-rename-box');
-		const renameHeader = attrRenameBox.createDiv('firefly-attr-rename-header');
-		setIcon(renameHeader.createSpan('firefly-icon-span'), 'edit-3');
+		const attrRenameBox = editorWrap.createDiv('feather-flame-attr-rename-box');
+		const renameHeader = attrRenameBox.createDiv('feather-flame-attr-rename-header');
+		setIcon(renameHeader.createSpan('feather-flame-icon-span'), 'edit-3');
 		renameHeader.createEl('strong', { text: `Zmień nazwę atrybutu dla wszystkich plików Class: ${this.activeClass}` });
 
-		const renameControls = attrRenameBox.createDiv('firefly-attr-rename-controls');
+		const renameControls = attrRenameBox.createDiv('feather-flame-attr-rename-controls');
 
 		let selectedAttr = existingAttributes[0] || '';
 		let newAttrName = '';
@@ -265,7 +265,7 @@ export class BookCustomizeInlineView {
 			const newAttrInput = renameControls.createEl('input', {
 				type: 'text',
 				placeholder: 'Nowa nazwa atrybutu (np. postać)',
-				cls: 'firefly-attr-new-input',
+				cls: 'feather-flame-attr-new-input',
 			});
 			newAttrInput.oninput = () => {
 				newAttrName = newAttrInput.value;
@@ -313,16 +313,16 @@ export class BookCustomizeInlineView {
 			};
 		} else {
 			attrRenameBox.createEl('p', {
-				cls: 'firefly-muted-text',
+				cls: 'feather-flame-muted-text',
 				text: `Brak plików lub atrybutów dla Class: ${this.activeClass}. Utwórz pierwszy plik poniżej.`,
 			});
 		}
 
-		const addBar = editorWrap.createDiv('firefly-class-add-bar');
+		const addBar = editorWrap.createDiv('feather-flame-class-add-bar');
 		const addInput = addBar.createEl('input', {
 			type: 'text',
 			placeholder: `Nazwa nowego ${this.activeClass}...`,
-			cls: 'firefly-new-item-input',
+			cls: 'feather-flame-new-item-input',
 		});
 		const addBtn = addBar.createEl('button', {
 			text: `+ Dodaj ${this.activeClass}`,
@@ -369,14 +369,14 @@ export class BookCustomizeInlineView {
 			}
 		};
 
-		const listContainer = editorWrap.createDiv('firefly-class-files-list');
+		const listContainer = editorWrap.createDiv('feather-flame-class-files-list');
 		listContainer.createEl('h5', {
 			text: `Pliki Class: ${this.activeClass} (${files.length}) — kliknij plik, aby rozwinąć edycję atrybutów`,
 		});
 
 		if (files.length === 0) {
 			listContainer.createEl('div', {
-				cls: 'firefly-empty-state',
+				cls: 'feather-flame-empty-state',
 				text: `Brak plików oznaczonych Class: ${this.activeClass} w tej książce.`,
 			});
 			return;
@@ -389,7 +389,7 @@ export class BookCustomizeInlineView {
 
 	private renderFileCard(container: HTMLElement, file: TFile): void {
 		const isExpanded = this.expandedFiles.has(file.path);
-		const card = container.createDiv(`firefly-class-file-card ${isExpanded ? 'is-expanded' : 'is-collapsed'}`);
+		const card = container.createDiv(`feather-flame-class-file-card ${isExpanded ? 'is-expanded' : 'is-collapsed'}`);
 
 		const cache = this.app.metadataCache.getFileCache(file);
 		const fm = { ...(cache?.frontmatter || {}) };
@@ -397,20 +397,20 @@ export class BookCustomizeInlineView {
 
 		const attrKeys = Object.keys(fm).filter(k => k.toLowerCase() !== 'class');
 
-		const cardHeader = card.createDiv('firefly-file-card-header');
+		const cardHeader = card.createDiv('feather-flame-file-card-header');
 
-		const leftWrap = cardHeader.createDiv('firefly-file-header-left');
-		const chevronBtn = leftWrap.createSpan('firefly-chevron-icon');
+		const leftWrap = cardHeader.createDiv('feather-flame-file-header-left');
+		const chevronBtn = leftWrap.createSpan('feather-flame-chevron-icon');
 		setIcon(chevronBtn, isExpanded ? 'chevron-down' : 'chevron-right');
 
-		const fileInfo = leftWrap.createDiv('firefly-file-info');
+		const fileInfo = leftWrap.createDiv('feather-flame-file-info');
 		fileInfo.createEl('span', {
-			cls: 'firefly-file-title-link',
+			cls: 'feather-flame-file-title-link',
 			text: file.basename,
 		});
 
 		fileInfo.createSpan({
-			cls: 'firefly-file-attr-count',
+			cls: 'feather-flame-file-attr-count',
 			text: `${attrKeys.length} atrybutów`,
 		});
 
@@ -430,7 +430,7 @@ export class BookCustomizeInlineView {
 			}
 		};
 
-		const headerActions = cardHeader.createDiv('firefly-file-header-actions');
+		const headerActions = cardHeader.createDiv('feather-flame-file-header-actions');
 
 		const openBtn = headerActions.createEl('button', {
 			text: 'Otwórz',
@@ -442,7 +442,7 @@ export class BookCustomizeInlineView {
 		};
 
 		const deleteBtn = headerActions.createEl('button', {
-			cls: 'mod-warning firefly-icon-btn',
+			cls: 'mod-warning feather-flame-icon-btn',
 			attr: { title: 'Usuń plik' },
 		});
 		setIcon(deleteBtn, 'trash-2');
@@ -456,27 +456,27 @@ export class BookCustomizeInlineView {
 			}
 		};
 
-		const fmBody = card.createDiv('firefly-file-card-body');
+		const fmBody = card.createDiv('feather-flame-file-card-body');
 		if (!isExpanded) {
 			fmBody.style.display = 'none';
 		}
 
-		const fmGrid = fmBody.createDiv('firefly-fm-grid');
+		const fmGrid = fmBody.createDiv('feather-flame-fm-grid');
 
 		if (attrKeys.length === 0) {
 			fmGrid.createEl('span', {
-				cls: 'firefly-muted-text',
+				cls: 'feather-flame-muted-text',
 				text: 'Brak dodatkowych atrybutów w tym pliku.',
 			});
 		} else {
 			for (const key of attrKeys) {
 				const val = fm[key];
-				const row = fmGrid.createDiv('firefly-fm-row');
-				row.createSpan({ cls: 'firefly-fm-key', text: `${key}:` });
+				const row = fmGrid.createDiv('feather-flame-fm-row');
+				row.createSpan({ cls: 'feather-flame-fm-key', text: `${key}:` });
 
 				const input = row.createEl('input', {
 					type: 'text',
-					cls: 'firefly-fm-input',
+					cls: 'feather-flame-fm-input',
 					value: Array.isArray(val) ? val.join(', ') : (val !== null && val !== undefined ? String(val) : ''),
 				});
 

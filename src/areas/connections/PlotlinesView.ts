@@ -1,5 +1,5 @@
 import { setIcon, Menu, Modal, Notice } from 'obsidian';
-import type FireflyPlugin from '../../main';
+import type FeatherFlamePlugin from '../../main';
 import { Scene, getStatusCfg } from '../../models/Scene';
 
 // ─── Subplot palette ────────────────────────────────────────────────────────
@@ -19,10 +19,10 @@ type PlotlinesSortMode = 'chronological' | 'reading' | 'title';
  * Układ:
  *   - Kolumna 0: Sceny ułożone chronologicznie od góry do dołu (pionowo)
  *   - Obok nich: Kolumny ze ścieżkami metra dla każdego subplotu (czytane z atrybutu "subplots")
- *   - Wszystkie przyciski funkcyjne: w firefly-topbar
+ *   - Wszystkie przyciski funkcyjne: w feather-flame-topbar
  */
 export class PlotlinesView {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private container: HTMLElement;
 	private onStateChange?: () => void;
 
@@ -32,7 +32,7 @@ export class PlotlinesView {
 	private showSynopsis = false;
 	private allSubplots: string[] = [];
 
-	constructor(plugin: FireflyPlugin, container: HTMLElement, onStateChange?: () => void) {
+	constructor(plugin: FeatherFlamePlugin, container: HTMLElement, onStateChange?: () => void) {
 		this.plugin = plugin;
 		this.container = container;
 		this.onStateChange = onStateChange;
@@ -41,14 +41,14 @@ export class PlotlinesView {
 	// ── Topbar Controls ───────────────────────────────────────────────────────
 
 	/**
-	 * Buduje kontrolki funkcyjne wewnątrz firefly-topbar.
+	 * Buduje kontrolki funkcyjne wewnątrz feather-flame-topbar.
 	 */
 	buildTopbarControls(rightEl: HTMLElement): void {
 		rightEl.empty();
 
 		// 1. Filtr subplotów (menu wyboru widocznych wątków)
 		const filterBtn = rightEl.createEl('button', {
-			cls: `firefly-topbar-mode-btn${this.hiddenSubplots.size > 0 ? ' is-active' : ''}`,
+			cls: `feather-flame-topbar-mode-btn${this.hiddenSubplots.size > 0 ? ' is-active' : ''}`,
 			attr: { 'aria-label': 'Filtruj wątki (subploty)' },
 		});
 		setIcon(filterBtn.createSpan(), 'filter');
@@ -104,12 +104,12 @@ export class PlotlinesView {
 			menu.showAtPosition({ x: e.clientX, y: e.clientY });
 		});
 
-		rightEl.createDiv('firefly-topbar-separator');
+		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// 2. Sortowanie
-		const orderWrap = rightEl.createDiv('firefly-topbar-group');
-		orderWrap.createSpan({ cls: 'firefly-topbar-group-label', text: 'Kolejność:' });
-		const orderSelect = orderWrap.createEl('select', { cls: 'firefly-topbar-select' });
+		const orderWrap = rightEl.createDiv('feather-flame-topbar-group');
+		orderWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Kolejność:' });
+		const orderSelect = orderWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 		orderSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 		for (const [value, label] of [
 			['chronological', 'Chronologiczna'],
@@ -124,11 +124,11 @@ export class PlotlinesView {
 			this.rerender();
 		});
 
-		rightEl.createDiv('firefly-topbar-separator');
+		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// 3. Przełącznik opisu sceny
 		const synBtn = rightEl.createEl('button', {
-			cls: `firefly-topbar-mode-btn${this.showSynopsis ? ' is-active' : ''}`,
+			cls: `feather-flame-topbar-mode-btn${this.showSynopsis ? ' is-active' : ''}`,
 			attr: { 'aria-label': this.showSynopsis ? 'Ukryj opisy' : 'Pokaż opisy' },
 		});
 		setIcon(synBtn.createSpan(), 'align-left');
@@ -139,11 +139,11 @@ export class PlotlinesView {
 			this.rerender();
 		});
 
-		rightEl.createDiv('firefly-topbar-separator');
+		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// 4. Odśwież
 		const refreshBtn = rightEl.createEl('button', {
-			cls: 'firefly-topbar-icon-btn',
+			cls: 'feather-flame-topbar-icon-btn',
 			attr: { 'aria-label': 'Odśwież' },
 		});
 		setIcon(refreshBtn, 'refresh-cw');
@@ -151,10 +151,10 @@ export class PlotlinesView {
 			this.refresh();
 		});
 
-		rightEl.createDiv('firefly-topbar-separator');
+		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// 5. Nowa scena
-		const newBtn = rightEl.createEl('button', { cls: 'firefly-topbar-btn-primary' });
+		const newBtn = rightEl.createEl('button', { cls: 'feather-flame-topbar-btn-primary' });
 		setIcon(newBtn.createSpan(), 'plus');
 		newBtn.createSpan({ text: 'Nowa scena' });
 		newBtn.addEventListener('click', () => this.openNewSceneModal());
@@ -379,11 +379,11 @@ export class PlotlinesView {
 	// ── Placeholders ──────────────────────────────────────────────────────────
 
 	private renderEmpty(): void {
-		const ph = this.container.createDiv('firefly-placeholder');
-		setIcon(ph.createDiv({ cls: 'firefly-placeholder-icon' }), 'git-branch');
-		ph.createEl('h2', { cls: 'firefly-placeholder-title', text: 'Brak scen' });
+		const ph = this.container.createDiv('feather-flame-placeholder');
+		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'git-branch');
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Brak scen' });
 		ph.createEl('p', {
-			cls: 'firefly-placeholder-subtitle',
+			cls: 'feather-flame-placeholder-subtitle',
 			text: 'Wybierz projekt i utwórz sceny, aby zobaczyć widok Plotlines.',
 		});
 	}
@@ -418,52 +418,52 @@ export class PlotlinesView {
 				contentEl.empty();
 				contentEl.createEl('h2', { text: 'Nowa scena' });
 
-				const titleWrap = contentEl.createDiv({ cls: 'firefly-modal-field' });
+				const titleWrap = contentEl.createDiv({ cls: 'feather-flame-modal-field' });
 				titleWrap.createEl('label', { text: 'Tytuł sceny' });
 				const titleInput = titleWrap.createEl('input', {
 					type: 'text',
 					placeholder: 'np. Tajne spotkanie w archiwum',
-					cls: 'firefly-modal-input',
+					cls: 'feather-flame-modal-input',
 				});
 				titleInput.focus();
 
-				const actWrap = contentEl.createDiv({ cls: 'firefly-modal-field' });
+				const actWrap = contentEl.createDiv({ cls: 'feather-flame-modal-field' });
 				actWrap.createEl('label', { text: 'Akt' });
 				const actInput = actWrap.createEl('input', {
 					type: 'number',
 					value: '1',
-					cls: 'firefly-modal-input firefly-modal-input-sm',
+					cls: 'feather-flame-modal-input feather-flame-modal-input-sm',
 				});
 
-				const seqWrap = contentEl.createDiv({ cls: 'firefly-modal-field' });
+				const seqWrap = contentEl.createDiv({ cls: 'feather-flame-modal-field' });
 				seqWrap.createEl('label', { text: 'Sekwencja' });
 				const seqInput = seqWrap.createEl('input', {
 					type: 'number',
 					value: String(nextSeq),
-					cls: 'firefly-modal-input firefly-modal-input-sm',
+					cls: 'feather-flame-modal-input feather-flame-modal-input-sm',
 				});
 
-				const subplotsWrap = contentEl.createDiv({ cls: 'firefly-modal-field' });
+				const subplotsWrap = contentEl.createDiv({ cls: 'feather-flame-modal-field' });
 				subplotsWrap.createEl('label', { text: 'Subploty (oddzielone przecinkami)' });
 				const subplotsInput = subplotsWrap.createEl('input', {
 					type: 'text',
 					placeholder: allSubplots.slice(0, 3).join(', ') || 'np. Bractwo, Śledztwo',
-					cls: 'firefly-modal-input',
+					cls: 'feather-flame-modal-input',
 				});
 
-				const btnRow = contentEl.createDiv({ cls: 'firefly-modal-btn-row' });
-				const cancelBtn = btnRow.createEl('button', { text: 'Anuluj', cls: 'firefly-modal-btn' });
+				const btnRow = contentEl.createDiv({ cls: 'feather-flame-modal-btn-row' });
+				const cancelBtn = btnRow.createEl('button', { text: 'Anuluj', cls: 'feather-flame-modal-btn' });
 				cancelBtn.addEventListener('click', () => this.close());
 
 				const createBtn = btnRow.createEl('button', {
 					text: 'Utwórz',
-					cls: 'firefly-modal-btn firefly-modal-btn-primary',
+					cls: 'feather-flame-modal-btn feather-flame-modal-btn-primary',
 				});
 
 				createBtn.addEventListener('click', async () => {
 					const title = titleInput.value.trim();
 					if (!title) {
-						titleInput.addClass('firefly-input-error');
+						titleInput.addClass('feather-flame-input-error');
 						return;
 					}
 

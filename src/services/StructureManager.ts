@@ -1,4 +1,4 @@
-import type FireflyPlugin from '../main';
+import type FeatherFlamePlugin from '../main';
 import type { StructureProfile } from '../models/StructureProfile';
 import type { TFile } from 'obsidian';
 import { createDefaultStructureSettings, createProfileFromPreset, ALL_STRUCTURE_PRESETS } from '../models/StructurePresets';
@@ -11,10 +11,10 @@ export interface StructurePlanEntry {
 }
 
 export class StructureManager {
-	private plugin: FireflyPlugin;
+	private plugin: FeatherFlamePlugin;
 	private syncTimer: number | null = null;
 
-	constructor(plugin: FireflyPlugin) {
+	constructor(plugin: FeatherFlamePlugin) {
 		this.plugin = plugin;
 		if (!this.plugin.settings.projectStructure) {
 			this.plugin.settings.projectStructure = createDefaultStructureSettings();
@@ -41,9 +41,8 @@ export class StructureManager {
 		settings.activeProfileId = found.id;
 		this.plugin.settings.projectStructure = settings;
 		const activeProject = this.plugin.projectManager.getActiveProject();
-		if (activeProject) {
-			this.plugin.projectManager.updateProject(activeProject.id, { structureProfileId: found.id });
-		}
+		const file = activeProject ? this.plugin.bookConfigService.getBookFile(activeProject.filePath) : null;
+		if (file) void this.plugin.bookConfigService.patchConfig(file, { beats_system: found.id });
 		return found;
 	}
 
@@ -131,8 +130,8 @@ export class StructureManager {
 		if (changed) {
 			this.syncLoadedStoryBeats(profile, false);
 			void this.plugin.saveSettings();
-			this.plugin.app.workspace.trigger('firefly:beats-synced' as any, profile.id);
-			this.plugin.app.workspace.trigger('firefly:project-changed' as any, project.id);
+			this.plugin.app.workspace.trigger('feather-flame:beats-synced' as any, profile.id);
+			this.plugin.app.workspace.trigger('feather-flame:project-changed' as any, project.id);
 		}
 	}
 

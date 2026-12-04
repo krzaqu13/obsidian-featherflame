@@ -13,11 +13,11 @@ export class BeatSystemConfirmModal extends Modal {
 	onOpen(): void {
 		const { contentEl } = this;
 		contentEl.empty();
-		contentEl.addClass('firefly-confirm-modal');
+		contentEl.addClass('feather-flame-confirm-modal');
 
 		contentEl.createEl('h2', { text: 'Zmiana systemu Beatów' });
 		
-		const warnEl = contentEl.createDiv('firefly-confirm-warning-box');
+		const warnEl = contentEl.createDiv('feather-flame-confirm-warning-box');
 		warnEl.createEl('p', {
 			text: `Czy na pewno chcesz zastąpić obecny system beatów modelem „${this.presetName}”?`,
 		});

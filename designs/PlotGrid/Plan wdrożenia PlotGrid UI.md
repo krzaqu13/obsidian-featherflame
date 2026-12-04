@@ -150,7 +150,7 @@ Punkt wyjścia: arkusz PlotGrid\_v.3.2.xlsx. Autor zaczyna od pustej tabeli i sa
 - **Nowy folder tylko przy nowej zakładce.** Zakładka własna (np. „Świat") to nowy obszar z własnymi właścicielami i kolumnami; szczegóły w decyzji 1.
 - **Bez wymaganych pól.** Do dodania podkolumny wystarczy nazwa. Pozostałe pola pliku (ghost, lie…) są opcjonalne i uzupełnia się je później.
 - **Przestawianie kolejności** zmienia kolejność na liście `subcolumns` (dla właścicieli: `column_order`).
-- **Usuwanie ostrożnie.** Domyślnie „Ukryj". „Usuń" pokazuje liczbę beatów z wpisami w tej podkolumnie i robi kopię zapasową w `.firefly/backups/`.
+- **Usuwanie ostrożnie.** Domyślnie „Ukryj". „Usuń" pokazuje liczbę beatów z wpisami w tej podkolumnie i robi kopię zapasową w `.feather-flame/backups/`.
 
 ### Pusty start
 
