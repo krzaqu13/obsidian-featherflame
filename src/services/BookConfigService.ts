@@ -37,6 +37,9 @@ import {
 } from './bookSetupLogic';
 
 export class BookConfigService {
+	/** Świeżo ustawiona książka — metadataCache Obsidiana może jeszcze nie nadążyć. */
+	private activePathOverride: string | null = null;
+
 	constructor(
 		private readonly app: App,
 		private readonly plugin: FeatherFlamePlugin,
@@ -57,6 +60,53 @@ export class BookConfigService {
 		if (!path) return null;
 		const file = this.app.vault.getAbstractFileByPath(normPath(path));
 		return file instanceof TFile ? file : null;
+	}
+
+	/** Aktywna książka wg znacznika `active: true` w pliku. */
+	getActiveBookFile(): TFile | null {
+		const override = this.getBookFile(this.activePathOverride);
+		if (override) return override;
+		const marked = this.getBookFiles().find(file => this.getConfigFromCache(file)?.active === true);
+		if (marked) return marked;
+		// Tylko tymczasowo: książki zapisane przed dodaniem znacznika.
+		return this.getBookFile(this.plugin.settings.books?.activeBookPath ?? null);
+	}
+
+	/** Ustawia znacznik aktywności w pliku i zdejmuje go z pozostałych książek. */
+	async setActiveBook(path: string): Promise<void> {
+		const target = this.getBookFile(path);
+		if (!target) throw new Error('Plik książki nie istnieje w vaulcie.');
+		this.activePathOverride = target.path;
+		for (const file of this.getBookFiles()) {
+			if (file.path !== target.path && this.getConfigFromCache(file)?.active) {
+				await this.patchConfig(file, { active: false });
+			}
+		}
+		await this.patchConfig(target, { active: true });
+	}
+
+	/** Zdejmuje znacznik aktywności — plik zostaje w vaulcie. */
+	async deactivateActiveBook(): Promise<void> {
+		this.activePathOverride = null;
+		const active = this.getBookFiles().find(file => this.getConfigFromCache(file)?.active === true);
+		if (active) await this.patchConfig(active, { active: false });
+	}
+
+	/**
+	 * Jednorazowa migracja: stary wskaźnik z `data.json` → `active: true` w pliku.
+	 * Jeśli pliki już mają znacznik, wygrywa on i wskaźnik jest tylko czyszczony.
+	 */
+	async migrateActiveBookFlag(): Promise<void> {
+		const books = this.plugin.settings.books;
+		const legacyPath = books?.activeBookPath;
+		if (!books || !legacyPath) return;
+
+		const marked = this.getBookFiles().find(file => this.getConfigFromCache(file)?.active === true);
+		if (!marked && this.getBookFile(legacyPath)) {
+			await this.setActiveBook(legacyPath);
+		}
+		books.activeBookPath = null;
+		await this.plugin.saveSettings();
 	}
 
 	async readConfig(file: TFile): Promise<BookFileConfig | null> {
@@ -328,8 +378,12 @@ export class BookConfigService {
 			await this.patchConfig(file, { title: fallbackName });
 		}
 
-		this.plugin.settings.books!.activeBookPath = file.path;
-		await this.plugin.saveSettings();
+		// Źródłem prawdy jest plik książki — nie wpis w danych wtyczki.
+		await this.setActiveBook(file.path);
+		if (this.plugin.settings.books?.activeBookPath) {
+			this.plugin.settings.books.activeBookPath = null;
+			await this.plugin.saveSettings();
+		}
 		this.plugin.app.workspace.trigger('feather-flame:project-changed' as any, file.path);
 		return config;
 	}

@@ -21,6 +21,8 @@ import {
 	updateBookFileContent,
 } from '../src/services/bookSetupLogic.ts';
 import { BOOK_ROLES, createEmptyBookConfig, createEmptyDraft, type FileEntry } from '../src/models/BookConfig.ts';
+import { createDefaultStoryBeatsSettings } from '../src/models/StoryBeatsPresets.ts';
+import { ALL_STRUCTURE_PRESETS, createProfileFromPreset } from '../src/models/StructurePresets.ts';
 
 const bookContent = [
 	'---',
@@ -126,6 +128,27 @@ test('updateBookFileContent after wizard edit keeps custom beats and custom area
 	assert.equal(parsed.customAreaNames.swiat, 'Świat');
 	assert.equal(parsed.customAreaFolders.swiat, 'Test/Swiat');
 	assert.equal(parsed.customAreaColors.swiat, '#ff0000');
+});
+
+test('book file keeps active marker, structure profile and story beats', () => {
+	const config = createEmptyBookConfig();
+	config.active = true;
+	config.structureProfile = createProfileFromPreset(ALL_STRUCTURE_PRESETS[0]!);
+	config.storyBeats = createDefaultStoryBeatsSettings();
+	const content = generateBookFileContent(config, 'Test');
+
+	const parsed = parseBookFile(content)!;
+	assert.equal(parsed.active, true);
+	assert.equal(parsed.structureProfile?.id, config.structureProfile.id);
+	assert.equal(parsed.structureProfile?.beats.length, config.structureProfile.beats.length);
+	assert.equal(parsed.storyBeats?.activeTabId, config.storyBeats.activeTabId);
+	assert.equal(parsed.storyBeats?.loadedTabs.length, config.storyBeats.loadedTabs.length);
+
+	// Zdjęcie znacznika nie usuwa pozostałych danych domenowych.
+	const deactivated = parseBookFile(updateBookFileContent(content, { ...config, active: false }))!;
+	assert.equal(deactivated.active, false);
+	assert.equal(deactivated.structureProfile?.id, config.structureProfile.id);
+	assert.equal(deactivated.storyBeats?.loadedTabs.length, config.storyBeats.loadedTabs.length);
 });
 
 test('parseBookFile rejects a non-book note and accepts legacy Class: Project', () => {

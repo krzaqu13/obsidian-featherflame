@@ -17,10 +17,26 @@ export class StoryBeatsSettingSection {
 	}
 
 	private ensureSettings(): void {
+		const service = this.plugin.bookConfigService;
+		const activeFile = service?.getActiveBookFile() ?? null;
+		const fromBook = activeFile ? service.getConfigFromCache(activeFile)?.storyBeats : undefined;
+		if (fromBook?.loadedTabs?.length) {
+			this.plugin.settings.storyBeats = fromBook;
+			return;
+		}
 		if (!this.plugin.settings.storyBeats || !this.plugin.settings.storyBeats.loadedTabs?.length) {
 			this.plugin.settings.storyBeats = createDefaultStoryBeatsSettings();
-			void this.plugin.saveSettings();
+			this.persist();
 		}
+	}
+
+	/** `data.json` pozostaje cache; źródłem prawdy jest plik aktywnej książki. */
+	private persist(): void {
+		void this.plugin.saveSettings();
+		const service = this.plugin.bookConfigService;
+		const file = service?.getActiveBookFile() ?? null;
+		const storyBeats = this.plugin.settings.storyBeats;
+		if (file && storyBeats) void service.patchConfig(file, { storyBeats });
 	}
 
 	private get activeTab(): LoadedBeatTab | undefined {
@@ -93,7 +109,7 @@ export class StoryBeatsSettingSection {
 				if (this.currentStage === 'library') {
 					this.currentStage = 'preview';
 				}
-				void this.plugin.saveSettings();
+				this.persist();
 				this.render();
 			});
 		});
@@ -125,7 +141,7 @@ export class StoryBeatsSettingSection {
 			const nextTab = storyBeats.loadedTabs[Math.max(0, removedIndex - 1)];
 			storyBeats.activeTabId = nextTab?.tabId;
 		}
-		void this.plugin.saveSettings();
+		this.persist();
 		this.render();
 	}
 
@@ -151,7 +167,7 @@ export class StoryBeatsSettingSection {
 				const newName = prompt('Nowa nazwa systemu beatów:', activeTab.name);
 				if (newName && newName.trim()) {
 					activeTab.name = newName.trim();
-					void this.plugin.saveSettings();
+					this.persist();
 					this.render();
 				}
 			});
@@ -278,7 +294,7 @@ export class StoryBeatsSettingSection {
 					act: actNum,
 					purpose: ''
 				});
-				void this.plugin.saveSettings();
+				this.persist();
 				this.render();
 			});
 
@@ -306,7 +322,7 @@ export class StoryBeatsSettingSection {
 					beat.name = nameInput.value;
 				});
 				nameInput.addEventListener('blur', () => {
-					void this.plugin.saveSettings();
+					this.persist();
 				});
 
 				// Act selector
@@ -317,7 +333,7 @@ export class StoryBeatsSettingSection {
 				}
 				actSelect.addEventListener('change', () => {
 					beat.act = parseInt(actSelect.value, 10);
-					void this.plugin.saveSettings();
+					this.persist();
 					this.render();
 				});
 
@@ -332,7 +348,7 @@ export class StoryBeatsSettingSection {
 					const newPurpose = prompt(`Opis dla beatu "${beat.name}":`, beat.purpose || '');
 					if (newPurpose !== null) {
 						beat.purpose = newPurpose.trim();
-						void this.plugin.saveSettings();
+						this.persist();
 						this.render();
 					}
 				});
@@ -346,7 +362,7 @@ export class StoryBeatsSettingSection {
 				setTooltip(deleteBtn, 'Usuń beat');
 				deleteBtn.addEventListener('click', () => {
 					tab.beats = tab.beats.filter(b => b !== beat);
-					void this.plugin.saveSettings();
+					this.persist();
 					this.render();
 				});
 			});
@@ -370,7 +386,7 @@ export class StoryBeatsSettingSection {
 				act: nextActNum,
 				purpose: ''
 			});
-			void this.plugin.saveSettings();
+			this.persist();
 			this.render();
 		});
 	}
@@ -394,7 +410,7 @@ export class StoryBeatsSettingSection {
 		yamlArea.addEventListener('blur', () => {
 			if (!tab.config) tab.config = {};
 			tab.config.beatYamlAdvanced = yamlArea.value;
-			void this.plugin.saveSettings();
+			this.persist();
 			new Notice('Zapisano szablon pól YAML.');
 		});
 
@@ -405,7 +421,7 @@ export class StoryBeatsSettingSection {
 		saveBtn.addEventListener('click', () => {
 			if (!tab.config) tab.config = {};
 			tab.config.beatYamlAdvanced = yamlArea.value;
-			void this.plugin.saveSettings();
+			this.persist();
 			new Notice('Zapisano szablon pól YAML.');
 		});
 	}
@@ -452,7 +468,7 @@ export class StoryBeatsSettingSection {
 					if (existing) {
 						storyBeats.activeTabId = existing.tabId;
 						this.currentStage = 'preview';
-						void this.plugin.saveSettings();
+						this.persist();
 						this.render();
 					}
 				});
@@ -484,7 +500,7 @@ export class StoryBeatsSettingSection {
 		storyBeats.activeTabId = newTab.tabId;
 		this.currentStage = 'preview';
 
-		void this.plugin.saveSettings();
+		this.persist();
 		new Notice(`Załadowano system "${item.name}".`);
 		this.render();
 	}

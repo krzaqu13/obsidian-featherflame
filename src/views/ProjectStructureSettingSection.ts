@@ -1,6 +1,7 @@
 import { Notice, setIcon } from 'obsidian';
 import type FeatherFlamePlugin from '../main';
 import { ALL_STRUCTURE_PRESETS, createDefaultStructureSettings } from '../models/StructurePresets';
+import type { StructureProfile } from '../models/StructureProfile';
 
 export class ProjectStructureSettingSection {
 	private plugin: FeatherFlamePlugin;
@@ -13,6 +14,12 @@ export class ProjectStructureSettingSection {
 		if (!this.plugin.settings.projectStructure) {
 			this.plugin.settings.projectStructure = createDefaultStructureSettings();
 		}
+	}
+
+	/** Edycja profilu trafia do pliku książki; settings trzyma tylko kopię. */
+	private async persistProfile(profile: StructureProfile): Promise<void> {
+		this.plugin.structureManager.saveActiveProfile(profile);
+		await this.plugin.saveSettings();
 	}
 
 	public render(): void {
@@ -68,7 +75,7 @@ export class ProjectStructureSettingSection {
 			card.addEventListener('click', async () => {
 				const profile = this.plugin.structureManager.createProfileFromPreset(preset.id);
 				this.plugin.structureManager.setActiveProfile(profile.id);
-				await this.plugin.saveSettings();
+				await this.persistProfile(activeProfile);
 				this.render();
 			});
 		});
@@ -81,7 +88,7 @@ export class ProjectStructureSettingSection {
 		const nameInput = nameRow.createEl('input', { type: 'text', value: activeProfile.name });
 		nameInput.addEventListener('change', async () => {
 			activeProfile.name = nameInput.value.trim() || activeProfile.name;
-			await this.plugin.saveSettings();
+			await this.persistProfile(activeProfile);
 			this.render();
 		});
 
@@ -114,7 +121,7 @@ export class ProjectStructureSettingSection {
 				new Notice(`Nie znaleziono plików beatów w folderze „${activeProject.rootFolder}/${activeProfile.folders.beats}”.`);
 				return;
 			}
-			await this.plugin.saveSettings();
+			await this.persistProfile(activeProfile);
 			new Notice(`Zmapowano ${mapped} plików beatów do profilu „${activeProfile.name}”. Zmiany nazw i pól będą synchronizowane automatycznie.`);
 			this.render();
 		});
@@ -129,14 +136,14 @@ export class ProjectStructureSettingSection {
 				enabled.className = 'feather-flame-project-structure-checkbox';
 				enabled.addEventListener('change', async () => {
 					beat.enabled = enabled.checked;
-					await this.plugin.saveSettings();
+					await this.persistProfile(activeProfile);
 				});
 
 				const name = row.createEl('input', { type: 'text', value: beat.name });
 				name.placeholder = 'Nazwa beata';
 				name.addEventListener('change', async () => {
 					beat.name = name.value.trim() || beat.name;
-					await this.plugin.saveSettings();
+					await this.persistProfile(activeProfile);
 					this.render();
 				});
 
@@ -144,20 +151,20 @@ export class ProjectStructureSettingSection {
 				act.min = '1';
 				act.addEventListener('change', async () => {
 					beat.act = Number(act.value) || 1;
-					await this.plugin.saveSettings();
+					await this.persistProfile(activeProfile);
 				});
 
 				const range = row.createEl('input', { type: 'text', value: beat.range || '' });
 				range.placeholder = '0-10';
 				range.addEventListener('change', async () => {
 					beat.range = range.value;
-					await this.plugin.saveSettings();
+					await this.persistProfile(activeProfile);
 				});
 
 				const removeBtn = row.createEl('button', { text: 'Usuń' });
 				removeBtn.addEventListener('click', async () => {
 					activeProfile.beats.splice(index, 1);
-					await this.plugin.saveSettings();
+					await this.persistProfile(activeProfile);
 					this.render();
 				});
 			});
@@ -172,7 +179,7 @@ export class ProjectStructureSettingSection {
 				enabled: true,
 				order: activeProfile.beats.length + 1,
 			});
-			await this.plugin.saveSettings();
+			await this.persistProfile(activeProfile);
 			this.render();
 		});
 
@@ -202,7 +209,7 @@ export class ProjectStructureSettingSection {
 				new Notice(validation.errors.join('\n'));
 				return;
 			}
-			await this.plugin.saveSettings();
+			await this.persistProfile(activeProfile);
 			new Notice(`Profil „${activeProfile.name}” zapisany.`);
 		});
 

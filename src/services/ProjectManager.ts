@@ -89,7 +89,7 @@ export class ProjectManager {
 	}
 
 	getActiveBookPath(): string | null {
-		return this.plugin.settings?.books?.activeBookPath ?? null;
+		return this.books?.getActiveBookFile()?.path ?? null;
 	}
 
 	getActiveProject(): FeatherFlameProject | null {
@@ -136,11 +136,10 @@ export class ProjectManager {
 		void this.books?.patchConfig(file, next);
 	}
 
-	/** Zdejmuje książkę — czyści wybór, ale nie usuwa pliku z vaultu. */
+	/** Zdejmuje książkę — czyści znacznik w pliku, ale nie usuwa go z vaultu. */
 	deleteProject(path: string): void {
-		if (this.getActiveBookPath() === path && this.plugin.settings?.books) {
-			this.plugin.settings.books.activeBookPath = null;
-			void this.plugin.saveSettings();
+		if (this.getActiveBookPath() === path) {
+			void this.books?.deactivateActiveBook();
 		}
 	}
 }

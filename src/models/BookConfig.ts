@@ -1,4 +1,5 @@
-import type { BeatDefinition } from './StoryBeats';
+import type { BeatDefinition, StoryBeatsSettings } from './StoryBeats';
+import type { StructureProfile } from './StructureProfile';
 
 /**
  * Typy domenowe kreatora książki w ustawieniach wtyczki.
@@ -89,6 +90,12 @@ export interface BookFileConfig {
 	customAreaFolders: Record<string, string>;
 	customAreaNames: Record<string, string>;
 	customAreaColors: Record<string, string>;
+	/** Aktywna książka — znacznik `active: true` w pliku md, nie wskaźnik w `data.json`. */
+	active?: boolean;
+	/** Pełny profil struktury — źródło prawdy w pliku książki. */
+	structureProfile?: StructureProfile;
+	/** Systemy beatów książki — źródło prawdy w pliku książki. */
+	storyBeats?: StoryBeatsSettings;
 	/** Dane widoków — dotychczas trzymane w projekcie, teraz w pliku książki. */
 	title?: string;
 	icon?: string;
@@ -108,6 +115,7 @@ export function createEmptyBookConfig(): BookFileConfig {
 		customAreaFolders: {},
 		customAreaNames: {},
 		customAreaColors: {},
+		active: false,
 	};
 }
 

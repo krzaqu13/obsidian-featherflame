@@ -20,6 +20,8 @@ import {
 	type ScanEntry,
 	type ScanResult,
 } from '../models/BookConfig';
+import type { StoryBeatsSettings } from '../models/StoryBeats';
+import type { StructureProfile } from '../models/StructureProfile';
 
 const BOOK_CLASS_ALIASES = ['book', 'project', 'książka', 'ksiazka'];
 
@@ -83,6 +85,9 @@ const BOOK_CONFIG_KEYS = new Set([
 	'custom_area_folders',
 	'custom_area_names',
 	'custom_area_colors',
+	'active',
+	'structure_profile',
+	'story_beats',
 	...BOOK_ROLES.map(role => `folder_${role}`),
 ]);
 
@@ -338,6 +343,29 @@ export function parseBookConfigFromFrontmatter(fm: Record<string, unknown>): Boo
 		}
 	}
 
+	config.active = fm['active'] === true || fm['active'] === 'true';
+
+	if (typeof fm['structure_profile'] === 'string') {
+		try {
+			const parsed = JSON.parse(fm['structure_profile']) as StructureProfile;
+			if (parsed && typeof parsed.id === 'string' && Array.isArray(parsed.beats)) {
+				config.structureProfile = parsed;
+			}
+		} catch {
+			// Uszkodzony profil nie blokuje odczytu książki.
+		}
+	}
+	if (typeof fm['story_beats'] === 'string') {
+		try {
+			const parsed = JSON.parse(fm['story_beats']) as StoryBeatsSettings;
+			if (parsed && Array.isArray(parsed.loadedTabs)) {
+				config.storyBeats = parsed;
+			}
+		} catch {
+			// Uszkodzone systemy beatów nie blokują odczytu książki.
+		}
+	}
+
 	for (const role of BOOK_ROLES) {
 		const value = fm[`folder_${role}`];
 		config.folders[role] = typeof value === 'string' && value.trim() ? normPath(value) : null;
@@ -400,6 +428,11 @@ export function bookConfigToFrontmatter(config: BookFileConfig): Record<string, 
 	}
 	if (config.fieldAliases.length > 0) fm['field_aliases'] = config.fieldAliases;
 	if (config.customAreas.length > 0) fm['custom_areas'] = config.customAreas;
+	if (config.active) fm['active'] = true;
+	if (config.structureProfile) fm['structure_profile'] = JSON.stringify(config.structureProfile);
+	if (config.storyBeats && config.storyBeats.loadedTabs.length > 0) {
+		fm['story_beats'] = JSON.stringify(config.storyBeats);
+	}
 
 	for (const [field, key] of Object.entries(config.systemFieldMap)) {
 		if (field && key) fm[`field_map_${field}`] = key;

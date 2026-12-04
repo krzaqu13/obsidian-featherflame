@@ -67,8 +67,9 @@ zwartą, jednowierszową wersją (szczegóły i liczniki w jednym wierszu).
 - `BookFileConfig` w pliku `<root>/<Nazwa>.md`: `Class: Book`, `schema_version`, `beats_system`,
   `folder_<role>`, `field_map_<Pole>: <klucz>`, opcjonalnie `field_aliases` i `custom_area_*`.
 - `plugin.settings.books`:
-  - `activeBookPath: string | null` — ścieżka aktywnego pliku książki,
+  - `activeBookPath: string | null` — **tylko** jednorazowa migracja do znacznika `active: true` w pliku książki; po migracji jest czyszczony,
   - `setupDraft: BookSetupDraft | null` — niedokończony formularz; `null` = kreator zamknięty.
+- Aktywna książka, profil struktury (`structure_profile`) i systemy beatów (`story_beats`) są zapisywane w pliku `Class: Book`. Ustawienia wtyczki trzymają tylko kopie robocze tych danych.
 - Draft jest zapisywany przy każdej zmianie pól; anulowanie go czyści i **nie zmienia** aktywnej książki.
 - `setupDraft.systemFieldDecisions` (`${role}:${field}` → `create`/`ignore`) decyduje, co zrobić z polem
   systemowym, dla którego skan nie znalazł klucza: domyślnie `create`, czyli dodanie atrybutu do plików

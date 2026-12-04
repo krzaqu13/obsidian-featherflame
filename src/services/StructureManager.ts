@@ -2,6 +2,7 @@ import type FeatherFlamePlugin from '../main';
 import type { StructureProfile } from '../models/StructureProfile';
 import type { TFile } from 'obsidian';
 import { createDefaultStructureSettings, createProfileFromPreset, ALL_STRUCTURE_PRESETS } from '../models/StructurePresets';
+import { createDefaultStoryBeatsSettings } from '../models/StoryBeatsPresets';
 
 export interface StructurePlanEntry {
 	path: string;
@@ -28,10 +29,26 @@ export class StructureManager {
 	getActiveProfile(): StructureProfile | undefined {
 		const settings = this.plugin.settings.projectStructure ?? createDefaultStructureSettings();
 		this.plugin.settings.projectStructure = settings;
+		// Profil zapisany w pliku aktywnej książki jest źródłem prawdy.
+		const activeFile = this.plugin.bookConfigService?.getActiveBookFile() ?? null;
+		const fromBook = activeFile
+			? this.plugin.bookConfigService.getConfigFromCache(activeFile)?.structureProfile
+			: undefined;
+		if (fromBook) return fromBook;
+
 		const projectProfileId = this.plugin.projectManager.getActiveProject()?.structureProfileId;
 		return settings.profiles.find(profile => profile.id === projectProfileId)
 			?? settings.profiles.find(profile => profile.id === settings.activeProfileId)
 			?? settings.profiles[0];
+	}
+
+	/** Zapisuje profil w pliku aktywnej książki. */
+	public saveActiveProfile(profile: StructureProfile): void {
+		const file = this.plugin.bookConfigService?.getActiveBookFile() ?? null;
+		if (file) void this.plugin.bookConfigService.patchConfig(file, {
+			structureProfile: profile,
+			beats_system: profile.id,
+		});
 	}
 
 	setActiveProfile(profileId: string): StructureProfile | undefined {
@@ -40,9 +57,7 @@ export class StructureManager {
 		if (!found) return undefined;
 		settings.activeProfileId = found.id;
 		this.plugin.settings.projectStructure = settings;
-		const activeProject = this.plugin.projectManager.getActiveProject();
-		const file = activeProject ? this.plugin.bookConfigService.getBookFile(activeProject.filePath) : null;
-		if (file) void this.plugin.bookConfigService.patchConfig(file, { beats_system: found.id });
+		this.saveActiveProfile(found);
 		return found;
 	}
 
@@ -86,6 +101,7 @@ export class StructureManager {
 
 		if (mapped > 0) {
 			this.syncLoadedStoryBeats(profile, true);
+			this.saveActiveProfile(profile);
 			void this.plugin.saveSettings();
 		}
 		return mapped;
@@ -129,6 +145,7 @@ export class StructureManager {
 
 		if (changed) {
 			this.syncLoadedStoryBeats(profile, false);
+			this.saveActiveProfile(profile);
 			void this.plugin.saveSettings();
 			this.plugin.app.workspace.trigger('feather-flame:beats-synced' as any, profile.id);
 			this.plugin.app.workspace.trigger('feather-flame:project-changed' as any, project.id);
@@ -152,8 +169,11 @@ export class StructureManager {
 	}
 
 	private syncLoadedStoryBeats(profile: StructureProfile, markCustom: boolean): void {
-		const storyBeats = this.plugin.settings.storyBeats;
-		if (!storyBeats) return;
+		let storyBeats = this.plugin.settings.storyBeats;
+		if (!storyBeats?.loadedTabs?.length) {
+			storyBeats = createDefaultStoryBeatsSettings();
+			this.plugin.settings.storyBeats = storyBeats;
+		}
 		const tab = storyBeats.loadedTabs.find(item => item.tabId === storyBeats.activeTabId) ?? storyBeats.loadedTabs[0];
 		if (!tab) return;
 		let changed = false;
@@ -169,6 +189,8 @@ export class StructureManager {
 		if (changed || markCustom) {
 			tab.sourceKind = 'saved';
 			tab.dirty = true;
+			const file = this.plugin.bookConfigService?.getActiveBookFile() ?? null;
+			if (file) void this.plugin.bookConfigService.patchConfig(file, { storyBeats });
 		}
 	}
 
@@ -218,11 +240,13 @@ export class StructureManager {
 		if (!preset) {
 			throw new Error('Brak dostępnego presetów struktury.');
 		}
-		const profile = createProfileFromPreset(preset);
 		const settings = this.plugin.settings.projectStructure ?? createDefaultStructureSettings();
-		settings.profiles.push(profile);
+		const existing = settings.profiles.find(item => item.basedOn === preset.id && item.name === preset.name);
+		const profile = existing ?? createProfileFromPreset(preset);
+		if (!existing) settings.profiles.push(profile);
 		settings.activeProfileId = profile.id;
 		this.plugin.settings.projectStructure = settings;
+		this.saveActiveProfile(profile);
 		return profile;
 	}
 

@@ -5,6 +5,7 @@ import type { StoryBeatsSettings, BeatDefinition } from './models/StoryBeats';
 import type { ProjectStructureSettings } from './models/StructureProfile';
 import type { BooksSettingsState } from './models/BookConfig';
 import { createDefaultStructureSettings } from './models/StructurePresets';
+import { createDefaultStoryBeatsSettings } from './models/StoryBeatsPresets';
 import { BooksSettingSection } from './views/books/BooksSettingSection';
 
 export interface SavedBeatModel {
@@ -35,6 +36,7 @@ export const DEFAULT_SETTINGS: FeatherFlameSettings = {
 	defaultArea: 'writing',
 	areaConfigs: undefined,
 	projectStructure: createDefaultStructureSettings(),
+	storyBeats: createDefaultStoryBeatsSettings(),
 	customBeatModels: [],
 	books: { activeBookPath: null, setupDraft: null },
 };

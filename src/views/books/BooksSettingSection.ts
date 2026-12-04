@@ -62,11 +62,11 @@ export class BooksSettingSection {
 		wrap.createEl('h3', { text: 'Konfiguracja książki' });
 		wrap.createEl('p', {
 			cls: 'feather-flame-book-setup-muted',
-			text: 'Plik książki (`Class: Book`) przechowuje foldery ról i mapowanie pól systemowych. Aktywny wybór i niedokończony formularz są zapisywane w danych wtyczki.',
+			text: 'Plik książki (`Class: Book`) przechowuje foldery ról, mapowanie pól, profil struktury, systemy beatów i znacznik aktywności. W danych wtyczki zostaje tylko niedokończony formularz.',
 		});
 
 		const bookFiles = service.getBookFiles();
-		const activePath = this.plugin.settings.books!.activeBookPath;
+		const activePath = service.getActiveBookFile()?.path ?? null;
 
 		new Setting(wrap)
 			.setName('Aktywna książka')
@@ -152,7 +152,7 @@ export class BooksSettingSection {
 		new ButtonComponent(cardActions)
 			.setButtonText('Zdejmij')
 			.setWarning()
-			.setTooltip('Zdejmij aktywną książkę z ustawień (plik zostaje w vaulcie)')
+			.setTooltip('Zdejmij znacznik aktywności z pliku książki (plik zostaje w vaulcie)')
 			.onClick(() => void this.clearActiveBook());
 
 		const root = service.getBookRoot(config, file.path);
@@ -218,9 +218,8 @@ export class BooksSettingSection {
 	 */
 	private async clearActiveBook(): Promise<void> {
 		try {
-			this.plugin.settings.books!.activeBookPath = null;
-			await this.plugin.saveSettings();
-			new Notice('Zdjęto książkę z ustawień.');
+			await this.plugin.bookConfigService.deactivateActiveBook();
+			new Notice('Zdjęto znacznik aktywnej książki z pliku.');
 			this.render();
 		} catch (error) {
 			new Notice(`Nie udało się zdjąć książki: ${error instanceof Error ? error.message : String(error)}`);

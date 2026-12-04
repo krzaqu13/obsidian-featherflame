@@ -1,5 +1,7 @@
 import { Plugin, TFile } from 'obsidian';
 import { DEFAULT_SETTINGS, FeatherFlameSettings, FeatherFlameSettingTab } from './settings';
+import { createDefaultStructureSettings } from './models/StructurePresets';
+import { createDefaultStoryBeatsSettings } from './models/StoryBeatsPresets';
 import { AreaManager } from './services/AreaManager';
 import { ProjectManager } from './services/ProjectManager';
 import { SceneReader } from './services/SceneReader';
@@ -38,7 +40,8 @@ export default class FeatherFlamePlugin extends Plugin {
 
 		// Dane starego magazynu projektów trafiają do plików książek jednorazowo.
 		this.app.workspace.onLayoutReady(() => {
-			void this.projectManager.importLegacyOnce();
+			void this.projectManager.importLegacyOnce()
+				.then(() => this.bookConfigService.migrateActiveBookFlag());
 		});
 
 		this.registerEvent(this.app.vault.on('modify', file => {
@@ -180,17 +183,22 @@ export default class FeatherFlamePlugin extends Plugin {
 	}
 
 	async loadSettings() {
-		this.settings = Object.assign(
-			{},
-			DEFAULT_SETTINGS,
-			(await this.loadData()) as Partial<FeatherFlameSettings>,
-		);
-		// `books` jest zagnieżdżone — Object.assign nie scalą brakujących pól.
+		const loaded = (await this.loadData()) as Partial<FeatherFlameSettings>;
+		this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
+		// Obiekty zagnieżdżone nie są scalane przez Object.assign. Kopiujemy je
+		// jawnie, żeby mutacje w serwisach nie zmieniały współdzielonych domyślnych.
 		this.settings.books = {
 			activeBookPath: null,
 			setupDraft: null,
 			...this.settings.books,
 		};
+		this.settings.projectStructure = loaded.projectStructure
+			? { ...loaded.projectStructure, profiles: [...(loaded.projectStructure.profiles ?? [])] }
+			: createDefaultStructureSettings();
+		this.settings.storyBeats = loaded.storyBeats
+			? { ...loaded.storyBeats, loadedTabs: [...(loaded.storyBeats.loadedTabs ?? [])] }
+			: createDefaultStoryBeatsSettings();
+		this.settings.customBeatModels = [...(this.settings.customBeatModels ?? [])];
 	}
 
 	async saveSettings() {
