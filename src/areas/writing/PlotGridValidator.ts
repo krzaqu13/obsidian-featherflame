@@ -284,12 +284,9 @@ export function validatePlotGrid(
 		});
 	}
 
-	// V10: Beaty z Class: Test — informacyjne (już odfiltrowane przez reader, ale sygnalizujemy)
-	// Nie implementujemy — reader pomija Class: Test per wytyczne (zasada 4).
-	ok.push({
-		title: 'Pliki z Class: Test pominięte',
-		detail: 'Reader ignoruje pliki z Class: Test, nawet jeśli mają klucze kom_*.',
-	});
+	// V10: reguła „Class: Test jest pomijany" nie jest sprawdzana — reader
+	// filtruje te pliki na poziomie wczytywania. Nie raportujemy jej jako OK,
+	// żeby panel walidacji nie pokazywał zielonego potwierdzenia nieistniejącego testu.
 
 	// V11: Beaty bez StoryTension
 	const missingTension = beats.filter(b => b.tension == null).length;

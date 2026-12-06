@@ -9579,6 +9579,61 @@ button.feather-flame-beat-stage-btn.is-active {
 	margin-top: 2px;
 }
 
+/* Panel walidacji otwierany z odznaki w topbarze. */
+.ff-pg-validation-panel {
+	width: min(640px, 92vw);
+}
+
+.ff-pg-validation-panel .ff-pg-validations-list {
+	max-height: 60vh;
+	overflow-y: auto;
+}
+
+.ff-pg-validation-summary {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	margin-bottom: 12px;
+}
+
+.ff-pg-validation-row.is-info {
+	background: var(--background-secondary);
+}
+
+.ff-pg-val-pill.is-info {
+	background: rgba(59, 130, 246, 0.2);
+	color: #93c5fd;
+	border: 1px solid rgba(59, 130, 246, 0.4);
+}
+
+.ff-pg-val-content {
+	flex: 1;
+	min-width: 0;
+}
+
+.ff-pg-val-source {
+	font-size: 10px;
+	color: var(--text-faint);
+	margin-top: 2px;
+	word-break: break-all;
+}
+
+.ff-pg-val-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.ff-pg-val-actions button {
+	font-size: var(--font-ui-smaller);
+	padding: 2px 8px;
+}
+
+.ff-pg-validation-panel-footer {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 12px;
+}
+
 /* ── Right Inspector Sidebar (Obsidian Right Leaf) ──────────────────── */
 
 .feather-flame-plotgrid-details-leaf .view-content {
@@ -10226,19 +10281,35 @@ button.feather-flame-beat-stage-btn.is-active {
 	justify-content: flex-end;
 }
 
+.ff-pg-drawer-section-title-with-action {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
 .ff-pg-btn-collapse-all {
-	padding: 2px 8px;
-	font-size: var(--font-ui-smaller);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	padding: 0;
 	color: var(--text-muted);
 	background: transparent;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 6px;
+	border: 0;
+	border-radius: 4px;
 	cursor: pointer;
 }
 
 .ff-pg-btn-collapse-all:hover {
 	color: var(--interactive-accent);
-	border-color: var(--interactive-accent);
+	background: var(--background-modifier-hover);
+}
+
+.ff-pg-btn-collapse-all svg {
+	width: 15px;
+	height: 15px;
 }
 
 .ff-pg-entry-group-header {

@@ -254,7 +254,7 @@ function renderColumnContent(
 		? 'WPISY W ZAKRESIE (CAŁA KOLUMNA)'
 		: `WPISY W ZAKRESIE (${String(sub).toUpperCase()})`;
 	const rangeSection = body.createDiv('ff-pg-drawer-section');
-	rangeSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: rangeTitle });
+	const rangeTitleEl = rangeSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: rangeTitle });
 	const rangeGroups: EntryGroupSpec[] = [];
 	for (const beat of state.data.beats) {
 		const items: EntryGroupSpec['items'] = [];
@@ -278,6 +278,7 @@ function renderColumnContent(
 	}
 	const firstRangeBeat = state.data.beats[0];
 	renderEntryGroups(rangeSection, rangeGroups, callbacks, {
+		headerEl: rangeTitleEl,
 		emptyText: 'Brak wpisów w tym zakresie',
 		addTarget: firstRangeBeat
 			? {
@@ -373,7 +374,7 @@ function renderBeatContent(
 
 	// WPISY W WIERSZU — wszystkie wpisy beatu pogrupowane wg kolumn/podkolumn
 	const entriesSection = body.createDiv('ff-pg-drawer-section');
-	entriesSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'WPISY W WIERSZU' });
+	const entriesTitleEl = entriesSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'WPISY W WIERSZU' });
 	const beatGroups: EntryGroupSpec[] = [];
 	for (const col of state.data.cols) {
 		const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
@@ -399,6 +400,7 @@ function renderBeatContent(
 	}
 	const firstBeatCol = state.data.cols[0];
 	renderEntryGroups(entriesSection, beatGroups, callbacks, {
+		headerEl: entriesTitleEl,
 		emptyText: 'Brak wpisów w tym wierszu',
 		addTarget: firstBeatCol
 			? {

@@ -15,6 +15,7 @@ export interface PlotGridHeaderCallbacks {
 	onNewMechanic?: () => void;
 	onNewSecret?: () => void;
 	onAddColumn?: () => void;
+	onValidationClick?: () => void;
 }
 
 const TAB_DEFS: Array<{ id: PlotGridTabId; label: string }> = [
@@ -49,6 +50,7 @@ export function renderPlotGridTopbarControls(
 		});
 		renderValidationBadge(badgesRow, {
 			validation: state.data.validation,
+			onClick: callbacks.onValidationClick,
 		});
 
 		// Separator

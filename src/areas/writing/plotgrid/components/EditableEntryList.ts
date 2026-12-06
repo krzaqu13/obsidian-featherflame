@@ -12,6 +12,8 @@ export interface EntryListOptions {
 	addTarget?: { filePath: string; key: string };
 	/** Grupy można zwijać (domyślnie tak, gdy jest ich więcej niż jedna). */
 	collapsible?: boolean;
+	/** Element nagłówka, w którym ma się znaleźć przycisk zwiń/rozwiń wszystkie. */
+	headerEl?: HTMLElement;
 }
 
 /** Pojedyncza grupa wpisów (np. wiersz beatu lub zakres kolumny). */
@@ -267,28 +269,33 @@ export function renderEntryGroups(
 	const groupViews: GroupView[] = [];
 	const refreshAllButton = (button: HTMLButtonElement): void => {
 		const anyOpen = groupViews.some(view => !view.collapsed);
-		button.textContent = anyOpen ? 'Zwiń wszystkie' : 'Rozwiń wszystkie';
+		setIcon(button, anyOpen ? 'chevrons-up' : 'chevrons-down');
+		button.setAttribute('aria-label', anyOpen ? 'Zwiń wszystkie' : 'Rozwiń wszystkie');
+		button.setAttribute('title', anyOpen ? 'Zwiń wszystkie' : 'Rozwiń wszystkie');
 	};
 
-	const setCollapsed = (view: GroupView, collapsed: boolean, button: HTMLButtonElement): void => {
+	const setCollapsed = (view: GroupView, collapsed: boolean, button: HTMLButtonElement | null): void => {
 		view.collapsed = collapsed;
 		view.el.toggleClass('is-collapsed', collapsed);
 		setIcon(view.chevron, collapsed ? 'chevron-right' : 'chevron-down');
-		refreshAllButton(button);
+		if (button) refreshAllButton(button);
 	};
 
 	if (options.collapsible !== false && visibleGroups.length > 1) {
-		const toolbar = section.createDiv('ff-pg-entry-groups-toolbar');
-		const toggleAll = toolbar.createEl('button', {
+		const header = options.headerEl ?? section.createDiv('ff-pg-entry-groups-toolbar');
+		if (options.headerEl) options.headerEl.addClass('ff-pg-drawer-section-title-with-action');
+		const toggleAll = header.createEl('button', {
 			cls: 'ff-pg-btn-collapse-all',
-			attr: { type: 'button' },
+			attr: { type: 'button', 'aria-label': 'Zwiń wszystkie' },
 		});
-		toggleAll.addEventListener('click', () => {
+		toggleAll.addEventListener('click', (event: MouseEvent) => {
+			event.stopPropagation();
 			const collapse = groupViews.some(view => !view.collapsed);
 			for (const view of groupViews) setCollapsed(view, collapse, toggleAll);
 		});
+		refreshAllButton(toggleAll);
 
-		visibleGroups.forEach((entry, index) => {
+		visibleGroups.forEach((entry) => {
 			const groupEl = section.createDiv('ff-pg-entry-group');
 			const header = groupEl.createDiv({ cls: 'ff-pg-entry-group-header' });
 			const chevron = header.createSpan({ cls: 'ff-pg-entry-group-chevron' });
@@ -305,8 +312,8 @@ export function renderEntryGroups(
 			const view: GroupView = { el: groupEl, body, chevron, collapsed: false };
 			groupViews.push(view);
 			header.addEventListener('click', () => setCollapsed(view, !view.collapsed, toggleAll));
-			// Domyślnie otwarta jest tylko pierwsza grupa.
-			setCollapsed(view, index !== 0, toggleAll);
+			// Domyślnie zwinięte są wszystkie grupy.
+			setCollapsed(view, true, toggleAll);
 		});
 	} else {
 		for (const entry of visibleGroups) {
