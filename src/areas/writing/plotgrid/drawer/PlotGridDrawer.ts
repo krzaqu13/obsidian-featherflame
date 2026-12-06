@@ -1,6 +1,7 @@
 import { App } from 'obsidian';
 import type { PlotGridState } from '../state/PlotGridState';
-import { cellKey, cellValue } from '../../../../services/PlotGridReader';
+import { cellKey, cellValue, getEntryStatuses } from '../../../../services/PlotGridReader';
+import type { EntryConfidence } from '../../../../models/EntryConfidence';
 import { renderSecretChip } from '../components/SecretChip';
 import {
 	renderEditableFieldBox,
@@ -23,6 +24,7 @@ export interface PlotGridDrawerCallbacks {
 	onAddEntry?: (beatFilePath: string, key: string, value: string) => Promise<void>;
 	onEditEntry?: (beatFilePath: string, key: string, index: number, value: string) => Promise<void>;
 	onDeleteEntry?: (beatFilePath: string, key: string, index: number) => Promise<void>;
+	onSetEntryStatus?: (beatFilePath: string, key: string, index: number, status: EntryConfidence) => Promise<void>;
 	onSaveField?: (
 		filePath: string,
 		key: string,
@@ -138,7 +140,12 @@ function renderCellContent(
 
 	const groups: EntryGroupSpec[] = [{
 		title: 'WPISY',
-		items: [{ filePath: beat.filePath, key: canonicalKey, values }],
+		items: [{
+			filePath: beat.filePath,
+			key: canonicalKey,
+			values,
+			statuses: getEntryStatuses(beat, canonicalKey),
+		}],
 	}];
 	renderEntryGroups(body, groups, callbacks, {
 		emptyText: 'Brak wpisu w tej komórce',
@@ -266,6 +273,7 @@ function renderColumnContent(
 					filePath: beat.filePath,
 					key: cellKey(col.source.id, s, colType),
 					values,
+					statuses: getEntryStatuses(beat, cellKey(col.source.id, s, colType)),
 				});
 			}
 		}
@@ -388,6 +396,7 @@ function renderBeatContent(
 					filePath: beat.filePath,
 					key: cellKey(col.source.id, sub, colType),
 					values,
+					statuses: getEntryStatuses(beat, cellKey(col.source.id, sub, colType)),
 				});
 			}
 		}

@@ -5,6 +5,7 @@
 import { App, TFile } from 'obsidian';
 import type FeatherFlamePlugin from '../main';
 import type { Beat } from '../models/Beat';
+import { DEFAULT_ENTRY_CONFIDENCE, type EntryConfidence } from '../models/EntryConfidence';
 
 export type PlotGridColumnKind = 'arc' | 'subplot' | 'mechanic';
 
@@ -150,6 +151,27 @@ export class PlotGridWriter {
 			fm['hidden_subcolumns'] = hidden.filter(item => item !== name);
 			const current = Array.isArray(fm['podkolumny']) ? fm['podkolumny'].map(String) : [];
 			if (!current.includes(name)) fm['podkolumny'] = [...current, name];
+		});
+	}
+
+	/** Ustawia poziom pewności jednego wpisu w komórce beatu. */
+	async setEntryStatus(
+		beatFilePath: string,
+		key: string,
+		index: number,
+		status: EntryConfidence,
+	): Promise<void> {
+		const file = this.app.vault.getAbstractFileByPath(beatFilePath);
+		if (!(file instanceof TFile)) throw new Error('Nie znaleziono pliku beatu.');
+		const legacyKey = key.replace(/^(arc|subplot|mechanic)_/, 'kom_');
+		await this.app.fileManager.processFrontMatter(file, fm => {
+			const contentKey = typeof fm[key] !== 'undefined' ? key : legacyKey;
+			const statusKey = `${contentKey}_stan`;
+			const entries = Array.isArray(fm[contentKey]) ? fm[contentKey] : [fm[contentKey]].filter(Boolean);
+			const current = Array.isArray(fm[statusKey]) ? fm[statusKey].map(String) : [];
+			while (current.length < entries.length) current.push(DEFAULT_ENTRY_CONFIDENCE);
+			if (index >= 0 && index < current.length) current[index] = status;
+			fm[statusKey] = current;
 		});
 	}
 

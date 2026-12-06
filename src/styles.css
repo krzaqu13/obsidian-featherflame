@@ -8594,6 +8594,97 @@ button.feather-flame-beat-stage-btn.is-active {
 	border-color: rgba(239, 68, 68, 0.3);
 }
 
+/* Liczniki pewności wpisów (PEWNE/CZĘŚCIOWO/ROBOCZE/PUSTE). */
+.ff-pg-confidence-counters {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.ff-pg-confidence-badge {
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	padding: 3px 6px;
+	border-radius: 5px;
+	border: 1px solid transparent;
+}
+
+.ff-pg-confidence-badge.is-pewne {
+	background: rgba(16, 185, 129, 0.15);
+	color: #6ee7b7;
+	border-color: rgba(16, 185, 129, 0.3);
+}
+
+.ff-pg-confidence-badge.is-czesciowo {
+	background: rgba(59, 130, 246, 0.15);
+	color: #93c5fd;
+	border-color: rgba(59, 130, 246, 0.3);
+}
+
+.ff-pg-confidence-badge.is-robocze {
+	background: rgba(245, 158, 11, 0.15);
+	color: #fcd34d;
+	border-color: rgba(245, 158, 11, 0.3);
+}
+
+.ff-pg-confidence-badge.is-puste {
+	background: rgba(148, 163, 184, 0.12);
+	color: var(--text-muted);
+	border-color: rgba(148, 163, 184, 0.3);
+}
+
+/* Etykieta pewności przy wpisie w drawerze. */
+.ff-pg-entry-status {
+	flex: 0 0 auto;
+	min-width: 18px;
+	text-align: center;
+	font-size: 9px;
+	font-weight: 700;
+	line-height: 16px;
+	padding: 0 3px;
+	border-radius: 4px;
+	border: 1px solid transparent;
+}
+
+.ff-pg-entry-status.is-pewne {
+	background: rgba(16, 185, 129, 0.15);
+	color: #6ee7b7;
+	border-color: rgba(16, 185, 129, 0.3);
+}
+
+.ff-pg-entry-status.is-czesciowo {
+	background: rgba(59, 130, 246, 0.15);
+	color: #93c5fd;
+	border-color: rgba(59, 130, 246, 0.3);
+}
+
+.ff-pg-entry-status.is-robocze {
+	background: rgba(245, 158, 11, 0.15);
+	color: #fcd34d;
+	border-color: rgba(245, 158, 11, 0.3);
+}
+
+.ff-pg-entry-status.is-puste {
+	background: rgba(148, 163, 184, 0.12);
+	color: var(--text-muted);
+	border-color: rgba(148, 163, 184, 0.3);
+}
+
+.ff-pg-entry-status.is-clickable {
+	cursor: pointer;
+}
+
+.ff-pg-entry-status.is-clickable:hover {
+	filter: brightness(1.25);
+}
+
+.ff-pg-drawer-entry-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+}
+
 /* ── Secret Legend & Chips ────────────────────────────────────────────── */
 
 .ff-pg-secret-legend {

@@ -4,6 +4,11 @@ import type { Arc } from '../models/Arc';
 import type { Subplot } from '../models/Subplot';
 import type { Mechanic } from '../models/Mechanic';
 import type { Secret } from '../models/Secret';
+import {
+	DEFAULT_ENTRY_CONFIDENCE,
+	parseEntryConfidence,
+	type EntryConfidence,
+} from '../models/EntryConfidence';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -354,6 +359,7 @@ export class PlotGridReader {
 
 	private parseBeat(file: TFile, fm: Record<string, unknown>): Beat {
 		const cells: Record<string, string[]> = {};
+		const entryStatuses: Record<string, EntryConfidence[]> = {};
 
 		// Zbierz klucze komórek z frontmattera:
 		// 1. Nowy format: arc_*, subplot_*, mechanic_*
@@ -373,6 +379,14 @@ export class PlotGridReader {
 
 			if (!normalizedKey) continue;
 			if (val === null || val === undefined) continue;
+
+			// Klucz <cellKey>_stan trzyma poziomy pewności wpisów tej komórki.
+			if (key.toLowerCase().endsWith('_stan')) {
+				const cellKeyName = key.slice(0, -'_stan'.length);
+				const rawList = Array.isArray(val) ? val : [val];
+				entryStatuses[cellKeyName] = rawList.map(item => parseEntryConfidence(item) ?? DEFAULT_ENTRY_CONFIDENCE);
+				continue;
+			}
 
 			if (Array.isArray(val)) {
 				const list = val.map(String).map(s => s.trim()).filter(Boolean);
@@ -441,6 +455,7 @@ export class PlotGridReader {
 				...extractSecretIds(fm, 'sekret_podwazenie'),
 			].filter((v, i, a) => a.indexOf(v) === i),
 			cells,
+			entryStatuses,
 		};
 	}
 
@@ -591,6 +606,12 @@ export class PlotGridReader {
 // ---------------------------------------------------------------------------
 // Eksporty pomocnicze: klucz i wartość komórki
 // ---------------------------------------------------------------------------
+
+/** Poziomy pewności wpisów komórki (obsługuje też legacy `kom_`). */
+export function getEntryStatuses(beat: Beat, key: string): EntryConfidence[] | undefined {
+	return beat.entryStatuses?.[key]
+		?? beat.entryStatuses?.[key.replace(/^(arc|subplot|mechanic)_/, 'kom_')];
+}
 
 /**
  * Buduje klucz frontmattera komórki.

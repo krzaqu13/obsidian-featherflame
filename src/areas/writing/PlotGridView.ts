@@ -720,7 +720,7 @@ export class PlotGridView {
 	/** Callbacki edycji wpisów komórek — współdzielone przez drawer i tabelę Beats. */
 	private getEntryCallbacks(): Pick<
 		PlotGridDrawerCallbacks,
-		'onAddEntry' | 'onEditEntry' | 'onDeleteEntry'
+		'onAddEntry' | 'onEditEntry' | 'onDeleteEntry' | 'onSetEntryStatus'
 	> {
 		return {
 			onAddEntry: async (beatFilePath, key, value) => {
@@ -760,11 +760,22 @@ export class PlotGridView {
 					this.renderShell();
 				}
 			},
+			onSetEntryStatus: async (beatFilePath, key, index, status) => {
+				await this.writer.setEntryStatus(beatFilePath, key, index, status);
+				await this.loadData();
+				this.renderShell();
+			},
 			onDeleteEntry: async (beatFilePath, key, index) => {
 				const file = this.plugin.app.vault.getAbstractFileByPath(beatFilePath);
 				if (file instanceof TFile) {
 					await this.plugin.app.fileManager.processFrontMatter(file, (fm: Record<string, any>) => {
 						const existing = fm[key];
+						const statusKey = `${key}_stan`;
+						const statuses = fm[statusKey];
+						if (Array.isArray(statuses)) {
+							statuses.splice(index, 1);
+							if (statuses.length === 0) delete fm[statusKey];
+						}
 						if (Array.isArray(existing)) {
 							existing.splice(index, 1);
 							if (existing.length === 0) {

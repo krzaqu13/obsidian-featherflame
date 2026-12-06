@@ -1,9 +1,17 @@
 import { Notice, setIcon } from 'obsidian';
+import {
+	DEFAULT_ENTRY_CONFIDENCE,
+	ENTRY_CONFIDENCE_LABELS,
+	ENTRY_CONFIDENCE_ORDER,
+	ENTRY_CONFIDENCE_SHORT,
+	type EntryConfidence,
+} from '../../../../models/EntryConfidence';
 
 export interface EntryEditCallbacks {
 	onAddEntry?: (beatFilePath: string, key: string, value: string) => Promise<void>;
 	onEditEntry?: (beatFilePath: string, key: string, index: number, value: string) => Promise<void>;
 	onDeleteEntry?: (beatFilePath: string, key: string, index: number) => Promise<void>;
+	onSetStatus?: (beatFilePath: string, key: string, index: number, status: EntryConfidence) => Promise<void>;
 }
 
 export interface EntryListOptions {
@@ -12,6 +20,8 @@ export interface EntryListOptions {
 	addTarget?: { filePath: string; key: string };
 	/** Grupy można zwijać (domyślnie tak, gdy jest ich więcej niż jedna). */
 	collapsible?: boolean;
+	/** Poziomy pewności wpisów — dodają klikalną etykietę przy każdym wpisie. */
+	statuses?: EntryConfidence[];
 	/** Element nagłówka, w którym ma się znaleźć przycisk zwiń/rozwiń wszystkie. */
 	headerEl?: HTMLElement;
 }
@@ -26,6 +36,7 @@ export interface EntryGroupSpec {
 		/** Klucz frontmattera komórki (cellKey). */
 		key: string;
 		values: string[];
+		statuses?: EntryConfidence[];
 	}>;
 }
 
@@ -129,6 +140,33 @@ export function renderEditableEntryList(
 		const list = box.createDiv('ff-pg-drawer-entry-list');
 		values.forEach((val, idx) => {
 			const item = list.createDiv('ff-pg-drawer-entry-item');
+
+			let status: EntryConfidence = options.statuses?.[idx] ?? DEFAULT_ENTRY_CONFIDENCE;
+			const statusEl = item.createDiv({
+				cls: `ff-pg-entry-status is-${status}`,
+				text: ENTRY_CONFIDENCE_SHORT[status],
+			});
+			statusEl.setAttribute('title', `Pewność: ${ENTRY_CONFIDENCE_LABELS[status]} — kliknij, aby zmienić`);
+			if (callbacks.onSetStatus) {
+				statusEl.addClass('is-clickable');
+				statusEl.addEventListener('click', async (event) => {
+					event.stopPropagation();
+					const next = ENTRY_CONFIDENCE_ORDER[
+						(ENTRY_CONFIDENCE_ORDER.indexOf(status) + 1) % ENTRY_CONFIDENCE_ORDER.length
+					]!;
+					try {
+						await callbacks.onSetStatus?.(filePath, key, idx, next);
+						status = next;
+						statusEl.className = `ff-pg-entry-status is-${status} is-clickable`;
+						statusEl.textContent = ENTRY_CONFIDENCE_SHORT[status];
+						statusEl.setAttribute('title', `Pewność: ${ENTRY_CONFIDENCE_LABELS[status]} — kliknij, aby zmienić`);
+					} catch (err) {
+						console.error('FeatherFlame PlotGrid: nie udało się zmienić pewności wpisu', err);
+						new Notice('Nie udało się zapisać pewności wpisu.');
+					}
+				});
+			}
+
 			const textEl = item.createDiv({ cls: 'ff-pg-entry-text', text: val });
 
 			const renderPreview = (next: string): void => {
@@ -306,7 +344,7 @@ export function renderEntryGroups(
 				if (item.label) {
 					body.createDiv({ cls: 'ff-pg-entry-sublabel', text: item.label });
 				}
-				renderEditableEntryList(body, item.filePath, item.key, item.values, callbacks);
+				renderEditableEntryList(body, item.filePath, item.key, item.values, callbacks, { statuses: item.statuses });
 			}
 
 			const view: GroupView = { el: groupEl, body, chevron, collapsed: false };
@@ -323,7 +361,7 @@ export function renderEntryGroups(
 				if (item.label) {
 					groupEl.createDiv({ cls: 'ff-pg-entry-sublabel', text: item.label });
 				}
-				renderEditableEntryList(groupEl, item.filePath, item.key, item.values, callbacks);
+				renderEditableEntryList(groupEl, item.filePath, item.key, item.values, callbacks, { statuses: item.statuses });
 			}
 		}
 	}

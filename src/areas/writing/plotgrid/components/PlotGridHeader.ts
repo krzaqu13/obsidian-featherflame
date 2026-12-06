@@ -2,6 +2,7 @@ import { Menu, setIcon } from 'obsidian';
 import type { PlotGridState, PlotGridTabId } from '../state/PlotGridState';
 import type { FeatherFlameProject } from '../../../../models/Project';
 import { renderValidationBadge } from './ValidationBadge';
+import { computeConfidenceCounts, renderConfidenceCounters } from './ConfidenceCounters';
 
 export interface PlotGridHeaderCallbacks {
 	onTabChange: (tabId: PlotGridTabId) => void;
@@ -48,6 +49,7 @@ export function renderPlotGridTopbarControls(
 			cls: 'ff-pg-badge',
 			text: `${state.data.secrets.length} sekretów`,
 		});
+		renderConfidenceCounters(badgesRow, computeConfidenceCounts(state));
 		renderValidationBadge(badgesRow, {
 			validation: state.data.validation,
 			onClick: callbacks.onValidationClick,

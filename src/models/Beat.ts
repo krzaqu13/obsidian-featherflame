@@ -1,3 +1,5 @@
+import type { EntryConfidence } from './EntryConfidence';
+
 export type BeatStan = 'zatw' | 'prop' | 'otwarte';
 
 export interface Beat {
@@ -43,4 +45,6 @@ export interface Beat {
 	 * Wartość = lista tekstów (zawsze lista per wytyczne v2).
 	 */
 	cells: Record<string, string[]>;
+	/** Poziomy pewności wpisów, klucz wg `cells` (klucz + `_stan` w pliku). */
+	entryStatuses: Record<string, EntryConfidence[]>;
 }
