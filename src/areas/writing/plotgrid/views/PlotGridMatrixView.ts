@@ -153,6 +153,22 @@ export function renderPlotGridMatrixView(
 		+ (showSecrets ? state.data.secrets.length : 0)
 		+ (callbacks.onCreateFile ? 1 : 0);
 
+	if (state.data.beats.length === 0) {
+		const trEmpty = tbody.createEl('tr', { cls: 'ff-pg-tr-empty-beats' });
+		const tdEmpty = trEmpty.createEl('td', {
+			cls: 'ff-pg-td-empty-beats',
+			attr: { colspan: String(Math.max(1, totalColsCount)) },
+		});
+		tdEmpty.createDiv({
+			cls: 'ff-pg-empty-beats-title',
+			text: 'Pusta siatka narracyjna',
+		});
+		tdEmpty.createDiv({
+			cls: 'ff-pg-empty-beats-hint',
+			text: 'Dodaj pierwszy beat poniżej. Kolumny można dodać w menu „Widok" lub przyciskiem „+" w nagłówku.',
+		});
+	}
+
 	for (const beat of state.data.beats) {
 		// Separator Aktu
 		if (beat.act !== currentAct) {

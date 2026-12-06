@@ -120,14 +120,8 @@ export class PlotGridView {
 		this.state.data.secrets = reader.readSecrets();
 		this.state.data.scenes = sceneReader.getAllScenes(this.plugin);
 
-		if (this.state.data.beats.length === 0) {
-			this.renderSetupNotice(
-				`Nie znaleziono plików beatów (Class: Beat) w książce "${project.title}" (${root}). ` +
-				'Upewnij się, że pliki w folderze Beats posiadają we frontmatterze pole "Class: Beat".',
-			);
-			return;
-		}
-
+		// Pusta książka to prawidłowy stan — siatka ma pokazywać przyciski
+		// „+ Beat" i „+ Kolumna", zamiast komunikatu blokującego widok.
 		reader.enrichSubcolumnsFromBeats([...this.state.data.arcs, ...this.state.data.subplots], this.state.data.beats);
 
 		const existingIds = new Set([

@@ -8799,6 +8799,25 @@ button.feather-flame-beat-stage-btn.is-active {
 	background: transparent;
 }
 
+/* Pusta siatka — wskazówka zamiast komunikatu blokującego widok. */
+.ff-pg-td-empty-beats {
+	padding: 24px 12px !important;
+	text-align: center;
+	color: var(--text-muted);
+	border: 0 !important;
+	background: transparent !important;
+}
+
+.ff-pg-empty-beats-title {
+	font-weight: 600;
+	color: var(--text-normal);
+}
+
+.ff-pg-empty-beats-hint {
+	margin-top: 4px;
+	font-size: var(--font-ui-smaller);
+}
+
 /* Kreator nowego pliku z polami frontmattera. */
 .ff-pg-create-modal {
 	width: min(520px, 92vw);
