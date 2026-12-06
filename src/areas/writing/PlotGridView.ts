@@ -332,6 +332,20 @@ export class PlotGridView {
 		}).open();
 	}
 
+	/** Panel walidacji — otwierany z odznaki w widoku ogólnym sidebara. */
+	private showValidationPanel(): void {
+		openValidationPanel(this.plugin.app, {
+			validation: this.state.data.validation,
+			onOpenSource: source => {
+				void this.plugin.app.workspace.openLinkText(source, '', false);
+			},
+			onShowBeat: filePath => {
+				this.state.selectBeat(filePath);
+				this.renderShell();
+			},
+		});
+	}
+
 	private async moveSubcolumn(col: GridCol, sub: string, delta: number): Promise<void> {
 		const names = col.leaves.filter((leaf): leaf is string => !!leaf);
 		const from = names.indexOf(sub);
@@ -568,6 +582,18 @@ export class PlotGridView {
 				break;
 		}
 
+		// Kliknięcie poza elementami siatki czyści zaznaczenie — w sidebarze
+		// pojawia się wtedy widok ogólny z licznikami i walidacją.
+		this.container.onclick = (event: MouseEvent) => {
+			const target = event.target as HTMLElement;
+			if (target.closest('table, button, input, select, textarea, a, .ff-pg-cell-more-indicator')) return;
+			if (!this.state.selection) return;
+			this.state.selection = null;
+			this.state.closeDrawer();
+			this.plugin.getPlotGridDetailsView()?.clearContent();
+			this.renderShell();
+		};
+
 		// 3. Przywróć pozycję przewijania i zaktualizuj szczegóły
 		this.renderedTab = this.state.activeTab;
 		this.restoreScroll();
@@ -616,6 +642,7 @@ export class PlotGridView {
 
 	private getDrawerCallbacks(): PlotGridDrawerCallbacks {
 		return {
+			onValidationClick: () => this.showValidationPanel(),
 			onClose: () => {
 				this.state.closeDrawer();
 				this.state.selection = null;
@@ -823,18 +850,6 @@ export class PlotGridView {
 				this.showColumnFilterPopover(anchorEl);
 			},
 			onAddColumn: () => this.addColumn(),
-			onValidationClick: () => {
-				openValidationPanel(this.plugin.app, {
-					validation: this.state.data.validation,
-					onOpenSource: source => {
-						void this.plugin.app.workspace.openLinkText(source, '', false);
-					},
-					onShowBeat: filePath => {
-						this.state.selectBeat(filePath);
-						this.renderShell();
-					},
-				});
-			},
 			onNewBeat: () => this.handleNewEntity('Beat'),
 			onNewScene: () => this.handleNewEntity('Scene'),
 			onNewArc: () => this.handleNewEntity('Arc'),

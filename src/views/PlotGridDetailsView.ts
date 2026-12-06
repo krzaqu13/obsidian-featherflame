@@ -3,6 +3,7 @@ import type FeatherFlamePlugin from '../main';
 import { FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE } from '../constants';
 import type { PlotGridState } from '../areas/writing/plotgrid/state/PlotGridState';
 import { renderPlotGridDrawer, type PlotGridDrawerCallbacks } from '../areas/writing/plotgrid/drawer/PlotGridDrawer';
+import { renderPlotGridOverview } from '../areas/writing/plotgrid/components/PlotGridOverview';
 
 /**
  * Prawy sidebar Obsidiana wyświetlający szczegóły zaznaczenia w PlotGrid (komórka, kolumna, beat, scena, sekret).
@@ -10,6 +11,8 @@ import { renderPlotGridDrawer, type PlotGridDrawerCallbacks } from '../areas/wri
 export class PlotGridDetailsView extends ItemView {
 	private plugin: FeatherFlamePlugin;
 	private bodyEl: HTMLElement | null = null;
+	private lastState: PlotGridState | null = null;
+	private lastCallbacks: PlotGridDrawerCallbacks | null = null;
 
 	constructor(leaf: WorkspaceLeaf, plugin: FeatherFlamePlugin) {
 		super(leaf);
@@ -50,10 +53,12 @@ export class PlotGridDetailsView extends ItemView {
 	 */
 	updateContent(state: PlotGridState, callbacks: PlotGridDrawerCallbacks): void {
 		if (!this.bodyEl) return;
+		this.lastState = state;
+		this.lastCallbacks = callbacks;
 		this.bodyEl.empty();
 
 		if (!state.selection) {
-			this.renderEmpty();
+			renderPlotGridOverview(this.bodyEl, state, callbacks);
 			return;
 		}
 
@@ -61,12 +66,16 @@ export class PlotGridDetailsView extends ItemView {
 	}
 
 	/**
-	 * Czyści widok szczegółów i wyświetla pusty stan.
+	 * Czyści zaznaczenie i pokazuje widok ogólny PlotGridu.
 	 */
 	clearContent(): void {
 		if (!this.bodyEl) return;
 		this.bodyEl.empty();
-		this.renderEmpty();
+		if (this.lastState) {
+			renderPlotGridOverview(this.bodyEl, this.lastState, this.lastCallbacks ?? {});
+		} else {
+			this.renderEmpty();
+		}
 	}
 
 	private renderEmpty(): void {

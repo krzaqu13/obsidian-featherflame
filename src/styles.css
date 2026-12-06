@@ -8683,6 +8683,67 @@ button.feather-flame-beat-stage-btn.is-active {
 	display: flex;
 	align-items: flex-start;
 	gap: 6px;
+	padding: 4px 6px;
+	border-left: 2px solid transparent;
+	border-radius: 4px;
+}
+
+.ff-pg-drawer-entry-item.is-pewne {
+	background: rgba(16, 185, 129, 0.08);
+	border-left-color: rgba(16, 185, 129, 0.7);
+}
+
+.ff-pg-drawer-entry-item.is-czesciowo {
+	background: rgba(59, 130, 246, 0.08);
+	border-left-color: rgba(59, 130, 246, 0.7);
+}
+
+.ff-pg-drawer-entry-item.is-robocze {
+	background: rgba(245, 158, 11, 0.08);
+	border-left-color: rgba(245, 158, 11, 0.7);
+}
+
+.ff-pg-drawer-entry-item.is-puste {
+	background: rgba(148, 163, 184, 0.08);
+	border-left-color: rgba(148, 163, 184, 0.6);
+}
+
+/* Komórki i wpisy siatki przyjmują kolor poziomu pewności. */
+.ff-pg-cell-entry.is-pewne {
+	color: #6ee7b7;
+}
+
+.ff-pg-cell-entry.is-czesciowo {
+	color: #93c5fd;
+}
+
+.ff-pg-cell-entry.is-robocze {
+	color: #fcd34d;
+}
+
+.ff-pg-cell-entry.is-puste {
+	color: var(--text-faint);
+}
+
+.ff-pg-matrix-cell.is-confidence-pewne,
+.ff-pg-arc-cell.is-confidence-pewne,
+.ff-pg-subplot-cell.is-confidence-pewne,
+.ff-pg-mechanic-cell.is-confidence-pewne {
+	background: rgba(16, 185, 129, 0.07);
+}
+
+.ff-pg-matrix-cell.is-confidence-czesciowo,
+.ff-pg-arc-cell.is-confidence-czesciowo,
+.ff-pg-subplot-cell.is-confidence-czesciowo,
+.ff-pg-mechanic-cell.is-confidence-czesciowo {
+	background: rgba(59, 130, 246, 0.07);
+}
+
+.ff-pg-matrix-cell.is-confidence-robocze,
+.ff-pg-arc-cell.is-confidence-robocze,
+.ff-pg-subplot-cell.is-confidence-robocze,
+.ff-pg-mechanic-cell.is-confidence-robocze {
+	background: rgba(245, 158, 11, 0.07);
 }
 
 /* ── Secret Legend & Chips ────────────────────────────────────────────── */
@@ -9723,6 +9784,41 @@ button.feather-flame-beat-stage-btn.is-active {
 	display: flex;
 	justify-content: flex-end;
 	margin-top: 12px;
+}
+
+/* Widok ogólny w sidebarze — gdy brak zaznaczenia w PlotGridzie. */
+.ff-pg-overview {
+	padding: 4px 2px;
+}
+
+.ff-pg-overview-title {
+	margin: 0 0 4px;
+	font-size: var(--font-ui-medium);
+}
+
+.ff-pg-overview-hint {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	margin-bottom: 12px;
+}
+
+.ff-pg-overview-stats {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 16px;
+}
+
+.ff-pg-overview-validation {
+	border-top: 1px solid var(--background-modifier-border);
+	padding-top: 12px;
+}
+
+.ff-pg-overview-ok {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	margin-top: 8px;
 }
 
 /* ── Right Inspector Sidebar (Obsidian Right Leaf) ──────────────────── */

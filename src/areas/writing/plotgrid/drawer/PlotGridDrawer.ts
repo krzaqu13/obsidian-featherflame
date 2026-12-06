@@ -21,6 +21,8 @@ export interface PlotGridDrawerCallbacks {
 	/** Widoczne poza zakładką PlotGrid — tam mają realne zastosowanie. */
 	onShowInPlotGrid?: (colId?: string, beatFilePath?: string) => void;
 	onShowBeat?: (beatFilePath: string) => void;
+	/** Otwiera panel walidacji — używane w widoku ogólnym sidebara. */
+	onValidationClick?: () => void;
 	onAddEntry?: (beatFilePath: string, key: string, value: string) => Promise<void>;
 	onEditEntry?: (beatFilePath: string, key: string, index: number, value: string) => Promise<void>;
 	onDeleteEntry?: (beatFilePath: string, key: string, index: number) => Promise<void>;

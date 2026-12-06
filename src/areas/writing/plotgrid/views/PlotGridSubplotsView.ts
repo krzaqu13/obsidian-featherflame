@@ -1,5 +1,5 @@
 import type { PlotGridState } from '../state/PlotGridState';
-import { cellValue } from '../../../../services/PlotGridReader';
+import { cellKey, cellValue, getEntryStatuses } from '../../../../services/PlotGridReader';
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
 
 export interface PlotGridSubplotsViewCallbacks {
@@ -126,7 +126,10 @@ export function renderPlotGridSubplotsView(
 				cls: `ff-pg-arc-cell${isCellSelected ? ' is-selected' : ''}${isColumnActive ? ' is-column-active' : ''}${values.length === 0 ? ' is-empty' : ''}`,
 			});
 
-			renderCellEntriesInteractive(td, values, '+', 4, isColumnActive || isBeatSelected);
+			renderCellEntriesInteractive(
+				td, values, '+', 4, isColumnActive || isBeatSelected,
+				getEntryStatuses(beat, cellKey(activeSub.id, leaf, 'subplot')),
+			);
 
 			td.addEventListener('click', (e) => {
 				e.stopPropagation();

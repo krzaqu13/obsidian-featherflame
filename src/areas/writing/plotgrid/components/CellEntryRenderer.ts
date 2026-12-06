@@ -1,7 +1,13 @@
 import { setIcon } from 'obsidian';
+import {
+	DEFAULT_ENTRY_CONFIDENCE,
+	weakestConfidence,
+	type EntryConfidence,
+} from '../../../../models/EntryConfidence';
 
 interface CellEntryOptions {
 	onMoreClick?: () => void;
+	statuses?: EntryConfidence[];
 }
 
 /**
@@ -20,6 +26,9 @@ export function renderCellEntries(
 		return;
 	}
 
+	const weakest = weakestConfidence(options.statuses ?? []);
+	container.addClass(`is-confidence-${weakest ?? DEFAULT_ENTRY_CONFIDENCE}`);
+
 	const wrap = container.createDiv('ff-pg-cell-entries-wrap');
 	let totalLines = 0;
 	let hasOverflow = false;
@@ -37,8 +46,10 @@ export function renderCellEntries(
 			break;
 		}
 
-		const entryEl = wrap.createDiv('ff-pg-cell-entry');
+		const confidence = options.statuses?.[i] ?? DEFAULT_ENTRY_CONFIDENCE;
+		const entryEl = wrap.createDiv(`ff-pg-cell-entry is-${confidence}`);
 		entryEl.textContent = val;
+		entryEl.setAttribute('title', `Pewność wpisu: ${confidence}`);
 
 		// Jeśli pojedynczy wpis sam w sobie przekracza limit linii, ucinamy go przez CSS line-clamp
 		if (estimatedLines > maxLines) {
@@ -97,10 +108,12 @@ export function renderCellEntriesInteractive(
 	placeholder: string = '+',
 	maxLines: number = 4,
 	forceExpand: boolean = false,
+	statuses?: EntryConfidence[],
 ): void {
 	const draw = (expanded: boolean): void => {
 		container.empty();
 		renderCellEntries(container, values, placeholder, expanded ? Number.MAX_SAFE_INTEGER : maxLines, {
+			statuses,
 			onMoreClick: () => {
 				const next = !container.hasClass('is-expanded');
 				container.toggleClass('is-expanded', next);

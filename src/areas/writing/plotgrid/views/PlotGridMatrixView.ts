@@ -1,6 +1,6 @@
 import { Menu, setIcon } from 'obsidian';
 import type { GridCol, PlotGridState } from '../state/PlotGridState';
-import { cellValue } from '../../../../services/PlotGridReader';
+import { cellKey, cellValue, getEntryStatuses } from '../../../../services/PlotGridReader';
 import { renderTensionTempoBars } from '../components/TensionTempoBars';
 import { renderSecretChip } from '../components/SecretChip';
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
@@ -260,6 +260,7 @@ export function renderPlotGridMatrixView(
 					'+',
 					4,
 					isColumnActive || isBeatSelected,
+					getEntryStatuses(beat, cellKey(col.source.id, sub, colType)),
 				);
 
 				tdCell.addEventListener('click', (e) => {

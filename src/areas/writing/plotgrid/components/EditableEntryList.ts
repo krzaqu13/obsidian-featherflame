@@ -139,9 +139,8 @@ export function renderEditableEntryList(
 	} else {
 		const list = box.createDiv('ff-pg-drawer-entry-list');
 		values.forEach((val, idx) => {
-			const item = list.createDiv('ff-pg-drawer-entry-item');
-
 			let status: EntryConfidence = options.statuses?.[idx] ?? DEFAULT_ENTRY_CONFIDENCE;
+			const item = list.createDiv(`ff-pg-drawer-entry-item is-${status}`);
 			const statusEl = item.createDiv({
 				cls: `ff-pg-entry-status is-${status}`,
 				text: ENTRY_CONFIDENCE_SHORT[status],

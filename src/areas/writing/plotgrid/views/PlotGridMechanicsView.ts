@@ -1,5 +1,5 @@
 import type { PlotGridState } from '../state/PlotGridState';
-import { cellValue } from '../../../../services/PlotGridReader';
+import { cellKey, cellValue, getEntryStatuses } from '../../../../services/PlotGridReader';
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
 
 export interface PlotGridMechanicsViewCallbacks {
@@ -132,7 +132,10 @@ export function renderPlotGridMechanicsView(
 				cls: `ff-pg-arc-cell${isCellSelected ? ' is-selected' : ''}${isColumnActive ? ' is-column-active' : ''}${values.length === 0 ? ' is-empty' : ''}${isWolno ? ' is-wolno' : ''}${isNieWolno ? ' is-nie-wolno' : ''}`,
 			});
 
-			renderCellEntriesInteractive(td, values, '—', 4, isColumnActive || isBeatSelected);
+			renderCellEntriesInteractive(
+				td, values, '—', 4, isColumnActive || isBeatSelected,
+				getEntryStatuses(beat, cellKey(activeMech.id, sub, 'mechanic')),
+			);
 
 			td.addEventListener('click', (e) => {
 				e.stopPropagation();

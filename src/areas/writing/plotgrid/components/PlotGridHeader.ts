@@ -1,8 +1,6 @@
 import { Menu, setIcon } from 'obsidian';
 import type { PlotGridState, PlotGridTabId } from '../state/PlotGridState';
 import type { FeatherFlameProject } from '../../../../models/Project';
-import { renderValidationBadge } from './ValidationBadge';
-import { computeConfidenceCounts, renderConfidenceCounters } from './ConfidenceCounters';
 
 export interface PlotGridHeaderCallbacks {
 	onTabChange: (tabId: PlotGridTabId) => void;
@@ -16,7 +14,6 @@ export interface PlotGridHeaderCallbacks {
 	onNewMechanic?: () => void;
 	onNewSecret?: () => void;
 	onAddColumn?: () => void;
-	onValidationClick?: () => void;
 }
 
 const TAB_DEFS: Array<{ id: PlotGridTabId; label: string }> = [
@@ -39,25 +36,7 @@ export function renderPlotGridTopbarControls(
 	callbacks: PlotGridHeaderCallbacks,
 ): void {
 	if (state.activeTab === 'plotgrid') {
-		// Liczniki podsumowujące (kolumny, sekrety, walidacja)
-		const badgesRow = rightCol.createDiv('ff-pg-badges-row');
-		badgesRow.createSpan({
-			cls: 'ff-pg-badge',
-			text: `${state.data.cols.length} kolumn`,
-		});
-		badgesRow.createSpan({
-			cls: 'ff-pg-badge',
-			text: `${state.data.secrets.length} sekretów`,
-		});
-		renderConfidenceCounters(badgesRow, computeConfidenceCounts(state));
-		renderValidationBadge(badgesRow, {
-			validation: state.data.validation,
-			onClick: callbacks.onValidationClick,
-		});
-
-		// Separator
-		rightCol.createDiv('feather-flame-topbar-separator');
-
+		// Liczniki i walidacja są w prawym sidebarze — gdy nic nie jest zaznaczone.
 		// Pojedynczy przycisk z menu kontekstowym (zastępuje 4 osobne przyciski)
 		const menuBtn = rightCol.createEl('button', {
 			cls: 'ff-pg-pill-btn ff-pg-view-options-btn',

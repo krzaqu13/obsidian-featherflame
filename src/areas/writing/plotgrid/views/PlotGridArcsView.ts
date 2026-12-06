@@ -1,7 +1,7 @@
 import type { PlotGridState } from '../state/PlotGridState';
 import type { Arc } from '../../../../models/Arc';
 import { renderArcFoundationCards } from '../components/ArcFoundationCards';
-import { cellValue } from '../../../../services/PlotGridReader';
+import { cellKey, cellValue, getEntryStatuses } from '../../../../services/PlotGridReader';
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
 
 export interface PlotGridArcsViewCallbacks {
@@ -128,7 +128,10 @@ export function renderPlotGridArcsView(
 				cls: `ff-pg-arc-cell${isCellSelected ? ' is-selected' : ''}${isColumnActive ? ' is-column-active' : ''}${values.length === 0 ? ' is-empty' : ''}`,
 			});
 
-			renderCellEntriesInteractive(td, values, '—', 4, isColumnActive || isBeatSelected);
+			renderCellEntriesInteractive(
+				td, values, '—', 4, isColumnActive || isBeatSelected,
+				getEntryStatuses(beat, cellKey(activeArc.id, sub, 'arc')),
+			);
 
 			td.addEventListener('click', (e) => {
 				e.stopPropagation();
