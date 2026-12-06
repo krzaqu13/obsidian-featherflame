@@ -10221,6 +10221,63 @@ button.feather-flame-beat-stage-btn.is-active {
 	border-radius: 8px;
 }
 
+.ff-pg-entry-groups-toolbar {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.ff-pg-btn-collapse-all {
+	padding: 2px 8px;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	background: transparent;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 6px;
+	cursor: pointer;
+}
+
+.ff-pg-btn-collapse-all:hover {
+	color: var(--interactive-accent);
+	border-color: var(--interactive-accent);
+}
+
+.ff-pg-entry-group-header {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	cursor: pointer;
+	user-select: none;
+}
+
+.ff-pg-entry-group-header:hover .ff-pg-entry-group-title {
+	color: var(--interactive-accent);
+}
+
+.ff-pg-entry-group-chevron {
+	display: inline-flex;
+	align-items: center;
+	color: var(--text-muted);
+}
+
+.ff-pg-entry-group-chevron svg {
+	width: 14px;
+	height: 14px;
+}
+
+.ff-pg-entry-group-body {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.ff-pg-entry-group.is-collapsed .ff-pg-entry-group-body {
+	display: none;
+}
+
+.ff-pg-entry-group.is-collapsed {
+	gap: 0;
+}
+
 .ff-pg-entry-group-title {
 	font-size: 10px;
 	font-weight: 700;

@@ -10,6 +10,8 @@ export interface EntryListOptions {
 	emptyText?: string;
 	/** Cel dodania wpisu, gdy nie ma jeszcze żadnych wpisów do wyświetlenia. */
 	addTarget?: { filePath: string; key: string };
+	/** Grupy można zwijać (domyślnie tak, gdy jest ich więcej niż jedna). */
+	collapsible?: boolean;
 }
 
 /** Pojedyncza grupa wpisów (np. wiersz beatu lub zakres kolumny). */
@@ -246,23 +248,76 @@ export function renderEntryGroups(
 ): HTMLElement {
 	const section = container.createDiv('ff-pg-entry-groups');
 
-	const hasEntries = groups.some(g => g.items.some(i => i.values.length > 0));
-	if (!hasEntries) {
+	const visibleGroups = groups
+		.map(group => ({ group, items: group.items.filter(item => item.values.length > 0) }))
+		.filter(entry => entry.items.length > 0);
+
+	if (visibleGroups.length === 0) {
 		renderEmptyEntries(section, options.emptyText ?? 'Brak wpisów', options.addTarget, callbacks);
 		return section;
 	}
 
-	for (const group of groups) {
-		const visibleItems = group.items.filter(i => i.values.length > 0);
-		if (visibleItems.length === 0) continue;
+	interface GroupView {
+		el: HTMLElement;
+		body: HTMLElement;
+		chevron: HTMLElement;
+		collapsed: boolean;
+	}
 
-		const groupEl = section.createDiv('ff-pg-entry-group');
-		groupEl.createDiv({ cls: 'ff-pg-entry-group-title', text: group.title });
-		for (const item of visibleItems) {
-			if (item.label) {
-				groupEl.createDiv({ cls: 'ff-pg-entry-sublabel', text: item.label });
+	const groupViews: GroupView[] = [];
+	const refreshAllButton = (button: HTMLButtonElement): void => {
+		const anyOpen = groupViews.some(view => !view.collapsed);
+		button.textContent = anyOpen ? 'Zwiń wszystkie' : 'Rozwiń wszystkie';
+	};
+
+	const setCollapsed = (view: GroupView, collapsed: boolean, button: HTMLButtonElement): void => {
+		view.collapsed = collapsed;
+		view.el.toggleClass('is-collapsed', collapsed);
+		setIcon(view.chevron, collapsed ? 'chevron-right' : 'chevron-down');
+		refreshAllButton(button);
+	};
+
+	if (options.collapsible !== false && visibleGroups.length > 1) {
+		const toolbar = section.createDiv('ff-pg-entry-groups-toolbar');
+		const toggleAll = toolbar.createEl('button', {
+			cls: 'ff-pg-btn-collapse-all',
+			attr: { type: 'button' },
+		});
+		toggleAll.addEventListener('click', () => {
+			const collapse = groupViews.some(view => !view.collapsed);
+			for (const view of groupViews) setCollapsed(view, collapse, toggleAll);
+		});
+
+		visibleGroups.forEach((entry, index) => {
+			const groupEl = section.createDiv('ff-pg-entry-group');
+			const header = groupEl.createDiv({ cls: 'ff-pg-entry-group-header' });
+			const chevron = header.createSpan({ cls: 'ff-pg-entry-group-chevron' });
+			header.createSpan({ cls: 'ff-pg-entry-group-title', text: entry.group.title });
+			const body = groupEl.createDiv('ff-pg-entry-group-body');
+
+			for (const item of entry.items) {
+				if (item.label) {
+					body.createDiv({ cls: 'ff-pg-entry-sublabel', text: item.label });
+				}
+				renderEditableEntryList(body, item.filePath, item.key, item.values, callbacks);
 			}
-			renderEditableEntryList(groupEl, item.filePath, item.key, item.values, callbacks);
+
+			const view: GroupView = { el: groupEl, body, chevron, collapsed: false };
+			groupViews.push(view);
+			header.addEventListener('click', () => setCollapsed(view, !view.collapsed, toggleAll));
+			// Domyślnie otwarta jest tylko pierwsza grupa.
+			setCollapsed(view, index !== 0, toggleAll);
+		});
+	} else {
+		for (const entry of visibleGroups) {
+			const groupEl = section.createDiv('ff-pg-entry-group');
+			groupEl.createDiv({ cls: 'ff-pg-entry-group-title', text: entry.group.title });
+			for (const item of entry.items) {
+				if (item.label) {
+					groupEl.createDiv({ cls: 'ff-pg-entry-sublabel', text: item.label });
+				}
+				renderEditableEntryList(groupEl, item.filePath, item.key, item.values, callbacks);
+			}
 		}
 	}
 
