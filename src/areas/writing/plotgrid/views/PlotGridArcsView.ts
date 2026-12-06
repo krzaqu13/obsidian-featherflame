@@ -53,7 +53,7 @@ export function renderPlotGridArcsView(
 		card.createDiv({ cls: 'ff-pg-item-subinfo', text: subInfo });
 
 		// Licznik wypełnienia
-		const leaves = arc.podkolumny.length > 0 ? arc.podkolumny : [null];
+		const leaves = arc.podkolumny.filter(name => !arc.hiddenPodkolumny?.includes(name)).length > 0 ? arc.podkolumny.filter(name => !arc.hiddenPodkolumny?.includes(name)) : [null];
 		const totalPossible = state.data.beats.length * leaves.length;
 		let filledCount = 0;
 		for (const b of state.data.beats) {

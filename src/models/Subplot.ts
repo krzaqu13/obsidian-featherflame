@@ -20,6 +20,8 @@ export interface Subplot {
 	 * Pusta lista = jedna komórka `subplot_<id>`.
 	 */
 	podkolumny: string[];
+	/** Podkolumny ukryte w siatce — wartości w beatach zostają nienaruszone. */
+	hiddenPodkolumny?: string[];
 	stan: ColumnStan;
 	/** Status wątku: 'approved' | 'proposed' | 'open'. */
 	status?: string;

@@ -14,6 +14,7 @@ export interface PlotGridHeaderCallbacks {
 	onNewSubplot?: () => void;
 	onNewMechanic?: () => void;
 	onNewSecret?: () => void;
+	onAddColumn?: () => void;
 }
 
 const TAB_DEFS: Array<{ id: PlotGridTabId; label: string }> = [
@@ -77,6 +78,12 @@ export function renderPlotGridTopbarControls(
 			});
 
 			menu.addSeparator();
+
+			menu.addItem(item => {
+				item.setTitle('+ Kolumna...')
+					.setIcon('plus')
+					.onClick(() => callbacks.onAddColumn?.());
+			});
 
 			menu.addItem(item => {
 				item.setTitle('Widoczność kolumn...')

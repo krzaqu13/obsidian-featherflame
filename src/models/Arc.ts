@@ -22,6 +22,8 @@ export interface Arc {
 	 * Pusta lista = jedna komórka `arc_<id>` bez podkolumny.
 	 */
 	podkolumny: string[];
+	/** Podkolumny ukryte w siatce — wartości w beatach zostają nienaruszone. */
+	hiddenPodkolumny?: string[];
 	stan: ColumnStan;
 	/**
 	 * Definicje podkolumn z sekcji ## Definicje pliku arcu.

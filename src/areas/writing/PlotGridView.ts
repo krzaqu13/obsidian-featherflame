@@ -1,4 +1,7 @@
-import { App, Notice, setIcon, TFile } from 'obsidian';
+import { App, Menu, Notice, setIcon, TFile } from 'obsidian';
+import { PlotGridWriter, type PlotGridColumnKind, type PlotGridColumnRef } from '../../services/plotGridWriter';
+import { SubcolumnModal } from './plotgrid/components/SubcolumnModal';
+import { ConfirmModal } from './SceneDetails';
 import type FeatherFlamePlugin from '../../main';
 import { PlotGridState, type GridCol, type PlotGridTabId } from './plotgrid/state/PlotGridState';
 import { PlotGridReader, cellValue } from '../../services/PlotGridReader';
@@ -35,11 +38,13 @@ export class PlotGridView {
 	/** Chroni przed równoległym ładowaniem (np. render + project-changed) — stąd dublowały się komunikaty. */
 	private loading = false;
 	public isLoaded = false;
+	private readonly writer: PlotGridWriter;
 
 	constructor(plugin: FeatherFlamePlugin, container: HTMLElement, onStateChange?: () => void) {
 		this.plugin = plugin;
 		this.container = container;
 		this.onStateChange = onStateChange;
+		this.writer = new PlotGridWriter(plugin.app, plugin);
 	}
 
 	setContainer(container: HTMLElement): void {
@@ -248,23 +253,26 @@ export class PlotGridView {
 		const cols: GridCol[] = [];
 
 		for (const arc of this.state.data.arcs) {
+			const visible = arc.podkolumny.filter(item => !arc.hiddenPodkolumny?.includes(item));
 			cols.push({
 				type: 'Arc',
 				source: arc,
-				leaves: arc.podkolumny.length > 0 ? arc.podkolumny : [null],
+				leaves: visible.length > 0 ? visible : [null],
 				color: arc.kolor,
 			});
 		}
 		for (const sub of this.state.data.subplots) {
+			const visible = sub.podkolumny.filter(item => !sub.hiddenPodkolumny?.includes(item));
 			cols.push({
 				type: 'Subplot',
 				source: sub,
-				leaves: sub.podkolumny.length > 0 ? sub.podkolumny : [null],
+				leaves: visible.length > 0 ? visible : [null],
 				color: sub.kolor,
 			});
 		}
 		for (const mech of this.state.data.mechanics) {
-			const leaves = mech.podkolumny && mech.podkolumny.length > 0 ? mech.podkolumny : [null];
+			const visible = (mech.podkolumny ?? []).filter(item => !mech.hiddenPodkolumny?.includes(item));
+			const leaves = visible.length > 0 ? visible : [null];
 			cols.push({
 				type: 'Mechanic',
 				source: mech,
@@ -285,6 +293,147 @@ export class PlotGridView {
 			this.state.data.secrets,
 			this.state.data.scenes,
 		);
+	}
+
+	// =========================================================================
+	// Kreator i edycja kolumn (podkolumn)
+	// =========================================================================
+
+	private columnRef(col: GridCol): PlotGridColumnRef {
+		return {
+			filePath: col.source.filePath,
+			id: col.source.id,
+			kind: col.type.toLowerCase() as PlotGridColumnKind,
+		};
+	}
+
+	/** Dodaje podkolumnę do istniejącego pliku Arc/Subplot/Mechanic. */
+	private addColumn(): void {
+		const cols = this.state.data.cols;
+		if (cols.length === 0) {
+			new Notice('Najpierw utwórz plik Arc, Subplot lub Mechanic.');
+			return;
+		}
+		new SubcolumnModal(this.plugin.app, {
+			title: 'Nowa podkolumna',
+			label: 'Nazwa podkolumny',
+			submitLabel: 'Dodaj',
+			hint: 'Kolumna jest dopisywana do wybranego pliku — nie powstaje nowy plik.',
+			choices: cols.map(col => ({
+				value: col.source.filePath,
+				label: `${col.type}: ${col.source.nazwa}`,
+			})),
+			choiceLabel: 'Właściciel kolumny',
+			onSubmit: (name, filePath) => {
+				const col = cols.find(item => item.source.filePath === filePath);
+				if (!col) return;
+				if (col.leaves.some(leaf => leaf === name)) {
+					new Notice(`Podkolumna „${name}" już istnieje.`);
+					return;
+				}
+				void this.writer.addSubcolumn(this.columnRef(col), name)
+					.then(() => this.reload());
+			},
+		}).open();
+	}
+
+	private async moveSubcolumn(col: GridCol, sub: string, delta: number): Promise<void> {
+		const names = col.leaves.filter((leaf): leaf is string => !!leaf);
+		const from = names.indexOf(sub);
+		const to = from + delta;
+		if (from < 0 || to < 0 || to >= names.length) return;
+		const next = [...names];
+		next.splice(to, 0, ...next.splice(from, 1));
+		await this.writer.reorderSubcolumns(this.columnRef(col), next);
+		await this.reload();
+	}
+
+	/** Menu nagłówka kolumny: zmiana nazwy, kolejność, ukrycie, usunięcie. */
+	private showColumnMenu(col: GridCol, sub: string | null, event: MouseEvent): void {
+		const ref = this.columnRef(col);
+		const menu = new Menu();
+
+		if (sub) {
+			menu.addItem(item => item
+				.setTitle('Zmień nazwę...')
+				.setIcon('pencil')
+				.onClick(() => {
+					new SubcolumnModal(this.plugin.app, {
+						title: 'Zmień nazwę podkolumny',
+						label: 'Nowa nazwa',
+						initialValue: sub,
+						onSubmit: next => {
+							if (next === sub) return;
+							void this.writer.renameSubcolumn(ref, sub, next, this.state.data.beats)
+								.then(result => {
+									new Notice(`Zmieniono nazwę. Zaktualizowano ${result.affectedBeats} beatów.`);
+									return this.reload();
+								});
+						},
+					}).open();
+				}));
+			menu.addItem(item => item
+				.setTitle('Przesuń w lewo')
+				.setIcon('arrow-left')
+				.onClick(() => void this.moveSubcolumn(col, sub, -1)));
+			menu.addItem(item => item
+				.setTitle('Przesuń w prawo')
+				.setIcon('arrow-right')
+				.onClick(() => void this.moveSubcolumn(col, sub, 1)));
+			menu.addItem(item => item
+				.setTitle('Ukryj')
+				.setIcon('eye-off')
+				.onClick(() => void this.writer.hideSubcolumn(ref, sub).then(() => this.reload())));
+			menu.addSeparator();
+			menu.addItem(item => item
+				.setTitle('Usuń...')
+				.setIcon('trash')
+				.onClick(() => {
+					const keys = [`${ref.kind}_${ref.id}_${sub}`, `kom_${ref.id}_${sub}`];
+					const count = this.state.data.beats.filter(beat =>
+						keys.some(key => Object.prototype.hasOwnProperty.call(beat.cells ?? {}, key))).length;
+					new ConfirmModal(this.plugin.app, {
+						title: 'Usuń podkolumnę',
+						message: `Usunąć „${sub}"? Wartości w ${count} beatach zostaną usunięte. Przed zmianą powstaną kopie w .feather-flame/backups/.`,
+						confirmLabel: 'Usuń',
+						onConfirm: () => {
+							void this.writer.removeSubcolumn(ref, sub, this.state.data.beats)
+								.then(result => {
+									new Notice(`Usunięto podkolumnę z ${result.affectedBeats} beatów.`);
+									return this.reload();
+								});
+						},
+					}).open();
+				}));
+		} else {
+			menu.addItem(item => item
+				.setTitle('Dodaj podkolumnę...')
+				.setIcon('plus')
+				.onClick(() => this.addColumn()));
+
+			const columnFile = this.plugin.app.vault.getAbstractFileByPath(col.source.filePath);
+			const frontmatter = columnFile instanceof TFile
+				? this.plugin.app.metadataCache.getFileCache(columnFile)?.frontmatter
+				: undefined;
+			const hidden = Array.isArray(frontmatter?.['hidden_subcolumns'])
+				? (frontmatter!['hidden_subcolumns'] as unknown[]).map(String)
+				: [];
+			for (const name of hidden) {
+				menu.addItem(item => item
+					.setTitle(`Przywróć: ${name}`)
+					.setIcon('eye')
+					.onClick(() => void this.writer.unhideSubcolumn(ref, name).then(() => this.reload())));
+			}
+
+			menu.addItem(item => item
+				.setTitle('Ukryj całą kolumnę')
+				.setIcon('eye-off')
+				.onClick(() => {
+					this.state.hiddenCols.add(col.source.id);
+					this.renderShell();
+				}));
+		}
+		menu.showAtMouseEvent(event);
 	}
 
 	// =========================================================================
@@ -326,6 +475,7 @@ export class PlotGridView {
 					onAddBeat: () => void this.createNewBeat(),
 					onReorderBeat: (source, target) => void this.reorderBeats(source, target),
 					onCreateFile: (className) => void this.createFileOfClass(className),
+					onColumnMenu: (col, sub, event) => this.showColumnMenu(col, sub, event),
 				});
 				break;
 
@@ -666,6 +816,7 @@ export class PlotGridView {
 			onFilterColumns: (anchorEl) => {
 				this.showColumnFilterPopover(anchorEl);
 			},
+			onAddColumn: () => this.addColumn(),
 			onNewBeat: () => this.handleNewEntity('Beat'),
 			onNewScene: () => this.handleNewEntity('Scene'),
 			onNewArc: () => this.handleNewEntity('Arc'),

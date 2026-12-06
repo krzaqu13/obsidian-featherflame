@@ -204,7 +204,8 @@ export function validatePlotGrid(
 	// V7: Pusta podkolumna (zadeklarowana, ale żaden beat nie ma treści)
 	const emptySubcols: string[] = [];
 	for (const arc of arcs) {
-		const subs = arc.podkolumny.length > 0 ? arc.podkolumny : [null];
+		const visible = arc.podkolumny.filter(item => !arc.hiddenPodkolumny?.includes(item));
+		const subs = visible.length > 0 ? visible : [null];
 		for (const sub of subs) {
 			const filled = beats.some(b => cellValue(b, arc.id, sub).length > 0);
 			if (!filled) {
@@ -219,7 +220,8 @@ export function validatePlotGrid(
 		}
 	}
 	for (const sub of subplots) {
-		const subs = sub.podkolumny.length > 0 ? sub.podkolumny : [null];
+		const visible = sub.podkolumny.filter(item => !sub.hiddenPodkolumny?.includes(item));
+		const subs = visible.length > 0 ? visible : [null];
 		for (const s of subs) {
 			const filled = beats.some(b => cellValue(b, sub.id, s).length > 0);
 			if (!filled) {

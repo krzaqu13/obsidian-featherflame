@@ -48,7 +48,7 @@ export function renderPlotGridSubplotsView(
 			text: `column_order: ${sub.columnOrder}`,
 		});
 
-		const leaves = sub.podkolumny.length > 0 ? sub.podkolumny : [null];
+		const leaves = sub.podkolumny.filter(name => !sub.hiddenPodkolumny?.includes(name)).length > 0 ? sub.podkolumny.filter(name => !sub.hiddenPodkolumny?.includes(name)) : [null];
 		const totalPossible = state.data.beats.length * leaves.length;
 		let filledCount = 0;
 		for (const b of state.data.beats) {

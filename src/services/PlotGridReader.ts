@@ -265,6 +265,7 @@ export class PlotGridReader {
 	enrichSubcolumnsFromBeats(cols: (Arc | Subplot)[], beats: Beat[]): void {
 		for (const col of cols) {
 			const subSet = new Set(col.podkolumny);
+			const hidden = new Set(col.hiddenPodkolumny ?? []);
 			const colType = 'owner' in col ? 'arc' : 'subplot';
 			const newPrefix = `${colType}_${col.id.toLowerCase()}_`;
 			const legacyPrefix = `${LEGACY_PREFIX}${col.id.toLowerCase()}_`;
@@ -280,7 +281,7 @@ export class PlotGridReader {
 						subName = key.slice(legacyPrefix.length).trim();
 					}
 
-					if (subName && !subSet.has(subName)) {
+					if (subName && !subSet.has(subName) && !hidden.has(subName)) {
 						col.podkolumny.push(subName);
 						subSet.add(subName);
 					}
@@ -464,6 +465,7 @@ export class PlotGridReader {
 			kolor: fmString(fm, ['kolor', 'color']) ?? '#c9a24a',
 			columnOrder: fmNumber(fm, COLUMN_ORDER_KEYS) ?? 999,
 			podkolumny,
+			hiddenPodkolumny: fmStringList(fm, 'hidden_subcolumns'),
 			stan: this.parseStan(fm),
 			definitions: defs,
 			// Atrybuty fundamentu postaci (z frontmattera)
@@ -492,6 +494,7 @@ export class PlotGridReader {
 			kolor: fmString(fm, ['kolor', 'color']) ?? '#3f6e8c',
 			columnOrder: fmNumber(fm, COLUMN_ORDER_KEYS) ?? 999,
 			podkolumny,
+			hiddenPodkolumny: fmStringList(fm, 'hidden_subcolumns'),
 			stan: this.parseStan(fm),
 			status: fmString(fm, ['Status', 'status', 'stan']),
 			description: fmString(fm, ['opis', 'description']) ?? '',
@@ -512,6 +515,7 @@ export class PlotGridReader {
 			kolor: fmString(fm, ['kolor', 'color']) ?? '#8a8a8a',
 			columnOrder: fmNumber(fm, COLUMN_ORDER_KEYS) ?? 999,
 			podkolumny: podkolumny.length > 0 ? podkolumny : undefined,
+			hiddenPodkolumny: fmStringList(fm, 'hidden_subcolumns'),
 		};
 	}
 

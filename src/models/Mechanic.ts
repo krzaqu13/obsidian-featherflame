@@ -20,4 +20,6 @@ export interface Mechanic {
 	 * Pusta lista = jedna komórka `mechanic_<id>`.
 	 */
 	podkolumny?: string[];
+	/** Podkolumny ukryte w siatce — wartości w beatach zostają nienaruszone. */
+	hiddenPodkolumny?: string[];
 }

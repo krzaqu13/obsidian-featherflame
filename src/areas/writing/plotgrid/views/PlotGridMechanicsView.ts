@@ -48,7 +48,7 @@ export function renderPlotGridMechanicsView(
 			text: `id: ${mech.id} · column_order: ${mech.columnOrder}`,
 		});
 
-		const leaves = mech.podkolumny && mech.podkolumny.length > 0 ? mech.podkolumny : [null];
+		const leaves = mech.podkolumny?.filter(name => !mech.hiddenPodkolumny?.includes(name)).length ? mech.podkolumny.filter(name => !mech.hiddenPodkolumny?.includes(name)) : [null];
 		const totalPossible = state.data.beats.length * leaves.length;
 		let filledCount = 0;
 		for (const b of state.data.beats) {
@@ -79,7 +79,7 @@ export function renderPlotGridMechanicsView(
 	const table = scrollWrap.createEl('table', { cls: 'ff-pg-arc-table' });
 
 	// Ustal liście (podkolumny): jeśli brak, a to dosing/dawkowanie, domyślne to Wolno, Nie wolno, Notatka
-	let leaves = activeMech.podkolumny && activeMech.podkolumny.length > 0 ? activeMech.podkolumny : [];
+	let leaves = activeMech.podkolumny?.filter(name => !activeMech.hiddenPodkolumny?.includes(name)) ?? [];
 	if (leaves.length === 0 && (activeMech.id === 'dosing' || activeMech.id === 'dawkowanie')) {
 		leaves = ['Wolno', 'Nie wolno', 'Notatka'];
 	}

@@ -1,5 +1,5 @@
 import { Menu, setIcon } from 'obsidian';
-import type { PlotGridState } from '../state/PlotGridState';
+import type { GridCol, PlotGridState } from '../state/PlotGridState';
 import { cellValue } from '../../../../services/PlotGridReader';
 import { renderTensionTempoBars } from '../components/TensionTempoBars';
 import { renderSecretChip } from '../components/SecretChip';
@@ -14,6 +14,7 @@ export interface PlotGridMatrixViewCallbacks {
 	onAddBeat?: () => void;
 	onReorderBeat?: (sourceFilePath: string, targetFilePath: string) => void;
 	onCreateFile?: (className: string) => void;
+	onColumnMenu?: (col: GridCol, sub: string | null, event: MouseEvent) => void;
 }
 
 export function renderPlotGridMatrixView(
@@ -58,6 +59,10 @@ export function renderPlotGridMatrixView(
 
 		thGroup.addEventListener('click', () => {
 			callbacks.onSelectColumn(col.source.id, col.type.toLowerCase() as any);
+		});
+		thGroup.addEventListener('contextmenu', (event: MouseEvent) => {
+			event.preventDefault();
+			callbacks.onColumnMenu?.(col, null, event);
 		});
 	}
 
@@ -116,6 +121,10 @@ export function renderPlotGridMatrixView(
 			});
 			thLeaf.addEventListener('click', () => {
 				callbacks.onSelectColumn(col.source.id, colType, sub);
+			});
+			thLeaf.addEventListener('contextmenu', (event: MouseEvent) => {
+				event.preventDefault();
+				callbacks.onColumnMenu?.(col, sub, event);
 			});
 		}
 	}
