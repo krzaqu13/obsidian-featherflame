@@ -39,23 +39,26 @@ export function renderPlotGridOverview(
 	const list = wrap.createDiv('ff-pg-validations-list');
 	for (const issue of validation.issues) {
 		const row = list.createDiv(`ff-pg-validation-row is-${issue.severity}`);
-		row.createSpan({
-			cls: `ff-pg-val-pill is-${issue.severity}`,
-			text: issue.severity === 'warn' ? 'WARN' : 'INFO',
-		});
 		const content = row.createDiv('ff-pg-val-content');
 		content.createDiv({ cls: 'ff-pg-val-title', text: issue.title });
 		if (issue.detail) content.createDiv({ cls: 'ff-pg-val-detail', text: issue.detail });
 		if (issue.source) content.createDiv({ cls: 'ff-pg-val-source', text: issue.source });
-		appendIssueActions(row, app, issue.source, callbacks);
+
+		const right = row.createDiv('ff-pg-val-right');
+		right.createSpan({
+			cls: `ff-pg-val-pill is-${issue.severity}`,
+			text: issue.severity === 'warn' ? 'WARN' : 'INFO',
+		});
+		appendIssueActions(right, app, issue.source, callbacks);
 	}
 
 	for (const ok of validation.ok) {
 		const row = list.createDiv('ff-pg-validation-row is-ok');
-		row.createSpan({ cls: 'ff-pg-val-pill is-ok', text: 'OK' });
 		const content = row.createDiv('ff-pg-val-content');
 		content.createDiv({ cls: 'ff-pg-val-title', text: ok.title });
 		if (ok.detail) content.createDiv({ cls: 'ff-pg-val-detail', text: ok.detail });
+		const right = row.createDiv('ff-pg-val-right');
+		right.createSpan({ cls: 'ff-pg-val-pill is-ok', text: 'OK' });
 	}
 }
 

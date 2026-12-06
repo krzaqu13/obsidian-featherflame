@@ -9809,13 +9809,22 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .ff-pg-overview .ff-pg-validation-row {
-	flex-wrap: wrap;
+	align-items: flex-start;
+}
+
+.ff-pg-overview .ff-pg-val-right {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 4px;
+	margin-left: auto;
+	flex: 0 0 auto;
 }
 
 .ff-pg-overview .ff-pg-val-actions {
-	flex-direction: row;
-	width: 100%;
-	padding-left: 28px;
+	flex-direction: column;
+	align-items: flex-end;
+	width: auto;
 }
 
 .ff-pg-overview-ok {

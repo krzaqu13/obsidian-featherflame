@@ -916,6 +916,88 @@ export class PlotGridView {
 	// Skróty klawiszowe
 	// =========================================================================
 
+	private gridCells(): Array<Array<{
+		beatFilePath: string;
+		colId: string;
+		sub: string | null;
+		colType: 'arc' | 'subplot' | 'mechanic';
+	}>> {
+		const columns = this.state.data.cols.flatMap(col => {
+			const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
+			const leaves = col.leaves.length > 0 ? col.leaves : [null];
+			return leaves.map(sub => ({ colId: col.source.id, sub, colType }));
+		});
+		return this.state.data.beats.map(beat => columns.map(col => ({
+			beatFilePath: beat.filePath,
+			...col,
+		})));
+	}
+
+	private currentGridPosition(cells: ReturnType<PlotGridView['gridCells']>): { row: number; col: number } {
+		const selection = this.state.selection;
+		if (selection?.kind === 'cell') {
+			const row = cells.findIndex(items => items.some(item => item.beatFilePath === selection.beatFilePath));
+			const col = row >= 0
+				? cells[row]!.findIndex(item => item.colId === selection.colId && item.sub === selection.sub)
+				: 0;
+			return { row: Math.max(0, row), col: Math.max(0, col) };
+		}
+		if (selection?.kind === 'beat') {
+			const row = cells.findIndex(items => items[0]?.beatFilePath === selection.beatFilePath);
+			return { row: Math.max(0, row), col: 0 };
+		}
+		if (selection?.kind === 'column') {
+			const col = cells[0]?.findIndex(item => item.colId === selection.colId && item.sub === selection.sub) ?? 0;
+			const remembered = this.state.lastSelectedCell;
+			const row = remembered
+				? cells.findIndex(items => items.some(item => item.beatFilePath === remembered.beatFilePath))
+				: 0;
+			return { row: Math.max(0, row), col: Math.max(0, col) };
+		}
+		return { row: 0, col: 0 };
+	}
+
+	/** Przesuwa zaznaczenie o wiersz/kolumnę w macierzy. */
+	private moveSelection(dRow: number, dCol: number): void {
+		if (this.state.activeTab !== 'plotgrid') return;
+		const cells = this.gridCells();
+		if (cells.length === 0 || cells[0]!.length === 0) return;
+
+		const position = this.currentGridPosition(cells);
+		const row = Math.min(Math.max(position.row + dRow, 0), cells.length - 1);
+		const colCount = cells[row]!.length;
+		const col = Math.min(Math.max(position.col + dCol, 0), colCount - 1);
+		const target = cells[row]![col]!;
+
+		this.state.selectCell(target.beatFilePath, target.colId, target.sub, target.colType);
+		this.renderShell();
+		this.container.querySelector('.ff-pg-matrix-cell.is-selected')
+			?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	}
+
+	/** Enter otwiera plik odpowiadający aktualnemu zaznaczeniu. */
+	private openCurrentSelection(): void {
+		const selection = this.state.selection;
+		if (!selection) return;
+		let path: string | undefined;
+		switch (selection.kind) {
+			case 'cell':
+			case 'beat':
+				path = selection.beatFilePath;
+				break;
+			case 'scene':
+				path = selection.sceneFilePath;
+				break;
+			case 'column':
+				path = this.state.data.cols.find(col => col.source.id === selection.colId)?.source.filePath;
+				break;
+			case 'secret':
+				path = this.state.data.secrets.find(secret => secret.id === selection.secretId)?.filePath;
+				break;
+		}
+		if (path) void this.plugin.app.workspace.openLinkText(path, '', false);
+	}
+
 	private setupKeyboardShortcuts(): void {
 		if (this.keyHandler) return;
 		this.keyHandler = (e: KeyboardEvent) => {
@@ -924,6 +1006,32 @@ export class PlotGridView {
 				this.state.selection = null;
 				this.plugin.getPlotGridDetailsView()?.clearContent();
 				this.renderShell();
+				return;
+			}
+			if (this.state.activeTab !== 'plotgrid') return;
+
+			const active = document.activeElement as HTMLElement | null;
+			if (active && (
+				active.matches('input, textarea, select') ||
+				active.isContentEditable ||
+				active.closest('.modal-container')
+			)) return;
+
+			const moves: Record<string, [number, number]> = {
+				ArrowUp: [-1, 0],
+				ArrowDown: [1, 0],
+				ArrowLeft: [0, -1],
+				ArrowRight: [0, 1],
+			};
+			const delta = moves[e.key];
+			if (delta) {
+				e.preventDefault();
+				this.moveSelection(delta[0], delta[1]);
+				return;
+			}
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				this.openCurrentSelection();
 			}
 		};
 		window.addEventListener('keydown', this.keyHandler);
