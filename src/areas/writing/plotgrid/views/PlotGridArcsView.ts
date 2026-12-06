@@ -16,26 +16,29 @@ export function renderPlotGridArcsView(
 	callbacks: PlotGridArcsViewCallbacks,
 ): HTMLElement {
 	const layout = container.createDiv('ff-pg-two-col-layout');
+	const visibleArcs = state.data.arcs.filter(arc => !state.hiddenCols.has(arc.id));
 
 	// 1. Lewa kolumna: Lista Arcs
 	const sidebar = layout.createDiv('ff-pg-sidebar-list');
 	sidebar.createDiv({
 		cls: 'ff-pg-sidebar-header',
-		text: `ARCS (${state.data.arcs.length})`,
+		text: `ARCS (${visibleArcs.length})`,
 	});
 
-	if (state.data.arcs.length === 0) {
-		sidebar.createDiv({ cls: 'ff-pg-sidebar-empty', text: 'Brak zdefiniowanych łuków (Class: Arc).' });
+	if (visibleArcs.length === 0) {
+		sidebar.createDiv({ cls: 'ff-pg-sidebar-empty', text: state.data.arcs.length === 0
+			? 'Brak zdefiniowanych łuków (Class: Arc).'
+			: 'Wszystkie łuki są ukryte. Włącz je w menu „Widok" → „Widoczność kolumn".' });
 		return layout;
 	}
 
 	// Wybierz domyślny arc jeśli brak
-	const activeArc = state.data.arcs.find(a => a.id === state.selectedArcId) ?? state.data.arcs[0];
+	const activeArc = visibleArcs.find(a => a.id === state.selectedArcId) ?? visibleArcs[0];
 	if (!state.selectedArcId && activeArc) {
 		state.selectedArcId = activeArc.id;
 	}
 
-	for (const arc of state.data.arcs) {
+	for (const arc of visibleArcs) {
 		const isSelected = activeArc?.id === arc.id;
 		const card = sidebar.createDiv({
 			cls: `ff-pg-sidebar-item${isSelected ? ' is-selected' : ''}`,

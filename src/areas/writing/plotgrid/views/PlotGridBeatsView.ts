@@ -37,7 +37,8 @@ export function renderPlotGridBeatsView(
 
 	// TBODY
 	const tbody = table.createEl('tbody');
-	const totalCols = state.data.cols.length;
+	const visibleCols = state.data.cols.filter(col => !state.hiddenCols.has(col.source.id));
+	const totalCols = visibleCols.length;
 	const totalTableCols = trHead.children.length;
 
 	for (const beat of state.data.beats) {
@@ -70,7 +71,7 @@ export function renderPlotGridBeatsView(
 
 		// KOMÓRKI (np. 4/6)
 		let filledCount = 0;
-		for (const col of state.data.cols) {
+		for (const col of visibleCols) {
 			const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
 			const leaves = col.leaves.length > 0 ? col.leaves : [null];
 			const isFilled = leaves.some(sub => cellValue(beat, col.source.id, sub, colType).length > 0);
@@ -126,7 +127,7 @@ export function renderPlotGridBeatsView(
 			tdEntries.createDiv({ cls: 'ff-pg-beat-entries-head', text: `WPISY — ${beat.name}` });
 
 			const groups: EntryGroupSpec[] = [];
-			for (const col of state.data.cols) {
+			for (const col of visibleCols) {
 				const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
 				const leaves = col.leaves.length > 0 ? col.leaves : [null];
 				const items: EntryGroupSpec['items'] = [];

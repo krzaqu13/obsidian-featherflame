@@ -135,7 +135,8 @@ export class PlotGridView {
 		this.isLoaded = true;
 		this.state.data.cols = this.buildCols();
 		this.runValidation();
-		this.state.autoSelectFirst();
+		// Przy otwarciu PlotGridu nie zaznaczamy żadnej komórki — sidebar
+		// pokazuje widok ogólny liczników i walidacji.
 		this.renderShell();
 		this.onStateChange?.();
 	}

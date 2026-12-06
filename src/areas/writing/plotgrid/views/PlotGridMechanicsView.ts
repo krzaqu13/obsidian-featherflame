@@ -14,25 +14,28 @@ export function renderPlotGridMechanicsView(
 	callbacks: PlotGridMechanicsViewCallbacks,
 ): HTMLElement {
 	const layout = container.createDiv('ff-pg-two-col-layout');
+	const visibleMechs = state.data.mechanics.filter(mech => !state.hiddenCols.has(mech.id));
 
 	// 1. Lewa kolumna: Lista Mechanics
 	const sidebar = layout.createDiv('ff-pg-sidebar-list');
 	sidebar.createDiv({
 		cls: 'ff-pg-sidebar-header',
-		text: `MECHANICS (${state.data.mechanics.length})`,
+		text: `MECHANICS (${visibleMechs.length})`,
 	});
 
-	if (state.data.mechanics.length === 0) {
-		sidebar.createDiv({ cls: 'ff-pg-sidebar-empty', text: 'Brak zdefiniowanych mechanik (Class: Mechanic).' });
+	if (visibleMechs.length === 0) {
+		sidebar.createDiv({ cls: 'ff-pg-sidebar-empty', text: state.data.mechanics.length === 0
+			? 'Brak zdefiniowanych mechanik (Class: Mechanic).'
+			: 'Wszystkie mechaniki są ukryte. Włącz je w menu „Widok" → „Widoczność kolumn".' });
 		return layout;
 	}
 
-	const activeMech = state.data.mechanics.find(m => m.id === state.selectedMechanicId) ?? state.data.mechanics[0];
+	const activeMech = visibleMechs.find(m => m.id === state.selectedMechanicId) ?? visibleMechs[0];
 	if (!state.selectedMechanicId && activeMech) {
 		state.selectedMechanicId = activeMech.id;
 	}
 
-	for (const mech of state.data.mechanics) {
+	for (const mech of visibleMechs) {
 		const isSelected = activeMech?.id === mech.id;
 		const card = sidebar.createDiv({
 			cls: `ff-pg-sidebar-item${isSelected ? ' is-selected' : ''}`,

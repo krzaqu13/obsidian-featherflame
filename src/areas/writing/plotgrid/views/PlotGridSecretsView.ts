@@ -14,6 +14,12 @@ export function renderPlotGridSecretsView(
 	callbacks: PlotGridSecretsViewCallbacks,
 ): HTMLElement {
 	const scrollWrap = container.createDiv('ff-pg-scroll-wrap');
+	if (state.hiddenSecrets) {
+		scrollWrap.createDiv({
+			cls: 'ff-pg-sidebar-empty',
+			text: 'Tajemnice są ukryte. Włącz je w menu „Widok" → „Widoczność kolumn".',
+		});
+	}
 
 	// 1. Tabela Macierzy Sekretów
 	const table = scrollWrap.createEl('table', { cls: 'ff-pg-secrets-matrix-table' });
@@ -37,7 +43,7 @@ export function renderPlotGridSecretsView(
 
 	// TBODY
 	const tbody = table.createEl('tbody');
-	for (const secret of state.data.secrets) {
+	for (const secret of state.hiddenSecrets ? [] : state.data.secrets) {
 		const isSelected = state.selection?.kind === 'secret' && state.selection.secretId === secret.id;
 		const tr = tbody.createEl('tr', {
 			cls: `ff-pg-secret-tr${isSelected ? ' is-selected' : ''}`,

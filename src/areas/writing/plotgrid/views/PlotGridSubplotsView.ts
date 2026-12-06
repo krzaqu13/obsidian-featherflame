@@ -14,25 +14,28 @@ export function renderPlotGridSubplotsView(
 	callbacks: PlotGridSubplotsViewCallbacks,
 ): HTMLElement {
 	const layout = container.createDiv('ff-pg-two-col-layout');
+	const visibleSubs = state.data.subplots.filter(sub => !state.hiddenCols.has(sub.id));
 
 	// 1. Lewa kolumna: Lista Subplots
 	const sidebar = layout.createDiv('ff-pg-sidebar-list');
 	sidebar.createDiv({
 		cls: 'ff-pg-sidebar-header',
-		text: `SUBPLOTS (${state.data.subplots.length})`,
+		text: `SUBPLOTS (${visibleSubs.length})`,
 	});
 
-	if (state.data.subplots.length === 0) {
-		sidebar.createDiv({ cls: 'ff-pg-sidebar-empty', text: 'Brak zdefiniowanych wątków (Class: Subplot).' });
+	if (visibleSubs.length === 0) {
+		sidebar.createDiv({ cls: 'ff-pg-sidebar-empty', text: state.data.subplots.length === 0
+			? 'Brak zdefiniowanych wątków (Class: Subplot).'
+			: 'Wszystkie wątki są ukryte. Włącz je w menu „Widok" → „Widoczność kolumn".' });
 		return layout;
 	}
 
-	const activeSub = state.data.subplots.find(s => s.id === state.selectedSubplotId) ?? state.data.subplots[0];
+	const activeSub = visibleSubs.find(s => s.id === state.selectedSubplotId) ?? visibleSubs[0];
 	if (!state.selectedSubplotId && activeSub) {
 		state.selectedSubplotId = activeSub.id;
 	}
 
-	for (const sub of state.data.subplots) {
+	for (const sub of visibleSubs) {
 		const isSelected = activeSub?.id === sub.id;
 		const card = sidebar.createDiv({
 			cls: `ff-pg-sidebar-item${isSelected ? ' is-selected' : ''}`,
