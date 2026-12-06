@@ -5,7 +5,7 @@ export interface CreateEntityField {
 	key: string;
 	/** Etykieta w kreatorze. */
 	label: string;
-	type?: 'text' | 'number' | 'textarea';
+	type?: 'text' | 'number' | 'textarea' | 'list';
 	required?: boolean;
 	default?: string | number;
 	placeholder?: string;
@@ -57,14 +57,14 @@ export class CreateEntityModal extends Modal {
 			if (field.type === 'textarea') {
 				control = row.createEl('textarea', {
 					cls: 'ff-pg-create-modal-input',
-					attr: { rows: '3', placeholder: field.placeholder ?? '' },
+					attr: { rows: '3', placeholder: field.placeholder ?? field.hint ?? '' },
 				});
 			} else {
 				const input = row.createEl('input', {
 					cls: 'ff-pg-create-modal-input',
 					attr: {
 						type: field.type === 'number' ? 'number' : 'text',
-						placeholder: field.placeholder ?? '',
+						placeholder: field.placeholder ?? (field.type === 'list' ? 'po przecinku' : ''),
 					},
 				});
 				control = input;
@@ -110,7 +110,14 @@ export class CreateEntityModal extends Modal {
 			for (const field of this.options.fields) {
 				const value = values[field.key];
 				if (!value) continue;
-				lines.push(`${field.key}: ${field.type === 'number' ? Number(value) : this.quote(value)}`);
+				if (field.type === 'list') {
+					lines.push(`${field.key}:`);
+					for (const item of value.split(',').map(item => item.trim()).filter(Boolean)) {
+						lines.push(`  - ${this.quote(item)}`);
+					}
+				} else {
+					lines.push(`${field.key}: ${field.type === 'number' ? Number(value) : this.quote(value)}`);
+				}
 			}
 			lines.push('---', '', '');
 
@@ -131,58 +138,5 @@ export class CreateEntityModal extends Modal {
 
 	onClose(): void {
 		this.contentEl.empty();
-	}
-}
-
-/** Pola frontmattera dla klas widocznych w PlotGridzie. */
-export function fieldsForClass(className: string, defaults: { order?: number; beatModel?: string } = {}): CreateEntityField[] {
-	switch (className) {
-		case 'Beat':
-			return [
-				{ key: 'Nazwa', label: 'Nazwa', required: true, default: 'Nowy beat' },
-				{ key: 'Act', label: 'Act', type: 'number', default: 1 },
-				{ key: 'Order', label: 'Order', type: 'number', default: defaults.order ?? 1 },
-				{ key: 'Beat Model', label: 'Beat Model', default: defaults.beatModel ?? 'Story Beat' },
-				{ key: 'Opis', label: 'Opis', type: 'textarea' },
-				{ key: 'Range', label: 'Range' },
-				{ key: 'StoryTension', label: 'StoryTension', type: 'number' },
-				{ key: 'StoryPacing', label: 'StoryPacing', type: 'number' },
-				{ key: 'POV', label: 'POV' },
-				{ key: 'Status', label: 'Status', default: 'open' },
-			];
-		case 'Scene':
-			return [
-				{ key: 'Title', label: 'Title', required: true, default: 'Nowa scena' },
-				{ key: 'Act', label: 'Act', type: 'number', default: 1 },
-				{ key: 'Chapter', label: 'Chapter', type: 'number', default: 1 },
-				{ key: 'Status', label: 'Status', default: 'Planowane' },
-			];
-		case 'Arc':
-		case 'Subplot':
-			return [
-				{ key: 'Nazwa', label: 'Nazwa', required: true, default: `Nowy ${className.toLowerCase()}` },
-				{ key: 'Owner', label: 'Owner' },
-				{ key: 'Kolor', label: 'Kolor', default: '#6366f1' },
-				{ key: 'ColumnOrder', label: 'ColumnOrder', type: 'number', default: 1 },
-				{ key: 'Stan', label: 'Stan', default: 'zatw' },
-			];
-		case 'Mechanic':
-			return [
-				{ key: 'Nazwa', label: 'Nazwa', required: true, default: 'Nowa mechanika' },
-				{ key: 'Kolor', label: 'Kolor', default: '#f59e0b' },
-				{ key: 'ColumnOrder', label: 'ColumnOrder', type: 'number', default: 1 },
-			];
-		case 'Secret':
-			return [
-				{ key: 'Tytul', label: 'Tytul', required: true, default: 'Nowa tajemnica' },
-				{ key: 'Prawda', label: 'Prawda', type: 'textarea' },
-				{ key: 'KtoWie', label: 'KtoWie' },
-				{ key: 'TargetBeat', label: 'TargetBeat' },
-				{ key: 'twist', label: 'twist', default: 'nie' },
-				{ key: 'seed_required', label: 'seed_required', default: 'tak' },
-				{ key: 'Status', label: 'Status', default: 'open' },
-			];
-		default:
-			return [{ key: 'Nazwa', label: 'Nazwa', required: true, default: `Nowy ${className}` }];
 	}
 }

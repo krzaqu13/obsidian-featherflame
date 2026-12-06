@@ -5,7 +5,8 @@ import { PlotGridReader, cellValue } from '../../services/PlotGridReader';
 import { SceneReader } from '../../services/SceneReader';
 import { validatePlotGrid } from './PlotGridValidator';
 import { renderPlotGridTopbarControls } from './plotgrid/components/PlotGridHeader';
-import { CreateEntityModal, fieldsForClass } from './plotgrid/components/CreateEntityModal';
+import { CreateEntityModal } from './plotgrid/components/CreateEntityModal';
+import { getEntitySpec } from './plotgrid/entitySpecs';
 import type { PlotGridDrawerCallbacks } from './plotgrid/drawer/PlotGridDrawer';
 import { renderPlotGridMatrixView } from './plotgrid/views/PlotGridMatrixView';
 import { renderPlotGridBeatsView } from './plotgrid/views/PlotGridBeatsView';
@@ -14,7 +15,6 @@ import { renderPlotGridArcsView } from './plotgrid/views/PlotGridArcsView';
 import { renderPlotGridSubplotsView } from './plotgrid/views/PlotGridSubplotsView';
 import { renderPlotGridMechanicsView } from './plotgrid/views/PlotGridMechanicsView';
 import { renderPlotGridSecretsView } from './plotgrid/views/PlotGridSecretsView';
-import type { BookRole } from '../../models/BookConfig';
 import type { Arc } from '../../models/Arc';
 import type { Subplot } from '../../models/Subplot';
 import type { Mechanic } from '../../models/Mechanic';
@@ -141,61 +141,81 @@ export class PlotGridView {
 		this.onStateChange?.();
 	}
 
-	/** Otwiera kreator pliku — pola odpowiadają frontmatterowi danej klasy. */
-	private openCreateEntity(className: string, role: BookRole | null, fallbackFolder: string): void {
+	/** Otwiera kreator pliku — kontrakt klasy pochodzi z rejestru encji. */
+	private openCreateEntity(className: string): void {
 		const project = this.plugin.projectManager.getActiveProject();
 		if (!project) return;
+		const spec = getEntitySpec(className, {
+			order: this.state.data.beats.length + 1,
+			beatModel: this.plugin.structureManager.getActiveProfile()?.name ?? 'Story Beat',
+		});
+		if (!spec) {
+			new Notice(`Nieobsługiwana klasa: ${className}`);
+			return;
+		}
 
 		const bookFile = this.plugin.bookConfigService.getBookFile(project.filePath);
 		const config = bookFile ? this.plugin.bookConfigService.getConfigFromCache(bookFile) : null;
-		const folder = (role && config?.folders?.[role]) || `${project.rootFolder}/${fallbackFolder}`;
-		const isBeat = className === 'Beat';
-		const order = this.state.data.beats.length + 1;
-		const beatModel = this.plugin.structureManager.getActiveProfile()?.name ?? 'Story Beat';
+		const folder = config?.folders?.[spec.role] || `${project.rootFolder}/${spec.fallbackFolder}`;
 
 		new CreateEntityModal(this.plugin.app, {
 			className,
-			fields: fieldsForClass(className, { order, beatModel }),
+			fields: spec.fields,
 			prepare: async () => { await this.plugin.bookService.ensureFolder(folder); },
 			buildFilePath: (values) => {
-				const raw = isBeat
-					? (values['Nazwa'] ?? '')
-					: (values['Nazwa'] || values['Title'] || values['Tytul'] || `Nowy ${className}`);
+				const raw = values[spec.nameKey] || `Nowy ${className}`;
 				const name = raw.replace(/[\\/:*?"<>|]/g, '-').trim() || `Nowy ${className}`;
-				const prefix = isBeat ? `${String(values['Order'] || order).padStart(2, '0')} - ` : '';
+				const orderValue = Number(values['Order']);
+				const prefix = spec.beatPrefix && Number.isFinite(orderValue) && orderValue > 0
+					? `${String(orderValue).padStart(2, '0')} - ` : '';
 				return `${folder}/${prefix}${name}.md`;
 			},
-			onCreated: (path) => {
-				void this.afterEntityCreated(path, isBeat);
-			},
+			onCreated: (path) => { void this.afterEntityCreated(path, className); },
 		}).open();
 	}
 
-	private async afterEntityCreated(path: string, isBeat: boolean): Promise<void> {
+	private async afterEntityCreated(path: string, className: string): Promise<void> {
 		await this.loadData();
-		if (isBeat) {
-			this.state.selectBeat(path);
-			this.renderShell();
+		const data = this.state.data;
+		switch (className) {
+			case 'Beat':
+				this.state.selectBeat(path);
+				break;
+			case 'Scene':
+				this.state.selectScene(path);
+				break;
+			case 'Arc': {
+				const arc = data.arcs.find(item => item.filePath === path);
+				if (arc) this.state.selectColumn(arc.id, 'arc');
+				break;
+			}
+			case 'Subplot': {
+				const subplot = data.subplots.find(item => item.filePath === path);
+				if (subplot) this.state.selectColumn(subplot.id, 'subplot');
+				break;
+			}
+			case 'Mechanic': {
+				const mechanic = data.mechanics.find(item => item.filePath === path);
+				if (mechanic) this.state.selectColumn(mechanic.id, 'mechanic');
+				break;
+			}
+			case 'Secret': {
+				const secret = data.secrets.find(item => item.filePath === path);
+				if (secret) this.state.selectSecret(secret.id);
+				break;
+			}
 		}
+		this.renderShell();
+		this.onStateChange?.();
 	}
 
 	private createNewBeat(): void {
-		this.openCreateEntity('Beat', 'beats', 'Beats');
+		this.openCreateEntity('Beat');
 	}
 
 	/** Menu klasy w nagłówku otwiera kreator dla wybranego typu pliku. */
 	private createFileOfClass(className: string): void {
-		const roles: Record<string, { role: BookRole; folder: string }> = {
-			Beat: { role: 'beats', folder: 'Beats' },
-			Scene: { role: 'scenes', folder: 'Scenes' },
-			Arc: { role: 'arcs', folder: 'Arcs' },
-			Subplot: { role: 'subplots', folder: 'Subplots' },
-			Mechanic: { role: 'mechanics', folder: 'Mechanics' },
-			Secret: { role: 'secrets', folder: 'Secrets' },
-		};
-		const spec = roles[className];
-		if (!spec) return;
-		this.openCreateEntity(className, spec.role, spec.folder);
+		this.openCreateEntity(className);
 	}
 
 	/** Przenosi beat w listie i zapisuje nową kolejność w polach `Order`. */
@@ -746,7 +766,7 @@ export class PlotGridView {
 	// =========================================================================
 
 	private handleNewEntity(type: string): void {
-		new Notice(`Tworzenie nowej encji "${type}" w folderze książki.`);
+		this.createFileOfClass(type);
 	}
 
 	// =========================================================================
