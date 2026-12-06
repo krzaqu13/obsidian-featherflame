@@ -66,6 +66,11 @@ export class PlotGridView {
 	render(targetTab?: PlotGridTabId): void {
 		if (targetTab) {
 			this.state.switchTab(targetTab);
+			// Świeże otwarcie PlotGridu zawsze zaczyna się od przeglądu.
+			if (!this.isLoaded && this.state.selection) {
+				this.state.selection = null;
+				this.state.closeDrawer();
+			}
 		}
 		this.container.empty();
 		this.container.addClass('ff-plotgrid-root');
@@ -614,15 +619,10 @@ export class PlotGridView {
 	// =========================================================================
 
 	private async updateDetailsSidebar(): Promise<void> {
-		if (!this.state.selection) {
-			const view = this.plugin.getPlotGridDetailsView();
-			view?.clearContent();
-			return;
-		}
-
+		// Nawet gdy nic nie jest zaznaczone, panel musi być otwarty — pokazuje
+		// wtedy widok ogólny (liczniki i walidację).
 		const detailsView = await this.plugin.openPlotGridDetails();
 		if (!detailsView) return;
-
 		detailsView.updateContent(this.state, this.getDrawerCallbacks());
 	}
 
