@@ -1,40 +1,5 @@
 import type { ValidationResult } from '../../PlotGridValidator';
 
-export interface ValidationBadgeOptions {
-	validation: ValidationResult;
-	onClick?: () => void;
-}
-
-/**
- * Renderuje odznakę podsumowania walidacji (np. "0 ostrzeżeń", "2 ostrzeżenia").
- */
-export function renderValidationBadge(container: HTMLElement, options: ValidationBadgeOptions): HTMLElement {
-	const warnCount = options.validation.issues.filter(i => i.severity === 'warn').length;
-	const badge = container.createEl('button', {
-		cls: `ff-pg-badge ff-pg-badge-validation${warnCount > 0 ? ' has-warnings' : ' is-clean'}`,
-		attr: { type: 'button' },
-	});
-
-	const text = warnCount === 0
-		? '0 ostrzeżeń'
-		: warnCount === 1
-		? '1 ostrzeżenie'
-		: warnCount < 5
-		? `${warnCount} ostrzeżenia`
-		: `${warnCount} ostrzeżeń`;
-
-	badge.setText(text);
-
-	if (options.onClick) {
-		badge.addEventListener('click', (e) => {
-			e.stopPropagation();
-			options.onClick?.();
-		});
-	}
-
-	return badge;
-}
-
 /**
  * Renderuje sekcję zielonych boksów potwierdzeń reguł walidacji
  * pod macierzą w widoku Secrets (np. "OK Każda odsłona pełna ma wcześniejszy zasiew").

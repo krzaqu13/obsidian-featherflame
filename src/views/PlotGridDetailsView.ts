@@ -58,7 +58,10 @@ export class PlotGridDetailsView extends ItemView {
 		this.bodyEl.empty();
 
 		if (!state.selection) {
-			renderPlotGridOverview(this.bodyEl, state, callbacks);
+			renderPlotGridOverview(this.bodyEl, this.plugin.app, state, {
+				onOpenSource: source => callbacks.onOpenFile(source),
+				onShowBeat: callbacks.onShowBeat,
+			});
 			return;
 		}
 
@@ -72,7 +75,11 @@ export class PlotGridDetailsView extends ItemView {
 		if (!this.bodyEl) return;
 		this.bodyEl.empty();
 		if (this.lastState) {
-			renderPlotGridOverview(this.bodyEl, this.lastState, this.lastCallbacks ?? {});
+			const callbacks = this.lastCallbacks;
+			renderPlotGridOverview(this.bodyEl, this.plugin.app, this.lastState, {
+				onOpenSource: source => callbacks?.onOpenFile(source),
+				onShowBeat: callbacks?.onShowBeat,
+			});
 		} else {
 			this.renderEmpty();
 		}

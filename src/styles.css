@@ -9731,22 +9731,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	margin-top: 2px;
 }
 
-/* Panel walidacji otwierany z odznaki w topbarze. */
-.ff-pg-validation-panel {
-	width: min(640px, 92vw);
-}
-
-.ff-pg-validation-panel .ff-pg-validations-list {
-	max-height: 60vh;
-	overflow-y: auto;
-}
-
-.ff-pg-validation-summary {
-	font-size: var(--font-ui-smaller);
-	color: var(--text-muted);
-	margin-bottom: 12px;
-}
-
 .ff-pg-validation-row.is-info {
 	background: var(--background-secondary);
 }
@@ -9780,15 +9764,13 @@ button.feather-flame-beat-stage-btn.is-active {
 	padding: 2px 8px;
 }
 
-.ff-pg-validation-panel-footer {
-	display: flex;
-	justify-content: flex-end;
-	margin-top: 12px;
-}
-
 /* Widok ogólny w sidebarze — gdy brak zaznaczenia w PlotGridzie. */
 .ff-pg-overview {
-	padding: 4px 2px;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	overflow-y: auto;
+	padding: 16px 14px 24px;
 }
 
 .ff-pg-overview-title {
@@ -9807,12 +9789,33 @@ button.feather-flame-beat-stage-btn.is-active {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px;
-	margin-bottom: 16px;
+	margin-bottom: 10px;
+}
+
+.ff-pg-overview-summary {
+	font-size: var(--font-ui-smaller);
+	font-weight: 600;
+	color: var(--text-normal);
+	margin-bottom: 10px;
 }
 
 .ff-pg-overview-validation {
 	border-top: 1px solid var(--background-modifier-border);
 	padding-top: 12px;
+}
+
+.ff-pg-overview .ff-pg-validations-list {
+	gap: 8px;
+}
+
+.ff-pg-overview .ff-pg-validation-row {
+	flex-wrap: wrap;
+}
+
+.ff-pg-overview .ff-pg-val-actions {
+	flex-direction: row;
+	width: 100%;
+	padding-left: 28px;
 }
 
 .ff-pg-overview-ok {

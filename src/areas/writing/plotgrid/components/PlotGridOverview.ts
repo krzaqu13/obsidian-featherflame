@@ -1,14 +1,18 @@
+import { App, TFile } from 'obsidian';
 import type { PlotGridState } from '../state/PlotGridState';
 import { computeConfidenceCounts, renderConfidenceCounters } from './ConfidenceCounters';
-import { renderValidationBadge } from './ValidationBadge';
 
 export interface PlotGridOverviewCallbacks {
-	onValidationClick?: () => void;
+	/** Otwiera plik wskazany w ostrzeżeniu. */
+	onOpenSource?: (source: string) => void;
+	/** Zaznacza beat w siatce. */
+	onShowBeat?: (filePath: string) => void;
 }
 
 /** Widok ogólny w prawym sidebarze — wyświetlany, gdy nic nie jest zaznaczone. */
 export function renderPlotGridOverview(
 	container: HTMLElement,
+	app: App,
 	state: PlotGridState,
 	callbacks: PlotGridOverviewCallbacks,
 ): void {
@@ -23,39 +27,55 @@ export function renderPlotGridOverview(
 	stats.createSpan({ cls: 'ff-pg-badge', text: `${state.data.cols.length} kolumn` });
 	stats.createSpan({ cls: 'ff-pg-badge', text: `${state.data.secrets.length} sekretów` });
 	renderConfidenceCounters(stats, computeConfidenceCounts(state));
-	renderValidationBadge(stats, {
-		validation: state.data.validation,
-		onClick: callbacks.onValidationClick,
+
+	const validation = state.data.validation;
+	const warns = validation.issues.filter(issue => issue.severity === 'warn').length;
+	const infos = validation.issues.length - warns;
+	wrap.createDiv({
+		cls: 'ff-pg-overview-summary',
+		text: `Walidacja: ${warns} ostrzeżeń · ${infos} informacji · ${validation.ok.length} reguł bez zarzutu`,
 	});
 
-	const issues = state.data.validation.issues;
-	const validation = wrap.createDiv('ff-pg-overview-validation');
-	validation.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'WALIDACJA' });
-	if (issues.length === 0) {
-		validation.createDiv({
-			cls: 'ff-pg-overview-ok',
-			text: 'Brak ostrzeżeń i informacji.',
+	const list = wrap.createDiv('ff-pg-validations-list');
+	for (const issue of validation.issues) {
+		const row = list.createDiv(`ff-pg-validation-row is-${issue.severity}`);
+		row.createSpan({
+			cls: `ff-pg-val-pill is-${issue.severity}`,
+			text: issue.severity === 'warn' ? 'WARN' : 'INFO',
 		});
-	} else {
-		const list = validation.createDiv('ff-pg-validations-list');
-		for (const issue of issues) {
-			const row = list.createDiv(`ff-pg-validation-row is-${issue.severity}`);
-			row.createSpan({
-				cls: `ff-pg-val-pill is-${issue.severity}`,
-				text: issue.severity === 'warn' ? 'WARN' : 'INFO',
-			});
-			const content = row.createDiv('ff-pg-val-content');
-			content.createDiv({ cls: 'ff-pg-val-title', text: issue.title });
-			if (issue.detail) content.createDiv({ cls: 'ff-pg-val-detail', text: issue.detail });
-			if (issue.source) content.createDiv({ cls: 'ff-pg-val-source', text: issue.source });
-		}
+		const content = row.createDiv('ff-pg-val-content');
+		content.createDiv({ cls: 'ff-pg-val-title', text: issue.title });
+		if (issue.detail) content.createDiv({ cls: 'ff-pg-val-detail', text: issue.detail });
+		if (issue.source) content.createDiv({ cls: 'ff-pg-val-source', text: issue.source });
+		appendIssueActions(row, app, issue.source, callbacks);
 	}
 
-	const okCount = state.data.validation.ok.length;
-	if (okCount > 0) {
-		validation.createDiv({
-			cls: 'ff-pg-overview-ok',
-			text: `${okCount} reguł bez zarzutu — kliknij odznakę walidacji, aby zobaczyć listę.`,
-		});
+	for (const ok of validation.ok) {
+		const row = list.createDiv('ff-pg-validation-row is-ok');
+		row.createSpan({ cls: 'ff-pg-val-pill is-ok', text: 'OK' });
+		const content = row.createDiv('ff-pg-val-content');
+		content.createDiv({ cls: 'ff-pg-val-title', text: ok.title });
+		if (ok.detail) content.createDiv({ cls: 'ff-pg-val-detail', text: ok.detail });
+	}
+}
+
+function appendIssueActions(
+	row: HTMLElement,
+	app: App,
+	source: string,
+	callbacks: PlotGridOverviewCallbacks,
+): void {
+	const file = app.vault.getAbstractFileByPath(source);
+	if (!(file instanceof TFile)) return;
+
+	const actions = row.createDiv('ff-pg-val-actions');
+	actions.createEl('button', { text: 'Otwórz plik' })
+		.addEventListener('click', () => callbacks.onOpenSource?.(source));
+
+	const fm = app.metadataCache.getFileCache(file)?.frontmatter;
+	const cls = fm?.['Class'] ?? fm?.['class'];
+	if (typeof cls === 'string' && cls.toLowerCase().trim() === 'beat') {
+		actions.createEl('button', { text: 'Pokaż w siatce' })
+			.addEventListener('click', () => callbacks.onShowBeat?.(source));
 	}
 }

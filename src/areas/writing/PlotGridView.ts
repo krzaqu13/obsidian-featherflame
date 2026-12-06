@@ -1,7 +1,6 @@
 import { App, Menu, Notice, setIcon, TFile } from 'obsidian';
 import { PlotGridWriter, type PlotGridColumnKind, type PlotGridColumnRef } from '../../services/plotGridWriter';
 import { SubcolumnModal } from './plotgrid/components/SubcolumnModal';
-import { openValidationPanel } from './plotgrid/components/ValidationPanel';
 import { ConfirmModal } from './SceneDetails';
 import type FeatherFlamePlugin from '../../main';
 import { PlotGridState, type GridCol, type PlotGridTabId } from './plotgrid/state/PlotGridState';
@@ -332,20 +331,6 @@ export class PlotGridView {
 		}).open();
 	}
 
-	/** Panel walidacji — otwierany z odznaki w widoku ogólnym sidebara. */
-	private showValidationPanel(): void {
-		openValidationPanel(this.plugin.app, {
-			validation: this.state.data.validation,
-			onOpenSource: source => {
-				void this.plugin.app.workspace.openLinkText(source, '', false);
-			},
-			onShowBeat: filePath => {
-				this.state.selectBeat(filePath);
-				this.renderShell();
-			},
-		});
-	}
-
 	private async moveSubcolumn(col: GridCol, sub: string, delta: number): Promise<void> {
 		const names = col.leaves.filter((leaf): leaf is string => !!leaf);
 		const from = names.indexOf(sub);
@@ -642,7 +627,6 @@ export class PlotGridView {
 
 	private getDrawerCallbacks(): PlotGridDrawerCallbacks {
 		return {
-			onValidationClick: () => this.showValidationPanel(),
 			onClose: () => {
 				this.state.closeDrawer();
 				this.state.selection = null;
