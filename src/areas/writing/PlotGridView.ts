@@ -114,6 +114,15 @@ export class PlotGridView {
 		if (!project?.rootFolder) return;
 
 		const root = project.rootFolder.replace(/\\/g, '/').replace(/\/$/, '');
+
+		// Stan widoku jest zapisany w pliku książki — nie tylko w pamięci.
+		const bookFile = this.plugin.bookConfigService.getBookFile(project.filePath);
+		const bookConfig = bookFile ? this.plugin.bookConfigService.getConfigFromCache(bookFile) : null;
+		if (bookConfig) {
+			this.state.hiddenCols = new Set(bookConfig.hiddenColumns ?? []);
+			this.state.hiddenSecrets = bookConfig.hiddenSecrets ?? false;
+		}
+
 		const reader = new PlotGridReader(this.plugin.app, root);
 		const sceneReader = new SceneReader(this.plugin.app);
 
@@ -430,6 +439,7 @@ export class PlotGridView {
 				.setIcon('eye-off')
 				.onClick(() => {
 					this.state.hiddenCols.add(col.source.id);
+					this.persistViewState();
 					this.renderShell();
 				}));
 		}
@@ -843,6 +853,18 @@ export class PlotGridView {
 	// Filtrowanie kolumn (Dropdown / Popover)
 	// =========================================================================
 
+	/** Zapisuje widoczność kolumn i tajemnic do pliku aktywnej książki. */
+	private persistViewState(): void {
+		const project = this.plugin.projectManager.getActiveProject();
+		if (!project) return;
+		const file = this.plugin.bookConfigService.getBookFile(project.filePath);
+		if (!file) return;
+		void this.plugin.bookConfigService.patchConfig(file, {
+			hiddenColumns: [...this.state.hiddenCols],
+			hiddenSecrets: this.state.hiddenSecrets,
+		});
+	}
+
 	private showColumnFilterPopover(anchorEl: HTMLElement): void {
 		const existing = document.querySelector('.ff-pg-filter-popover');
 		if (existing) {
@@ -881,6 +903,7 @@ export class PlotGridView {
 				} else {
 					this.state.hiddenCols.add(id);
 				}
+				this.persistViewState();
 				this.renderShell();
 				this.onStateChange?.();
 			});
@@ -895,6 +918,7 @@ export class PlotGridView {
 		secItem.createSpan({ text: 'Tajemnice (Secrets)' });
 		secCb.addEventListener('change', () => {
 			this.state.hiddenSecrets = !secCb.checked;
+			this.persistViewState();
 			this.renderShell();
 			this.onStateChange?.();
 		});

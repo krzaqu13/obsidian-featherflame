@@ -151,6 +151,25 @@ test('book file keeps active marker, structure profile and story beats', () => {
 	assert.equal(deactivated.storyBeats?.loadedTabs.length, config.storyBeats.loadedTabs.length);
 });
 
+test('book file keeps hidden PlotGrid columns and secrets', () => {
+	const config = createEmptyBookConfig();
+	config.hiddenColumns = ['merharin', 'organizacja'];
+	config.hiddenSecrets = true;
+	const content = generateBookFileContent(config, 'Test');
+
+	const parsed = parseBookFile(content)!;
+	assert.deepEqual(parsed.hiddenColumns, ['merharin', 'organizacja']);
+	assert.equal(parsed.hiddenSecrets, true);
+
+	const cleared = parseBookFile(updateBookFileContent(content, {
+		...config,
+		hiddenColumns: [],
+		hiddenSecrets: false,
+	}))!;
+	assert.deepEqual(cleared.hiddenColumns, []);
+	assert.equal(cleared.hiddenSecrets, false);
+});
+
 test('parseBookFile rejects a non-book note and accepts legacy Class: Project', () => {
 	assert.equal(parseBookFile('---\nClass: Scene\n---\n'), null);
 	assert.ok(parseBookFile('---\nClass: Project\n---\n'));

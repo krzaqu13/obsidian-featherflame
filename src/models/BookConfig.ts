@@ -90,6 +90,9 @@ export interface BookFileConfig {
 	customAreaFolders: Record<string, string>;
 	customAreaNames: Record<string, string>;
 	customAreaColors: Record<string, string>;
+	/** Widoczność kolumn PlotGridu — zapisywana w pliku książki, nie w pamięci. */
+	hiddenColumns?: string[];
+	hiddenSecrets?: boolean;
 	/** Aktywna książka — znacznik `active: true` w pliku md, nie wskaźnik w `data.json`. */
 	active?: boolean;
 	/** Pełny profil struktury — źródło prawdy w pliku książki. */
@@ -115,6 +118,8 @@ export function createEmptyBookConfig(): BookFileConfig {
 		customAreaFolders: {},
 		customAreaNames: {},
 		customAreaColors: {},
+		hiddenColumns: [],
+		hiddenSecrets: false,
 		active: false,
 	};
 }

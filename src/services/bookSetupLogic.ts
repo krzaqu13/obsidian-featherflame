@@ -86,6 +86,8 @@ const BOOK_CONFIG_KEYS = new Set([
 	'custom_area_names',
 	'custom_area_colors',
 	'active',
+	'plotgrid_hidden_columns',
+	'plotgrid_hidden_secrets',
 	'structure_profile',
 	'story_beats',
 	...BOOK_ROLES.map(role => `folder_${role}`),
@@ -344,6 +346,11 @@ export function parseBookConfigFromFrontmatter(fm: Record<string, unknown>): Boo
 	}
 
 	config.active = fm['active'] === true || fm['active'] === 'true';
+	config.hiddenColumns = Array.isArray(fm['plotgrid_hidden_columns'])
+		? (fm['plotgrid_hidden_columns'] as unknown[]).map(String)
+		: [];
+	config.hiddenSecrets = fm['plotgrid_hidden_secrets'] === true
+		|| fm['plotgrid_hidden_secrets'] === 'true';
 
 	if (typeof fm['structure_profile'] === 'string') {
 		try {
@@ -429,6 +436,10 @@ export function bookConfigToFrontmatter(config: BookFileConfig): Record<string, 
 	if (config.fieldAliases.length > 0) fm['field_aliases'] = config.fieldAliases;
 	if (config.customAreas.length > 0) fm['custom_areas'] = config.customAreas;
 	if (config.active) fm['active'] = true;
+	if (config.hiddenColumns && config.hiddenColumns.length > 0) {
+		fm['plotgrid_hidden_columns'] = config.hiddenColumns;
+	}
+	if (config.hiddenSecrets) fm['plotgrid_hidden_secrets'] = true;
 	if (config.structureProfile) fm['structure_profile'] = JSON.stringify(config.structureProfile);
 	if (config.storyBeats && config.storyBeats.loadedTabs.length > 0) {
 		fm['story_beats'] = JSON.stringify(config.storyBeats);
