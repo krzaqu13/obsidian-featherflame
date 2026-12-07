@@ -6267,13 +6267,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	min-width: 0;
 }
 
-.ff-plotgrid-toolbar-orient {
-	display: flex;
-	gap: 4px;
-	align-items: center;
-	flex-shrink: 0;
-}
-
 /* ── Dropdown filtra ───────────────────────────────────── */
 
 .ff-plotgrid-filter-wrap {
@@ -8481,16 +8474,6 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 /* ── Pill Buttons & Controls ─────────────────────────────────────────── */
-
-.ff-pg-orient-group {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	background: var(--background-secondary);
-	padding: 3px 6px;
-	border-radius: 8px;
-	border: 1px solid var(--background-modifier-border);
-}
 
 .ff-pg-control-label {
 	font-size: 10px;

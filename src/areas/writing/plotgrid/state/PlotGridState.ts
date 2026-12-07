@@ -15,8 +15,6 @@ export type PlotGridTabId =
 	| 'mechanics'
 	| 'secrets';
 
-export type PlotGridOrient = 'rows' | 'cols';
-
 export type DrawerTabMode = 'cell' | 'column';
 
 export type PlotGridSelection =
@@ -70,7 +68,6 @@ export interface PlotGridData {
 
 export class PlotGridState {
 	public activeTab: PlotGridTabId = 'plotgrid';
-	public orient: PlotGridOrient = 'rows';
 	public drawerOpen: boolean = false;
 	public drawerMode: DrawerTabMode = 'cell';
 	public selection: PlotGridSelection = null;

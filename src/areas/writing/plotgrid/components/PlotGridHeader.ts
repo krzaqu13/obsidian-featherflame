@@ -4,7 +4,6 @@ import type { FeatherFlameProject } from '../../../../models/Project';
 
 export interface PlotGridHeaderCallbacks {
 	onTabChange: (tabId: PlotGridTabId) => void;
-	onOrientChange: (orient: 'rows' | 'cols') => void;
 	onRescan: () => void;
 	onFilterColumns: (anchorEl: HTMLElement) => void;
 	onNewBeat?: () => void;
@@ -47,20 +46,6 @@ export function renderPlotGridTopbarControls(
 
 		menuBtn.addEventListener('click', (e: MouseEvent) => {
 			const menu = new Menu();
-
-			menu.addItem(item => {
-				item.setTitle('Beaty w wierszach')
-					.setChecked(state.orient === 'rows')
-					.onClick(() => callbacks.onOrientChange('rows'));
-			});
-
-			menu.addItem(item => {
-				item.setTitle('Beaty w kolumnach')
-					.setChecked(state.orient === 'cols')
-					.onClick(() => callbacks.onOrientChange('cols'));
-			});
-
-			menu.addSeparator();
 
 			menu.addItem(item => {
 				item.setTitle('+ Kolumna...')

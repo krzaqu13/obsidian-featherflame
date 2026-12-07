@@ -822,11 +822,6 @@ export class PlotGridView {
 				this.renderShell();
 				this.onStateChange?.();
 			},
-			onOrientChange: (orient) => {
-				this.state.orient = orient;
-				this.renderShell();
-				this.onStateChange?.();
-			},
 			onRescan: async () => {
 				new Notice('Ponowne skanowanie plików książki...');
 				await this.reload();
