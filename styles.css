@@ -8671,11 +8671,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	border-color: rgba(148, 163, 184, 0.3);
 }
 
-.ff-pg-entry-status.is-unset {
-	background: transparent;
-	color: var(--text-faint);
-	border-color: var(--background-modifier-border);
-}
 
 .ff-pg-entry-status.is-clickable {
 	cursor: pointer;
@@ -8714,10 +8709,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	border-left-color: rgba(148, 163, 184, 0.6);
 }
 
-.ff-pg-drawer-entry-item.is-unset {
-	background: transparent;
-	border-left-color: transparent;
-}
 
 /* Komórki i wpisy siatki przyjmują kolor poziomu pewności. */
 /* Tekst wpisów w komórkach pozostaje w domyślnym kolorze motywu.

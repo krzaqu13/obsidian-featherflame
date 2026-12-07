@@ -26,12 +26,8 @@ export function renderCellEntries(
 		return;
 	}
 
-	// Kolor komórki nadajemy tylko wtedy, gdy wpisy mają wyraźne oznaczenie.
-	const explicitStatuses = (options.statuses ?? []).filter(Boolean);
-	if (explicitStatuses.length > 0) {
-		const weakest = weakestConfidence(explicitStatuses);
-		container.addClass(`is-confidence-${weakest ?? DEFAULT_ENTRY_CONFIDENCE}`);
-	}
+	const weakest = weakestConfidence(options.statuses ?? []);
+	container.addClass(`is-confidence-${weakest ?? DEFAULT_ENTRY_CONFIDENCE}`);
 
 	const wrap = container.createDiv('ff-pg-cell-entries-wrap');
 	let totalLines = 0;
@@ -50,13 +46,10 @@ export function renderCellEntries(
 			break;
 		}
 
-		const explicit = options.statuses?.[i];
-		const confidence = explicit ?? DEFAULT_ENTRY_CONFIDENCE;
-		const entryEl = wrap.createDiv(`ff-pg-cell-entry is-${confidence}${explicit ? '' : ' is-unset'}`);
+		const confidence = options.statuses?.[i] ?? DEFAULT_ENTRY_CONFIDENCE;
+		const entryEl = wrap.createDiv(`ff-pg-cell-entry is-${confidence}`);
 		entryEl.textContent = val;
-		entryEl.setAttribute('title', explicit
-			? `Pewność wpisu: ${confidence}`
-			: 'Brak oznaczenia — domyślnie ROBOCZE. Kliknij etykietę w szczegółach, aby ustawić.');
+		entryEl.setAttribute('title', `Pewność wpisu: ${confidence}`);
 
 		// Jeśli pojedynczy wpis sam w sobie przekracza limit linii, ucinamy go przez CSS line-clamp
 		if (estimatedLines > maxLines) {

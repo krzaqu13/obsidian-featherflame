@@ -139,12 +139,10 @@ export function renderEditableEntryList(
 	} else {
 		const list = box.createDiv('ff-pg-drawer-entry-list');
 		values.forEach((val, idx) => {
-			const explicit = options.statuses?.[idx];
-			let status: EntryConfidence = explicit ?? DEFAULT_ENTRY_CONFIDENCE;
-			const unsetClass = explicit ? '' : ' is-unset';
-			const item = list.createDiv(`ff-pg-drawer-entry-item is-${status}${unsetClass}`);
+			let status: EntryConfidence = options.statuses?.[idx] ?? DEFAULT_ENTRY_CONFIDENCE;
+			const item = list.createDiv(`ff-pg-drawer-entry-item is-${status}`);
 			const statusEl = item.createDiv({
-				cls: `ff-pg-entry-status is-${status}${unsetClass}`,
+				cls: `ff-pg-entry-status is-${status}`,
 				text: ENTRY_CONFIDENCE_SHORT[status],
 			});
 			statusEl.setAttribute('title', `Pewność: ${ENTRY_CONFIDENCE_LABELS[status]} — kliknij, aby zmienić`);
@@ -161,7 +159,6 @@ export function renderEditableEntryList(
 						statusEl.className = `ff-pg-entry-status is-${status} is-clickable`;
 						statusEl.textContent = ENTRY_CONFIDENCE_SHORT[status];
 						statusEl.setAttribute('title', `Pewność: ${ENTRY_CONFIDENCE_LABELS[status]} — kliknij, aby zmienić`);
-						statusEl.removeClass('is-unset');
 					} catch (err) {
 						console.error('FeatherFlame PlotGrid: nie udało się zmienić pewności wpisu', err);
 						new Notice('Nie udało się zapisać pewności wpisu.');
