@@ -594,6 +594,16 @@ export class PlotGridView {
 					onNewDecision: () => this.editDecision(),
 					onEditDecision: (filePath) => this.editDecision(filePath),
 					onOpenFile: (filePath) => void this.plugin.app.workspace.openLinkText(filePath, '', false),
+					onOpenDecision: (id) => {
+						const decision = this.state.data.decisions.find(item =>
+							item.id.toLowerCase() === id.toLowerCase()
+							|| item.filePath.toLowerCase().includes(id.toLowerCase()));
+						if (decision) {
+							this.editDecision(decision.filePath);
+						} else {
+							new Notice(`Brak decyzji o id „${id}".`);
+						}
+					},
 				});
 				break;
 		}

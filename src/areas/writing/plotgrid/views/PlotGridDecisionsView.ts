@@ -5,6 +5,7 @@ export interface PlotGridDecisionsViewCallbacks {
 	onNewDecision: () => void;
 	onEditDecision: (filePath: string) => void;
 	onOpenFile: (filePath: string) => void;
+	onOpenDecision: (id: string) => void;
 }
 
 let onlyOpen = false;
@@ -36,6 +37,28 @@ export function renderDecisionsView(
 		renderDecisionsView(container, state, callbacks);
 	});
 
+	const byId = new Map(decisions.map(item => [item.id, item]));
+
+	/** Zależność jako klikalny chip — kolor wg statusu decyzji, którą wskazuje. */
+	const renderRefs = (cell: HTMLElement, ids: string[]): void => {
+		if (ids.length === 0) return;
+		for (const id of ids) {
+			const target = byId.get(id)
+				?? decisions.find(item => item.filePath.toLowerCase().includes(id.toLowerCase()));
+			const chip = cell.createEl('button', {
+				cls: `ff-pg-decision-ref${target ? ` is-${target.status}` : ' is-missing'}`,
+				text: id,
+				attr: {
+					type: 'button',
+					title: target
+						? `${target.id}: ${target.pytanie} (${DECISION_STATUS_LABELS[target.status]})`
+						: `Brak decyzji o id ${id}`,
+				},
+			});
+			chip.addEventListener('click', () => callbacks.onOpenDecision(id));
+		}
+	};
+
 	const table = wrap.createEl('table', { cls: 'ff-pg-decisions-table' });
 	const thead = table.createEl('thead');
 	const headRow = thead.createEl('tr');
@@ -50,13 +73,28 @@ export function renderDecisionsView(
 		row.createEl('td', { cls: 'ff-pg-decision-id', text: decision.id });
 		row.createEl('td', { cls: 'ff-pg-decision-question', text: decision.pytanie, attr: { title: decision.pytanie } });
 		row.createEl('td', { text: decision.opcje ?? '', attr: { title: decision.opcje ?? '' } });
-		row.createEl('td', { text: decision.zalezyOd.join(', ') });
-		row.createEl('td', { text: decision.odblokowuje.join(', ') });
+		const dependsCell = row.createEl('td', { cls: 'ff-pg-decision-refs' });
+		renderRefs(dependsCell, decision.zalezyOd);
+		const unlocksCell = row.createEl('td', { cls: 'ff-pg-decision-refs' });
+		renderRefs(unlocksCell, decision.odblokowuje);
+
 		const statusCell = row.createEl('td');
 		statusCell.createSpan({
 			cls: `ff-pg-decision-status is-${decision.status}`,
 			text: DECISION_STATUS_LABELS[decision.status],
 		});
+		const unresolved = decision.zalezyOd.filter(id => {
+			const target = byId.get(id)
+				?? decisions.find(item => item.filePath.toLowerCase().includes(id.toLowerCase()));
+			return !target || target.status !== 'rozstrzygniete';
+		});
+		if (unresolved.length > 0) {
+			statusCell.createDiv({
+				cls: 'ff-pg-decision-blocked',
+				text: `zablokowana (${unresolved.length})`,
+				attr: { title: `Nierozstrzygnięte zależności: ${unresolved.join(', ')}` },
+			});
+		}
 		row.createEl('td', { text: decision.rozstrzygniecie ?? '', attr: { title: decision.rozstrzygniecie ?? '' } });
 
 		const actions = row.createEl('td', { cls: 'ff-pg-decision-actions' });

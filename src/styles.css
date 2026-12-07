@@ -9805,6 +9805,50 @@ button.feather-flame-beat-stage-btn.is-active {
 	white-space: nowrap;
 }
 
+.ff-pg-decision-refs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.ff-pg-decision-ref {
+	font-size: 10px;
+	padding: 2px 6px;
+	border-radius: 4px;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	color: var(--text-muted);
+	cursor: pointer;
+}
+
+.ff-pg-decision-ref:hover {
+	border-color: var(--interactive-accent);
+	color: var(--interactive-accent);
+}
+
+.ff-pg-decision-ref.is-otwarte {
+	border-color: rgba(245, 158, 11, 0.5);
+}
+
+.ff-pg-decision-ref.is-czesciowo {
+	border-color: rgba(59, 130, 246, 0.5);
+}
+
+.ff-pg-decision-ref.is-rozstrzygniete {
+	border-color: rgba(16, 185, 129, 0.5);
+}
+
+.ff-pg-decision-ref.is-missing {
+	border-style: dashed;
+	color: var(--text-faint);
+}
+
+.ff-pg-decision-blocked {
+	margin-top: 4px;
+	font-size: 10px;
+	color: #fca5a5;
+}
+
 .ff-pg-decisions-empty {
 	text-align: center;
 	color: var(--text-muted);
