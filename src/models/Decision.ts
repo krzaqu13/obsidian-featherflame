@@ -1,0 +1,40 @@
+/** Status rozstrzygnięcia decyzji — odpowiednik kolumny Status w arkuszu Decyzje. */
+export type DecisionStatus = 'otwarte' | 'czesciowo' | 'rozstrzygniete';
+
+export const DECISION_STATUS_LABELS: Record<DecisionStatus, string> = {
+	otwarte: 'OTWARTE',
+	czesciowo: 'CZĘŚCIOWO',
+	rozstrzygniete: 'ROZSTRZYGNIĘTE',
+};
+
+export const DECISION_STATUS_ORDER: DecisionStatus[] = ['otwarte', 'czesciowo', 'rozstrzygniete'];
+
+/** Pojedyncza decyzja fabularna zapisana jako plik `Class: Decision`. */
+export interface Decision {
+	filePath: string;
+	id: string;
+	pytanie: string;
+	opcje?: string;
+	/** Id decyzji, od których ta zależy. */
+	zalezyOd: string[];
+	/** Id elementów/beatów, które ta decyzja odblokowuje. */
+	odblokowuje: string[];
+	status: DecisionStatus;
+	rozstrzygniecie?: string;
+	data?: string;
+	/** Id poprzedniej decyzji, którą ta zastępuje. */
+	zastępuje?: string;
+}
+
+/** Dane formularza kreatora/edycji decyzji. */
+export interface DecisionForm {
+	id: string;
+	pytanie: string;
+	opcje?: string;
+	zalezyOd: string[];
+	odblokowuje: string[];
+	status: DecisionStatus;
+	rozstrzygniecie?: string;
+	data?: string;
+	zastępuje?: string;
+}

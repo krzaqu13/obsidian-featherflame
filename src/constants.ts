@@ -26,6 +26,7 @@ export const TAB_FOLDER_MAP: Record<string, string[]> = {
 	subplots: ['Subplots', 'subploty', 'watki', 'wątki'],
 	mechanics: ['Mechanics', 'mechaniki'],
 	secrets: ['Secrets', 'sekrety', 'tajemnice'],
+	decisions: ['Decyzje', 'decisions', 'decyzje'],
 	characters: ['Characters', 'postacie', 'postaci', 'bohaterowie'],
 	locations: ['Locations', 'miejsca', 'lokacje'],
 	codex: ['Codex', 'kodeks', 'encyklopedia', 'lore'],

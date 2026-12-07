@@ -18,6 +18,10 @@ import { renderPlotGridArcsView } from './plotgrid/views/PlotGridArcsView';
 import { renderPlotGridSubplotsView } from './plotgrid/views/PlotGridSubplotsView';
 import { renderPlotGridMechanicsView } from './plotgrid/views/PlotGridMechanicsView';
 import { renderPlotGridSecretsView } from './plotgrid/views/PlotGridSecretsView';
+import { renderDecisionsView } from './plotgrid/views/PlotGridDecisionsView';
+import { DecisionWriter } from '../../services/decisionWriter';
+import { DecisionModal } from './plotgrid/components/DecisionModal';
+import type { DecisionForm } from '../../models/Decision';
 import type { Arc } from '../../models/Arc';
 import type { Subplot } from '../../models/Subplot';
 import type { Mechanic } from '../../models/Mechanic';
@@ -39,12 +43,14 @@ export class PlotGridView {
 	private loading = false;
 	public isLoaded = false;
 	private readonly writer: PlotGridWriter;
+	private readonly decisionWriter: DecisionWriter;
 
 	constructor(plugin: FeatherFlamePlugin, container: HTMLElement, onStateChange?: () => void) {
 		this.plugin = plugin;
 		this.container = container;
 		this.onStateChange = onStateChange;
 		this.writer = new PlotGridWriter(plugin.app, plugin);
+		this.decisionWriter = new DecisionWriter(plugin.app, plugin);
 	}
 
 	setContainer(container: HTMLElement): void {
@@ -132,6 +138,7 @@ export class PlotGridView {
 		this.state.data.subplots = reader.readSubplots();
 		this.state.data.mechanics = reader.readMechanics();
 		this.state.data.secrets = reader.readSecrets();
+		this.state.data.decisions = reader.readDecisions();
 		this.state.data.scenes = sceneReader.getAllScenes(this.plugin);
 
 		// Pusta książka to prawidłowy stan — siatka ma pokazywać przyciski
@@ -581,6 +588,14 @@ export class PlotGridView {
 					},
 				});
 				break;
+
+			case 'decisions':
+				renderDecisionsView(viewContainer, this.state, {
+					onNewDecision: () => this.editDecision(),
+					onEditDecision: (filePath) => this.editDecision(filePath),
+					onOpenFile: (filePath) => void this.plugin.app.workspace.openLinkText(filePath, '', false),
+				});
+				break;
 		}
 
 		// Kliknięcie poza elementami siatki czyści zaznaczenie — w sidebarze
@@ -840,6 +855,7 @@ export class PlotGridView {
 				this.showColumnFilterPopover(anchorEl);
 			},
 			onAddColumn: () => this.addColumn(),
+			onNewDecision: () => this.editDecision(),
 			onNewBeat: () => this.handleNewEntity('Beat'),
 			onNewScene: () => this.handleNewEntity('Scene'),
 			onNewArc: () => this.handleNewEntity('Arc'),
@@ -1063,6 +1079,41 @@ export class PlotGridView {
 
 	private handleNewEntity(type: string): void {
 		this.createFileOfClass(type);
+	}
+
+	/** Kreator/edycja decyzji w dzienniku (zakładka Decyzje). */
+	private editDecision(filePath?: string): void {
+		const existing = filePath
+			? this.state.data.decisions.find(item => item.filePath === filePath)
+			: undefined;
+		const form: DecisionForm = existing
+			? {
+				id: existing.id,
+				pytanie: existing.pytanie,
+				opcje: existing.opcje,
+				zalezyOd: [...existing.zalezyOd],
+				odblokowuje: [...existing.odblokowuje],
+				status: existing.status,
+				rozstrzygniecie: existing.rozstrzygniecie,
+				data: existing.data,
+				zastępuje: existing.zastępuje,
+			}
+			: {
+				id: `D${this.state.data.decisions.length + 1}`,
+				pytanie: '',
+				zalezyOd: [],
+				odblokowuje: [],
+				status: 'otwarte',
+			};
+
+		new DecisionModal(this.plugin.app, form, async next => {
+			if (existing) {
+				await this.decisionWriter.update(existing.filePath, next);
+			} else {
+				await this.decisionWriter.create(next);
+			}
+			await this.reload();
+		}).open();
 	}
 
 	// =========================================================================

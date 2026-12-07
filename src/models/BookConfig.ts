@@ -8,7 +8,7 @@ import type { StructureProfile } from './StructureProfile';
  * Stan formularza (draft) oraz aktywna książka są zapisywane w `plugin.settings.books`.
  */
 
-export type BookRole = 'beats' | 'scenes' | 'arcs' | 'subplots' | 'mechanics' | 'secrets';
+export type BookRole = 'beats' | 'scenes' | 'arcs' | 'subplots' | 'mechanics' | 'secrets' | 'decisions';
 
 export const BOOK_ROLES: BookRole[] = [
 	'beats',
@@ -17,6 +17,7 @@ export const BOOK_ROLES: BookRole[] = [
 	'subplots',
 	'mechanics',
 	'secrets',
+	'decisions',
 ];
 
 export interface RoleDefinition {
@@ -76,6 +77,14 @@ export const ROLE_DEFS: Record<BookRole, RoleDefinition> = {
 		folderHints: ['secrets', 'sekrety', 'tajemnice'],
 		requiredKeys: ['Tytul', 'Prawda', 'KtoWie', 'TargetBeat'],
 		systemFields: ['id'],
+	},
+	decisions: {
+		label: 'Decyzje',
+		className: 'Decision',
+		description: 'Dziennik rozstrzygnięć fabuły z zależnościami.',
+		folderHints: ['decyzje', 'decisions'],
+		requiredKeys: ['Id', 'Pytanie', 'Status'],
+		systemFields: ['id', 'pytanie', 'status'],
 	},
 };
 

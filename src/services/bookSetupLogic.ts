@@ -68,6 +68,8 @@ const DEFAULT_VALUES: Record<string, unknown> = {
 	'Beat Model': '',
 	Prawda: '',
 	TargetBeat: '',
+	Id: '',
+	Pytanie: '',
 };
 
 const BOOK_CONFIG_KEYS = new Set([
@@ -679,6 +681,7 @@ const EMPTY_ROLE_SCAN: Record<BookRole, ScanEntry[]> = {
 	subplots: [],
 	mechanics: [],
 	secrets: [],
+	decisions: [],
 };
 
 export function scanBook(filesByRole: Record<BookRole, FileEntry[]>): ScanResult {

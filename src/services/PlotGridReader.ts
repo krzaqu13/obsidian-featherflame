@@ -4,6 +4,7 @@ import type { Arc } from '../models/Arc';
 import type { Subplot } from '../models/Subplot';
 import type { Mechanic } from '../models/Mechanic';
 import type { Secret } from '../models/Secret';
+import type { Decision, DecisionStatus } from '../models/Decision';
 import {
 	DEFAULT_ENTRY_CONFIDENCE,
 	parseEntryConfidence,
@@ -237,6 +238,43 @@ export class PlotGridReader {
 			result.push(this.parseSecret(file, fm));
 		}
 		return result.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+	}
+
+	/** Wczytuje dziennik decyzji (Class: Decision). */
+	readDecisions(): Decision[] {
+		const result: Decision[] = [];
+		const files = this.candidateFiles(['Decyzje', 'Decisions']);
+		for (const file of files) {
+			const fm = this.fm(file);
+			if (!matchClass(fm, 'decision')) continue;
+			result.push(this.parseDecision(file, fm));
+		}
+		return result.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+	}
+
+	private parseDecision(file: TFile, fm: Record<string, unknown>): Decision {
+		const rawStatus = (fmString(fm, ['status', 'Status']) ?? 'otwarte').toLowerCase().replace(/\s+/g, '');
+		const status: DecisionStatus = rawStatus.startsWith('roz')
+			? 'rozstrzygniete'
+			: rawStatus.startsWith('cz') || rawStatus === 'partial'
+			? 'czesciowo'
+			: 'otwarte';
+		return {
+			filePath: file.path,
+			id: fmString(fm, ['id', 'Id']) ?? file.basename,
+			pytanie: fmString(fm, ['pytanie', 'Pytanie', 'question']) ?? file.basename,
+			opcje: fmString(fm, ['opcje', 'Opcje', 'options']),
+			zalezyOd: fmStringList(fm, 'zalezy_od').length > 0
+				? fmStringList(fm, 'zalezy_od')
+				: fmStringList(fm, 'ZalezyOd'),
+			odblokowuje: fmStringList(fm, 'odblokowuje').length > 0
+				? fmStringList(fm, 'odblokowuje')
+				: fmStringList(fm, 'Odblokowuje'),
+			status,
+			rozstrzygniecie: fmString(fm, ['rozstrzygniecie', 'Rozstrzygniecie', 'decyzja']),
+			data: fmString(fm, ['data', 'Data', 'date']),
+			zastępuje: fmString(fm, ['zastepuje', 'Zastępuje', 'zastępuje']),
+		};
 	}
 
 	// -------------------------------------------------------------------------

@@ -9736,6 +9736,81 @@ button.feather-flame-beat-stage-btn.is-active {
 	padding: 2px 8px;
 }
 
+/* Dziennik decyzji (zakładka Decyzje). */
+.ff-pg-decisions-toolbar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+
+.ff-pg-decisions-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--font-ui-smaller);
+}
+
+.ff-pg-decisions-table th,
+.ff-pg-decisions-table td {
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	text-align: left;
+	vertical-align: top;
+}
+
+.ff-pg-decisions-table th {
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	color: var(--text-faint);
+}
+
+.ff-pg-decision-id {
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.ff-pg-decision-question,
+.ff-pg-decisions-table td:nth-child(3),
+.ff-pg-decisions-table td:nth-child(7) {
+	max-width: 260px;
+}
+
+.ff-pg-decision-status {
+	display: inline-block;
+	padding: 2px 6px;
+	border-radius: 4px;
+	font-size: 10px;
+	font-weight: 700;
+}
+
+.ff-pg-decision-status.is-otwarte {
+	background: rgba(245, 158, 11, 0.15);
+	color: #fcd34d;
+}
+
+.ff-pg-decision-status.is-czesciowo {
+	background: rgba(59, 130, 246, 0.15);
+	color: #93c5fd;
+}
+
+.ff-pg-decision-status.is-rozstrzygniete {
+	background: rgba(16, 185, 129, 0.15);
+	color: #6ee7b7;
+}
+
+.ff-pg-decision-actions {
+	display: flex;
+	gap: 4px;
+	white-space: nowrap;
+}
+
+.ff-pg-decisions-empty {
+	text-align: center;
+	color: var(--text-muted);
+	padding: 24px 8px !important;
+}
+
 /* Widok ogólny w sidebarze — gdy brak zaznaczenia w PlotGridzie. */
 .ff-pg-overview {
 	box-sizing: border-box;

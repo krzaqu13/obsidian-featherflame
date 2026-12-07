@@ -130,6 +130,24 @@ export function getEntitySpec(className: string, defaults: EntityFieldDefaults =
 					{ key: 'stan', label: 'Stan', default: 'otwarte', hint: 'zatw | prop | otwarte' },
 				],
 			};
+		case 'Decision':
+			return {
+				className,
+				role: 'decisions',
+				fallbackFolder: 'Decyzje',
+				nameKey: 'id',
+				fields: [
+					{ key: 'id', label: 'Id', required: true, hint: 'Np. 1.0 lub D1' },
+					{ key: 'pytanie', label: 'Pytanie', type: 'textarea', required: true },
+					{ key: 'opcje', label: 'Opcje / uwagi', type: 'textarea' },
+					{ key: 'zalezy_od', label: 'Zależy od', type: 'list', hint: 'Id poprzednich decyzji' },
+					{ key: 'odblokowuje', label: 'Odblokowuje', type: 'list', hint: 'Np. Oś beatów, Obsada' },
+					{ key: 'status', label: 'Status', default: 'otwarte', hint: 'otwarte | czesciowo | rozstrzygniete' },
+					{ key: 'rozstrzygniecie', label: 'Twoja decyzja', type: 'textarea' },
+					{ key: 'data', label: 'Data', hint: 'DD-MM-RRRR' },
+					{ key: 'zastepuje', label: 'Zastępuje', hint: 'Id poprzedniej decyzji' },
+				],
+			};
 		default:
 			return null;
 	}

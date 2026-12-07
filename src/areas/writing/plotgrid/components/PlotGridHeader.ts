@@ -13,6 +13,7 @@ export interface PlotGridHeaderCallbacks {
 	onNewMechanic?: () => void;
 	onNewSecret?: () => void;
 	onAddColumn?: () => void;
+	onNewDecision?: () => void;
 }
 
 const TAB_DEFS: Array<{ id: PlotGridTabId; label: string }> = [
@@ -114,6 +115,13 @@ export function renderPlotGridTopbarControls(
 			attr: { type: 'button' },
 		});
 		newSecretBtn.addEventListener('click', () => callbacks.onNewSecret?.());
+	} else if (state.activeTab === 'decisions') {
+		const newDecisionBtn = rightCol.createEl('button', {
+			cls: 'ff-pg-action-btn mod-cta',
+			text: '+ Nowa decyzja',
+			attr: { type: 'button' },
+		});
+		newDecisionBtn.addEventListener('click', () => callbacks.onNewDecision?.());
 	}
 }
 

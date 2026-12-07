@@ -3,6 +3,7 @@ import type { Arc } from '../../../../models/Arc';
 import type { Subplot } from '../../../../models/Subplot';
 import type { Mechanic } from '../../../../models/Mechanic';
 import type { Secret } from '../../../../models/Secret';
+import type { Decision } from '../../../../models/Decision';
 import type { Scene } from '../../../../models/Scene';
 import type { ValidationResult } from '../../PlotGridValidator';
 
@@ -13,7 +14,8 @@ export type PlotGridTabId =
 	| 'arcs'
 	| 'subplots'
 	| 'mechanics'
-	| 'secrets';
+	| 'secrets'
+	| 'decisions';
 
 export type DrawerTabMode = 'cell' | 'column';
 
@@ -61,6 +63,7 @@ export interface PlotGridData {
 	subplots: Subplot[];
 	mechanics: Mechanic[];
 	secrets: Secret[];
+	decisions: Decision[];
 	scenes: Scene[];
 	cols: GridCol[];
 	validation: ValidationResult;
@@ -95,6 +98,7 @@ export class PlotGridState {
 		subplots: [],
 		mechanics: [],
 		secrets: [],
+		decisions: [],
 		scenes: [],
 		cols: [],
 		validation: { issues: [], ok: [] },

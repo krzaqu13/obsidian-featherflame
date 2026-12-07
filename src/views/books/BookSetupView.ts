@@ -38,6 +38,7 @@ const DEFAULT_ROLE_FOLDER: Record<BookRole, string> = {
 	subplots: 'Subplots',
 	mechanics: 'Mechanics',
 	secrets: 'Secrets',
+	decisions: 'Decyzje',
 };
 
 /** Podgląd pliku startowego tworzonego przez `BookService.createBook` dla danej klasy. */
@@ -48,6 +49,7 @@ const SAMPLE_FILES: Record<BookRole, string> = {
 	subplots: 'Subplots/Subplot - Główny.md',
 	mechanics: 'Mechanics/Mechanika - Tempo.md',
 	secrets: 'Secrets/S1 - Tajemnica.md',
+	decisions: 'pliki decyzji tworzone w PlotGridzie',
 };
 
 function emptyFilesByRole(): Record<BookRole, FileEntry[]> {
