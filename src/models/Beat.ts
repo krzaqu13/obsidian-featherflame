@@ -2,6 +2,17 @@ import type { EntryConfidence } from './EntryConfidence';
 
 export type BeatStan = 'zatw' | 'prop' | 'otwarte';
 
+export interface BeatMappedAttribute {
+	/** Etykieta kolumny/atrybutu (np. „Faza / Lokacja"). */
+	label: string;
+	/** Surowy tekst wartości z frontmattera. */
+	value: string;
+	/** Klucz źródłowy w frontmatterze beatu (do zapisu inline). */
+	sourceKey: string;
+	/** Czy wyświetlać jako osobną kolumnę w tabeli `Beats`. */
+	showInTable: boolean;
+}
+
 export interface Beat {
 	/** Pełna ścieżka pliku w vaulcie. */
 	filePath: string;
@@ -25,7 +36,7 @@ export interface Beat {
 	stawka?: number;
 	/** Stan beatu (stary klucz polski). Domyślnie 'otwarte'. */
 	stan: BeatStan;
-	/** Status beatu: 'approved' | 'proposed' | 'open'. Odczyt z FM: Status lub stan. */
+	/** Status beatu: 'approved' | 'proposed' | 'open' lub polskie 'pewne'/'częściowo'/'robocze'/'puste'. */
 	status?: string;
 	/**
 	 * Zdarzenia sekretów — klucze `secret_seed` / `secret_partial` /
@@ -47,4 +58,8 @@ export interface Beat {
 	cells: Record<string, string[]>;
 	/** Poziomy pewności wpisów, klucz wg `cells` (klucz + `_stan` w pliku). */
 	entryStatuses: Record<string, EntryConfidence[]>;
+	/** Atrybuty wiersza beatu zmapowane przez `plotgrid_field_map` (`typ: 'attribute'`). */
+	mappedAttributes?: Record<string, BeatMappedAttribute>;
+	/** Dodatkowe pola frontmattera nieobsługiwane wbudowanie (do wglądu w inspektorze). */
+	extraFields?: Record<string, string>;
 }

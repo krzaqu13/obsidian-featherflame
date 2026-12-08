@@ -22,6 +22,7 @@ import {
 } from '../models/BookConfig';
 import type { StoryBeatsSettings } from '../models/StoryBeats';
 import type { StructureProfile } from '../models/StructureProfile';
+import { fieldMappingsToFrontmatter, parseFieldMappings } from './plotGridMappingLogic';
 
 const BOOK_CLASS_ALIASES = ['book', 'project', 'książka', 'ksiazka'];
 
@@ -90,6 +91,7 @@ const BOOK_CONFIG_KEYS = new Set([
 	'active',
 	'plotgrid_hidden_columns',
 	'plotgrid_hidden_secrets',
+	'plotgrid_field_map',
 	'structure_profile',
 	'story_beats',
 	...BOOK_ROLES.map(role => `folder_${role}`),
@@ -353,6 +355,17 @@ export function parseBookConfigFromFrontmatter(fm: Record<string, unknown>): Boo
 		: [];
 	config.hiddenSecrets = fm['plotgrid_hidden_secrets'] === true
 		|| fm['plotgrid_hidden_secrets'] === 'true';
+	const rawMappings = fm['plotgrid_field_map'];
+	if (typeof rawMappings === 'string' && rawMappings.trim()) {
+		try {
+			config.fieldMappings = parseFieldMappings(JSON.parse(rawMappings));
+		} catch {
+			config.fieldMappings = [];
+		}
+	} else {
+		// Obsidian (metadataCache) czyta też ręcznie zapisaną listę mapowań.
+		config.fieldMappings = parseFieldMappings(rawMappings);
+	}
 
 	if (typeof fm['structure_profile'] === 'string') {
 		try {
@@ -442,6 +455,11 @@ export function bookConfigToFrontmatter(config: BookFileConfig): Record<string, 
 		fm['plotgrid_hidden_columns'] = config.hiddenColumns;
 	}
 	if (config.hiddenSecrets) fm['plotgrid_hidden_secrets'] = true;
+	if (config.fieldMappings && config.fieldMappings.length > 0) {
+		// Własny parser frontmattera książki obsługuje tylko płaskie wartości —
+		// zapisujemy mapowania jako JSON w jednym polu (jak custom_beats).
+		fm['plotgrid_field_map'] = JSON.stringify(fieldMappingsToFrontmatter(config.fieldMappings));
+	}
 	if (config.structureProfile) fm['structure_profile'] = JSON.stringify(config.structureProfile);
 	if (config.storyBeats && config.storyBeats.loadedTabs.length > 0) {
 		fm['story_beats'] = JSON.stringify(config.storyBeats);

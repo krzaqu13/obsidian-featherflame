@@ -1,10 +1,19 @@
-import { App, TFile } from 'obsidian';
+import type { App, TFile } from 'obsidian';
 import type { Beat, BeatStan } from '../models/Beat';
 import type { Arc } from '../models/Arc';
 import type { Subplot } from '../models/Subplot';
 import type { Mechanic } from '../models/Mechanic';
 import type { Secret } from '../models/Secret';
 import type { Decision, DecisionStatus } from '../models/Decision';
+import type { PlotGridFieldMapping, PlotGridReaderOptions } from '../models/PlotGridMapping';
+import { BEAT_STRUCTURAL_KEYS } from '../models/PlotGridMapping';
+import {
+	detectBeatFields,
+	mappingCellKey,
+	toAttributeText,
+	toEntryValues,
+} from './plotGridMappingLogic';
+import { buildArcDefinitionMeta } from './arcDefinitionLogic';
 import {
 	DEFAULT_ENTRY_CONFIDENCE,
 	parseEntryConfidence,
@@ -81,6 +90,44 @@ function extractSecretIds(fm: Record<string, unknown>, key: string): string[] {
 		? raw.map(v => String(v))
 		: [String(raw)];
 	return arr.map(extractAlias).filter(Boolean);
+}
+
+/** Czyta mapę klucz → tekst z frontmattera (np. `aspekty_stan`, `lustro`, `uwagi`). */
+function fmStringMap(fm: Record<string, unknown>, key: string): Record<string, string> {
+	const raw = fm[key];
+	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+	const result: Record<string, string> = {};
+	for (const [name, value] of Object.entries(raw as Record<string, unknown>)) {
+		if (typeof value === 'string' && value.trim()) result[name] = value.trim();
+		else if (Array.isArray(value)) {
+			const joined = value.map(item => String(item).trim()).filter(Boolean).join('\n');
+			if (joined) result[name] = joined;
+		}
+	}
+	return result;
+}
+
+/** Czyta mapę `definicje:` — tekst może być stringiem albo obiektem z metadanych. */
+function parseDefinitionMap(value: unknown): Record<string, { tekst: string; stan?: string; uwagi?: string }> {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+	const result: Record<string, { tekst: string; stan?: string; uwagi?: string }> = {};
+	for (const [name, raw] of Object.entries(value as Record<string, unknown>)) {
+		if (typeof raw === 'string') {
+			if (raw.trim()) result[name] = { tekst: raw.trim() };
+			continue;
+		}
+		if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+		const rec = raw as Record<string, unknown>;
+		const tekst = fmString(rec, ['tekst', 'text', 'opis', 'description', 'definicja']);
+		if (!tekst) continue;
+		const entry: { tekst: string; stan?: string; uwagi?: string } = { tekst };
+		const stan = fmString(rec, ['stan', 'status']);
+		const uwagi = fmString(rec, ['uwagi', 'notes', 'notatka']);
+		if (stan) entry.stan = stan;
+		if (uwagi) entry.uwagi = uwagi;
+		result[name] = entry;
+	}
+	return result;
 }
 
 /**
@@ -185,7 +232,32 @@ export class PlotGridReader {
 		private readonly app: App,
 		/** Ścieżka główna projektu (bez trailing slash). */
 		private readonly rootFolder: string,
+		/** Konfiguracja z pliku książki — foldery ról i mapowanie pól. */
+		private readonly options: PlotGridReaderOptions = {},
 	) {}
+
+	/**
+	 * Klucze pola systemowego z uwzględnieniem `field_map_<Pole>` z książki.
+	 * Mapowanie użytkownika ma pierwszeństwo przed nazwą wbudowaną.
+	 */
+	private resolveKeys(keys: string[]): string[] {
+		const map = this.options.systemFieldMap ?? {};
+		const resolved: string[] = [];
+		for (const key of keys) {
+			const alias = map[key];
+			if (alias) resolved.push(alias);
+			resolved.push(key);
+		}
+		return [...new Set(resolved)];
+	}
+
+	private fmBeat(fm: Record<string, unknown>, keys: string[]): string | undefined {
+		return fmString(fm, this.resolveKeys(keys));
+	}
+
+	private fmBeatNumber(fm: Record<string, unknown>, keys: string[]): number | undefined {
+		return fmNumber(fm, this.resolveKeys(keys));
+	}
 
 	// -------------------------------------------------------------------------
 	// Publiczne metody synchroniczne
@@ -194,20 +266,78 @@ export class PlotGridReader {
 	/** Wczytuje wszystkie beaty projektu posortowane po Act, Order. */
 	readBeats(): Beat[] {
 		const beats: Beat[] = [];
-		const files = this.candidateFiles(['Beaty', 'Beats']);
+		const files = this.candidateFiles(['Beaty', 'Beats'], 'beats');
 		for (const file of files) {
 			const fm = this.fm(file);
 			if (!matchClass(fm, 'beat')) continue;
-			beats.push(this.parseBeat(file, fm));
+			const beat = this.parseBeat(file, fm);
+			this.applyFieldMappings(fm, beat);
+			beats.push(beat);
 		}
 		beats.sort((a, b) => a.act - b.act || a.order - b.order);
 		return beats;
 	}
 
+	/**
+	 * Klucze frontmattera obecne w plikach beatu, które nie są jeszcze
+	 * obsługiwane wbudowanie — podpowiedzi dla edytora mapowań.
+	 */
+	detectBeatFields(exclude: string[] = []): string[] {
+		const frontmatters = this.candidateFiles(['Beaty', 'Beats'], 'beats')
+			.map(file => this.fm(file))
+			.filter(fm => matchClass(fm, 'beat'));
+		return detectBeatFields(frontmatters, exclude);
+	}
+
+	/** Stosuje mapowania z pliku książki do jednego beatu. */
+	private applyFieldMappings(fm: Record<string, unknown>, beat: Beat): void {
+		const mappings: PlotGridFieldMapping[] = this.options.fieldMappings ?? [];
+		for (const mapping of mappings) {
+			if (mapping.typ === 'ignore') continue;
+			const raw = fm[mapping.pole];
+			if (raw === null || raw === undefined) continue;
+
+			if (mapping.typ === 'attribute') {
+				const text = toAttributeText(raw);
+				if (!text) continue;
+				if (!beat.mappedAttributes) beat.mappedAttributes = {};
+				beat.mappedAttributes[mapping.pole] = {
+					label: mapping.etykieta || mapping.pole,
+					value: text,
+					sourceKey: mapping.pole,
+					showInTable: mapping.pokazWTabeli !== false,
+				};
+				continue;
+			}
+
+			const values = toEntryValues(raw, mapping.trybTekstu ?? 'lines');
+			if (values.length === 0) continue;
+
+			if (mapping.typ === 'cell') {
+				const key = mappingCellKey(mapping);
+				beat.cells[key] = [...(beat.cells[key] ?? []), ...values];
+				continue;
+			}
+
+			if (mapping.typ === 'secret') {
+				const ids = values.map(extractAlias).filter(Boolean);
+				if (ids.length === 0) continue;
+				const kind = mapping.zdarzenie ?? 'zasiew';
+				const target = kind === 'zasiew' ? beat.sekretZasiew
+					: kind === 'czesciowo' ? beat.sekretCzesciowo
+					: kind === 'pelne' ? beat.sekretPelne
+					: beat.sekretPodwazenie;
+				for (const id of ids) {
+					if (!target.includes(id)) target.push(id);
+				}
+			}
+		}
+	}
+
 	/** Wczytuje wszystkie subploty posortowane po columnOrder. */
 	readSubplots(): Subplot[] {
 		const result: Subplot[] = [];
-		const files = this.candidateFiles(['Subploty', 'Subplots', 'Wątki', 'Watki', 'Threads']);
+		const files = this.candidateFiles(['Subploty', 'Subplots', 'Wątki', 'Watki', 'Threads'], 'subplots');
 		for (const file of files) {
 			const fm = this.fm(file);
 			if (!matchClass(fm, 'subplot')) continue;
@@ -219,7 +349,7 @@ export class PlotGridReader {
 	/** Wczytuje wszystkie mechaniki posortowane po columnOrder. */
 	readMechanics(): Mechanic[] {
 		const result: Mechanic[] = [];
-		const files = this.candidateFiles(['Mechaniki', 'Mechanics', 'Wątki', 'Watki', 'Threads']);
+		const files = this.candidateFiles(['Mechaniki', 'Mechanics', 'Wątki', 'Watki', 'Threads'], 'mechanics');
 		for (const file of files) {
 			const fm = this.fm(file);
 			if (!matchClass(fm, 'mechanic')) continue;
@@ -231,7 +361,7 @@ export class PlotGridReader {
 	/** Wczytuje wszystkie sekrety. */
 	readSecrets(): Secret[] {
 		const result: Secret[] = [];
-		const files = this.candidateFiles(['Sekrety', 'Secrets']);
+		const files = this.candidateFiles(['Sekrety', 'Secrets'], 'secrets');
 		for (const file of files) {
 			const fm = this.fm(file);
 			if (!matchClass(fm, 'secret')) continue;
@@ -243,7 +373,7 @@ export class PlotGridReader {
 	/** Wczytuje dziennik decyzji (Class: Decision). */
 	readDecisions(): Decision[] {
 		const result: Decision[] = [];
-		const files = this.candidateFiles(['Decyzje', 'Decisions']);
+		const files = this.candidateFiles(['Decyzje', 'Decisions'], 'decisions');
 		for (const file of files) {
 			const fm = this.fm(file);
 			if (!matchClass(fm, 'decision')) continue;
@@ -287,7 +417,7 @@ export class PlotGridReader {
 	 */
 	async readArcs(): Promise<Arc[]> {
 		const result: Arc[] = [];
-		const files = this.candidateFiles(['Arcy', 'Arci', 'Arcs', 'Wątki', 'Watki', 'Threads']);
+		const files = this.candidateFiles(['Arcy', 'Arci', 'Arcs', 'Wątki', 'Watki', 'Threads'], 'arcs');
 		for (const file of files) {
 			const fm = this.fm(file);
 			if (!matchClass(fm, 'arc')) continue;
@@ -398,6 +528,8 @@ export class PlotGridReader {
 	private parseBeat(file: TFile, fm: Record<string, unknown>): Beat {
 		const cells: Record<string, string[]> = {};
 		const entryStatuses: Record<string, EntryConfidence[]> = {};
+		const extraFields: Record<string, string> = {};
+		const mappedKeys = new Set((this.options.fieldMappings ?? []).map(m => m.pole.toLowerCase()));
 
 		// Zbierz klucze komórek z frontmattera:
 		// 1. Nowy format: arc_*, subplot_*, mechanic_*
@@ -411,11 +543,24 @@ export class PlotGridReader {
 			} else if (key.toLowerCase().startsWith(LEGACY_PREFIX)) {
 				// Legacy: kom_<id>[_<sub>] → potrzebujemy kontekstu kolumny
 				// Na razie zachowujemy klucz legacy — enrichSubcolumnsFromBeats
-				// i cellValue obsługują oba formaty
+				// i cellValue obsługują oba formatu
 				normalizedKey = key;
 			}
 
-			if (!normalizedKey) continue;
+			if (!normalizedKey) {
+				const lower = key.toLowerCase();
+				if (
+					!BEAT_STRUCTURAL_KEYS.has(lower)
+					&& !mappedKeys.has(lower)
+					&& !lower.startsWith('secret_')
+					&& !lower.startsWith('sekret_')
+					&& !lower.endsWith('_stan')
+				) {
+					const text = toAttributeText(val);
+					if (text) extraFields[key] = text;
+				}
+				continue;
+			}
 			if (val === null || val === undefined) continue;
 
 			// Klucz <cellKey>_stan trzyma poziomy pewności wpisów tej komórki.
@@ -437,18 +582,18 @@ export class PlotGridReader {
 		}
 
 		// Parsuj pov — wyciągnij alias z linku
-		const povRaw = fmString(fm, ['pov', 'POV']);
+		const povRaw = this.fmBeat(fm, ['pov', 'POV']);
 		const pov = povRaw ? extractAlias(povRaw) : undefined;
 
 		// Parsuj stan (legacy)
-		const stanRaw = fmString(fm, ['stan'])?.toLowerCase();
+		const stanRaw = this.fmBeat(fm, ['stan'])?.toLowerCase();
 		const stan: BeatStan =
 			stanRaw === 'zatw' ? 'zatw'
 			: stanRaw === 'prop' ? 'prop'
 			: 'otwarte';
 
 		// Parsuj status (nowy) — mapujemy stan na angielski jeśli brak Status
-		const statusRaw = fmString(fm, ['Status', 'status']);
+		const statusRaw = this.fmBeat(fm, ['Status', 'status']);
 		let status: string | undefined;
 		if (statusRaw) {
 			status = statusRaw.toLowerCase();
@@ -464,15 +609,15 @@ export class PlotGridReader {
 
 		return {
 			filePath: file.path,
-			name: fmString(fm, ['title', 'Title', 'name', 'Name']) ?? file.basename,
-			act: fmNumber(fm, ['Act', 'act', 'Akt', 'akt']) ?? 1,
-			order: fmNumber(fm, ['Order', 'order', 'Sequence', 'sequence']) ?? 999,
-			range: fmString(fm, ['Range', 'range']),
-			purpose: fmString(fm, ['Purpose', 'purpose', 'Opis', 'opis']),
-			tension: fmNumber(fm, ['StoryTension', 'storyTension', 'tension']),
-			pacing: fmNumber(fm, ['StoryPacing', 'storyPacing', 'pacing']),
+			name: this.fmBeat(fm, ['title', 'Title', 'name', 'Name']) ?? file.basename,
+			act: this.fmBeatNumber(fm, ['Act', 'act', 'Akt', 'akt']) ?? 1,
+			order: this.fmBeatNumber(fm, ['Order', 'order', 'Sequence', 'sequence']) ?? 999,
+			range: this.fmBeat(fm, ['Range', 'range']),
+			purpose: this.fmBeat(fm, ['Purpose', 'purpose', 'Opis', 'opis']),
+			tension: this.fmBeatNumber(fm, ['StoryTension', 'storyTension', 'tension']),
+			pacing: this.fmBeatNumber(fm, ['StoryPacing', 'storyPacing', 'pacing']),
 			pov,
-			stawka: fmNumber(fm, ['stawka']),
+			stawka: this.fmBeatNumber(fm, ['stawka']),
 			stan,
 			status,
 			// Zdarzenia sekretów: dual-read (nowe angielskie + stare polskie)
@@ -494,18 +639,37 @@ export class PlotGridReader {
 			].filter((v, i, a) => a.indexOf(v) === i),
 			cells,
 			entryStatuses,
+			...(Object.keys(extraFields).length > 0 ? { extraFields } : {}),
 		};
 	}
 
 	private parseArc(file: TFile, fm: Record<string, unknown>, content: string): Arc {
 		const ownerRaw = fmString(fm, ['owner', 'Owner']);
-		const defs = parseDefinitions(content);
+		// Definicje mogą leżeć w treści (## Definicje / ###) albo w mapie YAML
+		// `definicje:` — użytkownik wybiera formę, wtyczka czyta obie.
+		const defs: Record<string, string> = { ...parseDefinitions(content) };
+		const yamlDefs = parseDefinitionMap(fm['definicje']);
+		for (const [name, def] of Object.entries(yamlDefs)) defs[name] = def.tekst;
+
+		const aspektyStan = fmStringMap(fm, 'aspekty_stan');
+		const lustro = fmStringMap(fm, 'lustro');
+		const uwagi = fmStringMap(fm, 'uwagi');
+
 		let podkolumny = fmStringList(fm, 'podkolumny');
 		if (podkolumny.length === 0) podkolumny = fmStringList(fm, 'subcolumns');
 		if (podkolumny.length === 0) {
-			// Jeśli brak listy w YAML, użyj nagłówków z sekcji ## Definicje
+			// Jeśli brak listy w YAML, użyj nazw definicji (treść + mapa YAML)
 			podkolumny = Object.keys(defs);
 		}
+
+		const definitionMeta = buildArcDefinitionMeta({
+			podkolumny,
+			defs,
+			yamlDefs,
+			aspektyStan,
+			uwagi,
+			lustro,
+		});
 
 		const rawTitle = fmString(fm, ['nazwa', 'name', 'title', 'Title']) ?? file.basename;
 		const nazwa = rawTitle.replace(/^w[aą]tek\s*-\s*/i, '');
@@ -521,6 +685,10 @@ export class PlotGridReader {
 			hiddenPodkolumny: fmStringList(fm, 'hidden_subcolumns'),
 			stan: this.parseStan(fm),
 			definitions: defs,
+			definitionMeta,
+			aspektyStan,
+			lustro,
+			uwagi,
 			// Atrybuty fundamentu postaci (z frontmattera)
 			ghost: fmString(fm, ['ghost', 'Ghost', 'duch']),
 			lie: fmString(fm, ['lie', 'Lie', 'kłamstwo', 'klamstwo']),
@@ -596,12 +764,26 @@ export class PlotGridReader {
 	// Narzędzia prywatne
 	// -------------------------------------------------------------------------
 
-	/** Zwraca kandydatów plików markdown z podanych podfolderów lub całego rootFolder. */
-	private candidateFiles(folderNames: string[]): TFile[] {
-		const normalizedRoot = this.rootFolder.toLowerCase();
+	/**
+	 * Zwraca kandydatów plików markdown. Foldery skonfigurowane w pliku książki
+	 * (`folder_<rola>`) mają pierwszeństwo przed domyślnymi nazwami.
+	 */
+	private candidateFiles(folderNames: string[], role?: string): TFile[] {
+		const normalizedRoot = this.rootFolder.toLowerCase().replace(/\/$/, '');
 		const allProjectFiles = this.app.vault
 			.getMarkdownFiles()
 			.filter(f => f.path.toLowerCase().startsWith(normalizedRoot));
+
+		const configured = (role ? (this.options.folders?.[role] ?? []) : [])
+			.map(folder => folder.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+|\/+$/g, ''))
+			.filter(Boolean)
+			.map(folder => folder.toLowerCase().startsWith(`${normalizedRoot}/`)
+				? folder.toLowerCase()
+				: `${normalizedRoot}/${folder.toLowerCase()}`);
+
+		const inConfigured = allProjectFiles.filter(f =>
+			configured.some(prefix => f.path.toLowerCase().startsWith(`${prefix}/`)));
+		if (inConfigured.length > 0) return inConfigured;
 
 		const folderPrefixes = folderNames.map(f => `${normalizedRoot}/${f.toLowerCase()}/`);
 		const inFolders = allProjectFiles.filter(f => {

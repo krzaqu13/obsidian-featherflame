@@ -135,6 +135,7 @@ export class BookConfigService {
 				...config,
 				folders: { ...(previous?.folders ?? {}), ...config.folders },
 				systemFieldMap: { ...(previous?.systemFieldMap ?? {}), ...config.systemFieldMap },
+				fieldMappings: config.fieldMappings ?? previous?.fieldMappings ?? [],
 			};
 			await this.writeConfig(existing, merged);
 			return existing;

@@ -6,6 +6,7 @@ import { App, TFile } from 'obsidian';
 import type FeatherFlamePlugin from '../main';
 import type { Beat } from '../models/Beat';
 import { DEFAULT_ENTRY_CONFIDENCE, type EntryConfidence } from '../models/EntryConfidence';
+import { ArcDefinitionWriter } from './arcDefinitionWriter';
 
 export type PlotGridColumnKind = 'arc' | 'subplot' | 'mechanic';
 
@@ -101,6 +102,10 @@ export class PlotGridWriter {
 			if (Array.isArray(fm['hidden_subcolumns'])) fm['hidden_subcolumns'] = rename(fm['hidden_subcolumns']);
 		});
 
+		if (ref.kind === 'arc') {
+			await new ArcDefinitionWriter(this.app, this.plugin).renameDefinition(ref.filePath, from, to);
+		}
+
 		const oldKeys = this.keysFor(ref, from);
 		const nextKey = this.newKey(ref, to);
 		for (const beat of affected) {
@@ -193,6 +198,10 @@ export class PlotGridWriter {
 			fm['podkolumny'] = remove(fm['podkolumny']);
 			if (Array.isArray(fm['hidden_subcolumns'])) fm['hidden_subcolumns'] = remove(fm['hidden_subcolumns']);
 		});
+
+		if (ref.kind === 'arc') {
+			await new ArcDefinitionWriter(this.app, this.plugin).removeDefinition(ref.filePath, name, false);
+		}
 
 		const oldKeys = this.keysFor(ref, name);
 		for (const beat of affected) {

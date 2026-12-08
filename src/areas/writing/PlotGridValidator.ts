@@ -5,6 +5,8 @@ import type { Mechanic } from '../../models/Mechanic';
 import type { Secret } from '../../models/Secret';
 import type { Scene } from '../../models/Scene';
 import { cellValue } from '../../services/PlotGridReader';
+import type { PlotGridFieldMapping } from '../../models/PlotGridMapping';
+import { resolveArcFoundationValue } from '../../services/arcDefinitionLogic';
 
 export interface ValidationIssue {
 	severity: 'warn' | 'info';
@@ -61,6 +63,7 @@ export function validatePlotGrid(
 	mechanics: Mechanic[],
 	secrets: Secret[],
 	scenes: Scene[],
+	mappings: PlotGridFieldMapping[] = [],
 ): ValidationResult {
 	const issues: ValidationIssue[] = [];
 	const ok: Array<{ title: string; detail: string }> = [];
@@ -301,6 +304,49 @@ export function validatePlotGrid(
 		ok.push({
 			title: 'Napięcie: wszystkie beaty wypełnione',
 			detail: 'Każdy beat ma wartość StoryTension.',
+		});
+	}
+
+	// V12: to samo pole zmapowane dwukrotnie — wynik zależy od kolejności wpisów.
+	const seenSources = new Set<string>();
+	const duplicatedSources = new Set<string>();
+	for (const mapping of mappings) {
+		const key = mapping.pole.toLowerCase();
+		if (seenSources.has(key)) duplicatedSources.add(key);
+		seenSources.add(key);
+	}
+	if (duplicatedSources.size > 0) {
+		issues.push({
+			severity: 'warn',
+			title: 'Powielone mapowania pól',
+			detail: `Pola zmapowane więcej niż raz: ${[...duplicatedSources].join(', ')}. Wartość trafia do wszystkich celów.`,
+			source: 'Class: Book → plotgrid_field_map',
+		});
+	}
+
+	// V13: podkolumna arcu bez własnej definicji — podpowiedź, nie błąd.
+	// Nazwy odpowiadające polom fundamentu (Rana/Kłamstwo/Prawda/Want/Need)
+	// są uznawane za zdefiniowane, jeśli dane pole fundamentu jest wypełnione.
+	const missingDefinitions: string[] = [];
+	for (const arc of arcs) {
+		for (const sub of arc.podkolumny) {
+			if (arc.hiddenPodkolumny?.includes(sub)) continue;
+			const hasDef = Boolean(arc.definitions?.[sub]?.trim());
+			const hasFoundation = Boolean(resolveArcFoundationValue(arc, sub));
+			if (!hasDef && !hasFoundation) missingDefinitions.push(`${arc.nazwa} → ${sub}`);
+		}
+	}
+	if (missingDefinitions.length > 0) {
+		issues.push({
+			severity: 'info',
+			title: `Brak definicji dla ${missingDefinitions.length} podkolumn`,
+			detail: missingDefinitions.slice(0, 6).join('; '),
+			source: 'Arcy/*.md',
+		});
+	} else if (arcs.length > 0) {
+		ok.push({
+			title: 'Definicje podkolumn: kompletne',
+			detail: 'Każda widoczna podkolumna łuku ma własną definicję.',
 		});
 	}
 

@@ -1,5 +1,13 @@
 export type ColumnStan = 'zatw' | 'prop' | 'otwarte';
 
+/** Poziom pewności i notatki przypisane do definicji podkolumny. */
+export interface ArcDefinitionMeta {
+	/** PEWNE | CZĘŚCIOWO | ROBOCZE | PUSTE (akceptowane też aliasy). */
+	stan?: string;
+	/** Otwarte pytanie / uwaga do definicji. */
+	uwagi?: string;
+}
+
 /**
  * Arc — kolumna siatki powiązana z postacią.
  * Plik w folderze Arcy/ z Class: Arc.
@@ -30,6 +38,14 @@ export interface Arc {
 	 * Klucz = nazwa podkolumny, wartość = tekst definicji.
 	 */
 	definitions: Record<string, string>;
+	/** Status i uwagi definicji, indeksowane nazwą podkolumny. */
+	definitionMeta?: Record<string, ArcDefinitionMeta>;
+	/** Pewność każdego aspektu z mapy `aspekty_stan` (PEWNE/CZĘŚCIOWO/…). */
+	aspektyStan?: Record<string, string>;
+	/** Odbicie aspektu w łuku lustra (`lustro`). */
+	lustro?: Record<string, string>;
+	/** Otwarte pytania przy aspektach (`uwagi`). */
+	uwagi?: Record<string, string>;
 
 	// ── Atrybuty fundamentu postaci (z frontmattera pliku arcu) ──────────
 

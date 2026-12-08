@@ -14,6 +14,8 @@ export interface PlotGridHeaderCallbacks {
 	onNewSecret?: () => void;
 	onAddColumn?: () => void;
 	onNewDecision?: () => void;
+	/** Edytor mapowania pól książki na siatkę. */
+	onMapFields?: () => void;
 }
 
 const TAB_DEFS: Array<{ id: PlotGridTabId; label: string }> = [
@@ -55,6 +57,12 @@ export function renderPlotGridTopbarControls(
 			});
 
 			menu.addItem(item => {
+				item.setTitle('Mapowanie pól...')
+					.setIcon('waypoints')
+					.onClick(() => callbacks.onMapFields?.());
+			});
+
+			menu.addItem(item => {
 				item.setTitle('Widoczność kolumn...')
 					.setIcon('columns')
 					.onClick(() => callbacks.onFilterColumns(menuBtn));
@@ -88,6 +96,13 @@ export function renderPlotGridTopbarControls(
 		});
 		newSceneBtn.addEventListener('click', () => callbacks.onNewScene?.());
 	} else if (state.activeTab === 'arcs') {
+		const mapBtn = rightCol.createEl('button', {
+			cls: 'ff-pg-action-btn',
+			text: 'Mapuj pola',
+			attr: { type: 'button', 'aria-label': 'Mapowanie pól książki' },
+		});
+		mapBtn.addEventListener('click', () => callbacks.onMapFields?.());
+
 		const newArcBtn = rightCol.createEl('button', {
 			cls: 'ff-pg-action-btn mod-cta',
 			text: '+ Nowy Arc',

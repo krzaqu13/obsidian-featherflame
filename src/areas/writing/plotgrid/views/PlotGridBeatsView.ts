@@ -2,6 +2,7 @@ import type { PlotGridState } from '../state/PlotGridState';
 import { renderTensionTempoBars } from '../components/TensionTempoBars';
 import { renderSecretChip } from '../components/SecretChip';
 import { cellKey, cellValue } from '../../../../services/PlotGridReader';
+import { parseTrajectoryValue } from '../../../../services/plotGridMappingLogic';
 import {
 	renderEntryGroups,
 	type EntryGroupSpec,
@@ -12,6 +13,16 @@ import type { SecretEventKind } from '../../../../models/Secret';
 export interface PlotGridBeatsViewCallbacks extends EntryEditCallbacks {
 	onSelectBeat: (beatFilePath: string) => void;
 	onSelectSecret: (secretId: string) => void;
+	onMapFields?: () => void;
+}
+
+function statusPillClass(raw: string): string {
+	const norm = raw.trim().toLowerCase();
+	if (norm === 'approved' || norm === 'zatw' || norm.startsWith('pewn')) return 'is-pewne';
+	if (norm.startsWith('cz') || norm === 'partial') return 'is-czesciowo';
+	if (norm === 'proposed' || norm === 'prop' || norm.startsWith('rob')) return 'is-robocze';
+	if (norm === 'open' || norm === 'otwarte' || norm.startsWith('pust')) return 'is-puste';
+	return `is-${norm}`;
 }
 
 export function renderPlotGridBeatsView(
@@ -20,6 +31,46 @@ export function renderPlotGridBeatsView(
 	callbacks: PlotGridBeatsViewCallbacks,
 ): HTMLElement {
 	const scrollWrap = container.createDiv('ff-pg-scroll-wrap');
+
+	if (state.detectedBeatFields.length > 0 && callbacks.onMapFields) {
+		const banner = scrollWrap.createDiv('ff-pg-detected-banner');
+		const preview = state.detectedBeatFields.slice(0, 5).join(', ');
+		const rest = state.detectedBeatFields.length > 5
+			? ` (+${state.detectedBeatFields.length - 5})`
+			: '';
+		banner.createSpan({
+			cls: 'ff-pg-detected-banner-text',
+			text: `Wykryto ${state.detectedBeatFields.length} niezmapowanych pól w plikach Beat: ${preview}${rest}.`,
+		});
+		const btn = banner.createEl('button', {
+			cls: 'ff-pg-action-btn',
+			text: 'Mapuj pola…',
+			attr: { type: 'button' },
+		});
+		btn.addEventListener('click', () => callbacks.onMapFields!());
+	}
+
+	const beats = state.data.beats;
+	const hasRange = beats.some(b => Boolean(b.range));
+	const hasTensionPacing = beats.some(b => b.tension != null || b.pacing != null);
+
+	// Zbierz widoczne kolumny zmapowanych atrybutów w kolejności z konfiguracji książki
+	const attrCols: Array<{ key: string; label: string }> = [];
+	const seenAttr = new Set<string>();
+	for (const mapping of state.fieldMappings) {
+		if (mapping.typ !== 'attribute' || mapping.pokazWTabeli === false) continue;
+		if (seenAttr.has(mapping.pole)) continue;
+		seenAttr.add(mapping.pole);
+		attrCols.push({ key: mapping.pole, label: mapping.etykieta || mapping.pole });
+	}
+	for (const b of beats) {
+		for (const [key, attr] of Object.entries(b.mappedAttributes ?? {})) {
+			if (!attr.showInTable || seenAttr.has(key)) continue;
+			seenAttr.add(key);
+			attrCols.push({ key, label: attr.label });
+		}
+	}
+
 	const table = scrollWrap.createEl('table', { cls: 'ff-pg-list-table' });
 
 	// THEAD
@@ -28,9 +79,12 @@ export function renderPlotGridBeatsView(
 	trHead.createEl('th', { cls: 'ff-pg-th-num', text: '#' });
 	trHead.createEl('th', { cls: 'ff-pg-th-beat', text: 'BEAT' });
 	trHead.createEl('th', { cls: 'ff-pg-th-akt', text: 'AKT' });
-	trHead.createEl('th', { cls: 'ff-pg-th-range', text: 'RANGE' });
+	if (hasRange) trHead.createEl('th', { cls: 'ff-pg-th-range', text: 'RANGE' });
 	trHead.createEl('th', { cls: 'ff-pg-th-purpose', text: 'PURPOSE' });
-	trHead.createEl('th', { cls: 'ff-pg-th-tension', text: 'NAPIĘCIE, TEMPO' });
+	if (hasTensionPacing) trHead.createEl('th', { cls: 'ff-pg-th-tension', text: 'NAPIĘCIE, TEMPO' });
+	for (const col of attrCols) {
+		trHead.createEl('th', { cls: 'ff-pg-th-attr', text: col.label.toUpperCase() });
+	}
 	trHead.createEl('th', { cls: 'ff-pg-th-cells-count', text: 'KOMÓRKI' });
 	trHead.createEl('th', { cls: 'ff-pg-th-secrets', text: 'SEKRETY' });
 	trHead.createEl('th', { cls: 'ff-pg-th-status', text: 'STATUS' });
@@ -41,33 +95,51 @@ export function renderPlotGridBeatsView(
 	const totalCols = visibleCols.length;
 	const totalTableCols = trHead.children.length;
 
-	for (const beat of state.data.beats) {
+	for (const beat of beats) {
 		const isSelected = state.selection?.kind === 'beat' && state.selection.beatFilePath === beat.filePath;
 		const tr = tbody.createEl('tr', {
 			cls: `ff-pg-list-tr${isSelected ? ' is-selected' : ''}`,
 		});
 
-		// #
 		tr.createEl('td', { cls: 'ff-pg-td-num', text: String(beat.order) });
-
-		// BEAT
 		tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
-
-		// AKT
 		tr.createEl('td', { cls: 'ff-pg-td-akt', text: `Akt ${beat.act}` });
-
-		// RANGE
-		tr.createEl('td', { cls: 'ff-pg-td-range', text: beat.range ? `${beat.range}%` : '—' });
-
-		// PURPOSE
+		if (hasRange) {
+			tr.createEl('td', { cls: 'ff-pg-td-range', text: beat.range ? `${beat.range}%` : '—' });
+		}
 		tr.createEl('td', { cls: 'ff-pg-td-purpose', text: beat.purpose || '—' });
 
-		// NAPIĘCIE, TEMPO
-		const tdTension = tr.createEl('td', { cls: 'ff-pg-td-tension' });
-		renderTensionTempoBars(tdTension, {
-			tension: beat.tension,
-			pacing: beat.pacing,
-		});
+		if (hasTensionPacing) {
+			const tdTension = tr.createEl('td', { cls: 'ff-pg-td-tension' });
+			renderTensionTempoBars(tdTension, {
+				tension: beat.tension,
+				pacing: beat.pacing,
+			});
+		}
+
+		for (const col of attrCols) {
+			const attr = beat.mappedAttributes?.[col.key];
+			const tdAttr = tr.createEl('td', { cls: 'ff-pg-td-attr' });
+			if (!attr?.value) {
+				tdAttr.createSpan({ cls: 'ff-pg-muted-dash', text: '—' });
+				continue;
+			}
+			const trajectory = parseTrajectoryValue(attr.value);
+			if (trajectory) {
+				const tWrap = tdAttr.createDiv('ff-pg-trajectory-wrap');
+				const track = tWrap.createDiv('ff-pg-bar-track');
+				const fill = track.createDiv('ff-pg-bar-fill ff-pg-fill-trajectory');
+				fill.style.width = `${Math.min(100, Math.max(0, (trajectory.value / trajectory.max) * 100))}%`;
+				tWrap.createSpan({ cls: 'ff-pg-trajectory-text', text: attr.value });
+			} else {
+				const qCount = (attr.value.match(/\[\?\]/g) ?? []).length;
+				if (qCount > 0) {
+					tdAttr.createSpan({ cls: 'ff-pg-q-badge', text: `[?] ${qCount}` });
+				}
+				const previewText = attr.value.length > 90 ? `${attr.value.slice(0, 87)}…` : attr.value;
+				tdAttr.createSpan({ text: previewText, attr: { title: attr.value } });
+			}
+		}
 
 		// KOMÓRKI (np. 4/6)
 		let filledCount = 0;
@@ -109,21 +181,35 @@ export function renderPlotGridBeatsView(
 		const tdStatus = tr.createEl('td', { cls: 'ff-pg-td-status' });
 		const statusText = beat.status || (beat.stan === 'zatw' ? 'approved' : beat.stan === 'prop' ? 'proposed' : 'open');
 		tdStatus.createSpan({
-			cls: `ff-pg-status-pill is-${statusText}`,
+			cls: `ff-pg-status-pill ${statusPillClass(statusText)}`,
 			text: statusText,
 		});
 
-		// Kliknięcie w wiersz
 		tr.addEventListener('click', () => {
 			callbacks.onSelectBeat(beat.filePath);
 		});
 
-		// Rozwinięcie wpisów z wiersza beatu (gdy beat jest zaznaczony)
+		// Rozwinięcie wpisów i atrybutów z wiersza beatu (gdy beat jest zaznaczony)
 		if (isSelected) {
 			const entriesTr = tbody.createEl('tr', { cls: 'ff-pg-beat-entries-tr' });
 			const tdEntries = entriesTr.createEl('td', {
 				attr: { colspan: String(totalTableCols) },
 			});
+
+			const mappedEntries = Object.values(beat.mappedAttributes ?? {});
+			if (mappedEntries.length > 0) {
+				tdEntries.createDiv({ cls: 'ff-pg-beat-entries-head', text: `ATRYBUTY I OPISY — ${beat.name}` });
+				const attrGrid = tdEntries.createDiv('ff-pg-beat-attr-grid');
+				for (const item of mappedEntries) {
+					const card = attrGrid.createDiv('ff-pg-beat-attr-card');
+					card.createDiv({ cls: 'ff-pg-beat-attr-label', text: item.label });
+					const valDiv = card.createDiv('ff-pg-beat-attr-value');
+					for (const line of item.value.split(/\r?\n/)) {
+						valDiv.createDiv({ text: line || ' ' });
+					}
+				}
+			}
+
 			tdEntries.createDiv({ cls: 'ff-pg-beat-entries-head', text: `WPISY — ${beat.name}` });
 
 			const groups: EntryGroupSpec[] = [];

@@ -1,5 +1,6 @@
 import type { BeatDefinition, StoryBeatsSettings } from './StoryBeats';
 import type { StructureProfile } from './StructureProfile';
+import type { PlotGridFieldMapping } from './PlotGridMapping';
 
 /**
  * Typy domenowe kreatora książki w ustawieniach wtyczki.
@@ -102,6 +103,11 @@ export interface BookFileConfig {
 	/** Widoczność kolumn PlotGridu — zapisywana w pliku książki, nie w pamięci. */
 	hiddenColumns?: string[];
 	hiddenSecrets?: boolean;
+	/**
+	 * Własne mapowanie pól plików beatu na komórki i zdarzenia sekretów.
+	 * Źródłem prawdy są pliki użytkownika — nie zakładamy tu żadnych nazw kluczy.
+	 */
+	fieldMappings?: PlotGridFieldMapping[];
 	/** Aktywna książka — znacznik `active: true` w pliku md, nie wskaźnik w `data.json`. */
 	active?: boolean;
 	/** Pełny profil struktury — źródło prawdy w pliku książki. */
@@ -129,6 +135,7 @@ export function createEmptyBookConfig(): BookFileConfig {
 		customAreaColors: {},
 		hiddenColumns: [],
 		hiddenSecrets: false,
+		fieldMappings: [],
 		active: false,
 	};
 }

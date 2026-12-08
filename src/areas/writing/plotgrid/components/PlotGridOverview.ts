@@ -7,6 +7,8 @@ export interface PlotGridOverviewCallbacks {
 	onOpenSource?: (source: string) => void;
 	/** Zaznacza beat w siatce. */
 	onShowBeat?: (filePath: string) => void;
+	/** Otwiera edytor mapowania pól książki. */
+	onMapFields?: () => void;
 }
 
 /** Widok ogólny w prawym sidebarze — wyświetlany, gdy nic nie jest zaznaczone. */
@@ -27,6 +29,26 @@ export function renderPlotGridOverview(
 	stats.createSpan({ cls: 'ff-pg-badge', text: `${state.data.cols.length} kolumn` });
 	stats.createSpan({ cls: 'ff-pg-badge', text: `${state.data.secrets.length} sekretów` });
 	renderConfidenceCounters(stats, computeConfidenceCounts(state));
+
+	if (state.detectedBeatFields.length > 0) {
+		const alert = wrap.createDiv('ff-pg-detected-banner');
+		const preview = state.detectedBeatFields.slice(0, 4).join(', ');
+		const rest = state.detectedBeatFields.length > 4
+			? ` (+${state.detectedBeatFields.length - 4})`
+			: '';
+		alert.createSpan({
+			cls: 'ff-pg-detected-banner-text',
+			text: `Wykryto ${state.detectedBeatFields.length} niezmapowanych pól w beatach: ${preview}${rest}.`,
+		});
+		if (callbacks.onMapFields) {
+			const mapBtn = alert.createEl('button', {
+				cls: 'ff-pg-action-btn',
+				text: 'Mapuj pola…',
+				attr: { type: 'button' },
+			});
+			mapBtn.addEventListener('click', () => callbacks.onMapFields!());
+		}
+	}
 
 	const validation = state.data.validation;
 	const warns = validation.issues.filter(issue => issue.severity === 'warn').length;

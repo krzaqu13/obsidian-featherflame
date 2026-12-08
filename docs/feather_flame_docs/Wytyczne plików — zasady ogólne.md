@@ -76,6 +76,8 @@ Nie ma osobnego poziomu „jednostka". Relację beat ↔ scena zapisujemy **po s
 
 Siatka PlotGridu to widok, nie osobna baza: komórka to przecięcie beatu (wiersz) i kolumny (`arc`, `subplot` lub `mechanic`). Kolumna istnieje, gdy istnieje jej plik – niezależnie od tego, czy ma wypełnione komórki.
 
+**Pliki użytkownika są źródłem prawdy.** Nazwy kluczy i folderów nie są z góry narzucone. Jeśli pole beatu nie jest jednym z wbudowanych, zmapuj je w pliku książki (`plotgrid_field_map`) przez edytor „Mapowanie pól..." w PlotGridzie — bez zmieniania plików beatu. Reader honoruje też `field_map_<Pole>` oraz `folder_<rola>`. Mapowanie jest odczytem: pliki pozostają takie, jak użytkownik je napisał.
+
 ## 6. Tworzenie i edycja
 
 Używaj przycisków w PlotGridu zamiast ręcznego kopiowania plików:

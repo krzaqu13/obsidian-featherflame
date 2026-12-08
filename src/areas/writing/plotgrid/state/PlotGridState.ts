@@ -6,6 +6,7 @@ import type { Secret } from '../../../../models/Secret';
 import type { Decision } from '../../../../models/Decision';
 import type { Scene } from '../../../../models/Scene';
 import type { ValidationResult } from '../../PlotGridValidator';
+import type { PlotGridFieldMapping } from '../../../../models/PlotGridMapping';
 
 export type PlotGridTabId =
 	| 'plotgrid'
@@ -77,6 +78,10 @@ export class PlotGridState {
 
 	public hiddenCols: Set<string> = new Set();
 	public hiddenSecrets: boolean = false;
+	/** Mapowania pól z pliku książki (konfiguracja użytkownika). */
+	public fieldMappings: PlotGridFieldMapping[] = [];
+	/** Wykryte, jeszcze niezmapowane klucze frontmattera beatów. */
+	public detectedBeatFields: string[] = [];
 
 	public lastSelectedCell: {
 		beatFilePath: string;
@@ -88,6 +93,10 @@ export class PlotGridState {
 	public selectedArcId: string | null = null;
 	public selectedSubplotId: string | null = null;
 	public selectedMechanicId: string | null = null;
+	public arcsViewMode: 'single' | 'mirror' = 'single';
+	public arcsDefFilter: 'all' | 'questions' | 'uncertain' = 'all';
+	public mirrorArcAId: string | null = null;
+	public mirrorArcBId: string | null = null;
 
 	/** Ostatni wybór użytkownika zapamiętany osobno dla każdej zakładki. */
 	private readonly tabSelections = new Map<PlotGridTabId, PlotGridSelection>();

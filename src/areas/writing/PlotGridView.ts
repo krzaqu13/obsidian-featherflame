@@ -25,6 +25,12 @@ import type { DecisionForm } from '../../models/Decision';
 import type { Arc } from '../../models/Arc';
 import type { Subplot } from '../../models/Subplot';
 import type { Mechanic } from '../../models/Mechanic';
+import { BOOK_ROLES } from '../../models/BookConfig';
+import { FieldMappingModal } from './plotgrid/components/FieldMappingModal';
+import { ArcDefinitionModal } from './plotgrid/components/ArcDefinitionModal';
+import { ArcDefinitionWriter } from '../../services/arcDefinitionWriter';
+import { collectArcAspectNames } from '../../services/arcDefinitionLogic';
+import type { EditableFieldType } from './plotgrid/components/EditableFieldRow';
 
 /**
  * Główny kontroler PlotGridu w obszarze Writing.
@@ -44,6 +50,7 @@ export class PlotGridView {
 	public isLoaded = false;
 	private readonly writer: PlotGridWriter;
 	private readonly decisionWriter: DecisionWriter;
+	private readonly arcDefinitionWriter: ArcDefinitionWriter;
 
 	constructor(plugin: FeatherFlamePlugin, container: HTMLElement, onStateChange?: () => void) {
 		this.plugin = plugin;
@@ -51,6 +58,7 @@ export class PlotGridView {
 		this.onStateChange = onStateChange;
 		this.writer = new PlotGridWriter(plugin.app, plugin);
 		this.decisionWriter = new DecisionWriter(plugin.app, plugin);
+		this.arcDefinitionWriter = new ArcDefinitionWriter(plugin.app, plugin);
 	}
 
 	setContainer(container: HTMLElement): void {
@@ -129,11 +137,26 @@ export class PlotGridView {
 			this.state.hiddenSecrets = bookConfig.hiddenSecrets ?? false;
 		}
 
-		const reader = new PlotGridReader(this.plugin.app, root);
+		// Foldery i mapowania z pliku książki — użytkownik może nazwać pola
+		// i katalogi dowolnie, reader nie zakłada angielskich nazw na sztywno.
+		const folders: Partial<Record<string, string[]>> = {};
+		for (const role of BOOK_ROLES) {
+			const folder = bookConfig?.folders?.[role];
+			if (folder) folders[role] = [folder];
+		}
+		this.state.fieldMappings = bookConfig?.fieldMappings ?? [];
+		const reader = new PlotGridReader(this.plugin.app, root, {
+			folders,
+			systemFieldMap: bookConfig?.systemFieldMap,
+			fieldMappings: this.state.fieldMappings,
+		});
 		const sceneReader = new SceneReader(this.plugin.app);
 
 		// Wczytaj wszystkie dane
 		this.state.data.beats = reader.readBeats();
+		this.state.detectedBeatFields = reader.detectBeatFields(
+			this.state.fieldMappings.map(mapping => mapping.pole),
+		);
 		this.state.data.arcs = await reader.readArcs();
 		this.state.data.subplots = reader.readSubplots();
 		this.state.data.mechanics = reader.readMechanics();
@@ -308,6 +331,7 @@ export class PlotGridView {
 			this.state.data.mechanics,
 			this.state.data.secrets,
 			this.state.data.scenes,
+			this.state.fieldMappings,
 		);
 	}
 
@@ -351,6 +375,146 @@ export class PlotGridView {
 					.then(() => this.reload());
 			},
 		}).open();
+	}
+
+	// =========================================================================
+	// Mapowanie pól i własne definicje podkolumn
+	// =========================================================================
+
+	/** Edytor mapowań zapisywanych w pliku książki (`plotgrid_field_map`). */
+	private openFieldMappingModal(): void {
+		const project = this.plugin.projectManager.getActiveProject();
+		const bookFile = project ? this.plugin.bookConfigService.getBookFile(project.filePath) : null;
+		if (!bookFile) {
+			new Notice('Najpierw wybierz książkę z plikiem frontmattera.');
+			return;
+		}
+
+		new FieldMappingModal(this.plugin.app, {
+			mappings: this.state.fieldMappings,
+			detectedFields: this.state.detectedBeatFields,
+			columns: this.state.data.cols.map(col => ({
+				id: col.source.id,
+				label: col.source.nazwa,
+				kind: col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic',
+				subs: col.leaves.filter((sub): sub is string => !!sub),
+			})),
+			secrets: this.state.data.secrets.map(secret => ({
+				id: secret.id,
+				label: secret.tytul || secret.id,
+			})),
+			onSubmit: async (mappings) => {
+				await this.plugin.bookConfigService.patchConfig(bookFile, { fieldMappings: mappings });
+				await this.reload();
+				new Notice('Zapisano mapowanie pól książki.');
+			},
+		}).open();
+	}
+
+	/** Edytor lub kreator własnej definicji podkolumny/aspektu arcu. */
+	private openArcDefinitionModal(arcId: string, sub?: string, mirrorPartnerId?: string): void {
+		const arc = this.state.data.arcs.find(item => item.id === arcId);
+		if (!arc?.filePath) {
+			new Notice('Nie znaleziono pliku łuku.');
+			return;
+		}
+		const isCreate = !sub;
+		const partner = mirrorPartnerId
+			? this.state.data.arcs.find(item => item.id === mirrorPartnerId)
+			: undefined;
+		const meta = sub ? arc.definitionMeta?.[sub] : undefined;
+		const existingNames = collectArcAspectNames(arc);
+
+		new ArcDefinitionModal(this.plugin.app, {
+			arcName: arc.nazwa,
+			mode: isCreate ? 'create' : 'edit',
+			sub: sub ?? '',
+			tekst: sub ? (arc.definitions?.[sub] ?? '') : '',
+			stan: sub ? (meta?.stan ?? arc.aspektyStan?.[sub] ?? '') : '',
+			uwagi: sub ? (meta?.uwagi ?? arc.uwagi?.[sub] ?? '') : '',
+			lustro: sub ? (arc.lustro?.[sub] ?? partner?.lustro?.[sub] ?? '') : '',
+			isSubcolumn: sub ? arc.podkolumny.includes(sub) : true,
+			existingNames,
+			mirrorPartnerName: partner?.nazwa,
+			onSubmit: async (payload) => {
+				await this.arcDefinitionWriter.setDefinition(arc.filePath, payload.name, {
+					tekst: payload.tekst,
+					stan: payload.stan,
+					uwagi: payload.uwagi,
+					lustro: payload.lustro,
+					addAsSubcolumn: payload.addAsSubcolumn,
+				});
+				if (payload.mirrorSyncToPartner && partner?.filePath) {
+					await this.arcDefinitionWriter.setDefinition(partner.filePath, payload.name, {
+						lustro: payload.lustro,
+					});
+				}
+				await this.reload();
+				new Notice(isCreate
+					? `Dodano definicję „${payload.name}".`
+					: `Zapisano definicję „${payload.name}".`);
+			},
+			onDelete: !isCreate && sub
+				? async () => {
+					await this.arcDefinitionWriter.removeDefinition(arc.filePath, sub);
+					await this.reload();
+					new Notice(`Usunięto definicję „${sub}".`);
+				}
+				: undefined,
+		}).open();
+	}
+
+	/** Otwiera plik postaci przypisanej jako właściciel łuku. */
+	private openArcOwner(ownerName: string): void {
+		const project = this.plugin.projectManager.getActiveProject();
+		const root = project?.rootFolder?.toLowerCase().replace(/\/$/, '') ?? '';
+		const targetNorm = ownerName.trim().toLowerCase();
+		const match = this.plugin.app.vault.getMarkdownFiles().find(file => {
+			if (root && !file.path.toLowerCase().startsWith(root)) return false;
+			if (file.basename.toLowerCase() === targetNorm) return true;
+			const fmName = this.plugin.app.metadataCache.getFileCache(file)?.frontmatter?.['name'];
+			return typeof fmName === 'string' && fmName.trim().toLowerCase() === targetNorm;
+		});
+		if (match) {
+			void this.plugin.app.workspace.openLinkText(match.path, '', false);
+		} else {
+			void this.plugin.app.workspace.openLinkText(ownerName, project?.filePath ?? '', false);
+		}
+	}
+
+	/** Zapisuje pojedyncze pole frontmattera w wybranym pliku projektu. */
+	private async saveFrontmatterField(
+		filePath: string,
+		key: string,
+		rawValue: string,
+		type: EditableFieldType,
+	): Promise<void> {
+		const file = this.plugin.app.vault.getAbstractFileByPath(filePath);
+		if (!(file instanceof TFile)) return;
+
+		const trimmed = rawValue.trim();
+		if (type === 'number' && trimmed && !Number.isFinite(Number(trimmed))) {
+			new Notice('Podaj poprawną liczbę.');
+			return;
+		}
+
+		await this.plugin.app.fileManager.processFrontMatter(file, (fm: Record<string, any>) => {
+			if (!trimmed) {
+				delete fm[key];
+				return;
+			}
+			if (type === 'number') {
+				fm[key] = Number(trimmed);
+			} else if (key === 'POV' && !trimmed.includes('[[')) {
+				// POV jest czytany jako alias linku — zachowujemy format wikilinka.
+				fm[key] = `[[Postacie/${trimmed}|${trimmed}]]`;
+			} else {
+				fm[key] = trimmed;
+			}
+		});
+		new Notice(`Zapisano pole "${key}" w "${file.basename}".`);
+		await this.loadData();
+		this.renderShell();
 	}
 
 	private async moveSubcolumn(col: GridCol, sub: string, delta: number): Promise<void> {
@@ -507,6 +671,7 @@ export class PlotGridView {
 						this.state.selectSecret(secretId);
 						this.renderShell();
 					},
+					onMapFields: () => this.openFieldMappingModal(),
 				});
 				break;
 
@@ -535,6 +700,13 @@ export class PlotGridView {
 						this.state.selectCell(beatFilePath, colId, sub, colType);
 						this.renderShell();
 					},
+					onEditDefinition: (arcId, sub, mirrorPartnerId) =>
+						this.openArcDefinitionModal(arcId, sub, mirrorPartnerId),
+					onCreateDefinition: (arcId) => this.openArcDefinitionModal(arcId),
+					onSaveField: (filePath, key, rawValue, type) =>
+						this.saveFrontmatterField(filePath, key, rawValue, type),
+					onOpenOwner: (ownerName) => this.openArcOwner(ownerName),
+					onRefreshView: () => this.renderShell(),
 				});
 				break;
 
@@ -733,34 +905,9 @@ export class PlotGridView {
 				this.onStateChange?.();
 			},
 			...this.getEntryCallbacks(),
-			onSaveField: async (filePath, key, rawValue, type) => {
-				const file = this.plugin.app.vault.getAbstractFileByPath(filePath);
-				if (!(file instanceof TFile)) return;
-
-				const trimmed = rawValue.trim();
-				if (type === 'number' && trimmed && !Number.isFinite(Number(trimmed))) {
-					new Notice('Podaj poprawną liczbę.');
-					return;
-				}
-
-				await this.plugin.app.fileManager.processFrontMatter(file, (fm: Record<string, any>) => {
-					if (!trimmed) {
-						delete fm[key];
-						return;
-					}
-					if (type === 'number') {
-						fm[key] = Number(trimmed);
-					} else if (key === 'POV' && !trimmed.includes('[[')) {
-						// POV jest czytany jako alias linku — zachowujemy format wikilinka.
-						fm[key] = `[[Postacie/${trimmed}|${trimmed}]]`;
-					} else {
-						fm[key] = trimmed;
-					}
-				});
-				new Notice(`Zapisano pole "${key}" w "${file.basename}".`);
-				await this.loadData();
-				this.renderShell();
-			},
+			onSaveField: (filePath, key, rawValue, type) =>
+				this.saveFrontmatterField(filePath, key, rawValue, type),
+			onMapFields: () => this.openFieldMappingModal(),
 		};
 	}
 
@@ -865,6 +1012,7 @@ export class PlotGridView {
 				this.showColumnFilterPopover(anchorEl);
 			},
 			onAddColumn: () => this.addColumn(),
+			onMapFields: () => this.openFieldMappingModal(),
 			onNewDecision: () => this.editDecision(),
 			onNewBeat: () => this.handleNewEntity('Beat'),
 			onNewScene: () => this.handleNewEntity('Scene'),

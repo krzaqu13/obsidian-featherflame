@@ -38,9 +38,9 @@ export type SecretEventCode = 'S' | 'P' | 'R' | 'U';
 
 /** Polskie etykiety zdarzeń (pełne). */
 export const SECRET_EVENT_LABELS: Record<SecretEventKind, string> = {
-	zasiew:     'zasiew',
-	czesciowo:  'częściowo',
-	pelne:      'pełna',
+	zasiew: 'zasiew',
+	czesciowo: 'częściowo',
+	pelne: 'pełna',
 	podwazenie: 'podważenie',
 };
 
@@ -49,16 +49,16 @@ export const SECRET_EVENT_ORDER: SecretEventKind[] = ['zasiew', 'czesciowo', 'pe
 
 /** Kody literowe na chipach S/P/R/U. */
 export const SECRET_EVENT_CODES: Record<SecretEventKind, SecretEventCode> = {
-	zasiew:     'S',
-	czesciowo:  'P',
-	pelne:      'R',
+	zasiew: 'S',
+	czesciowo: 'P',
+	pelne: 'R',
 	podwazenie: 'U',
 };
 
 /** Wyświetlane etykiety chipów (z dużej litery). */
 export const SECRET_EVENT_CHIP_LABELS: Record<SecretEventKind, string> = {
-	zasiew:     'Zasiew',
-	czesciowo:  'Częściowo',
-	pelne:      'Pełna',
+	zasiew: 'Zasiew',
+	czesciowo: 'Częściowo',
+	pelne: 'Pełna',
 	podwazenie: 'Podważenie',
 };

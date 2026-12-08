@@ -61,6 +61,7 @@ export class PlotGridDetailsView extends ItemView {
 			renderPlotGridOverview(this.bodyEl, this.plugin.app, state, {
 				onOpenSource: source => callbacks.onOpenFile(source),
 				onShowBeat: callbacks.onShowBeat,
+				onMapFields: callbacks.onMapFields,
 			});
 			return;
 		}
@@ -79,6 +80,7 @@ export class PlotGridDetailsView extends ItemView {
 			renderPlotGridOverview(this.bodyEl, this.plugin.app, this.lastState, {
 				onOpenSource: source => callbacks?.onOpenFile(source),
 				onShowBeat: callbacks?.onShowBeat,
+				onMapFields: callbacks?.onMapFields,
 			});
 		} else {
 			this.renderEmpty();

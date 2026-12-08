@@ -31,6 +31,7 @@ export interface PlotGridDrawerCallbacks {
 		value: string,
 		type: EditableFieldType,
 	) => Promise<void>;
+	onMapFields?: () => void;
 }
 
 export function renderPlotGridDrawer(
@@ -378,7 +379,37 @@ function renderBeatContent(
 		{ label: 'POV', fmKey: 'POV', value: beat.pov },
 		{ label: 'Status', fmKey: 'Status', value: beat.status },
 	];
+	for (const attr of Object.values(beat.mappedAttributes ?? {})) {
+		fields.push({
+			label: attr.label,
+			fmKey: attr.sourceKey,
+			value: attr.value,
+			type: 'textarea',
+		});
+	}
 	renderEditableFieldBox(fmSection, beat.filePath, fields, fieldCb, { className: 'is-attributes' });
+
+	const extraEntries = Object.entries(beat.extraFields ?? {});
+	if (extraEntries.length > 0) {
+		const extraSection = body.createDiv('ff-pg-drawer-section');
+		const extraHead = extraSection.createDiv('ff-pg-drawer-section-head');
+		extraHead.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'POZOSTAŁE POLA PLIKU' });
+		if (callbacks.onMapFields) {
+			const mapBtn = extraHead.createEl('button', {
+				cls: 'ff-pg-action-btn',
+				text: 'Mapuj pola…',
+				attr: { type: 'button' },
+			});
+			mapBtn.addEventListener('click', () => callbacks.onMapFields!());
+		}
+		const extraSpecs: EditableFieldSpec[] = extraEntries.map(([key, value]) => ({
+			label: key,
+			fmKey: key,
+			value,
+			type: 'textarea',
+		}));
+		renderEditableFieldBox(extraSection, beat.filePath, extraSpecs, fieldCb, { className: 'is-attributes' });
+	}
 
 	// WPISY W WIERSZU — wszystkie wpisy beatu pogrupowane wg kolumn/podkolumn
 	const entriesSection = body.createDiv('ff-pg-drawer-section');
