@@ -1,4 +1,5 @@
 import { App, Modal, Notice } from 'obsidian';
+import { formatPodkolumnaEntry, parsePodkolumnyList } from '../../../../services/beatSectionsLogic';
 
 export interface CreateEntityField {
 	/** Klucz w frontmatterze. */
@@ -112,7 +113,11 @@ export class CreateEntityModal extends Modal {
 				if (!value) continue;
 				if (field.type === 'list') {
 					lines.push(`${field.key}:`);
-					for (const item of value.split(',').map(item => item.trim()).filter(Boolean)) {
+					const items = value.split(',').map(item => item.trim()).filter(Boolean);
+					const formatted = field.key === 'podkolumny'
+						? parsePodkolumnyList(items).subcolumns.map(formatPodkolumnaEntry)
+						: items;
+					for (const item of formatted) {
 						lines.push(`  - ${this.quote(item)}`);
 					}
 				} else {

@@ -1,4 +1,4 @@
-import { Plugin, TFile } from 'obsidian';
+import { MarkdownView, Notice, Plugin, TFile } from 'obsidian';
 import { DEFAULT_SETTINGS, FeatherFlameSettings, FeatherFlameSettingTab } from './settings';
 import { createDefaultStructureSettings } from './models/StructurePresets';
 import { createDefaultStoryBeatsSettings } from './models/StoryBeatsPresets';
@@ -8,6 +8,11 @@ import { SceneReader } from './services/SceneReader';
 import { StructureManager } from './services/StructureManager';
 import { BookService } from './services/BookService';
 import { BookConfigService } from './services/BookConfigService';
+import { PlotGridReader, columnSubcolumns } from './services/PlotGridReader';
+import { PlotGridWriter } from './services/plotGridWriter';
+import { buildSectionId, parseSectionId, type ExpectedBeatSection } from './services/beatSectionsLogic';
+import { BOOK_ROLES } from './models/BookConfig';
+import { createBeatSectionEditorExtension } from './areas/writing/beatSectionEditorExtension';
 import { FeatherFlameMainView } from './views/FeatherFlameMainView';
 import { FeatherFlameSidebarView } from './views/FeatherFlameSidebarView';
 import { PlotGridDetailsView } from './views/PlotGridDetailsView';
@@ -19,6 +24,11 @@ import {
 	type AreaId,
 } from './constants';
 
+export interface CharactersFocusTarget {
+	ownerName?: string;
+	arcId?: string;
+}
+
 export default class FeatherFlamePlugin extends Plugin {
 	settings!: FeatherFlameSettings;
 	areaManager!: AreaManager;
@@ -27,6 +37,9 @@ export default class FeatherFlamePlugin extends Plugin {
 	structureManager!: StructureManager;
 	bookService!: BookService;
 	bookConfigService!: BookConfigService;
+	beatSectionLabels = new Map<string, string>();
+	private pendingCharactersFocus: CharactersFocusTarget | null = null;
+	private pendingPlotGridArcId: string | null = null;
 
 	async onload() {
 		await this.loadSettings();
@@ -91,6 +104,36 @@ export default class FeatherFlamePlugin extends Plugin {
 			callback: () => this.openFeatherFlameSidebar(),
 		});
 
+		this.registerEditorExtension(
+			createBeatSectionEditorExtension(sectionId => {
+				const mapped = this.beatSectionLabels.get(sectionId);
+				if (mapped) return mapped;
+				const parsed = parseSectionId(sectionId);
+				if (!parsed) return sectionId;
+				return parsed.subSlug ? `${parsed.ownerId} · ${parsed.subSlug}` : parsed.ownerId;
+			}),
+		);
+
+		this.registerEvent(this.app.workspace.on('file-open', file => {
+			if (file instanceof TFile) {
+				void this.handleBeatFileOpen(file);
+			}
+		}));
+
+		this.addCommand({
+			id: 'fill-beat-sections',
+			name: 'Uzupełnij sekcje beatu',
+			checkCallback: (checking) => {
+				const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+				const file = view?.file;
+				if (!file || !this.isBeatFile(file)) return false;
+				if (!checking) {
+					void this.fillBeatSectionsForFile(file, true);
+				}
+				return true;
+			},
+		});
+
 		this.addSettingTab(new FeatherFlameSettingTab(this.app, this));
 		console.log('FeatherFlame loaded.');
 	}
@@ -137,6 +180,34 @@ export default class FeatherFlamePlugin extends Plugin {
 	async openFeatherFlameMainView(): Promise<void> {
 		const areaId = this.areaManager.getCurrentAreaId();
 		await this.openAreaView(areaId);
+	}
+
+	/** Przenosi użytkownika do widoku Świat → Postacie, opcjonalnie zaznaczając powiązaną postać lub łuk. */
+	async openWorldbuildingCharacters(focus?: CharactersFocusTarget): Promise<void> {
+		this.pendingCharactersFocus = focus ?? null;
+		this.areaManager.setActiveTab('worldbuilding', 'characters');
+		this.areaManager.setCurrentArea('worldbuilding');
+		await this.openAreaView('worldbuilding');
+	}
+
+	consumePendingCharactersFocus(): CharactersFocusTarget | null {
+		const focus = this.pendingCharactersFocus;
+		this.pendingCharactersFocus = null;
+		return focus;
+	}
+
+	/** Przenosi użytkownika do zakładki PlotGrid → Arcs dla wskazanego łuku. */
+	async openPlotGridArc(arcId?: string): Promise<void> {
+		this.pendingPlotGridArcId = arcId ?? null;
+		this.areaManager.setActiveTab('plotgrid', 'arcs');
+		this.areaManager.setCurrentArea('plotgrid');
+		await this.openAreaView('plotgrid');
+	}
+
+	consumePendingPlotGridArcId(): string | null {
+		const arcId = this.pendingPlotGridArcId;
+		this.pendingPlotGridArcId = null;
+		return arcId;
 	}
 
 	async openFeatherFlameSidebar(): Promise<void> {
@@ -203,5 +274,87 @@ export default class FeatherFlamePlugin extends Plugin {
 
 	async saveSettings() {
 		await this.saveData(this.settings);
+	}
+
+	private isBeatFile(file: TFile): boolean {
+		const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
+		const cls = fm?.['Class'] ?? fm?.['class'];
+		return typeof cls === 'string' && cls.trim().toLowerCase() === 'beat';
+	}
+
+	private async collectExpectedBeatSections(file: TFile): Promise<ExpectedBeatSection[]> {
+		const projects = this.projectManager.getProjects();
+		const normalizedPath = file.path.toLowerCase();
+		const project = projects.find(p => {
+			const root = (p.rootFolder ?? '').replace(/\\/g, '/').replace(/\/$/, '').toLowerCase();
+			return root && normalizedPath.startsWith(`${root}/`);
+		}) ?? this.projectManager.getActiveProject();
+		if (!project?.rootFolder) return [];
+
+		const root = project.rootFolder.replace(/\\/g, '/').replace(/\/$/, '');
+		const bookFile = this.bookConfigService.getBookFile(project.filePath);
+		const bookConfig = bookFile ? this.bookConfigService.getConfigFromCache(bookFile) : null;
+		const folders: Partial<Record<string, string[]>> = {};
+		for (const role of BOOK_ROLES) {
+			const folder = bookConfig?.folders?.[role];
+			if (folder) folders[role] = [folder];
+		}
+
+		const reader = new PlotGridReader(this.app, root, {
+			folders,
+			systemFieldMap: bookConfig?.systemFieldMap,
+			fieldMappings: bookConfig?.fieldMappings ?? [],
+		});
+		const arcs = await reader.readArcs();
+		const subplots = reader.readSubplots();
+		const mechanics = reader.readMechanics();
+
+		const cols: Array<{ kind: 'arc' | 'subplot' | 'mechanic'; col: { id: string; nazwa: string; columnOrder: number; podkolumny?: string[]; subcolumns?: Array<{ slug: string; label: string }> } }> = [
+			...arcs.map(col => ({ kind: 'arc' as const, col })),
+			...subplots.map(col => ({ kind: 'subplot' as const, col })),
+			...mechanics.map(col => ({ kind: 'mechanic' as const, col })),
+		].sort((a, b) => a.col.columnOrder - b.col.columnOrder);
+
+		const expected: ExpectedBeatSection[] = [];
+		for (const { kind, col } of cols) {
+			const subs = columnSubcolumns(col as any);
+			if (subs.length === 0) {
+				const sectionId = buildSectionId(kind, col.id, null);
+				this.beatSectionLabels.set(sectionId, col.nazwa);
+				expected.push({ sectionId, ownerLabel: col.nazwa });
+			} else {
+				for (const sub of subs) {
+					const sectionId = buildSectionId(kind, col.id, sub.slug);
+					this.beatSectionLabels.set(sectionId, `${col.nazwa} · ${sub.label}`);
+					expected.push({ sectionId, ownerLabel: col.nazwa, subLabel: sub.label });
+				}
+			}
+		}
+		return expected;
+	}
+
+	private async handleBeatFileOpen(file: TFile): Promise<void> {
+		if (!this.isBeatFile(file)) return;
+		const fm = (this.app.metadataCache.getFileCache(file)?.frontmatter ?? {}) as Record<string, unknown>;
+		const hasLegacyKeys = Object.keys(fm).some(k => {
+			const lower = k.toLowerCase();
+			return lower.startsWith('arc_') || lower.startsWith('subplot_')
+				|| lower.startsWith('mechanic_') || lower.startsWith('kom_');
+		});
+		const expected = await this.collectExpectedBeatSections(file);
+		if (expected.length === 0 || hasLegacyKeys) return;
+		await new PlotGridWriter(this.app, this).fillMissingSections(file.path, expected);
+	}
+
+	async fillBeatSectionsForFile(file: TFile, notify = false): Promise<void> {
+		const expected = await this.collectExpectedBeatSections(file);
+		if (expected.length === 0) {
+			if (notify) new Notice('Brak zdefiniowanych kolumn PlotGrid do uzupełnienia.');
+			return;
+		}
+		const changed = await new PlotGridWriter(this.app, this).fillMissingSections(file.path, expected);
+		if (notify) {
+			new Notice(changed ? 'Uzupełniono brakujące sekcje beatu.' : 'Wszystkie sekcje beatu są już obecne.');
+		}
 	}
 }

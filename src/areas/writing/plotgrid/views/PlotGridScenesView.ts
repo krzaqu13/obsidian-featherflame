@@ -1,4 +1,7 @@
 import type { PlotGridState } from '../state/PlotGridState';
+import { addResizableTableColumns } from '../components/ColumnResizer';
+import { addCtrlWheelZoom } from './PlotGridMatrixView';
+import { renderNotionTh } from '../components/NotionTableHeader';
 
 export interface PlotGridScenesViewCallbacks {
 	onSelectScene: (sceneFilePath: string) => void;
@@ -11,17 +14,18 @@ export function renderPlotGridScenesView(
 ): HTMLElement {
 	const scrollWrap = container.createDiv('ff-pg-scroll-wrap');
 	const table = scrollWrap.createEl('table', { cls: 'ff-pg-list-table' });
+	addCtrlWheelZoom(scrollWrap, table, state);
 
 	// THEAD
 	const thead = table.createEl('thead');
 	const trHead = thead.createEl('tr');
-	trHead.createEl('th', { cls: 'ff-pg-th-num', text: '#' });
-	trHead.createEl('th', { cls: 'ff-pg-th-scene', text: 'SCENE' });
-	trHead.createEl('th', { cls: 'ff-pg-th-beat', text: 'BEAT' });
-	trHead.createEl('th', { cls: 'ff-pg-th-akt', text: 'AKT' });
-	trHead.createEl('th', { cls: 'ff-pg-th-subplot', text: 'SUBPLOT' });
-	trHead.createEl('th', { cls: 'ff-pg-th-pov', text: 'POV' });
-	trHead.createEl('th', { cls: 'ff-pg-th-status', text: 'STATUS' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-num', label: '#', icon: 'hash' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-scene', label: 'Scena', icon: 'type' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-beat', label: 'Beat', icon: 'milestone' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-akt', label: 'Akt', icon: 'layers' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-subplot', label: 'Subplot', icon: 'git-branch' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-pov', label: 'POV', icon: 'user' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-status', label: 'Status', icon: 'lock' });
 
 	// TBODY
 	const tbody = table.createEl('tbody');
@@ -73,5 +77,6 @@ export function renderPlotGridScenesView(
 		});
 	}
 
+	addResizableTableColumns(table, state, 'scenes');
 	return scrollWrap;
 }

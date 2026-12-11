@@ -1,4 +1,5 @@
 import { ALL_LIBRARY_ITEMS } from '../../models/StoryBeatsPresets';
+import { isCustomBeatPresetId, normalizeBeatPresetId } from '../../services/bookSetupLogic';
 import type { SavedBeatModel } from '../../settings';
 
 export function renderBeatsPreview(
@@ -9,11 +10,12 @@ export function renderBeatsPreview(
 	container.empty();
 	container.addClass('feather-flame-beats-preview-wrapper');
 
-	let beats = ALL_LIBRARY_ITEMS.find(item => item.id === presetId)?.beats;
-	let modelName = ALL_LIBRARY_ITEMS.find(item => item.id === presetId)?.name;
+	const normalizedId = normalizeBeatPresetId(presetId);
+	let beats = ALL_LIBRARY_ITEMS.find(item => item.id === normalizedId)?.beats;
+	let modelName = ALL_LIBRARY_ITEMS.find(item => item.id === normalizedId)?.name;
 
-	if (!beats && presetId.startsWith('custom_model_')) {
-		const custom = savedCustomModels.find(m => m.id === presetId);
+	if (!beats && normalizedId.startsWith('custom_model_')) {
+		const custom = savedCustomModels.find(m => m.id === normalizedId);
 		if (custom) {
 			beats = custom.beats;
 			modelName = `${custom.name} (Własny)`;
@@ -23,7 +25,9 @@ export function renderBeatsPreview(
 	if (!beats || !beats.length) {
 		container.createEl('div', {
 			cls: 'feather-flame-empty-state',
-			text: 'Brak zdefiniowanych beatów w tym profilu.',
+			text: isCustomBeatPresetId(normalizedId)
+				? 'Opcja Custom nie ma przypisanych domyślnych plików beatów — użytkownik tworzy własne.'
+				: 'Brak zdefiniowanych beatów w tym profilu.',
 		});
 		return;
 	}

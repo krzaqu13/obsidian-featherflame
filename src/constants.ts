@@ -6,6 +6,9 @@ export const FEATHER_FLAME_FILE_BROWSER_VIEW_TYPE_LEGACY = 'feather-flame-file-b
 
 export const FEATHER_FLAME_EVENT_AREA_CHANGED = 'feather-flame:area-changed';
 export const FEATHER_FLAME_EVENT_TAB_CHANGED = 'feather-flame:tab-changed';
+export const FEATHER_FLAME_EVENT_DATA_CHANGED = 'feather-flame:data-changed';
+/** Wybiera kolumnę PlotGridu na podstawie ścieżki pliku (zamiast starego ff-pg-sidebar). */
+export const FEATHER_FLAME_EVENT_SELECT_COLUMN = 'feather-flame:select-column';
 export const FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE = 'feather-flame-plotgrid-details';
 
 export type AreaId = 'home' | 'writing' | 'worldbuilding' | 'plotgrid' | 'connections' | 'dashboard';

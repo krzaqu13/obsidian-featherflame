@@ -1,6 +1,8 @@
 import type { Arc } from '../../../../models/Arc';
 import type { PlotGridState } from '../state/PlotGridState';
 import { buildArcMirrorRows } from '../../../../services/arcDefinitionLogic';
+import { addResizableTableColumns } from './ColumnResizer';
+import { renderNotionTh } from './NotionTableHeader';
 
 export interface ArcMirrorTableCallbacks {
 	onEditDefinition: (arcId: string, sub: string, mirrorPartnerId?: string) => void;
@@ -78,8 +80,15 @@ export function renderArcMirrorTable(
 
 	const thead = table.createEl('thead');
 	const trHead = thead.createEl('tr');
-	for (const text of ['ASPEKT', arcA.nazwa.toUpperCase(), arcB.nazwa.toUpperCase(), 'LUSTRO (JAK SIĘ ODBIJAJĄ)', 'STATUS', 'DO WYMYŚLENIA / UWAGI']) {
-		trHead.createEl('th', { text });
+	for (const [label, icon] of [
+		['Aspekt', 'type'],
+		[arcA.nazwa, 'trending-up'],
+		[arcB.nazwa, 'trending-up'],
+		['Lustro (jak się odbijają)', 'arrow-left-right'],
+		['Status', 'lock'],
+		['Do wymyślenia / uwagi', 'message-square'],
+	] as const) {
+		renderNotionTh(trHead, { label, icon });
 	}
 
 	const tbody = table.createEl('tbody');
@@ -138,5 +147,6 @@ export function renderArcMirrorTable(
 		});
 	}
 
+	addResizableTableColumns(table, state, 'arc-mirror');
 	return wrap;
 }

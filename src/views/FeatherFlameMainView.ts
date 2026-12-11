@@ -5,11 +5,13 @@ import type FeatherFlamePlugin from '../main';
 import {
 	FEATHER_FLAME_MAIN_VIEW_TYPE,
 	FEATHER_FLAME_EVENT_TAB_CHANGED,
+	FEATHER_FLAME_EVENT_DATA_CHANGED,
 } from '../constants';
 import type { AreaId } from '../constants';
 import { FeatherFlameLayout } from '../layout/FeatherFlameLayout';
 import { TABS_BY_AREA, getActiveTab, type TabDef } from '../areas/AreaRouter';
 import { WritingArea } from '../areas/writing/WritingArea';
+import { WorldbuildingArea } from '../areas/worldbuilding/WorldbuildingArea';
 import { PlotGridArea } from '../areas/plotgrid/PlotGridArea';
 import { PlotlinesView } from '../areas/connections/PlotlinesView';
 import { StoryGraphView } from '../areas/writing/StoryGraphView';
@@ -23,6 +25,7 @@ export class FeatherFlameMainView extends ItemView {
 	private mainEl: HTMLElement | null = null;
 	private activeBoard: WritingBoard | null = null;
 	private writingArea: WritingArea | null = null;
+	private worldbuildingArea: WorldbuildingArea | null = null;
 	private plotGridArea: PlotGridArea | null = null;
 	private plotlinesArea: PlotlinesView | null = null;
 	private storyGraphArea: StoryGraphView | null = null;
@@ -77,6 +80,9 @@ export class FeatherFlameMainView extends ItemView {
 		this.writingArea = new WritingArea(this.plugin, () => {
 			this.renderTopbar(this.areaId);
 		});
+		this.worldbuildingArea = new WorldbuildingArea(this.plugin, () => {
+			this.renderTopbar(this.areaId);
+		});
 		this.plotGridArea = new PlotGridArea(this.plugin, () => {
 			this.renderTopbar(this.areaId);
 		});
@@ -102,8 +108,16 @@ export class FeatherFlameMainView extends ItemView {
 		this.registerEvent(
 			this.app.workspace.on('feather-flame:project-changed' as any, () => {
 				this.plotGridArea?.reload();
+				this.worldbuildingArea?.reload();
 				this.renderMain(this.areaId);
 				this.renderTopbar(this.areaId);
+			}),
+		);
+
+		this.registerEvent(
+			this.app.workspace.on(FEATHER_FLAME_EVENT_DATA_CHANGED as any, () => {
+				if (this.areaId !== 'plotgrid') this.plotGridArea?.invalidate();
+				if (this.areaId !== 'worldbuilding') this.worldbuildingArea?.invalidate();
 			}),
 		);
 
@@ -112,6 +126,7 @@ export class FeatherFlameMainView extends ItemView {
 
 	async onClose(): Promise<void> {
 		this.writingArea?.destroy();
+		this.worldbuildingArea?.destroy();
 		this.storyGraphArea?.destroy();
 		this.plotGridArea?.destroy();
 		this.layout = null;
@@ -119,6 +134,7 @@ export class FeatherFlameMainView extends ItemView {
 		this.mainEl = null;
 		this.activeBoard = null;
 		this.writingArea = null;
+		this.worldbuildingArea = null;
 		this.plotlinesArea = null;
 		this.storyGraphArea = null;
 		this.plotGridArea = null;
@@ -133,13 +149,16 @@ export class FeatherFlameMainView extends ItemView {
 	private renderTopbar(areaId: AreaId): void {
 		if (!this.topbarEl) return;
 		this.topbarEl.empty();
+		const isPlotGrid = areaId === 'plotgrid';
+		this.topbarEl.classList.toggle('is-hidden', isPlotGrid);
+		if (isPlotGrid) return;
+
 		const activeTab = this.getActiveTab(areaId);
 		const isBoard       = areaId === 'writing' && activeTab?.id === 'board';
 		const isTimeline    = areaId === 'writing' && activeTab?.id === 'timeline';
 		const isManuscript  = areaId === 'writing' && activeTab?.id === 'manuscript';
 		const isStoryGraph  = areaId === 'connections' && activeTab?.id === 'story-graph';
 		const isPlotlines   = areaId === 'connections' && activeTab?.id === 'plotlines';
-		const isPlotGrid    = areaId === 'plotgrid';
 
 		const leftEl = this.topbarEl.createDiv('feather-flame-topbar-left');
 
@@ -171,9 +190,11 @@ export class FeatherFlameMainView extends ItemView {
 		if (isBoard)      this.buildBoardControls(rightEl);
 		if (isTimeline)   this.writingArea?.buildTimelineControls(rightEl);
 		if (isManuscript) this.writingArea?.buildManuscriptControls(rightEl);
+		if (areaId === 'worldbuilding' && activeTab) {
+			this.worldbuildingArea?.buildTopbarControls(rightEl, activeTab.id);
+		}
 		if (isStoryGraph) this.storyGraphArea?.buildTopbarControls(rightEl);
 		if (isPlotlines)  this.plotlinesArea?.buildTopbarControls(rightEl);
-		if (isPlotGrid)   this.plotGridArea?.buildTopbarControls(rightEl);
 	}
 
 	private buildBoardControls(rightEl: HTMLElement): void {
@@ -239,6 +260,11 @@ export class FeatherFlameMainView extends ItemView {
 
 		if (areaId === 'writing') {
 			this.writingArea?.renderMain(this.mainEl, activeTab.id);
+			return;
+		}
+
+		if (areaId === 'worldbuilding') {
+			this.worldbuildingArea?.renderMain(this.mainEl, activeTab.id);
 			return;
 		}
 

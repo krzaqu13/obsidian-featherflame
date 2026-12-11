@@ -6,7 +6,7 @@ import type { ValidationResult } from '../../PlotGridValidator';
  */
 export function renderValidationBoxList(container: HTMLElement, validation: ValidationResult): HTMLElement {
 	const wrap = container.createDiv('ff-pg-validations-section');
-	wrap.createDiv({ cls: 'ff-pg-section-title', text: 'WALIDACJE' });
+	wrap.createDiv({ cls: 'ff-pg-section-title', text: 'Walidacje' });
 
 	const list = wrap.createDiv('ff-pg-validations-list');
 

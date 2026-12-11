@@ -26,6 +26,7 @@ export const TABS_BY_AREA: Record<AreaId, TabDef[]> = {
 		{ id: 'subplots', label: 'Subplots', icon: 'git-branch' },
 		{ id: 'mechanics', label: 'Mechanics', icon: 'sliders-horizontal' },
 		{ id: 'secrets', label: 'Secrets', icon: 'key' },
+		{ id: 'characters', label: 'Obsada', icon: 'users' },
 		{ id: 'decisions', label: 'Decyzje', icon: 'list' },
 	],
 	connections: [

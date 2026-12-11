@@ -4,7 +4,34 @@ import { cellKey, cellValue, getEntryStatuses } from '../../../../services/PlotG
 import { renderTensionTempoBars } from '../components/TensionTempoBars';
 import { renderSecretChip } from '../components/SecretChip';
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
+import {
+	addColumnResizeHandle,
+	type ResizableColumn,
+	type ResizableColumnBinding,
+} from '../components/ColumnResizer';
 import type { SecretEventKind } from '../../../../models/Secret';
+
+export function addCtrlWheelZoom(
+	scrollWrap: HTMLElement,
+	table: HTMLElement,
+	state: PlotGridState,
+): void {
+	table.style.setProperty('zoom', String(state.getZoom()));
+	scrollWrap.addEventListener('wheel', (event: WheelEvent) => {
+		if (!event.ctrlKey && !event.metaKey) return;
+		event.preventDefault();
+		if (event.deltaY < 0) {
+			state.zoomIn();
+		} else {
+			state.zoomOut();
+		}
+		table.style.setProperty('zoom', String(state.getZoom()));
+	}, { passive: false });
+}
+
+function columnKeyForCell(colId: string, sub: string | null): string {
+	return `grid:${JSON.stringify([colId, sub])}`;
+}
 
 export interface PlotGridMatrixViewCallbacks {
 	onSelectCell: (beatFilePath: string, colId: string, sub: string | null, colType: 'arc' | 'subplot' | 'mechanic') => void;
@@ -15,6 +42,7 @@ export interface PlotGridMatrixViewCallbacks {
 	onReorderBeat?: (sourceFilePath: string, targetFilePath: string) => void;
 	onCreateFile?: (className: string) => void;
 	onColumnMenu?: (col: GridCol, sub: string | null, event: MouseEvent) => void;
+	onFilterColumns?: (anchorEl: HTMLElement) => void;
 }
 
 export function renderPlotGridMatrixView(
@@ -23,13 +51,49 @@ export function renderPlotGridMatrixView(
 	callbacks: PlotGridMatrixViewCallbacks,
 ): HTMLElement {
 	const scrollWrap = container.createDiv('ff-pg-scroll-wrap');
-	const table = scrollWrap.createEl('table', { cls: 'ff-pg-matrix-table' });
 	const selectedColumn = state.selection?.kind === 'column' ? state.selection : null;
 	const selectedBeat = state.selection?.kind === 'beat' ? state.selection.beatFilePath : null;
 
 	// Filtruj ukryte kolumny
 	const visibleCols = state.data.cols.filter(c => !state.hiddenCols.has(c.source.id));
 	const showSecrets = !state.hiddenSecrets && state.data.secrets.length > 0;
+	const columnSpecs: ResizableColumn[] = [
+		{ key: 'beat', defaultWidth: 150, minWidth: 125, maxWidth: 360 },
+		...visibleCols.flatMap(col => (col.leaves.length > 0 ? col.leaves : [null]).map(sub => ({
+			key: columnKeyForCell(col.source.id, sub),
+			defaultWidth: 200,
+			minWidth: 100,
+			maxWidth: 600,
+		}))),
+		...(showSecrets ? state.data.secrets.map(secret => ({
+			key: `secret:${secret.id}`,
+			defaultWidth: 72,
+			minWidth: 56,
+			maxWidth: 240,
+		})) : []),
+	];
+	const table = scrollWrap.createEl('table', { cls: 'ff-pg-matrix-table' });
+	table.addClass('ff-pg-resizable-table');
+	const colgroup = table.createEl('colgroup');
+	const tableColumns = columnSpecs.map(spec => {
+		const column = colgroup.createEl('col');
+		column.style.width = `${state.getColumnWidth(spec.key, spec.defaultWidth)}px`;
+		return column;
+	});
+	const columnBindings = new Map<string, ResizableColumnBinding>();
+	columnSpecs.forEach((spec, index) => {
+		const element = tableColumns[index];
+		if (element) columnBindings.set(spec.key, { spec, element });
+	});
+	if (callbacks.onCreateFile || callbacks.onFilterColumns) {
+		const addFileCol = colgroup.createEl('col');
+		addFileCol.style.width = callbacks.onCreateFile && callbacks.onFilterColumns ? '60px' : '36px';
+	}
+	addCtrlWheelZoom(scrollWrap, table, state);
+	const resizeBinding = (key: string) => {
+		const binding = columnBindings.get(key);
+		return binding ? [binding] : [];
+	};
 
 	// -------------------------------------------------------------------------
 	// THEAD: Dwa wiersze nagłówków pasmowych
@@ -40,12 +104,17 @@ export function renderPlotGridMatrixView(
 	const trGroup = thead.createEl('tr', { cls: 'ff-pg-tr-group' });
 
 	// Pojedyncza komórka Beat (zawiera nazwę, order oraz napięcie/tempo)
-	const thStickyBeat = trGroup.createEl('th', { cls: 'ff-pg-th-sticky-beat', text: 'Beat' });
+	const thStickyBeat = trGroup.createEl('th', { cls: 'ff-pg-th-sticky-beat' });
 	thStickyBeat.rowSpan = 2;
+	const beatHeaderInner = thStickyBeat.createDiv('ff-pg-th-prop-inner');
+	setIcon(beatHeaderInner.createSpan({ cls: 'ff-pg-th-prop-icon' }), 'type');
+	beatHeaderInner.createSpan({ text: 'Beat' });
+	addColumnResizeHandle(thStickyBeat, resizeBinding('beat'), state);
 
 	// Pasma kolumn fabularnych
 	for (const col of visibleCols) {
 		const leaves = col.leaves.length > 0 ? col.leaves : [null];
+		const groupBindings = leaves.flatMap(sub => resizeBinding(columnKeyForCell(col.source.id, sub)));
 		const isWholeColumnSelected = selectedColumn?.colId === col.source.id && selectedColumn.sub === undefined;
 		const thGroup = trGroup.createEl('th', {
 			cls: `ff-pg-th-group ff-pg-group-${col.type.toLowerCase()}${isWholeColumnSelected ? ' is-selected' : ''}`,
@@ -55,7 +124,9 @@ export function renderPlotGridMatrixView(
 		const groupInner = thGroup.createDiv('ff-pg-group-inner');
 		const dot = groupInner.createSpan({ cls: 'ff-pg-col-dot' });
 		dot.style.background = col.color;
-		groupInner.createSpan({ text: `${col.type.toUpperCase()}: ${col.source.nazwa}` });
+		groupInner.createSpan({ cls: 'ff-pg-group-title', text: col.source.nazwa });
+		groupInner.createSpan({ cls: 'ff-pg-group-type-tag', text: col.type });
+		addColumnResizeHandle(thGroup, groupBindings, state);
 
 		thGroup.addEventListener('click', () => {
 			callbacks.onSelectColumn(col.source.id, col.type.toLowerCase() as any);
@@ -68,42 +139,61 @@ export function renderPlotGridMatrixView(
 
 	// Pasmo Tajemnic
 	if (showSecrets) {
-		trGroup.createEl('th', {
+		const secretGroup = trGroup.createEl('th', {
 			cls: 'ff-pg-th-group ff-pg-group-secrets',
 			attr: { colspan: String(state.data.secrets.length) },
-			text: 'SECRETS',
 		});
+		const secHeaderInner = secretGroup.createDiv('ff-pg-group-inner');
+		setIcon(secHeaderInner.createSpan({ cls: 'ff-pg-th-prop-icon' }), 'lock');
+		secHeaderInner.createSpan({ cls: 'ff-pg-group-title', text: 'Sekrety' });
+		const secretBindings = state.data.secrets.flatMap(secret => resizeBinding(`secret:${secret.id}`));
+		addColumnResizeHandle(secretGroup, secretBindings, state);
 	}
 
-	// Plus po ostatniej kolumnie — menu wyboru klasy tworzonego pliku.
-	if (callbacks.onCreateFile) {
+	// Przyciski „+" oraz „..." po ostatniej kolumnie (styl Notion)
+	if (callbacks.onCreateFile || callbacks.onFilterColumns) {
 		const thAdd = trGroup.createEl('th', {
 			cls: 'ff-pg-th-add-file',
-			attr: { rowSpan: '2', title: 'Utwórz plik nowej klasy' },
+			attr: { rowSpan: '2' },
 		});
-		const addFileBtn = thAdd.createEl('button', {
-			cls: 'ff-pg-btn-add-file',
-			attr: { type: 'button', 'aria-label': 'Utwórz plik nowej klasy', title: 'Utwórz plik nowej klasy' },
-		});
-		setIcon(addFileBtn, 'plus');
-		addFileBtn.addEventListener('click', (e: MouseEvent) => {
-			e.stopPropagation();
-			const menu = new Menu();
-			for (const [className, label] of [
-				['Beat', 'Beat'],
-				['Scene', 'Scena'],
-				['Arc', 'Arc'],
-				['Subplot', 'Subplot'],
-				['Mechanic', 'Mechanik'],
-				['Secret', 'Sekret'],
-			] as const) {
-				menu.addItem(item => item
-					.setTitle(label)
-					.setIcon('file-plus-2')
-					.onClick(() => callbacks.onCreateFile?.(className)));
-			}
-			menu.showAtMouseEvent(e);
-		});
+		const headerActions = thAdd.createDiv('ff-pg-th-add-actions');
+		if (callbacks.onCreateFile) {
+			const addFileBtn = headerActions.createEl('button', {
+				cls: 'ff-pg-th-icon-btn',
+				attr: { type: 'button', 'aria-label': 'Utwórz plik nowej klasy', title: 'Utwórz plik nowej klasy' },
+			});
+			setIcon(addFileBtn, 'plus');
+			addFileBtn.addEventListener('click', (e: MouseEvent) => {
+				e.stopPropagation();
+				const menu = new Menu();
+				for (const [className, label] of [
+					['Beat', 'Beat'],
+					['Scene', 'Scena'],
+					['Arc', 'Arc'],
+					['Subplot', 'Subplot'],
+					['Mechanic', 'Mechanik'],
+					['Secret', 'Sekret'],
+					['Character', 'Postać'],
+				] as const) {
+					menu.addItem(item => item
+						.setTitle(label)
+						.setIcon('file-plus-2')
+						.onClick(() => callbacks.onCreateFile?.(className)));
+				}
+				menu.showAtMouseEvent(e);
+			});
+		}
+		if (callbacks.onFilterColumns) {
+			const colsBtn = headerActions.createEl('button', {
+				cls: 'ff-pg-th-icon-btn',
+				attr: { type: 'button', 'aria-label': 'Widoczność kolumn', title: 'Widoczność kolumn' },
+			});
+			setIcon(colsBtn, 'more-horizontal');
+			colsBtn.addEventListener('click', (e: MouseEvent) => {
+				e.stopPropagation();
+				callbacks.onFilterColumns?.(colsBtn);
+			});
+		}
 	}
 
 	// Wiersz 2: Podkolumny / Liście
@@ -115,10 +205,14 @@ export function renderPlotGridMatrixView(
 		for (const sub of leaves) {
 			const isLeafSelected = selectedColumn?.colId === col.source.id
 				&& (selectedColumn.sub === sub || selectedColumn.sub === undefined);
+			const leafLabel = sub
+				? (col.leafLabels?.get(sub) ?? sub)
+				: (col.hasSubcolumns ? '(bez podkolumny)' : col.source.nazwa);
 			const thLeaf = trSub.createEl('th', {
 				cls: `ff-pg-th-leaf${isLeafSelected ? ' is-selected' : ''}`,
-				text: sub ?? col.source.nazwa,
+				text: leafLabel,
 			});
+			addColumnResizeHandle(thLeaf, resizeBinding(columnKeyForCell(col.source.id, sub)), state);
 			thLeaf.addEventListener('click', () => {
 				callbacks.onSelectColumn(col.source.id, colType, sub);
 			});
@@ -137,6 +231,7 @@ export function renderPlotGridMatrixView(
 				text: secret.id,
 				attr: { title: `${secret.id}: ${secret.tytul}` },
 			});
+			addColumnResizeHandle(thSec, resizeBinding(`secret:${secret.id}`), state);
 			thSec.addEventListener('click', () => {
 				callbacks.onSelectSecret(secret.id);
 			});
@@ -148,10 +243,11 @@ export function renderPlotGridMatrixView(
 	// -------------------------------------------------------------------------
 	const tbody = table.createEl('tbody');
 	let currentAct: number | null = null;
+	const hasTrailingActionsCol = Boolean(callbacks.onCreateFile || callbacks.onFilterColumns);
 	const totalColsCount = 1
 		+ visibleCols.reduce((acc, c) => acc + (c.leaves.length || 1), 0)
 		+ (showSecrets ? state.data.secrets.length : 0)
-		+ (callbacks.onCreateFile ? 1 : 0);
+		+ (hasTrailingActionsCol ? 1 : 0);
 
 	if (state.data.beats.length === 0) {
 		const trEmpty = tbody.createEl('tr', { cls: 'ff-pg-tr-empty-beats' });
@@ -218,6 +314,7 @@ export function renderPlotGridMatrixView(
 		});
 
 		const titleRow = tdBeatInfo.createDiv('ff-pg-beat-title-row');
+		setIcon(titleRow.createSpan({ cls: 'ff-pg-beat-row-icon' }), 'file-text');
 		titleRow.createSpan({ cls: 'ff-pg-beat-order-badge', text: String(beat.order) });
 		titleRow.createSpan({ cls: 'ff-pg-beat-name', text: beat.name });
 
@@ -300,20 +397,20 @@ export function renderPlotGridMatrixView(
 		}
 	}
 
-	// Plus pod ostatnim beatem — w komórce Beat, bezpośrednio w tabeli.
+	// „+ Nowy beat" pod ostatnim beatem — w stylu Notion „+ New page".
 	if (callbacks.onAddBeat) {
 		const trAdd = tbody.createEl('tr', { cls: 'ff-pg-tr-add-beat' });
-		const tdAdd = trAdd.createEl('td', { cls: 'ff-pg-td-add-beat' });
+		const tdAdd = trAdd.createEl('td', {
+			cls: 'ff-pg-td-add-beat',
+			attr: { colspan: String(Math.max(1, totalColsCount)) },
+		});
 		const addBeatBtn = tdAdd.createEl('button', {
-			cls: 'ff-pg-btn-add-beat',
+			cls: 'ff-pg-btn-add-beat-row',
 			attr: { type: 'button', 'aria-label': 'Dodaj nowy beat', title: 'Dodaj nowy beat' },
 		});
-		setIcon(addBeatBtn, 'plus');
+		setIcon(addBeatBtn.createSpan({ cls: 'ff-pg-btn-add-beat-icon' }), 'plus');
+		addBeatBtn.createSpan({ text: 'Nowy beat' });
 		addBeatBtn.addEventListener('click', () => callbacks.onAddBeat?.());
-		trAdd.createEl('td', {
-			cls: 'ff-pg-td-add-filler',
-			attr: { colspan: String(totalColsCount - 1) },
-		});
 	}
 
 	return scrollWrap;

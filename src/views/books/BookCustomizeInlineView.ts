@@ -2,9 +2,10 @@ import { App, Notice, setIcon, Setting, TFile } from 'obsidian';
 import type FeatherFlamePlugin from '../../main';
 import type { FeatherFlameProject } from '../../models/Project';
 import type { BeatDefinition } from '../../models/StoryBeats';
-import { ALL_LIBRARY_ITEMS, BLANK_CUSTOM_BEATS } from '../../models/StoryBeatsPresets';
+import { ALL_LIBRARY_ITEMS } from '../../models/StoryBeatsPresets';
+import { isCustomBeatPresetId, normalizeBeatPresetId } from '../../services/bookSetupLogic';
 import { renderBeatsPreview } from './BeatsPreviewHelper';
-import { BlankCustomBeatsEditor } from './BlankCustomBeatsEditor';
+import { CustomBeatsEditor } from './CustomBeatsEditor';
 import { BeatSystemConfirmModal } from './BeatSystemConfirmModal';
 
 export class BookCustomizeInlineView {
@@ -15,7 +16,7 @@ export class BookCustomizeInlineView {
 
 	private activeClass: string = 'Arc';
 	private selectedBeatPresetId: string = 'save_the_cat';
-	private beatModelName: string = 'Blank Custom';
+	private beatModelName: string = 'Custom';
 	private containerEl: HTMLElement | null = null;
 	private expandedFiles: Set<string> = new Set();
 	private customBeats: BeatDefinition[] = [];
@@ -26,14 +27,14 @@ export class BookCustomizeInlineView {
 		this.project = project;
 		this.onUpdated = onUpdated;
 		if (project.structureProfileId) {
-			this.selectedBeatPresetId = project.structureProfileId;
+			this.selectedBeatPresetId = normalizeBeatPresetId(project.structureProfileId);
 		}
 		if (project.beatModelName) {
 			this.beatModelName = project.beatModelName;
 		}
 		this.customBeats = project.customBeats && project.customBeats.length > 0
 			? JSON.parse(JSON.stringify(project.customBeats))
-			: JSON.parse(JSON.stringify(BLANK_CUSTOM_BEATS));
+			: [];
 
 		this.loadExistingBeatsFromDisk();
 	}
@@ -41,7 +42,7 @@ export class BookCustomizeInlineView {
 	setProject(project: FeatherFlameProject): void {
 		this.project = project;
 		if (project.structureProfileId) {
-			this.selectedBeatPresetId = project.structureProfileId;
+			this.selectedBeatPresetId = normalizeBeatPresetId(project.structureProfileId);
 		}
 		if (project.beatModelName) {
 			this.beatModelName = project.beatModelName;
@@ -65,15 +66,15 @@ export class BookCustomizeInlineView {
 			if (diskData.beatModelName) {
 				this.beatModelName = diskData.beatModelName;
 				this.project.beatModelName = diskData.beatModelName;
-
-				// Jeśli model zawiera 'blank' lub nie pasuje do wbudowanych presetów, przełącz na Blank
-				const isBuiltIn = ALL_LIBRARY_ITEMS.some(
-					i => i.id !== 'blank' && (i.name.toLowerCase() === diskData.beatModelName?.toLowerCase() || i.id === diskData.beatModelName?.toLowerCase())
-				);
-				if (!isBuiltIn) {
-					this.selectedBeatPresetId = 'blank';
-					this.project.structureProfileId = 'blank';
-				}
+			}
+			const isBuiltIn = diskData.beatModelName
+				? ALL_LIBRARY_ITEMS.some(
+					i => i.id !== 'custom' && (i.name.toLowerCase() === diskData.beatModelName?.toLowerCase() || i.id === diskData.beatModelName?.toLowerCase()),
+				)
+				: false;
+			if (!isBuiltIn) {
+				this.selectedBeatPresetId = 'custom';
+				this.project.structureProfileId = 'custom';
 			}
 			this.plugin.projectManager.updateProject(this.project.id, {
 				customBeats: this.customBeats,
@@ -106,7 +107,7 @@ export class BookCustomizeInlineView {
 		beatSection.createEl('h4', { text: 'A. System Beatów' });
 		beatSection.createEl('p', {
 			cls: 'feather-flame-section-desc',
-			text: 'Zarządzaj modelem struktury rytmu fabularnego. Wybór „Blank custom” pozwala nazwać model, zarządzać beatami i zapisać go globalnie do wtyczki.',
+			text: 'Zarządzaj modelem struktury rytmu fabularnego. Wybór „Custom” pozwala nazwać model, tworzyć własne beaty i zapisać go globalnie do wtyczki.',
 		});
 
 		const beatPresetWrap = beatSection.createDiv('feather-flame-beat-preset-wrap');
@@ -114,8 +115,8 @@ export class BookCustomizeInlineView {
 
 		const renderBeatsArea = () => {
 			beatsDisplayContainer.empty();
-			if (this.selectedBeatPresetId === 'blank') {
-				const customEditor = new BlankCustomBeatsEditor(
+			if (isCustomBeatPresetId(this.selectedBeatPresetId)) {
+				const customEditor = new CustomBeatsEditor(
 					this.customBeats,
 					this.beatModelName,
 					(updatedBeats, updatedName) => {
@@ -146,7 +147,7 @@ export class BookCustomizeInlineView {
 
 		new Setting(beatPresetWrap)
 			.setName('Wybór schematu struktury Beatów')
-			.setDesc('Wybierz gotowy profil, własny model lub stwórz nowy (Blank custom).')
+			.setDesc('Wybierz gotowy profil, własny model lub tryb Custom.')
 			.addDropdown(drop => {
 				for (const item of availablePresets) {
 					drop.addOption(item.id, item.name);
@@ -154,8 +155,8 @@ export class BookCustomizeInlineView {
 				drop.setValue(this.selectedBeatPresetId);
 				drop.onChange(val => {
 					this.selectedBeatPresetId = val;
-					if (val === 'blank') {
-						if (!this.beatModelName || this.beatModelName === 'Blank Custom') {
+					if (isCustomBeatPresetId(val)) {
+						if (!this.beatModelName || this.beatModelName === 'Blank Custom' || this.beatModelName === 'Custom') {
 							this.beatModelName = `${this.project.title} - Własny Model`;
 						}
 					} else {
@@ -176,8 +177,9 @@ export class BookCustomizeInlineView {
 							new Notice('Książka nie ma przypisanego folderu!');
 							return;
 						}
+						const isCustom = isCustomBeatPresetId(this.selectedBeatPresetId);
 						const selectedPreset = availablePresets.find(i => i.id === this.selectedBeatPresetId);
-						const presetName = this.selectedBeatPresetId === 'blank'
+						const presetName = isCustom
 							? this.beatModelName
 							: (selectedPreset?.name || this.selectedBeatPresetId);
 
@@ -186,13 +188,13 @@ export class BookCustomizeInlineView {
 								const res = await this.plugin.bookService.replaceBeatSystem(
 									this.project.rootFolder || '',
 									this.selectedBeatPresetId,
-									this.selectedBeatPresetId === 'blank' ? this.customBeats : undefined,
+									isCustom ? this.customBeats : undefined,
 									presetName,
 								);
 								this.plugin.projectManager.updateProject(this.project.id, {
 									structureProfileId: this.selectedBeatPresetId,
 									beatModelName: presetName,
-									customBeats: this.selectedBeatPresetId === 'blank' ? this.customBeats : undefined,
+									customBeats: isCustom ? this.customBeats : undefined,
 								});
 								new Notice(
 									`Zaktualizowano system beatów: usunięto ${res.deleted} starych plików, wyczyszczono ${res.referencesCleared} referencji, utworzono ${res.created} nowych beatów.`,

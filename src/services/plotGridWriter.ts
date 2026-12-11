@@ -1,19 +1,43 @@
 /**
- * Zapisy zmian struktury siatki PlotGridu w plikach markdown.
- * Czysta warstwa Obsidian (vault / fileManager) — bez Node `fs`.
+ * Zapisy zmian struktury siatki PlotGridu i wpisów sekcji w plikach markdown.
+ * Czysta warstwa Obsidian (vault / fileManager / workspace) — bez Node `fs`.
  */
-import { App, TFile } from 'obsidian';
+import { App, MarkdownView, TFile } from 'obsidian';
+import type { EditorView } from '@codemirror/view';
 import type FeatherFlamePlugin from '../main';
+import { allowBeatMarkerMutation } from '../areas/writing/beatSectionEditorExtension';
 import type { Beat } from '../models/Beat';
 import { DEFAULT_ENTRY_CONFIDENCE, type EntryConfidence } from '../models/EntryConfidence';
+import type { SecretEventKind } from '../models/Secret';
 import { ArcDefinitionWriter } from './arcDefinitionWriter';
+import {
+	buildSectionId,
+	fillMissingBeatSections,
+	formatPodkolumnaEntry,
+	mergeBeatSections,
+	normalizeOwnerId,
+	normalizeSubcolumnName,
+	parseBeatSections,
+	parsePodkolumnyList,
+	removeBeatSection,
+	renameBeatSectionHeading,
+	rewriteBeatSectionId,
+	upsertBeatSectionContent,
+	uniqueSubcolumnSlug,
+	type ExpectedBeatSection,
+	type PlotGridSectionKind,
+	type SectionEntry,
+} from './beatSectionsLogic';
+import { invalidateBeatSectionCache } from './PlotGridReader';
+import { secretEventKeys } from './secretMatchingLogic';
 
-export type PlotGridColumnKind = 'arc' | 'subplot' | 'mechanic';
+export type PlotGridColumnKind = PlotGridSectionKind;
 
 export interface PlotGridColumnRef {
 	filePath: string;
 	id: string;
 	kind: PlotGridColumnKind;
+	label?: string;
 }
 
 export interface PlotGridChangeResult {
@@ -21,35 +45,49 @@ export interface PlotGridChangeResult {
 	backups: number;
 }
 
+export interface BeatCellMeta {
+	ownerLabel: string;
+	subLabel?: string;
+	/** Wpisy zastane z legacy FM przed migracją — przenoszone do nowej sekcji przy pierwszym zapisie. */
+	seedEntries?: string[];
+	seedStatuses?: EntryConfidence[];
+}
+
 const BACKUP_ROOT = '.feather-flame/backups';
 
-/** Serwis operacji na podkolumnach właściciela i kluczach komórek w beatach. */
+/** Serwis operacji na podkolumnach właściciela i sekcjach komórek w beatach. */
 export class PlotGridWriter {
 	constructor(
 		private readonly app: App,
 		private readonly plugin: FeatherFlamePlugin,
 	) {}
 
-	private getFile(ref: PlotGridColumnRef): TFile | null {
+	private getFile(ref: { filePath: string }): TFile | null {
 		const file = this.app.vault.getAbstractFileByPath(ref.filePath);
 		return file instanceof TFile ? file : null;
 	}
 
-	private keysFor(ref: PlotGridColumnRef, name: string): string[] {
-		return [`${ref.kind}_${ref.id}_${name}`, `kom_${ref.id}_${name}`];
+	private getBeatFile(filePath: string): TFile | null {
+		const file = this.app.vault.getAbstractFileByPath(filePath);
+		return file instanceof TFile ? file : null;
 	}
 
-	private newKey(ref: PlotGridColumnRef, name: string): string {
-		return `${ref.kind}_${ref.id}_${name}`;
+	private sectionId(ref: PlotGridColumnRef, subSlug: string | null): string {
+		return buildSectionId(ref.kind, ref.id, subSlug);
 	}
 
-	private affectedBeats(beats: Beat[], keys: string[]): Beat[] {
-		return beats.filter(beat => keys.some(key => Object.prototype.hasOwnProperty.call(beat.cells ?? {}, key)));
+	private affectedBeatsForSection(beats: Beat[], sectionId: string, extraLegacyKeys: string[] = []): Beat[] {
+		const keys = [sectionId, ...extraLegacyKeys];
+		return beats.filter(beat =>
+			beat.bodySectionIds?.includes(sectionId)
+			|| keys.some(k => (beat.cells[k]?.length ?? 0) > 0 || beat.legacyCellKeys?.includes(k)),
+		);
 	}
 
 	/** Kopiuje pliki przed zmianą destrukcyjną. Zwraca liczbę utworzonych kopii. */
-	private async backup(files: TFile[]): Promise<number> {
-		if (files.length === 0) return 0;
+	async backup(files: TFile[]): Promise<number> {
+		const unique = Array.from(new Map(files.map(f => [f.path, f])).values());
+		if (unique.length === 0) return 0;
 		const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 		try {
 			await this.plugin.bookService.ensureFolder(`${BACKUP_ROOT}/${stamp}`);
@@ -57,7 +95,7 @@ export class PlotGridWriter {
 			return 0;
 		}
 		let count = 0;
-		for (const file of files) {
+		for (const file of unique) {
 			try {
 				const target = `${BACKUP_ROOT}/${stamp}/${file.path.replace(/\//g, '__')}`;
 				await this.app.vault.copy(file, target);
@@ -69,148 +107,533 @@ export class PlotGridWriter {
 		return count;
 	}
 
-	/** Dodaje podkolumnę do pliku właściciela. Nie tworzy nowego pliku. */
-	async addSubcolumn(ref: PlotGridColumnRef, name: string, hidden: string[] = []): Promise<void> {
-		const file = this.getFile(ref);
-		if (!file) throw new Error('Nie znaleziono pliku kolumny.');
-		await this.app.fileManager.processFrontMatter(file, fm => {
-			const current = Array.isArray(fm['podkolumny']) ? fm['podkolumny'].map(String) : [];
-			const hiddenNames = Array.isArray(fm['hidden_subcolumns']) ? fm['hidden_subcolumns'].map(String) : [];
-			const restore = hidden.includes(name) && hiddenNames.includes(name);
-			if (!current.includes(name)) fm['podkolumny'] = [...current, name];
-			if (restore) fm['hidden_subcolumns'] = hiddenNames.filter(item => item !== name);
+	/**
+	 * Modyfikuje treść pliku beatu: jeśli plik jest otwarty w edytorze MarkdownView,
+	 * aplikuje minimalną zmianę przez API edytora (żeby nie nadpisać niezapisanego tekstu),
+	 * a w przeciwnym razie przez `Vault.process`.
+	 */
+	async modifyBeatContent(file: TFile, transform: (content: string) => string): Promise<boolean> {
+		const openView = this.findOpenMarkdownView(file.path);
+		if (openView?.editor) {
+			const editor = openView.editor;
+			const current = editor.getValue();
+			const next = transform(current);
+			if (next === current) return false;
+
+			let start = 0;
+			const minLen = Math.min(current.length, next.length);
+			while (start < minLen && current[start] === next[start]) start++;
+
+			let endCurrent = current.length;
+			let endNext = next.length;
+			while (
+				endCurrent > start
+				&& endNext > start
+				&& current[endCurrent - 1] === next[endNext - 1]
+			) {
+				endCurrent--;
+				endNext--;
+			}
+
+			const cm = (editor as unknown as { cm?: EditorView }).cm;
+			if (cm) {
+				cm.dispatch({
+					changes: { from: start, to: endCurrent, insert: next.slice(start, endNext) },
+					annotations: allowBeatMarkerMutation.of(true),
+				});
+			} else {
+				editor.replaceRange(
+					next.slice(start, endNext),
+					editor.offsetToPos(start),
+					editor.offsetToPos(endCurrent),
+				);
+			}
+			if (typeof (openView as unknown as { save?: () => Promise<void> }).save === 'function') {
+				await (openView as unknown as { save: () => Promise<void> }).save();
+			}
+			invalidateBeatSectionCache(file.path);
+			return true;
+		}
+
+		let changed = false;
+		await this.app.vault.process(file, current => {
+			const next = transform(current);
+			if (next !== current) changed = true;
+			return next;
+		});
+		if (changed) invalidateBeatSectionCache(file.path);
+		return changed;
+	}
+
+	private findOpenMarkdownView(filePath: string): MarkdownView | null {
+		const leaves = this.app.workspace.getLeavesOfType('markdown');
+		for (const leaf of leaves) {
+			if (leaf.view instanceof MarkdownView && leaf.view.file?.path === filePath) {
+				return leaf.view;
+			}
+		}
+		return null;
+	}
+
+	private resolveEntries(
+		content: string,
+		sectionId: string,
+		meta: BeatCellMeta,
+	): SectionEntry[] {
+		const parsed = parseBeatSections(content);
+		if (Object.prototype.hasOwnProperty.call(parsed.sections, sectionId)) {
+			return [...(parsed.sections[sectionId] ?? [])];
+		}
+		if (meta.seedEntries && meta.seedEntries.length > 0) {
+			return meta.seedEntries.map((text, idx) => ({
+				text,
+				status: meta.seedStatuses?.[idx] ?? DEFAULT_ENTRY_CONFIDENCE,
+			}));
+		}
+		return [];
+	}
+
+	// =========================================================================
+	// Operacje na pojedynczych wpisach komórek w sekcjach beatu
+	// =========================================================================
+
+	async addEntry(
+		beatFilePath: string,
+		sectionId: string,
+		value: string,
+		meta: BeatCellMeta,
+		status: EntryConfidence = DEFAULT_ENTRY_CONFIDENCE,
+	): Promise<void> {
+		const file = this.getBeatFile(beatFilePath);
+		if (!file) throw new Error('Nie znaleziono pliku beatu.');
+		await this.modifyBeatContent(file, content => {
+			const entries = this.resolveEntries(content, sectionId, meta);
+			entries.push({ text: value, status });
+			return upsertBeatSectionContent(content, sectionId, entries, {
+				ownerLabel: meta.ownerLabel,
+				subLabel: meta.subLabel,
+				createIfEmpty: true,
+			});
 		});
 	}
 
-	/** Zmienia nazwę podkolumny i przepisuje wartości we wszystkich beatach. */
+	async editEntry(
+		beatFilePath: string,
+		sectionId: string,
+		index: number,
+		value: string,
+		meta: BeatCellMeta,
+	): Promise<void> {
+		const file = this.getBeatFile(beatFilePath);
+		if (!file) throw new Error('Nie znaleziono pliku beatu.');
+		await this.modifyBeatContent(file, content => {
+			const entries = this.resolveEntries(content, sectionId, meta);
+			if (index < 0 || index >= entries.length) return content;
+			const current = entries[index]!;
+			entries[index] = { text: value, status: current.status };
+			return upsertBeatSectionContent(content, sectionId, entries, {
+				ownerLabel: meta.ownerLabel,
+				subLabel: meta.subLabel,
+				createIfEmpty: true,
+			});
+		});
+	}
+
+	async deleteEntry(
+		beatFilePath: string,
+		sectionId: string,
+		index: number,
+		meta: BeatCellMeta,
+	): Promise<void> {
+		const file = this.getBeatFile(beatFilePath);
+		if (!file) throw new Error('Nie znaleziono pliku beatu.');
+		await this.modifyBeatContent(file, content => {
+			const entries = this.resolveEntries(content, sectionId, meta);
+			if (index < 0 || index >= entries.length) return content;
+			entries.splice(index, 1);
+			return upsertBeatSectionContent(content, sectionId, entries, {
+				ownerLabel: meta.ownerLabel,
+				subLabel: meta.subLabel,
+				createIfEmpty: true,
+			});
+		});
+	}
+
+	async setEntryStatus(
+		beatFilePath: string,
+		sectionId: string,
+		index: number,
+		status: EntryConfidence,
+		meta: BeatCellMeta,
+	): Promise<void> {
+		const file = this.getBeatFile(beatFilePath);
+		if (!file) throw new Error('Nie znaleziono pliku beatu.');
+		await this.modifyBeatContent(file, content => {
+			const entries = this.resolveEntries(content, sectionId, meta);
+			if (index < 0 || index >= entries.length) return content;
+			entries[index] = { text: entries[index]!.text, status };
+			return upsertBeatSectionContent(content, sectionId, entries, {
+				ownerLabel: meta.ownerLabel,
+				subLabel: meta.subLabel,
+				createIfEmpty: true,
+			});
+		});
+	}
+
+	async fillMissingSections(
+		beatFilePath: string,
+		expectedSections: ExpectedBeatSection[],
+	): Promise<boolean> {
+		const file = this.getBeatFile(beatFilePath);
+		if (!file) return false;
+		return this.modifyBeatContent(file, content => fillMissingBeatSections(content, expectedSections));
+	}
+
+	// =========================================================================
+	// Operacje na podkolumnach (stały slug + `slug | Nazwa` w pliku właściciela)
+	// =========================================================================
+
+	/** Dodaje podkolumnę do pliku właściciela. Opcjonalnie przenosi wpisy bez podkolumny. */
+	async addSubcolumn(
+		ref: PlotGridColumnRef,
+		label: string,
+		options?: { moveUnassignedFromBeats?: Beat[] },
+	): Promise<{ slug: string; label: string }> {
+		const file = this.getFile(ref);
+		if (!file) throw new Error('Nie znaleziono pliku kolumny.');
+
+		const trimmed = label.trim();
+		const targetNorm = normalizeSubcolumnName(trimmed);
+		let createdSlug = '';
+
+		await this.app.fileManager.processFrontMatter(file, fm => {
+			const parsed = parsePodkolumnyList(fm['podkolumny'], fm['hidden_subcolumns']);
+			const collision = parsed.subcolumns.find(
+				s => normalizeSubcolumnName(s.label) === targetNorm,
+			);
+			if (collision) {
+				if (parsed.hiddenSlugs.includes(collision.slug)) {
+					createdSlug = collision.slug;
+					const remainingHidden = parsed.hiddenSlugs.filter(s => s !== collision.slug);
+					if (remainingHidden.length > 0) fm['hidden_subcolumns'] = remainingHidden;
+					else delete fm['hidden_subcolumns'];
+					fm['podkolumny'] = parsed.subcolumns.map(formatPodkolumnaEntry);
+					return;
+				}
+				throw new Error(`Podkolumna o nazwie kolidującej z „${collision.label}" już istnieje.`);
+			}
+
+			createdSlug = uniqueSubcolumnSlug(trimmed, parsed.subcolumns.map(s => s.slug));
+			const next = [...parsed.subcolumns, { slug: createdSlug, label: trimmed }];
+			fm['podkolumny'] = next.map(formatPodkolumnaEntry);
+		});
+
+		if (options?.moveUnassignedFromBeats?.length && createdSlug) {
+			const baseId = this.sectionId(ref, null);
+			const targetId = this.sectionId(ref, createdSlug);
+			const ownerLabel = ref.label ?? ref.id;
+			const toMove = this.affectedBeatsForSection(options.moveUnassignedFromBeats, baseId);
+			const filesToBackup = toMove
+				.map(b => this.getBeatFile(b.filePath))
+				.filter((f): f is TFile => !!f);
+			await this.backup(filesToBackup);
+			for (const beat of toMove) {
+				const beatFile = this.getBeatFile(beat.filePath);
+				if (!beatFile) continue;
+				await this.modifyBeatContent(beatFile, content =>
+					rewriteBeatSectionId(content, baseId, targetId, {
+						ownerLabel,
+						subLabel: trimmed,
+					}),
+				);
+			}
+		}
+
+		return { slug: createdSlug, label: trimmed };
+	}
+
+	/**
+	 * Zmienia wyświetlaną nazwę podkolumny w pliku właściciela (slug pozostaje niezmienny).
+	 * Opcjonalnie aktualizuje nagłówki `###` w beatach w jednej partii z kopią zapasową.
+	 */
 	async renameSubcolumn(
 		ref: PlotGridColumnRef,
-		from: string,
-		to: string,
+		slugOrLabel: string,
+		toLabel: string,
+		beats: Beat[],
+		updateBeatHeadings = true,
+	): Promise<PlotGridChangeResult> {
+		const file = this.getFile(ref);
+		if (!file) throw new Error('Nie znaleziono pliku kolumny.');
+
+		const trimmedTo = toLabel.trim();
+		const targetNorm = normalizeSubcolumnName(trimmedTo);
+		let targetSlug = '';
+		let oldLabel = slugOrLabel;
+
+		await this.app.fileManager.processFrontMatter(file, fm => {
+			const parsed = parsePodkolumnyList(fm['podkolumny'], fm['hidden_subcolumns']);
+			const entry = parsed.subcolumns.find(s => s.slug === slugOrLabel || s.label === slugOrLabel);
+			if (!entry) throw new Error(`Nie znaleziono podkolumny „${slugOrLabel}".`);
+
+			const collision = parsed.subcolumns.find(
+				s => s.slug !== entry.slug && normalizeSubcolumnName(s.label) === targetNorm,
+			);
+			if (collision) {
+				throw new Error(`Nazwa „${trimmedTo}" koliduje z istniejącą podkolumną „${collision.label}".`);
+			}
+
+			targetSlug = entry.slug;
+			oldLabel = entry.label;
+			const next = parsed.subcolumns.map(s =>
+				s.slug === entry.slug ? { slug: s.slug, label: trimmedTo } : s,
+			);
+			fm['podkolumny'] = next.map(formatPodkolumnaEntry);
+			if (parsed.hiddenSlugs.length > 0) fm['hidden_subcolumns'] = parsed.hiddenSlugs;
+		});
+
+		if (ref.kind === 'arc' && oldLabel !== trimmedTo) {
+			await new ArcDefinitionWriter(this.app, this.plugin).renameDefinition(ref.filePath, oldLabel, trimmedTo);
+		}
+
+		if (!updateBeatHeadings || !targetSlug) {
+			return { affectedBeats: 0, backups: 0 };
+		}
+
+		const secId = this.sectionId(ref, targetSlug);
+		const affected = this.affectedBeatsForSection(beats, secId);
+		const beatFiles = affected
+			.map(b => this.getBeatFile(b.filePath))
+			.filter((f): f is TFile => !!f);
+		const backups = await this.backup([file, ...beatFiles]);
+
+		let updatedCount = 0;
+		for (const beatFile of beatFiles) {
+			const changed = await this.modifyBeatContent(beatFile, content =>
+				renameBeatSectionHeading(content, secId, trimmedTo),
+			);
+			if (changed) updatedCount++;
+		}
+		return { affectedBeats: updatedCount, backups };
+	}
+
+	/** Zmienia kolejność widocznych podkolumn w pliku właściciela (ukryte zachowują pozycję). */
+	async reorderSubcolumns(ref: PlotGridColumnRef, orderedVisibleSlugs: string[]): Promise<void> {
+		const file = this.getFile(ref);
+		if (!file) throw new Error('Nie znaleziono pliku kolumny.');
+		await this.app.fileManager.processFrontMatter(file, fm => {
+			const parsed = parsePodkolumnyList(fm['podkolumny'], fm['hidden_subcolumns']);
+			const hiddenSet = new Set(parsed.hiddenSlugs);
+			const bySlug = new Map(parsed.subcolumns.map(s => [s.slug, s]));
+			const reorderedVisible = orderedVisibleSlugs
+				.map(slug => bySlug.get(slug))
+				.filter((s): s is { slug: string; label: string } => Boolean(s));
+
+			let visIdx = 0;
+			const next = parsed.subcolumns.map(item => {
+				if (hiddenSet.has(item.slug)) return item;
+				const replacement = reorderedVisible[visIdx++];
+				return replacement ?? item;
+			});
+			fm['podkolumny'] = next.map(formatPodkolumnaEntry);
+		});
+	}
+
+	/**
+	 * Ukrywa podkolumnę: zapisuje jej slug w `hidden_subcolumns`,
+	 * nie usuwając jej z `podkolumny` (zachowuje pozycję po przywróceniu).
+	 */
+	async hideSubcolumn(ref: PlotGridColumnRef, slugOrLabel: string): Promise<void> {
+		const file = this.getFile(ref);
+		if (!file) throw new Error('Nie znaleziono pliku kolumny.');
+		await this.app.fileManager.processFrontMatter(file, fm => {
+			const parsed = parsePodkolumnyList(fm['podkolumny'], fm['hidden_subcolumns']);
+			const entry = parsed.subcolumns.find(s => s.slug === slugOrLabel || s.label === slugOrLabel);
+			const slug = entry?.slug ?? slugOrLabel;
+			fm['podkolumny'] = parsed.subcolumns.map(formatPodkolumnaEntry);
+			if (!parsed.hiddenSlugs.includes(slug)) {
+				fm['hidden_subcolumns'] = [...parsed.hiddenSlugs, slug];
+			}
+		});
+	}
+
+	/** Przywraca ukrytą podkolumnę w jej oryginalnym miejscu z `podkolumny`. */
+	async unhideSubcolumn(ref: PlotGridColumnRef, slugOrLabel: string): Promise<void> {
+		const file = this.getFile(ref);
+		if (!file) throw new Error('Nie znaleziono pliku kolumny.');
+		await this.app.fileManager.processFrontMatter(file, fm => {
+			const parsed = parsePodkolumnyList(fm['podkolumny'], fm['hidden_subcolumns']);
+			const entry = parsed.subcolumns.find(s => s.slug === slugOrLabel || s.label === slugOrLabel);
+			const slug = entry?.slug ?? slugOrLabel;
+			const remaining = parsed.hiddenSlugs.filter(s => s !== slug);
+			if (remaining.length > 0) fm['hidden_subcolumns'] = remaining;
+			else delete fm['hidden_subcolumns'];
+			fm['podkolumny'] = parsed.subcolumns.map(formatPodkolumnaEntry);
+		});
+	}
+
+	/** Usuwa podkolumnę wraz z sekcjami w beatach. Robi kopię zapasową przed zmianą. */
+	async removeSubcolumn(
+		ref: PlotGridColumnRef,
+		slugOrLabel: string,
 		beats: Beat[],
 	): Promise<PlotGridChangeResult> {
 		const file = this.getFile(ref);
 		if (!file) throw new Error('Nie znaleziono pliku kolumny.');
-		const affected = this.affectedBeats(beats, this.keysFor(ref, from));
-		const backups = await this.backup([file, ...affected.map(beat => this.getFile({ ...ref, filePath: beat.filePath })).filter((f): f is TFile => !!f)]);
 
+		let removedSlug = slugOrLabel;
+		let removedLabel = slugOrLabel;
 		await this.app.fileManager.processFrontMatter(file, fm => {
-			const rename = (list: unknown): unknown => Array.isArray(list)
-				? list.map(String).map(item => item === from ? to : item)
-				: list;
-			fm['podkolumny'] = rename(fm['podkolumny']);
-			if (Array.isArray(fm['hidden_subcolumns'])) fm['hidden_subcolumns'] = rename(fm['hidden_subcolumns']);
+			const parsed = parsePodkolumnyList(fm['podkolumny'], fm['hidden_subcolumns']);
+			const entry = parsed.subcolumns.find(s => s.slug === slugOrLabel || s.label === slugOrLabel);
+			if (entry) {
+				removedSlug = entry.slug;
+				removedLabel = entry.label;
+			}
+			const remainingCols = parsed.subcolumns.filter(s => s.slug !== removedSlug);
+			const remainingHidden = parsed.hiddenSlugs.filter(s => s !== removedSlug);
+			if (remainingCols.length > 0) fm['podkolumny'] = remainingCols.map(formatPodkolumnaEntry);
+			else delete fm['podkolumny'];
+			if (remainingHidden.length > 0) fm['hidden_subcolumns'] = remainingHidden;
+			else delete fm['hidden_subcolumns'];
 		});
 
+		const secId = this.sectionId(ref, removedSlug);
+		const legacyKeys = [
+			`${ref.kind}_${ref.id}_${removedLabel}`,
+			`kom_${ref.id}_${removedLabel}`,
+			`${ref.kind}_${ref.id}_${removedSlug}`,
+			`kom_${ref.id}_${removedSlug}`,
+			`${ref.kind}_${normalizeOwnerId(ref.id)}_${removedLabel}`,
+		];
+		const affected = this.affectedBeatsForSection(beats, secId, legacyKeys);
+		const beatFiles = affected
+			.map(b => this.getBeatFile(b.filePath))
+			.filter((f): f is TFile => !!f);
+		const backups = await this.backup([file, ...beatFiles]);
+
 		if (ref.kind === 'arc') {
-			await new ArcDefinitionWriter(this.app, this.plugin).renameDefinition(ref.filePath, from, to);
+			await new ArcDefinitionWriter(this.app, this.plugin).removeDefinition(ref.filePath, removedLabel, false);
 		}
 
-		const oldKeys = this.keysFor(ref, from);
-		const nextKey = this.newKey(ref, to);
-		for (const beat of affected) {
-			const beatFile = this.getFile({ ...ref, filePath: beat.filePath });
-			if (!beatFile) continue;
+		for (const beatFile of beatFiles) {
+			await this.modifyBeatContent(beatFile, content => removeBeatSection(content, secId));
 			await this.app.fileManager.processFrontMatter(beatFile, fm => {
-				for (const old of oldKeys) {
-					if (fm[old] !== undefined && fm[nextKey] === undefined) {
-						fm[nextKey] = fm[old];
-					}
+				for (const old of legacyKeys) {
 					delete fm[old];
+					delete fm[`${old}_stan`];
 				}
 			});
 		}
 		return { affectedBeats: affected.length, backups };
 	}
 
-	/** Zmienia kolejność podkolumn w pliku właściciela. */
-	async reorderSubcolumns(ref: PlotGridColumnRef, names: string[]): Promise<void> {
-		const file = this.getFile(ref);
-		if (!file) throw new Error('Nie znaleziono pliku kolumny.');
-		await this.app.fileManager.processFrontMatter(file, fm => {
-			if (Array.isArray(fm['podkolumny'])) fm['podkolumny'] = names;
-		});
-	}
-
 	/**
-	 * Ukrywa podkolumnę: usuwa ją z listy widocznych i zapisuje w
-	 * `hidden_subcolumns`. Wartości w beatach zostają nienaruszone.
+	 * Scala podkolumnę źródłową z docelową: dopisuje jej wpisy na koniec docelowej
+	 * sekcji w każdym beacie i usuwa podkolumnę źródłową.
 	 */
-	async hideSubcolumn(ref: PlotGridColumnRef, name: string): Promise<void> {
-		const file = this.getFile(ref);
-		if (!file) throw new Error('Nie znaleziono pliku kolumny.');
-		await this.app.fileManager.processFrontMatter(file, fm => {
-			const current = Array.isArray(fm['podkolumny']) ? fm['podkolumny'].map(String) : [];
-			fm['podkolumny'] = current.filter(item => item !== name);
-			const hidden = Array.isArray(fm['hidden_subcolumns']) ? fm['hidden_subcolumns'].map(String) : [];
-			if (!hidden.includes(name)) fm['hidden_subcolumns'] = [...hidden, name];
-		});
-	}
-
-	/** Przywraca ukrytą podkolumnę na koniec listy widocznych. */
-	async unhideSubcolumn(ref: PlotGridColumnRef, name: string): Promise<void> {
-		const file = this.getFile(ref);
-		if (!file) throw new Error('Nie znaleziono pliku kolumny.');
-		await this.app.fileManager.processFrontMatter(file, fm => {
-			const hidden = Array.isArray(fm['hidden_subcolumns']) ? fm['hidden_subcolumns'].map(String) : [];
-			fm['hidden_subcolumns'] = hidden.filter(item => item !== name);
-			const current = Array.isArray(fm['podkolumny']) ? fm['podkolumny'].map(String) : [];
-			if (!current.includes(name)) fm['podkolumny'] = [...current, name];
-		});
-	}
-
-	/** Ustawia poziom pewności jednego wpisu w komórce beatu. */
-	async setEntryStatus(
-		beatFilePath: string,
-		key: string,
-		index: number,
-		status: EntryConfidence,
-	): Promise<void> {
-		const file = this.app.vault.getAbstractFileByPath(beatFilePath);
-		if (!(file instanceof TFile)) throw new Error('Nie znaleziono pliku beatu.');
-		const legacyKey = key.replace(/^(arc|subplot|mechanic)_/, 'kom_');
-		await this.app.fileManager.processFrontMatter(file, fm => {
-			const contentKey = typeof fm[key] !== 'undefined' ? key : legacyKey;
-			const statusKey = `${contentKey}_stan`;
-			const entries = Array.isArray(fm[contentKey]) ? fm[contentKey] : [fm[contentKey]].filter(Boolean);
-			const current = Array.isArray(fm[statusKey]) ? fm[statusKey].map(String) : [];
-			while (current.length < entries.length) current.push(DEFAULT_ENTRY_CONFIDENCE);
-			if (index >= 0 && index < current.length) current[index] = status;
-			fm[statusKey] = current;
-		});
-	}
-
-	/** Usuwa podkolumnę wraz z wartościami w beatach. Wymaga potwierdzenia w UI. */
-	async removeSubcolumn(
+	async mergeSubcolumn(
 		ref: PlotGridColumnRef,
-		name: string,
+		sourceSlugOrLabel: string,
+		targetSlugOrLabel: string,
 		beats: Beat[],
 	): Promise<PlotGridChangeResult> {
 		const file = this.getFile(ref);
 		if (!file) throw new Error('Nie znaleziono pliku kolumny.');
-		const affected = this.affectedBeats(beats, this.keysFor(ref, name));
-		const backups = await this.backup([file, ...affected.map(beat => this.getFile({ ...ref, filePath: beat.filePath })).filter((f): f is TFile => !!f)]);
+
+		let sourceSlug = sourceSlugOrLabel;
+		let sourceLabel = sourceSlugOrLabel;
+		let targetSlug = targetSlugOrLabel;
+		let targetLabel = targetSlugOrLabel;
 
 		await this.app.fileManager.processFrontMatter(file, fm => {
-			const remove = (list: unknown): unknown => Array.isArray(list)
-				? list.map(String).filter(item => item !== name)
-				: list;
-			fm['podkolumny'] = remove(fm['podkolumny']);
-			if (Array.isArray(fm['hidden_subcolumns'])) fm['hidden_subcolumns'] = remove(fm['hidden_subcolumns']);
+			const parsed = parsePodkolumnyList(fm['podkolumny'], fm['hidden_subcolumns']);
+			const src = parsed.subcolumns.find(s => s.slug === sourceSlugOrLabel || s.label === sourceSlugOrLabel);
+			const dst = parsed.subcolumns.find(s => s.slug === targetSlugOrLabel || s.label === targetSlugOrLabel);
+			if (!src || !dst) throw new Error('Nie znaleziono wskazanych podkolumn do scalenia.');
+			if (src.slug === dst.slug) throw new Error('Nie można scalić podkolumny samej ze sobą.');
+			sourceSlug = src.slug;
+			sourceLabel = src.label;
+			targetSlug = dst.slug;
+			targetLabel = dst.label;
+
+			const remaining = parsed.subcolumns.filter(s => s.slug !== src.slug);
+			const remainingHidden = parsed.hiddenSlugs.filter(s => s !== src.slug);
+			fm['podkolumny'] = remaining.map(formatPodkolumnaEntry);
+			if (remainingHidden.length > 0) fm['hidden_subcolumns'] = remainingHidden;
+			else delete fm['hidden_subcolumns'];
 		});
 
+		const srcSecId = this.sectionId(ref, sourceSlug);
+		const dstSecId = this.sectionId(ref, targetSlug);
+		const affected = this.affectedBeatsForSection(beats, srcSecId);
+		const beatFiles = affected
+			.map(b => this.getBeatFile(b.filePath))
+			.filter((f): f is TFile => !!f);
+		const backups = await this.backup([file, ...beatFiles]);
+
 		if (ref.kind === 'arc') {
-			await new ArcDefinitionWriter(this.app, this.plugin).removeDefinition(ref.filePath, name, false);
+			await new ArcDefinitionWriter(this.app, this.plugin).removeDefinition(ref.filePath, sourceLabel, false);
 		}
 
-		const oldKeys = this.keysFor(ref, name);
-		for (const beat of affected) {
-			const beatFile = this.getFile({ ...ref, filePath: beat.filePath });
-			if (!beatFile) continue;
-			await this.app.fileManager.processFrontMatter(beatFile, fm => {
-				for (const old of oldKeys) delete fm[old];
-			});
+		const ownerLabel = ref.label ?? ref.id;
+		for (const beatFile of beatFiles) {
+			await this.modifyBeatContent(beatFile, content =>
+				mergeBeatSections(content, srcSecId, dstSecId, {
+					ownerLabel,
+					subLabel: targetLabel,
+				}),
+			);
 		}
 		return { affectedBeats: affected.length, backups };
+	}
+
+	/** Przełącza (dodaje lub usuwa) zdarzenie sekretu `S/P/R/U` we frontmatterze beatu. */
+	async toggleSecretEvent(
+		beatFilePath: string,
+		secret: { id: string; filePath?: string },
+		kind: SecretEventKind,
+	): Promise<boolean> {
+		const file = this.app.vault.getAbstractFileByPath(beatFilePath);
+		if (!(file instanceof TFile)) throw new Error('Nie znaleziono pliku beatu.');
+
+		const { primary, legacy } = secretEventKeys(kind);
+		const aliasOf = (raw: unknown): string => {
+			const str = String(raw ?? '').trim();
+			const withAlias = str.match(/\[\[.*?\|(.*?)\]\]/);
+			if (withAlias?.[1]) return withAlias[1].trim();
+			const bare = str.match(/\[\[(.*?)\]\]/);
+			if (bare?.[1]) return (bare[1].split('/').pop() ?? bare[1]).trim();
+			return str;
+		};
+
+		let added = false;
+		await this.app.fileManager.processFrontMatter(file, fm => {
+			const toList = (val: unknown): string[] => Array.isArray(val)
+				? val.map(v => String(v).trim()).filter(Boolean)
+				: (typeof val === 'string' && val.trim() ? [val.trim()] : []);
+
+			const primaryList = toList(fm[primary]);
+			const legacyList = toList(fm[legacy]);
+			const hasPrimary = primaryList.some(item => aliasOf(item) === secret.id);
+			const hasLegacy = legacyList.some(item => aliasOf(item) === secret.id);
+
+			if (hasPrimary || hasLegacy) {
+				const nextPrimary = primaryList.filter(item => aliasOf(item) !== secret.id);
+				const nextLegacy = legacyList.filter(item => aliasOf(item) !== secret.id);
+				if (nextPrimary.length > 0) fm[primary] = nextPrimary;
+				else delete fm[primary];
+				if (nextLegacy.length > 0) fm[legacy] = nextLegacy;
+				else delete fm[legacy];
+				added = false;
+			} else {
+				const targetLink = secret.filePath
+					? `[[${secret.filePath.replace(/\.md$/i, '')}|${secret.id}]]`
+					: secret.id;
+				fm[primary] = [...primaryList, targetLink];
+				added = true;
+			}
+		});
+		return added;
 	}
 }

@@ -160,7 +160,7 @@ export class StoryBeatsSettingSection {
 		const titleEl = titleRow.createEl('h3', { cls: 'feather-flame-beat-card-title', text: activeTab.name });
 		
 		// If custom, allow inline rename
-		if (activeTab.sourceKind === 'blank' || activeTab.sourceKind === 'saved') {
+		if (activeTab.sourceKind === 'custom' || activeTab.sourceKind === 'blank' || activeTab.sourceKind === 'saved') {
 			titleEl.addClass('is-editable');
 			setTooltip(titleEl, 'Kliknij, aby zmienić nazwę systemu');
 			titleEl.addEventListener('click', () => {

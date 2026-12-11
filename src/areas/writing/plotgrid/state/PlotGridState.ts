@@ -5,8 +5,10 @@ import type { Mechanic } from '../../../../models/Mechanic';
 import type { Secret } from '../../../../models/Secret';
 import type { Decision } from '../../../../models/Decision';
 import type { Scene } from '../../../../models/Scene';
+import type { Character } from '../../../../models/Character';
 import type { ValidationResult } from '../../PlotGridValidator';
 import type { PlotGridFieldMapping } from '../../../../models/PlotGridMapping';
+import { cellValue } from '../../../../services/PlotGridReader';
 
 export type PlotGridTabId =
 	| 'plotgrid'
@@ -16,6 +18,7 @@ export type PlotGridTabId =
 	| 'subplots'
 	| 'mechanics'
 	| 'secrets'
+	| 'characters'
 	| 'decisions';
 
 export type DrawerTabMode = 'cell' | 'column';
@@ -47,14 +50,22 @@ export type PlotGridSelection =
 			kind: 'secret';
 			secretId: string;
 	  }
+	| {
+			kind: 'character';
+			characterFilePath: string;
+	  }
 	| null;
 
 /** Ujednolicona reprezentacja kolumny siatki (Arc, Subplot lub Mechanic). */
 export interface GridCol {
 	type: 'Arc' | 'Subplot' | 'Mechanic';
 	source: Arc | Subplot | Mechanic;
-	/** Podkolumny (puste = [null] → jedna kolumna bez podkolumny). */
+	/** Slugi podkolumn (puste = [null] → jedna kolumna bez podkolumny). */
 	leaves: Array<string | null>;
+	/** Czy właściciel ma zdefiniowane podkolumny (do odróżnienia pojedynczej kolumny od „(bez podkolumny)”). */
+	hasSubcolumns?: boolean;
+	/** Mapa `slug -> wyświetlana nazwa` dla podkolumn. */
+	leafLabels?: Map<string, string>;
 	color: string;
 }
 
@@ -65,6 +76,7 @@ export interface PlotGridData {
 	mechanics: Mechanic[];
 	secrets: Secret[];
 	decisions: Decision[];
+	characters: Character[];
 	scenes: Scene[];
 	cols: GridCol[];
 	validation: ValidationResult;
@@ -97,6 +109,19 @@ export class PlotGridState {
 	public arcsDefFilter: 'all' | 'questions' | 'uncertain' = 'all';
 	public mirrorArcAId: string | null = null;
 	public mirrorArcBId: string | null = null;
+	public charactersFilter: 'all' | 'questions' | 'uncertain' = 'all';
+	public charactersSearch: string = '';
+	public decisionsFilter: 'all' | 'otwarte' | 'czesciowo' | 'ready' | 'blocked' = 'all';
+	public decisionsHideSuperseded: boolean = false;
+	public decisionsSearch: string = '';
+	public overviewQuestionsFilter: 'all' | 'beat' | 'arc' | 'character' | 'secret' | 'decision' = 'all';
+	public legendFilePath: string | null = null;
+
+	/** Poziom przybliżenia dla każdej zakładki (1.0 = 100%). */
+	private readonly tabZoomLevels = new Map<PlotGridTabId, number>();
+
+	/** Szerokości kolumn głównej siatki, zapamiętane podczas życia widoku. */
+	private readonly columnWidths = new Map<string, number>();
 
 	/** Ostatni wybór użytkownika zapamiętany osobno dla każdej zakładki. */
 	private readonly tabSelections = new Map<PlotGridTabId, PlotGridSelection>();
@@ -108,6 +133,7 @@ export class PlotGridState {
 		mechanics: [],
 		secrets: [],
 		decisions: [],
+		characters: [],
 		scenes: [],
 		cols: [],
 		validation: { issues: [], ok: [] },
@@ -191,9 +217,51 @@ export class PlotGridState {
 		this.drawerOpen = true;
 	}
 
+	/** Wybiera postać i otwiera drawer. */
+	selectCharacter(characterFilePath: string): void {
+		this.selection = { kind: 'character', characterFilePath };
+		this.drawerOpen = true;
+	}
+
 	/** Zamyka drawer. */
 	closeDrawer(): void {
 		this.drawerOpen = false;
+	}
+
+	/** Pobiera poziom przybliżenia dla aktywnej zakładki. */
+	getZoom(): number {
+		return this.tabZoomLevels.get(this.activeTab) ?? 1.0;
+	}
+
+	/** Ustawia poziom przybliżenia dla aktywnej zakładki. */
+	setZoom(level: number): void {
+		const clamped = Math.max(0.5, Math.min(2.0, level));
+		this.tabZoomLevels.set(this.activeTab, clamped);
+	}
+
+	/** Zwiększa przybliżenie o krok. */
+	zoomIn(): void {
+		const current = this.getZoom();
+		this.setZoom(current + 0.1);
+	}
+
+	/** Zmniejsza przybliżenie o krok. */
+	zoomOut(): void {
+		const current = this.getZoom();
+		this.setZoom(current - 0.1);
+	}
+
+	/** Resetuje przybliżenie do 100%. */
+	resetZoom(): void {
+		this.setZoom(1.0);
+	}
+
+	getColumnWidth(key: string, defaultWidth: number): number {
+		return this.columnWidths.get(key) ?? defaultWidth;
+	}
+
+	setColumnWidth(key: string, width: number, minWidth = 80, maxWidth = 600): void {
+		this.columnWidths.set(key, Math.round(Math.max(minWidth, Math.min(maxWidth, width))));
 	}
 
 	/** Wybiera pierwszą wypełnioną komórkę jeśli brak zaznaczenia. */
@@ -203,9 +271,7 @@ export class PlotGridState {
 			for (const col of this.data.cols) {
 				const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
 				for (const sub of col.leaves) {
-					const key = sub ? `${colType}_${col.source.id}_${sub}` : `${colType}_${col.source.id}`;
-					const legacyKey = sub ? `kom_${col.source.id}_${sub}` : `kom_${col.source.id}`;
-					if ((beat.cells[key]?.length ?? 0) > 0 || (beat.cells[legacyKey]?.length ?? 0) > 0) {
+					if (cellValue(beat, col.source.id, sub, colType).length > 0) {
 						this.selection = {
 							kind: 'cell',
 							beatFilePath: beat.filePath,

@@ -29,7 +29,8 @@ export class DecisionWriter {
 		if (form.odblokowuje.length > 0) fm['Odblokowuje'] = form.odblokowuje;
 		if (form.rozstrzygniecie) fm['Rozstrzygniecie'] = form.rozstrzygniecie;
 		if (form.data) fm['Data'] = form.data;
-		if (form.zastępuje) fm['Zastępuje'] = form.zastępuje;
+		if (form.zastepuje.length === 1) fm['Zastępuje'] = form.zastepuje[0];
+		else if (form.zastepuje.length > 1) fm['Zastępuje'] = form.zastepuje;
 		return fm;
 	}
 

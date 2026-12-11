@@ -1,6 +1,6 @@
 import { App } from 'obsidian';
-import type { PlotGridState } from '../state/PlotGridState';
-import { cellKey, cellValue, getEntryStatuses } from '../../../../services/PlotGridReader';
+import type { PlotGridState, PlotGridTabId } from '../state/PlotGridState';
+import { cellKey, cellValue, getEntryStatuses, subcolumnLabelFor } from '../../../../services/PlotGridReader';
 import type { EntryConfidence } from '../../../../models/EntryConfidence';
 import { renderSecretChip } from '../components/SecretChip';
 import {
@@ -13,6 +13,8 @@ import {
 	type EntryGroupSpec,
 } from '../components/EditableEntryList';
 import type { SecretEventKind } from '../../../../models/Secret';
+import { ENTRY_CONFIDENCE_LABELS } from '../../../../models/EntryConfidence';
+import { resolveSecretReferencedBeatPaths } from '../../../../services/secretMatchingLogic';
 
 export interface PlotGridDrawerCallbacks {
 	onClose: () => void;
@@ -32,6 +34,9 @@ export interface PlotGridDrawerCallbacks {
 		type: EditableFieldType,
 	) => Promise<void>;
 	onMapFields?: () => void;
+	onFixStructure?: () => void;
+	onOpenTab?: (tabId: PlotGridTabId) => void;
+	onRefreshOverview?: () => void;
 }
 
 export function renderPlotGridDrawer(
@@ -79,6 +84,8 @@ export function renderPlotGridDrawer(
 		renderSceneContent(body, state, sel.sceneFilePath, callbacks);
 	} else if (sel.kind === 'secret') {
 		renderSecretContent(body, state, sel.secretId, callbacks);
+	} else if (sel.kind === 'character') {
+		renderCharacterContent(body, state, sel.characterFilePath, callbacks);
 	} else if (sel.kind === 'cell' || sel.kind === 'column') {
 		if (state.drawerMode === 'column') {
 			renderColumnContent(body, state, sel.colId, 'sub' in sel ? sel.sub : undefined, callbacks);
@@ -258,9 +265,14 @@ function renderColumnContent(
 	}
 
 	// Sekcja: WPISY W ZAKRESIE (kolumna lub podkolumna)
+	const subTitleLabel = sub === null
+		? (col.hasSubcolumns ? '(bez podkolumny)' : source.nazwa)
+		: sub !== undefined
+			? (subcolumnLabelFor(col.source, sub) ?? sub)
+			: undefined;
 	const rangeTitle = sub === undefined
 		? 'WPISY W ZAKRESIE (CAŁA KOLUMNA)'
-		: `WPISY W ZAKRESIE (${String(sub).toUpperCase()})`;
+		: `WPISY W ZAKRESIE (${String(subTitleLabel).toUpperCase()})`;
 	const rangeSection = body.createDiv('ff-pg-drawer-section');
 	const rangeTitleEl = rangeSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: rangeTitle });
 	const rangeGroups: EntryGroupSpec[] = [];
@@ -270,7 +282,7 @@ function renderColumnContent(
 			const values = cellValue(beat, col.source.id, s, colType);
 			if (values.length > 0) {
 				items.push({
-					label: s ?? undefined,
+					label: s ? (subcolumnLabelFor(col.source, s) ?? s) : (col.hasSubcolumns ? '(bez podkolumny)' : undefined),
 					filePath: beat.filePath,
 					key: cellKey(col.source.id, s, colType),
 					values,
@@ -423,7 +435,7 @@ function renderBeatContent(
 			const values = cellValue(beat, col.source.id, sub, colType);
 			if (values.length > 0) {
 				items.push({
-					label: sub ?? undefined,
+					label: sub ? (subcolumnLabelFor(col.source, sub) ?? sub) : (col.hasSubcolumns ? '(bez podkolumny)' : undefined),
 					filePath: beat.filePath,
 					key: cellKey(col.source.id, sub, colType),
 					values,
@@ -581,20 +593,36 @@ function renderSecretContent(
 	if (!secret) return;
 
 	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: secret.id });
-	const subinfo = [secret.tytul, secret.revealTarget ? `cel: ${secret.revealTarget}` : null].filter(Boolean).join(' · ');
+	const subinfo = [
+		secret.etap ? `Etap ${secret.etap}` : null,
+		secret.tytul,
+		secret.revealTarget ? `cel: ${secret.revealTarget}` : null,
+	].filter(Boolean).join(' · ');
 	body.createDiv({ cls: 'ff-pg-drawer-subinfo', text: subinfo });
 
-	// FAKT
+	// PYTANIE CZYTELNIKA / FAKT / JAK
+	if (secret.pytanieCzytelnika) {
+		const qSection = body.createDiv('ff-pg-drawer-section');
+		qSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'PYTANIE CZYTELNIKA' });
+		qSection.createDiv({ cls: 'ff-pg-def-text', text: secret.pytanieCzytelnika });
+	}
 	if (secret.prawda) {
 		const factSection = body.createDiv('ff-pg-drawer-section');
-		factSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'FAKT' });
+		factSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'FAKT / CO SIĘ DOWIADUJE' });
 		factSection.createDiv({ cls: 'ff-pg-def-text', text: secret.prawda });
+	}
+	if (secret.jak) {
+		const howSection = body.createDiv('ff-pg-drawer-section');
+		howSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'JAK (ZDARZENIE / ZDERZENIE)' });
+		howSection.createDiv({ cls: 'ff-pg-def-text', text: secret.jak });
 	}
 
 	// ZDARZENIA (Oś beatów)
 	const eventsSection = body.createDiv('ff-pg-drawer-section');
 	eventsSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ZDARZENIA' });
 	const evList = eventsSection.createDiv('ff-pg-drawer-event-timeline');
+	const referencedPaths = resolveSecretReferencedBeatPaths(secret, state.data.beats);
+	let renderedEvents = 0;
 
 	for (const beat of state.data.beats) {
 		const kinds: SecretEventKind[] = [];
@@ -607,7 +635,17 @@ function renderSecretContent(
 			const item = evList.createDiv('ff-pg-drawer-event-item');
 			renderSecretChip(item, { kind: k });
 			item.createSpan({ cls: 'ff-pg-event-beat-text', text: `Beat ${beat.order} - ${beat.name}: ${k}` });
+			renderedEvents++;
 		}
+		if (kinds.length === 0 && referencedPaths.has(beat.filePath)) {
+			const item = evList.createDiv('ff-pg-drawer-event-item');
+			item.createSpan({ cls: 'ff-pg-secret-ref-dot', text: 'ref' });
+			item.createSpan({ cls: 'ff-pg-event-beat-text', text: `Beat ${beat.order} - ${beat.name} (z pola Beat/reveal_target)` });
+			renderedEvents++;
+		}
+	}
+	if (renderedEvents === 0) {
+		evList.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Brak przypisanych beatów.' });
 	}
 
 	// ATRYBUTY — tak samo jak w inspektorze beatu, z edycją w miejscu i autosave.
@@ -615,8 +653,14 @@ function renderSecretContent(
 	attrSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ATRYBUTY' });
 	const secretFields: EditableFieldSpec[] = [
 		{ label: 'id', fmKey: 'id', value: secret.id, readOnly: true },
-		{ label: 'title', fmKey: 'title', value: secret.tytul },
+		{ label: 'Etap', fmKey: 'Etap', value: secret.etap },
+		{ label: 'title', fmKey: 'tytul', value: secret.tytul },
+		{ label: 'PytanieCzytelnika', fmKey: 'PytanieCzytelnika', value: secret.pytanieCzytelnika, type: 'textarea' },
 		{ label: 'prawda', fmKey: 'prawda', value: secret.prawda, type: 'textarea' },
+		{ label: 'Jak', fmKey: 'Jak', value: secret.jak, type: 'textarea' },
+		{ label: 'Beat', fmKey: 'Beat', value: secret.beatRef },
+		{ label: 'WymiarIUwagi', fmKey: 'WymiarIUwagi', value: secret.wymiarIUwagi, type: 'textarea' },
+		{ label: 'StatusZrodla', fmKey: 'StatusZrodla', value: secret.statusZrodla ? ENTRY_CONFIDENCE_LABELS[secret.statusZrodla] : undefined },
 		{ label: 'known_by', fmKey: 'known_by', value: secret.ktoWie.join(', ') },
 		{ label: 'reveal_target', fmKey: 'reveal_target', value: secret.revealTarget },
 		{ label: 'twist', fmKey: 'twist', value: secret.twist ? 'tak' : 'nie' },
@@ -648,4 +692,94 @@ function renderSecretContent(
 		});
 		showInGridBtn.addEventListener('click', () => callbacks.onShowInPlotGrid?.(secret.id));
 	}
+}
+
+// ---------------------------------------------------------------------------
+// 6. Inspektor Postaci (Obsada)
+// ---------------------------------------------------------------------------
+
+function renderCharacterContent(
+	body: HTMLElement,
+	state: PlotGridState,
+	characterFilePath: string,
+	callbacks: PlotGridDrawerCallbacks,
+): void {
+	const ch = state.data.characters.find(item => item.filePath === characterFilePath);
+	if (!ch) return;
+
+	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: ch.name });
+	const statusLabel = ch.statusZrodla ? ENTRY_CONFIDENCE_LABELS[ch.statusZrodla] : 'brak statusu';
+	body.createDiv({ cls: 'ff-pg-drawer-subinfo', text: `Obsada · ${statusLabel}` });
+
+	const attrSection = body.createDiv('ff-pg-drawer-section');
+	attrSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ATRYBUTY POSTACI' });
+	const fields: EditableFieldSpec[] = [
+		{ label: 'name', fmKey: 'name', value: ch.name },
+		{ label: 'StatusZrodla', fmKey: 'StatusZrodla', value: ch.statusZrodla ? ENTRY_CONFIDENCE_LABELS[ch.statusZrodla] : undefined },
+		{ label: 'PewneFakty', fmKey: 'PewneFakty', value: ch.pewneFakty, type: 'textarea' },
+		{ label: 'DoWymyslenia', fmKey: 'DoWymyslenia', value: ch.doWymyslenia, type: 'textarea' },
+	];
+	for (const [roleKey, roleText] of Object.entries(ch.roleWLukach)) {
+		fields.push({ label: roleKey, fmKey: roleKey, value: roleText, type: 'textarea' });
+	}
+	for (const arc of state.data.arcs) {
+		const hasRole = Object.keys(ch.roleWLukach).some(k => k.toLowerCase().includes(arc.id.toLowerCase()));
+		if (!hasRole) {
+			const suggestedKey = `RolaWLuku${arc.id.charAt(0).toUpperCase()}${arc.id.slice(1)}`;
+			fields.push({ label: suggestedKey, fmKey: suggestedKey, value: '', type: 'textarea' });
+		}
+	}
+	renderEditableFieldBox(
+		attrSection,
+		ch.filePath,
+		fields,
+		{ onSaveField: callbacks.onSaveField },
+		{ className: 'is-attributes' },
+	);
+
+	// Powiązane łuki / beaty POV / sceny
+	const chNorm = ch.name.trim().toLowerCase();
+	const ownedArcs = state.data.arcs.filter(a => a.owner?.trim().toLowerCase() === chNorm);
+	const povBeats = state.data.beats.filter(b => b.pov?.trim().toLowerCase() === chNorm);
+	const relatedScenes = state.data.scenes.filter(s =>
+		s.pov?.trim().toLowerCase() === chNorm
+		|| s.characters?.some(c => c.trim().toLowerCase() === chNorm),
+	);
+
+	if (ownedArcs.length > 0 || povBeats.length > 0 || relatedScenes.length > 0) {
+		const relSection = body.createDiv('ff-pg-drawer-section');
+		relSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'POWIĄZANIA W KSIĄŻCE' });
+		const relList = relSection.createDiv('ff-pg-related-scene-list');
+		for (const arc of ownedArcs) {
+			const btn = relList.createEl('button', {
+				cls: 'ff-pg-related-scene-link',
+				text: `Łuk: ${arc.nazwa}`,
+				attr: { type: 'button' },
+			});
+			btn.addEventListener('click', () => callbacks.onOpenFile(arc.filePath));
+		}
+		for (const beat of povBeats) {
+			const btn = relList.createEl('button', {
+				cls: 'ff-pg-related-scene-link',
+				text: `POV Beat ${beat.order}: ${beat.name}`,
+				attr: { type: 'button' },
+			});
+			btn.addEventListener('click', () => callbacks.onOpenFile(beat.filePath));
+		}
+		for (const scene of relatedScenes) {
+			const btn = relList.createEl('button', {
+				cls: 'ff-pg-related-scene-link',
+				text: `Scena: ${scene.title}`,
+				attr: { type: 'button' },
+			});
+			btn.addEventListener('click', () => callbacks.onOpenFile(scene.filePath));
+		}
+	}
+
+	const actions = body.createDiv('ff-pg-drawer-actions');
+	actions.createEl('button', {
+		cls: 'ff-pg-action-btn',
+		text: 'Otwórz plik Postaci',
+		attr: { type: 'button' },
+	}).addEventListener('click', () => callbacks.onOpenFile(ch.filePath));
 }

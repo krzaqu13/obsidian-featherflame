@@ -7,6 +7,7 @@ import {
 
 interface CellEntryOptions {
 	onMoreClick?: () => void;
+	onEntryClick?: (index: number) => void;
 	statuses?: EntryConfidence[];
 }
 
@@ -30,46 +31,70 @@ export function renderCellEntries(
 	container.addClass(`is-confidence-${weakest ?? DEFAULT_ENTRY_CONFIDENCE}`);
 
 	const wrap = container.createDiv('ff-pg-cell-entries-wrap');
-	let totalLines = 0;
-	let hasOverflow = false;
-	let renderedCount = 0;
-
+	const entries: HTMLElement[] = [];
 	for (let i = 0; i < values.length; i++) {
 		const val = values[i] ?? '';
-		// Szacunkowa liczba linii (w komórce ~200px mieści się ok. 30-34 znaków na linię)
-		const linesFromLength = Math.max(1, Math.ceil(val.length / 32));
-		const newlines = (val.match(/\n/g) || []).length;
-		const estimatedLines = linesFromLength + newlines;
-
-		if (totalLines + estimatedLines > maxLines && renderedCount > 0) {
-			hasOverflow = true;
-			break;
-		}
-
 		const confidence = options.statuses?.[i] ?? DEFAULT_ENTRY_CONFIDENCE;
 		const entryEl = wrap.createDiv(`ff-pg-cell-entry is-${confidence}`);
 		entryEl.textContent = val;
 		entryEl.setAttribute('title', `Pewność wpisu: ${confidence}`);
+		entries.push(entryEl);
+		options.onEntryClick && entryEl.addEventListener('click', (event) => {
+			event.stopPropagation();
+			options.onEntryClick?.(i);
+		});
+	}
 
-		// Jeśli pojedynczy wpis sam w sobie przekracza limit linii, ucinamy go przez CSS line-clamp
-		if (estimatedLines > maxLines) {
-			entryEl.addClass('is-clamped');
-			hasOverflow = true;
-			renderedCount++;
-			totalLines += maxLines;
-			break;
+	if (maxLines === Number.MAX_SAFE_INTEGER) return;
+
+	requestAnimationFrame(() => {
+		if (!wrap.isConnected) return;
+
+		let linesLeft = maxLines;
+		let remaining = 0;
+		let hasOverflow = false;
+
+		for (let index = 0; index < entries.length; index++) {
+			const entry = entries[index]!;
+			const range = document.createRange();
+			range.selectNodeContents(entry);
+			const rects = Array.from(range.getClientRects());
+			const measuredLines = rects.length > 0
+				? new Set(rects.map(rect => Math.round(rect.top * 10) / 10)).size
+				: 0;
+			const fontSize = Number.parseFloat(getComputedStyle(entry).fontSize) || 12;
+			const width = entry.clientWidth || wrap.clientWidth || container.clientWidth;
+			const charsPerLine = width > 0
+				? Math.max(1, Math.floor(width / (fontSize * 0.55)))
+				: 24;
+			const estimatedLines = (entry.textContent ?? '').split('\n').reduce(
+				(total, line) => total + Math.max(1, Math.ceil(line.length / charsPerLine)),
+				0,
+			);
+			const lineCount = Math.max(measuredLines, estimatedLines);
+
+			if (linesLeft <= 0) {
+				hasOverflow = true;
+				remaining = entries.length - index;
+				entry.remove();
+				continue;
+			}
+
+			if (lineCount > linesLeft) {
+				entry.addClass('is-clamped');
+				entry.style.webkitLineClamp = String(linesLeft);
+				linesLeft = 0;
+				hasOverflow = true;
+				remaining = entries.length - index - 1;
+				for (const overflowEntry of entries.slice(index + 1)) overflowEntry.remove();
+				break;
+			}
+
+			linesLeft -= lineCount;
 		}
 
-		totalLines += estimatedLines;
-		renderedCount++;
-	}
+		if (!hasOverflow) return;
 
-	if (!hasOverflow && renderedCount < values.length) {
-		hasOverflow = true;
-	}
-
-	if (hasOverflow) {
-		const remaining = values.length - renderedCount;
 		const indicator = container.createDiv('ff-pg-cell-more-indicator');
 		indicator.setAttribute('role', 'button');
 		indicator.setAttribute('tabindex', '0');
@@ -81,19 +106,18 @@ export function renderCellEntries(
 		});
 		indicator.setAttribute('title', 'Rozwiń tę komórkę ( nad pozostałymi wierszami )');
 
-		indicator.addEventListener('click', (e) => {
-			e.stopPropagation();
+		const expand = (event: Event): void => {
+			event.stopPropagation();
 			options.onMoreClick?.();
-		});
-		indicator.addEventListener('keydown', (e) => {
-			const key = (e as KeyboardEvent).key;
-			if (key === 'Enter' || key === ' ') {
-				e.preventDefault();
-				e.stopPropagation();
-				options.onMoreClick?.();
+		};
+		indicator.addEventListener('click', expand);
+		indicator.addEventListener('keydown', (event: KeyboardEvent) => {
+			if (event.key === 'Enter' || event.key === ' ') {
+				event.preventDefault();
+				expand(event);
 			}
 		});
-	}
+	});
 }
 
 /**
@@ -109,11 +133,14 @@ export function renderCellEntriesInteractive(
 	maxLines: number = 4,
 	forceExpand: boolean = false,
 	statuses?: EntryConfidence[],
+	onEntryClick?: (index: number) => void,
 ): void {
+	container.addClass('ff-pg-cell-expandable');
 	const draw = (expanded: boolean): void => {
 		container.empty();
 		renderCellEntries(container, values, placeholder, expanded ? Number.MAX_SAFE_INTEGER : maxLines, {
 			statuses,
+			onEntryClick,
 			onMoreClick: () => {
 				const next = !container.hasClass('is-expanded');
 				container.toggleClass('is-expanded', next);

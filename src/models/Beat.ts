@@ -2,6 +2,19 @@ import type { EntryConfidence } from './EntryConfidence';
 
 export type BeatStan = 'zatw' | 'prop' | 'otwarte';
 
+export type BeatSectionIssueKind =
+	| 'unclosed-start'
+	| 'orphan-end'
+	| 'duplicate-section'
+	| 'unknown-status-prefix';
+
+export interface BeatSectionIssue {
+	kind: BeatSectionIssueKind;
+	sectionId: string;
+	line: number;
+	detail: string;
+}
+
 export interface BeatMappedAttribute {
 	/** Etykieta kolumny/atrybutu (np. „Faza / Lokacja"). */
 	label: string;
@@ -49,15 +62,18 @@ export interface Beat {
 	sekretPelne: string[];
 	sekretPodwazenie: string[];
 	/**
-	 * Komórki siatki z frontmattera.
-	 * Klucz = `arc_<id>[_<podkolumna>]`, `subplot_<id>[_<podkolumna>]`
-	 * lub `mechanic_<id>[_<podkolumna>]`.
-	 * Reader normalizuje historyczne klucze `kom_*` do nowego formatu.
-	 * Wartość = lista tekstów (zawsze lista per wytyczne v2).
+	 * Komórki siatki z sekcji w treści beatu (oraz fallback z frontmattera przed migracją).
+	 * Klucz = `<kind>_<ownerId>[_<subSlug>]`.
 	 */
 	cells: Record<string, string[]>;
-	/** Poziomy pewności wpisów, klucz wg `cells` (klucz + `_stan` w pliku). */
+	/** Poziomy pewności wpisów, klucz wg `cells`. */
 	entryStatuses: Record<string, EntryConfidence[]>;
+	/** Identyfikatory sekcji obecnych w treści notatki (markery firefly:section). */
+	bodySectionIds?: string[];
+	/** Problemy składniowe wykryte podczas parsowania sekcji w treści beatu. */
+	sectionIssues?: BeatSectionIssue[];
+	/** Pozostałości starego formatu we frontmatterze (`arc_*`, `subplot_*`, `mechanic_*`, `kom_*`, `*_stan`). */
+	legacyCellKeys?: string[];
 	/** Atrybuty wiersza beatu zmapowane przez `plotgrid_field_map` (`typ: 'attribute'`). */
 	mappedAttributes?: Record<string, BeatMappedAttribute>;
 	/** Dodatkowe pola frontmattera nieobsługiwane wbudowanie (do wglądu w inspektorze). */

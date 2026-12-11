@@ -1,7 +1,7 @@
 import { App, ButtonComponent, Notice, Setting, setIcon } from 'obsidian';
 import type FeatherFlamePlugin from '../../main';
 import { BOOK_ROLES, createEmptyDraft, type BookFileConfig } from '../../models/BookConfig';
-import { mergeAssignments, pathBasename, pathDirname } from '../../services/bookSetupLogic';
+import { mergeAssignments, normalizeBeatPresetId, pathBasename, pathDirname } from '../../services/bookSetupLogic';
 import { BookSetupView } from './BookSetupView';
 import { preserveScroll } from './scrollUtils';
 
@@ -200,7 +200,7 @@ export class BooksSettingSection {
 			editingBookPath: path,
 			name: file ? pathBasename(file.path).replace(/\.md$/i, '') : '',
 			bookRootFolder: root,
-			selectedTemplateId: config?.beats_system ?? 'save_the_cat',
+			selectedTemplateId: normalizeBeatPresetId(config?.beats_system ?? 'custom'),
 			systemFieldMap: config ? { ...config.systemFieldMap } : {},
 			roleAssignments: BOOK_ROLES.map(role => ({
 				role,

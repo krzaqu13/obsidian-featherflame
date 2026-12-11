@@ -1,4 +1,4 @@
-import type { ColumnStan } from './Arc';
+import type { ColumnStan, SubcolumnDef } from './Arc';
 
 /**
  * Subplot — wątek fabularny bez właściciela-postaci.
@@ -20,8 +20,12 @@ export interface Subplot {
 	 * Pusta lista = jedna komórka `subplot_<id>`.
 	 */
 	podkolumny: string[];
+	/** Definicje podkolumn (`slug | Nazwa`) w kolejności wyświetlania. */
+	subcolumns?: SubcolumnDef[];
 	/** Podkolumny ukryte w siatce — wartości w beatach zostają nienaruszone. */
 	hiddenPodkolumny?: string[];
+	/** Slugi ukrytych podkolumn z pola `hidden_subcolumns`. */
+	hiddenSubcolumnSlugs?: string[];
 	stan: ColumnStan;
 	/** Status wątku: 'approved' | 'proposed' | 'open'. */
 	status?: string;

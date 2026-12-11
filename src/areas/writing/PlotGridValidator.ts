@@ -4,9 +4,12 @@ import type { Subplot } from '../../models/Subplot';
 import type { Mechanic } from '../../models/Mechanic';
 import type { Secret } from '../../models/Secret';
 import type { Scene } from '../../models/Scene';
-import { cellValue } from '../../services/PlotGridReader';
+import type { Character } from '../../models/Character';
+import { cellValue, columnSubcolumns, visibleColumnSubcolumns } from '../../services/PlotGridReader';
+import { buildSectionId } from '../../services/beatSectionsLogic';
 import type { PlotGridFieldMapping } from '../../models/PlotGridMapping';
 import { resolveArcFoundationValue } from '../../services/arcDefinitionLogic';
+import { resolveSecretReferencedBeatPaths } from '../../services/secretMatchingLogic';
 
 export interface ValidationIssue {
 	severity: 'warn' | 'info';
@@ -64,6 +67,7 @@ export function validatePlotGrid(
 	secrets: Secret[],
 	scenes: Scene[],
 	mappings: PlotGridFieldMapping[] = [],
+	characters: Character[] = [],
 ): ValidationResult {
 	const issues: ValidationIssue[] = [];
 	const ok: Array<{ title: string; detail: string }> = [];
@@ -72,33 +76,34 @@ export function validatePlotGrid(
 	const beatByName = new Map(beats.map(b => [b.name, b]));
 	const allCols: AnyColumn[] = [...arcs, ...subplots, ...mechanics];
 
-	// Zbiór poprawnych id kolumn i ich podkolumn → używane przez V8
-	const validCellKeys = new Set<string>();
+	// Zbiór poprawnych identyfikatorów sekcji (ze slugami) → używane przez V8
+	const validSectionIds = new Set<string>();
+	const validOwnerBaseIds = new Set<string>();
 	for (const arc of arcs) {
-		const subs = arc.podkolumny.length > 0 ? arc.podkolumny : [];
-		validCellKeys.add(`arc_${arc.id}`);
-		validCellKeys.add(`kom_${arc.id}`);
+		const subs = columnSubcolumns(arc);
+		const baseId = buildSectionId('arc', arc.id, null);
+		validOwnerBaseIds.add(baseId);
+		if (subs.length === 0) validSectionIds.add(baseId);
 		for (const sub of subs) {
-			validCellKeys.add(`arc_${arc.id}_${sub}`);
-			validCellKeys.add(`kom_${arc.id}_${sub}`);
+			validSectionIds.add(buildSectionId('arc', arc.id, sub.slug));
 		}
 	}
 	for (const sub of subplots) {
-		const subs = sub.podkolumny.length > 0 ? sub.podkolumny : [];
-		validCellKeys.add(`subplot_${sub.id}`);
-		validCellKeys.add(`kom_${sub.id}`);
+		const subs = columnSubcolumns(sub);
+		const baseId = buildSectionId('subplot', sub.id, null);
+		validOwnerBaseIds.add(baseId);
+		if (subs.length === 0) validSectionIds.add(baseId);
 		for (const s of subs) {
-			validCellKeys.add(`subplot_${sub.id}_${s}`);
-			validCellKeys.add(`kom_${sub.id}_${s}`);
+			validSectionIds.add(buildSectionId('subplot', sub.id, s.slug));
 		}
 	}
 	for (const mech of mechanics) {
-		const subs = (mech.podkolumny && mech.podkolumny.length > 0) ? mech.podkolumny : [];
-		validCellKeys.add(`mechanic_${mech.id}`);
-		validCellKeys.add(`kom_${mech.id}`);
+		const subs = columnSubcolumns(mech);
+		const baseId = buildSectionId('mechanic', mech.id, null);
+		validOwnerBaseIds.add(baseId);
+		if (subs.length === 0) validSectionIds.add(baseId);
 		for (const m of subs) {
-			validCellKeys.add(`mechanic_${mech.id}_${m}`);
-			validCellKeys.add(`kom_${mech.id}_${m}`);
+			validSectionIds.add(buildSectionId('mechanic', mech.id, m.slug));
 		}
 	}
 
@@ -146,10 +151,14 @@ export function validatePlotGrid(
 	for (const s of secrets) {
 		const hasFull = beats.some(b => b.sekretPelne.includes(s.id));
 		if (!hasFull) {
+			const refPaths = resolveSecretReferencedBeatPaths(s, beats);
+			const isDraftOrRef = s.statusZrodla === 'puste' || refPaths.size > 0;
 			issues.push({
-				severity: 'warn',
+				severity: isDraftOrRef ? 'info' : 'warn',
 				title: `Brak odsłony pełnej: ${s.id}`,
-				detail: 'Sekret ma plik, ale żaden beat nie zawiera znacznika sekret_pelne.',
+				detail: refPaths.size > 0
+					? 'Sekret wskazuje beaty przez Beat/reveal_target, ale żaden beat nie ma jeszcze znacznika sekret_pelne.'
+					: 'Sekret ma plik, ale żaden beat nie zawiera znacznika sekret_pelne.',
 				source: s.filePath,
 			});
 		}
@@ -207,15 +216,15 @@ export function validatePlotGrid(
 	// V7: Pusta podkolumna (zadeklarowana, ale żaden beat nie ma treści)
 	const emptySubcols: string[] = [];
 	for (const arc of arcs) {
-		const visible = arc.podkolumny.filter(item => !arc.hiddenPodkolumny?.includes(item));
+		const visible = visibleColumnSubcolumns(arc);
 		const subs = visible.length > 0 ? visible : [null];
 		for (const sub of subs) {
-			const filled = beats.some(b => cellValue(b, arc.id, sub).length > 0);
+			const filled = beats.some(b => cellValue(b, arc.id, sub?.slug ?? null, 'arc').length > 0);
 			if (!filled) {
-				emptySubcols.push(sub ? `${arc.nazwa} · ${sub}` : arc.nazwa);
+				emptySubcols.push(sub ? `${arc.nazwa} · ${sub.label}` : arc.nazwa);
 				issues.push({
 					severity: 'info',
-					title: `Pusta kolumna: ${sub ?? arc.nazwa}`,
+					title: `Pusta kolumna: ${sub?.label ?? arc.nazwa}`,
 					detail: `Kolumna istnieje (${sub ? `podkolumna w arcu „${arc.nazwa}"` : `arc „${arc.nazwa}"`}), ale żaden beat nie ma w niej treści.`,
 					source: arc.filePath,
 				});
@@ -223,15 +232,15 @@ export function validatePlotGrid(
 		}
 	}
 	for (const sub of subplots) {
-		const visible = sub.podkolumny.filter(item => !sub.hiddenPodkolumny?.includes(item));
+		const visible = visibleColumnSubcolumns(sub);
 		const subs = visible.length > 0 ? visible : [null];
 		for (const s of subs) {
-			const filled = beats.some(b => cellValue(b, sub.id, s).length > 0);
+			const filled = beats.some(b => cellValue(b, sub.id, s?.slug ?? null, 'subplot').length > 0);
 			if (!filled) {
-				emptySubcols.push(s ? `${sub.nazwa} · ${s}` : sub.nazwa);
+				emptySubcols.push(s ? `${sub.nazwa} · ${s.label}` : sub.nazwa);
 				issues.push({
 					severity: 'info',
-					title: `Pusta kolumna: ${s ?? sub.nazwa}`,
+					title: `Pusta kolumna: ${s?.label ?? sub.nazwa}`,
 					detail: `Subplot „${sub.nazwa}" nie ma treści w żadnym beacie.`,
 					source: sub.filePath,
 				});
@@ -239,25 +248,68 @@ export function validatePlotGrid(
 		}
 	}
 
-	// V8: Klucz kom_* w beacie bez odpowiadającej kolumny
-	const unknownKeys: string[] = [];
+	// V8: Walidacja sekcji w treści beatów (pkt 8 specyfikacji) oraz pozostałości starego formatu
+	const unknownIds: string[] = [];
+	const legacyBeats: string[] = [];
 	for (const b of beats) {
-		for (const key of Object.keys(b.cells)) {
-			if (!validCellKeys.has(key)) {
-				if (!unknownKeys.includes(key)) unknownKeys.push(key);
+		for (const issue of b.sectionIssues ?? []) {
+			if (issue.kind === 'unclosed-start' || issue.kind === 'orphan-end') {
 				issues.push({
 					severity: 'warn',
-					title: `Nieznany klucz komórki: ${key}`,
-					detail: `Beat „${b.name}" ma klucz ${key}, ale nie ma odpowiadającej kolumny (arc, subplot, mechanika).`,
+					title: `Uszkodzony marker sekcji w beacie: ${b.name}`,
+					detail: `${issue.detail} (linia ${issue.line}). Użyj polecenia „Uzupełnij sekcje beatu".`,
+					source: b.filePath,
+				});
+			} else if (issue.kind === 'duplicate-section') {
+				issues.push({
+					severity: 'warn',
+					title: `Zduplikowana sekcja w beacie: ${b.name}`,
+					detail: `${issue.detail} (linia ${issue.line}).`,
+					source: b.filePath,
+				});
+			} else if (issue.kind === 'unknown-status-prefix') {
+				issues.push({
+					severity: 'info',
+					title: `Nierozpoznany prefiks statusu w beacie: ${b.name}`,
+					detail: `${issue.detail} (linia ${issue.line}).`,
 					source: b.filePath,
 				});
 			}
 		}
+
+		for (const secId of b.bodySectionIds ?? []) {
+			if (validSectionIds.has(secId)) continue;
+			// Sekcja bez podkolumny dla kolumny z podkolumnami jest dozwolona tymczasowo, jeśli ma wpisy (pkt 4.5)
+			if (validOwnerBaseIds.has(secId) && (b.cells[secId]?.length ?? 0) > 0) continue;
+			if (!unknownIds.includes(secId)) unknownIds.push(secId);
+			issues.push({
+				severity: 'warn',
+				title: `Nieznany identyfikator sekcji: ${secId}`,
+				detail: `Beat „${b.name}" zawiera sekcję ${secId}, ale nie odpowiada ona żadnej kolumnie/podkolumnie.`,
+				source: b.filePath,
+			});
+		}
+
+		if (b.legacyCellKeys && b.legacyCellKeys.length > 0) {
+			legacyBeats.push(`${b.name} (${b.legacyCellKeys.length})`);
+			issues.push({
+				severity: 'warn',
+				title: `Stary format we frontmatterze: ${b.name}`,
+				detail: `Beat nadal ma klucze frontmattera (${b.legacyCellKeys.slice(0, 4).join(', ')}${b.legacyCellKeys.length > 4 ? '…' : ''}). Uruchom „Napraw strukturę".`,
+				source: b.filePath,
+			});
+		}
 	}
-	if (unknownKeys.length === 0) {
+	if (unknownIds.length === 0) {
 		ok.push({
-			title: 'Nieznane klucze komórek: 0',
-			detail: 'Każdy klucz w beatach odpowiada kolumnie lub podkolumnie z pliku kolumny.',
+			title: 'Nieznane sekcje komórek: 0',
+			detail: 'Każda sekcja w beatach odpowiada kolumnie lub podkolumnie z pliku właściciela.',
+		});
+	}
+	if (legacyBeats.length === 0 && beats.length > 0) {
+		ok.push({
+			title: 'Format beatów: aktualny',
+			detail: 'Żaden beat nie zawiera pozostałości komórek we frontmatterze.',
 		});
 	}
 
@@ -348,6 +400,24 @@ export function validatePlotGrid(
 			title: 'Definicje podkolumn: kompletne',
 			detail: 'Każda widoczna podkolumna łuku ma własną definicję.',
 		});
+	}
+
+	// V14: Właściciele łuków (Arc.owner) w obsadzie (Class: Character)
+	if (characters.length > 0) {
+		const charNames = new Set(characters.map(c => c.name.trim().toLowerCase()));
+		const charIds = new Set(characters.map(c => c.id.trim().toLowerCase()));
+		for (const arc of arcs) {
+			if (!arc.owner) continue;
+			const ownerNorm = arc.owner.trim().toLowerCase();
+			if (!charNames.has(ownerNorm) && !charIds.has(ownerNorm)) {
+				issues.push({
+					severity: 'info',
+					title: `Właściciel arcu poza obsadą: ${arc.owner}`,
+					detail: `Łuk „${arc.nazwa}” wskazuje „${arc.owner}”, ale brak pasującego pliku Class: Character.`,
+					source: arc.filePath,
+				});
+			}
+		}
 	}
 
 	return { issues, ok };

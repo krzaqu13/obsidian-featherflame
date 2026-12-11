@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
 	detectBeatFields,
+	isTrajectoryValueFormat,
 	mappingCellKey,
 	parseFieldMappings,
 	parseTrajectoryValue,
@@ -159,4 +160,14 @@ test('parseTrajectoryValue wyłuskuje wartość liczbową ze skali Izolacja', ()
 	assert.deepEqual(parseTrajectoryValue('2 → 3 (nawrót po stracie)'), { value: 3, max: 4 });
 	assert.deepEqual(parseTrajectoryValue('0: prosi o pomoc / ją przyjmuje'), { value: 0, max: 4 });
 	assert.equal(parseTrajectoryValue('—'), null);
+});
+
+test('isTrajectoryValueFormat nie traktuje prozy z liczbami jak trajektorii', () => {
+	assert.equal(isTrajectoryValueFormat('4'), true);
+	assert.equal(isTrajectoryValueFormat('2 → 3 (nawrót po stracie)'), true);
+	assert.equal(isTrajectoryValueFormat('0: prosi o pomoc / ją przyjmuje'), true);
+	assert.equal(
+		isTrajectoryValueFormat('[?] Imiona i fragmenty wiedzy członków gildii (3–5). Archiwista ujawnia szczegóły.'),
+		false,
+	);
 });

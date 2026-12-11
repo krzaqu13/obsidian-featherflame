@@ -35,6 +35,12 @@ export class PlotGridArea {
 	reload(): void {
 		this.view?.reload();
 	}
+
+	invalidate(): void {
+		if (this.view) {
+			this.view.isLoaded = false;
+		}
+	}
 }
 
 export { PlotGridView };

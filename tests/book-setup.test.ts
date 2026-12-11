@@ -8,20 +8,24 @@ import {
 	buildRepairPlan,
 	commonParentFolder,
 	configFromDraftData,
+	detectBeatModelNameFromFiles,
 	fieldDecisionKey,
 	generateBookFileContent,
+	hasExistingBeatFiles,
 	hasFieldKey,
 	inferRoleAssignments,
 	inferRoleFromClass,
 	inferRoleFromFolderName,
+	isCustomBeatPresetId,
 	mergeAssignments,
+	normalizeBeatPresetId,
 	parseBookFile,
 	pathIsInside,
 	scanBook,
 	updateBookFileContent,
 } from '../src/services/bookSetupLogic.ts';
 import { BOOK_ROLES, createEmptyBookConfig, createEmptyDraft, type FileEntry } from '../src/models/BookConfig.ts';
-import { createDefaultStoryBeatsSettings } from '../src/models/StoryBeatsPresets.ts';
+import { ALL_LIBRARY_ITEMS, createDefaultStoryBeatsSettings } from '../src/models/StoryBeatsPresets.ts';
 import { ALL_STRUCTURE_PRESETS, createProfileFromPreset } from '../src/models/StructurePresets.ts';
 
 const bookContent = [
@@ -362,4 +366,54 @@ test('path helpers normalize mixed separators', () => {
 	assert.equal(pathIsInside('Ksiega\\Beats\\01.md', 'ksiega/beats'), true);
 	assert.equal(pathIsInside('Inna/01.md', 'Ksiega/Beats'), false);
 	assert.equal(commonParentFolder(['Book\\Beats', 'Book/Scenes'], 'fallback'), 'Book');
+});
+
+test('Custom beat preset has no predefined beat files and replaces Blank custom', () => {
+	const custom = ALL_LIBRARY_ITEMS.find(item => item.id === 'custom');
+	assert.ok(custom);
+	assert.equal(custom.name, 'Custom');
+	assert.deepEqual(custom.beats, []);
+	assert.equal(ALL_LIBRARY_ITEMS.some(item => item.id === 'blank'), false);
+
+	assert.equal(normalizeBeatPresetId('blank'), 'custom');
+	assert.equal(normalizeBeatPresetId('custom'), 'custom');
+	assert.equal(normalizeBeatPresetId('save_the_cat'), 'save_the_cat');
+	assert.equal(isCustomBeatPresetId('blank'), true);
+	assert.equal(isCustomBeatPresetId('custom'), true);
+	assert.equal(isCustomBeatPresetId('save_the_cat'), false);
+});
+
+test('hasExistingBeatFiles detects beat files and ignores non-beat decision files', () => {
+	const emptyScan = scanBook(Object.fromEntries(BOOK_ROLES.map(role => [role, []])) as never);
+	assert.equal(hasExistingBeatFiles(emptyScan, 0), false);
+
+	const onlyWrongClass = scanBook(Object.fromEntries(BOOK_ROLES.map(role => [
+		role,
+		role === 'beats' ? [{ path: 'Book/Beats/01.md', frontmatter: { Class: 'Scene' } }] : [],
+	])) as never);
+	assert.equal(hasExistingBeatFiles(onlyWrongClass, 0), false);
+
+	const withBeats = scanBook(Object.fromEntries(BOOK_ROLES.map(role => [
+		role,
+		role === 'beats' ? [{ path: 'Book/Beats/01.md', frontmatter: { Order: 1 } }] : [],
+	])) as never);
+	assert.equal(hasExistingBeatFiles(withBeats, 0), true);
+	assert.equal(hasExistingBeatFiles(emptyScan, 2), true);
+});
+
+test('detectBeatModelNameFromFiles reads Beat Model from existing files and configFromDraftData persists custom beats', () => {
+	assert.equal(detectBeatModelNameFromFiles(beatFiles), 'Save the Cat');
+	assert.equal(detectBeatModelNameFromFiles([{ path: 'Book/Beats/a.md', frontmatter: { Order: 1 } }]), undefined);
+
+	const draft = createEmptyDraft({ mode: 'create' });
+	assert.deepEqual(draft.customBeats, []);
+	assert.equal(draft.customBeatModelName, 'Custom');
+
+	const config = configFromDraftData(null, [], 'custom', {}, {
+		beatModelName: 'Mój model',
+		customBeats: [{ name: 'Prolog', act: 1, purpose: 'Start' }],
+	});
+	assert.equal(config.beats_system, 'custom');
+	assert.equal(config.beatModelName, 'Mój model');
+	assert.deepEqual(config.customBeats, [{ name: 'Prolog', act: 1, purpose: 'Start' }]);
 });

@@ -60,3 +60,13 @@ test('each tab keeps its own selection', () => {
 	state.switchTab('scenes');
 	assert.deepEqual(state.selection, { kind: 'scene', sceneFilePath: 'Sceny/01.md' });
 });
+
+test('column widths are retained and clamped to their allowed range', () => {
+	const state = makeState();
+
+	state.setColumnWidth('grid:["arc1",null]', 347, 100, 600);
+	assert.equal(state.getColumnWidth('grid:["arc1",null]', 200), 347);
+
+	state.setColumnWidth('grid:["arc1",null]', 40, 100, 600);
+	assert.equal(state.getColumnWidth('grid:["arc1",null]', 200), 100);
+});

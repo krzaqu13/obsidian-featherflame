@@ -19,6 +19,26 @@ export const ENTRY_CONFIDENCE_SHORT: Record<EntryConfidence, string> = {
 	puste: '?',
 };
 
+/** Prefiks statusu wpisu w sekcji notatki beatu (wariant B — nawiasy okrągłe). */
+export const ENTRY_STATUS_PREFIX: Record<EntryConfidence, string> = {
+	pewne: '(P)',
+	czesciowo: '(CZ)',
+	robocze: '(R)',
+	puste: '(?)',
+};
+
+const CODE_TO_CONFIDENCE: Record<string, EntryConfidence> = {
+	P: 'pewne',
+	CZ: 'czesciowo',
+	R: 'robocze',
+	'?': 'puste',
+};
+
+/** Rozpoznaje kod statusu z prefiksu `(P)`, `(CZ)`, `(R)` lub `(?)`. */
+export function parseEntryStatusCode(code: string): EntryConfidence | undefined {
+	return CODE_TO_CONFIDENCE[code.trim()];
+}
+
 const ALIASES: Record<string, EntryConfidence> = {
 	pewne: 'pewne', pewny: 'pewne', approved: 'pewne', zatw: 'pewne', zielone: 'pewne',
 	czesciowo: 'czesciowo', 'częściowo': 'czesciowo', partial: 'czesciowo', częściowy: 'czesciowo',

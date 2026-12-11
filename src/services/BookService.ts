@@ -8,7 +8,7 @@ export interface CreatedBook {
 	title: string;
 }
 import type { SavedBeatModel } from '../settings';
-import { ALL_LIBRARY_ITEMS, BLANK_CUSTOM_BEATS } from '../models/StoryBeatsPresets';
+import { ALL_LIBRARY_ITEMS } from '../models/StoryBeatsPresets';
 
 export interface CreateBookOptions {
 	title: string;
@@ -654,9 +654,9 @@ export class BookService {
 		let beatsToCreate: BeatDefinition[] = [];
 		let modelName = beatModelName;
 
-		if (presetId === 'blank') {
-			beatsToCreate = customBeats && customBeats.length > 0 ? customBeats : BLANK_CUSTOM_BEATS;
-			modelName = modelName || 'Blank custom';
+		if (presetId === 'custom' || presetId === 'blank') {
+			beatsToCreate = customBeats && customBeats.length > 0 ? customBeats : [];
+			modelName = modelName || 'Custom';
 		} else if (presetId.startsWith('custom_model_')) {
 			const saved = (this.plugin.settings.customBeatModels || []).find(m => m.id === presetId);
 			if (saved) {
@@ -680,8 +680,9 @@ export class BookService {
 
 		for (let i = 0; i < beatsToCreate.length; i++) {
 			const b = beatsToCreate[i]!;
+			const beatName = b.name.trim() || `Beat ${i + 1}`;
 			const orderNum = String(i + 1).padStart(2, '0');
-			const safeBeatName = b.name.replace(/[\\/:*?"<>|]/g, '-').trim();
+			const safeBeatName = beatName.replace(/[\\/:*?"<>|]/g, '-').trim();
 			const filePath = `${beatsFolder}/${orderNum} - ${safeBeatName}.md`;
 
 			const exists = this.app.vault.getAbstractFileByPath(filePath);
@@ -696,7 +697,7 @@ export class BookService {
 				`Beat Model: "${(modelName || 'Story Beat').replace(/"/g, '\\"')}"`,
 				`Act: ${b.act}`,
 				`Order: ${i + 1}`,
-				`Nazwa: ${b.name}`,
+				`Nazwa: ${beatName}`,
 				`Opis: "${(b.purpose || '').replace(/"/g, '\\"')}"`,
 				'Stan: otwarte',
 				'---',

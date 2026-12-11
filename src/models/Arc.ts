@@ -1,5 +1,11 @@
 export type ColumnStan = 'zatw' | 'prop' | 'otwarte';
 
+/** Definicja podkolumny ze stałym slugiem i nazwą wyświetlaną. */
+export interface SubcolumnDef {
+	slug: string;
+	label: string;
+}
+
 /** Poziom pewności i notatki przypisane do definicji podkolumny. */
 export interface ArcDefinitionMeta {
 	/** PEWNE | CZĘŚCIOWO | ROBOCZE | PUSTE (akceptowane też aliasy). */
@@ -30,8 +36,12 @@ export interface Arc {
 	 * Pusta lista = jedna komórka `arc_<id>` bez podkolumny.
 	 */
 	podkolumny: string[];
+	/** Definicje podkolumn (`slug | Nazwa`) w kolejności wyświetlania. */
+	subcolumns?: SubcolumnDef[];
 	/** Podkolumny ukryte w siatce — wartości w beatach zostają nienaruszone. */
 	hiddenPodkolumny?: string[];
+	/** Slugi ukrytych podkolumn z pola `hidden_subcolumns`. */
+	hiddenSubcolumnSlugs?: string[];
 	stan: ColumnStan;
 	/**
 	 * Definicje podkolumn z sekcji ## Definicje pliku arcu.

@@ -122,12 +122,31 @@ export function getEntitySpec(className: string, defaults: EntityFieldDefaults =
 				nameKey: 'tytul',
 				fields: [
 					{ key: 'tytul', label: 'Tytuł', required: true, default: 'Nowa tajemnica' },
+					{ key: 'Etap', label: 'Etap', hint: 'Np. 1, Zasada, Ramy' },
+					{ key: 'PytanieCzytelnika', label: 'Pytanie czytelnika', type: 'textarea' },
 					{ key: 'prawda', label: 'Prawda', type: 'textarea' },
+					{ key: 'Jak', label: 'Jak (zdarzenie / zderzenie)', type: 'textarea' },
+					{ key: 'Beat', label: 'Beaty (odwołanie)', hint: 'Np. Hook, Calling' },
+					{ key: 'WymiarIUwagi', label: 'Wymiar i uwagi', type: 'textarea' },
 					{ key: 'kto_wie', label: 'Wiedzący', type: 'list', hint: 'Aliasy postaci' },
 					{ key: 'reveal_target', label: 'Beat odsłony', hint: 'Nazwa beatu' },
 					{ key: 'twist', label: 'Zwrot', default: 'nie', hint: 'tak | nie' },
 					{ key: 'zasiew_wymagany', label: 'Zasiew wymagany', default: 'tak', hint: 'tak | nie' },
+					{ key: 'StatusZrodla', label: 'Pewność źródła', default: 'ROBOCZE', hint: 'PEWNE | CZĘŚCIOWO | ROBOCZE | PUSTE' },
 					{ key: 'stan', label: 'Stan', default: 'otwarte', hint: 'zatw | prop | otwarte' },
+				],
+			};
+		case 'Character':
+			return {
+				className,
+				role: 'characters',
+				fallbackFolder: 'Postacie',
+				nameKey: 'name',
+				fields: [
+					{ key: 'name', label: 'Imię / nazwa', required: true, default: 'Nowa postać' },
+					{ key: 'PewneFakty', label: 'Pewne fakty', type: 'textarea' },
+					{ key: 'StatusZrodla', label: 'Pewność źródła', default: 'ROBOCZE', hint: 'PEWNE | CZĘŚCIOWO | ROBOCZE | PUSTE' },
+					{ key: 'DoWymyslenia', label: 'Do wymyślenia [?]', type: 'textarea' },
 				],
 			};
 		case 'Decision':

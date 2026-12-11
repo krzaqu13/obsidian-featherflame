@@ -6,6 +6,7 @@ import {
 	ENTRY_CONFIDENCE_SHORT,
 	type EntryConfidence,
 } from '../../../../models/EntryConfidence';
+import { renderCellEntriesInteractive } from './CellEntryRenderer';
 
 export interface EntryEditCallbacks {
 	onAddEntry?: (beatFilePath: string, key: string, value: string) => Promise<void>;
@@ -24,6 +25,8 @@ export interface EntryListOptions {
 	statuses?: EntryConfidence[];
 	/** Element nagłówka, w którym ma się znaleźć przycisk zwiń/rozwiń wszystkie. */
 	headerEl?: HTMLElement;
+	/** Maksymalna liczba linii tekstu do wyświetlenia przed ucięciem (domyślnie bez limitu). */
+	maxLines?: number;
 }
 
 /** Pojedyncza grupa wpisów (np. wiersz beatu lub zakres kolumny). */
@@ -169,16 +172,22 @@ export function renderEditableEntryList(
 			const textEl = item.createDiv({ cls: 'ff-pg-entry-text', text: val });
 
 			const renderPreview = (next: string): void => {
-				textEl.empty();
 				textEl.removeClass('is-editing');
+				textEl.removeClass('is-expanded');
 				textEl.toggleClass('is-clickable', !!callbacks.onEditEntry);
-				textEl.textContent = next;
+
+				renderCellEntriesInteractive(
+					textEl,
+					[next],
+					'',
+					options.maxLines ?? Number.MAX_SAFE_INTEGER,
+					false,
+					[status],
+					callbacks.onEditEntry ? () => startEdit(next) : undefined,
+				);
+
 				if (!callbacks.onEditEntry) return;
 				textEl.setAttribute('title', 'Kliknij, aby edytować');
-				textEl.addEventListener('click', (e) => {
-					e.stopPropagation();
-					startEdit(next);
-				}, { once: true });
 			};
 
 			const startEdit = (current: string): void => {
@@ -343,7 +352,10 @@ export function renderEntryGroups(
 				if (item.label) {
 					body.createDiv({ cls: 'ff-pg-entry-sublabel', text: item.label });
 				}
-				renderEditableEntryList(body, item.filePath, item.key, item.values, callbacks, { statuses: item.statuses });
+				renderEditableEntryList(body, item.filePath, item.key, item.values, callbacks, {
+					statuses: item.statuses,
+					maxLines: options.maxLines,
+				});
 			}
 
 			const view: GroupView = { el: groupEl, body, chevron, collapsed: false };
@@ -360,7 +372,10 @@ export function renderEntryGroups(
 				if (item.label) {
 					groupEl.createDiv({ cls: 'ff-pg-entry-sublabel', text: item.label });
 				}
-				renderEditableEntryList(groupEl, item.filePath, item.key, item.values, callbacks, { statuses: item.statuses });
+				renderEditableEntryList(groupEl, item.filePath, item.key, item.values, callbacks, {
+					statuses: item.statuses,
+					maxLines: options.maxLines,
+				});
 			}
 		}
 	}

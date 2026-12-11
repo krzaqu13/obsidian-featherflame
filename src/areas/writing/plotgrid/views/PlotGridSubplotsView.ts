@@ -1,9 +1,17 @@
 import type { PlotGridState } from '../state/PlotGridState';
-import { cellKey, cellValue, getEntryStatuses } from '../../../../services/PlotGridReader';
+import {
+	cellKey,
+	cellValue,
+	getEntryStatuses,
+	hasUnassignedSectionEntries,
+	visibleColumnSubcolumns,
+} from '../../../../services/PlotGridReader';
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
+import { addResizableTableColumns } from '../components/ColumnResizer';
+import { addCtrlWheelZoom } from './PlotGridMatrixView';
+import { renderNotionTh } from '../components/NotionTableHeader';
 
 export interface PlotGridSubplotsViewCallbacks {
-	onSelectSubplot: (subplotId: string) => void;
 	onSelectColumn: (subplotId: string, sub: string | null) => void;
 	onSelectCell: (beatFilePath: string, colId: string, sub: string | null, colType: 'subplot') => void;
 }
@@ -15,67 +23,22 @@ export function renderPlotGridSubplotsView(
 ): HTMLElement {
 	const layout = container.createDiv('ff-pg-two-col-layout');
 	const visibleSubs = state.data.subplots.filter(sub => !state.hiddenCols.has(sub.id));
-
-	// 1. Lewa kolumna: Lista Subplots
-	const sidebar = layout.createDiv('ff-pg-sidebar-list');
-	sidebar.createDiv({
-		cls: 'ff-pg-sidebar-header',
-		text: `SUBPLOTS (${visibleSubs.length})`,
-	});
-
-	if (visibleSubs.length === 0) {
-		sidebar.createDiv({ cls: 'ff-pg-sidebar-empty', text: state.data.subplots.length === 0
-			? 'Brak zdefiniowanych wątków (Class: Subplot).'
-			: 'Wszystkie wątki są ukryte. Włącz je w menu „Widok" → „Widoczność kolumn".' });
-		return layout;
-	}
-
 	const activeSub = visibleSubs.find(s => s.id === state.selectedSubplotId) ?? visibleSubs[0];
-	if (!state.selectedSubplotId && activeSub) {
-		state.selectedSubplotId = activeSub.id;
-	}
 
-	for (const sub of visibleSubs) {
-		const isSelected = activeSub?.id === sub.id;
-		const card = sidebar.createDiv({
-			cls: `ff-pg-sidebar-item${isSelected ? ' is-selected' : ''}`,
-		});
-
-		const headRow = card.createDiv('ff-pg-item-head');
-		const colorSquare = headRow.createSpan({ cls: 'ff-pg-color-square' });
-		colorSquare.style.background = sub.kolor;
-		headRow.createSpan({ cls: 'ff-pg-item-title', text: sub.nazwa });
-
-		card.createDiv({
-			cls: 'ff-pg-item-subinfo',
-			text: `column_order: ${sub.columnOrder}`,
-		});
-
-		const leaves = sub.podkolumny.filter(name => !sub.hiddenPodkolumny?.includes(name)).length > 0 ? sub.podkolumny.filter(name => !sub.hiddenPodkolumny?.includes(name)) : [null];
-		const totalPossible = state.data.beats.length * leaves.length;
-		let filledCount = 0;
-		for (const b of state.data.beats) {
-			for (const leaf of leaves) {
-				if (cellValue(b, sub.id, leaf, 'subplot').length > 0) filledCount++;
-			}
-		}
-		card.createDiv({
-			cls: 'ff-pg-item-filled-stat',
-			text: `${filledCount} z ${totalPossible} komórek wypełnionych`,
-		});
-
-		card.addEventListener('click', () => {
-			state.selectedSubplotId = sub.id;
-			callbacks.onSelectSubplot(sub.id);
-		});
-	}
-
-	// 2. Prawa kolumna: Szczegóły wybranego Subplotu
 	const mainContent = layout.createDiv('ff-pg-main-column');
 
 	if (!activeSub) {
-		mainContent.createDiv({ cls: 'ff-pg-empty-panel', text: 'Wybierz wątek z listy po lewej stronie.' });
+		mainContent.createDiv({
+			cls: 'ff-pg-empty-panel',
+			text: state.data.subplots.length === 0
+				? 'Brak zdefiniowanych wątków (Class: Subplot).'
+				: 'Wszystkie wątki są ukryte. Włącz je w menu „Widok" → „Widoczność kolumn".',
+		});
 		return layout;
+	}
+
+	if (!state.selectedSubplotId) {
+		state.selectedSubplotId = activeSub.id;
 	}
 
 	// Baner opisu wątku
@@ -87,24 +50,34 @@ export function renderPlotGridSubplotsView(
 	// Tabela beatów
 	const scrollWrap = mainContent.createDiv('ff-pg-scroll-wrap');
 	const table = scrollWrap.createEl('table', { cls: 'ff-pg-arc-table' });
+	addCtrlWheelZoom(scrollWrap, table, state);
 
 	// THEAD
 	const thead = table.createEl('thead');
 	const trHead = thead.createEl('tr');
-	trHead.createEl('th', { cls: 'ff-pg-th-num', text: '#' });
-	trHead.createEl('th', { cls: 'ff-pg-th-beat', text: 'BEAT' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-num', label: '#', icon: 'hash' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-beat', label: 'Beat', icon: 'type' });
 
-	const leaves = activeSub.podkolumny.length > 0 ? activeSub.podkolumny : [null];
+	const visibleDefs = visibleColumnSubcolumns(activeSub);
+	const hasUnassigned = visibleDefs.length > 0
+		&& hasUnassignedSectionEntries(state.data.beats, activeSub.id, 'subplot');
+	const leaves: Array<{ slug: string | null; label: string }> = visibleDefs.length > 0
+		? [
+			...visibleDefs.map(s => ({ slug: s.slug, label: s.label })),
+			...(hasUnassigned ? [{ slug: null, label: '(bez podkolumny)' }] : []),
+		]
+		: [{ slug: null, label: activeSub.nazwa }];
 	const selectedColumn = state.selection?.kind === 'column' && state.selection.colId === activeSub.id
 		? state.selection
 		: null;
 	for (const leaf of leaves) {
-		const isSelected = !!selectedColumn && (selectedColumn.sub === undefined || selectedColumn.sub === leaf);
-		const th = trHead.createEl('th', {
+		const isSelected = !!selectedColumn && (selectedColumn.sub === undefined || selectedColumn.sub === leaf.slug);
+		const th = renderNotionTh(trHead, {
 			cls: `ff-pg-th-subcol${isSelected ? ' is-selected' : ''}`,
-			text: (leaf ?? activeSub.nazwa).toUpperCase(),
+			label: leaf.label,
+			icon: 'align-left',
 		});
-		th.addEventListener('click', () => callbacks.onSelectColumn(activeSub.id, leaf));
+		th.addEventListener('click', () => callbacks.onSelectColumn(activeSub.id, leaf.slug));
 	}
 
 	// TBODY
@@ -117,13 +90,13 @@ export function renderPlotGridSubplotsView(
 			&& state.selection.beatFilePath === beat.filePath;
 
 		for (const leaf of leaves) {
-			const values = cellValue(beat, activeSub.id, leaf, 'subplot');
+			const values = cellValue(beat, activeSub.id, leaf.slug, 'subplot');
 			const isCellSelected = state.selection?.kind === 'cell'
 				&& state.selection.beatFilePath === beat.filePath
 				&& state.selection.colId === activeSub.id
-				&& state.selection.sub === leaf;
+				&& state.selection.sub === leaf.slug;
 			const isColumnActive = !!selectedColumn
-				&& (selectedColumn.sub === undefined || selectedColumn.sub === leaf);
+				&& (selectedColumn.sub === undefined || selectedColumn.sub === leaf.slug);
 
 			const td = tr.createEl('td', {
 				cls: `ff-pg-arc-cell${isCellSelected ? ' is-selected' : ''}${isColumnActive ? ' is-column-active' : ''}${values.length === 0 ? ' is-empty' : ''}`,
@@ -131,15 +104,16 @@ export function renderPlotGridSubplotsView(
 
 			renderCellEntriesInteractive(
 				td, values, '+', 4, isColumnActive || isBeatSelected,
-				getEntryStatuses(beat, cellKey(activeSub.id, leaf, 'subplot')),
+				getEntryStatuses(beat, cellKey(activeSub.id, leaf.slug, 'subplot')),
 			);
 
 			td.addEventListener('click', (e) => {
 				e.stopPropagation();
-				callbacks.onSelectCell(beat.filePath, activeSub.id, leaf, 'subplot');
+				callbacks.onSelectCell(beat.filePath, activeSub.id, leaf.slug, 'subplot');
 			});
 		}
 	}
 
+	addResizableTableColumns(table, state, `subplot:${activeSub.id}`);
 	return layout;
 }

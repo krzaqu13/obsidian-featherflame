@@ -1,3 +1,5 @@
+import type { SubcolumnDef } from './Arc';
+
 /**
  * Mechanic — kolumna techniczna (nie fabularna).
  * Plik w folderze Mechaniki/ z Class: Mechanic.
@@ -20,6 +22,10 @@ export interface Mechanic {
 	 * Pusta lista = jedna komórka `mechanic_<id>`.
 	 */
 	podkolumny?: string[];
+	/** Definicje podkolumn (`slug | Nazwa`) w kolejności wyświetlania. */
+	subcolumns?: SubcolumnDef[];
 	/** Podkolumny ukryte w siatce — wartości w beatach zostają nienaruszone. */
 	hiddenPodkolumny?: string[];
+	/** Slugi ukrytych podkolumn z pola `hidden_subcolumns`. */
+	hiddenSubcolumnSlugs?: string[];
 }

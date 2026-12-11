@@ -297,3 +297,11 @@ export function parseTrajectoryValue(raw: string): { value: number; max: number 
 	if (!Number.isFinite(num)) return null;
 	return { value: num, max: num > 4 ? 10 : 4 };
 }
+
+/** Whether a value uses a dedicated trajectory notation rather than prose containing numbers. */
+export function isTrajectoryValueFormat(raw: string): boolean {
+	const trimmed = raw.trim();
+	if (/^\d+(?:[.,]\d+)?$/.test(trimmed)) return true;
+	if (/^\d+(?:[.,]\d+)?\s*(?:→|->)\s*\d+(?:[.,]\d+)?(?:\s*\([^)]*\))?$/.test(trimmed)) return true;
+	return /^\d+\s*:\s*[^0-9]{1,80}$/.test(trimmed);
+}

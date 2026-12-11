@@ -7,8 +7,8 @@ export interface BeatDefinition {
 	placement?: string;
 }
 
-export type BeatSourceKind = 'builtin' | 'starter' | 'saved' | 'blank';
-export type BeatLibraryCategory = 'narrative' | 'format' | 'genre' | 'blank';
+export type BeatSourceKind = 'builtin' | 'starter' | 'saved' | 'custom' | 'blank';
+export type BeatLibraryCategory = 'narrative' | 'format' | 'genre' | 'custom' | 'blank';
 
 export interface BeatSystemConfig {
 	beatYamlAdvanced?: string;

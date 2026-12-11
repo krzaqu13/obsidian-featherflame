@@ -17,13 +17,18 @@ import {
 	analyzeSystemFields,
 	buildFieldCreationPlan,
 	buildRepairPlan,
+	detectBeatModelNameFromFiles,
 	fieldDecisionKey,
+	hasExistingBeatFiles,
+	isCustomBeatPresetId,
 	mergeAssignments,
 	normPath,
+	normalizeBeatPresetId,
 	pathBasename,
 	safeFileName,
 } from '../../services/bookSetupLogic';
 import { renderBeatsPreview } from './BeatsPreviewHelper';
+import { CustomBeatsEditor } from './CustomBeatsEditor';
 import { FixPreviewModal } from './FixPreviewModal';
 import { FolderSuggest } from './FolderSuggest';
 import { preserveScroll } from './scrollUtils';
@@ -39,6 +44,7 @@ const DEFAULT_ROLE_FOLDER: Record<BookRole, string> = {
 	mechanics: 'Mechanics',
 	secrets: 'Secrets',
 	decisions: 'Decyzje',
+	characters: 'Postacie',
 };
 
 /** Podgląd pliku startowego tworzonego przez `BookService.createBook` dla danej klasy. */
@@ -50,6 +56,7 @@ const SAMPLE_FILES: Record<BookRole, string> = {
 	mechanics: 'Mechanics/Mechanika - Tempo.md',
 	secrets: 'Secrets/S1 - Tajemnica.md',
 	decisions: 'pliki decyzji tworzone w PlotGridzie',
+	characters: 'Postacie/Protagonista.md',
 };
 
 function emptyFilesByRole(): Record<BookRole, FileEntry[]> {
@@ -71,6 +78,7 @@ export class BookSetupView {
 	private createError: string | null = null;
 	private beatsExpanded = false;
 	private analysisExpanded = true;
+	private beatTemplateManuallyChosen = false;
 	private filesByRole: Record<BookRole, FileEntry[]> = emptyFilesByRole();
 	private scanResult: ScanResult | null = null;
 	private fileBeats: PreviewBeat[] = [];
@@ -88,9 +96,18 @@ export class BookSetupView {
 		if (!state.setupDraft) {
 			state.setupDraft = createEmptyDraft();
 		}
-		// Drafty zapisane przed dodaniem decyzji pól systemowych nie mają tej mapy.
+		// Drafty zapisane przed dodaniem decyzji pól systemowych / kreatora Custom.
 		if (!state.setupDraft.systemFieldDecisions) {
 			state.setupDraft.systemFieldDecisions = {};
+		}
+		if (state.setupDraft.selectedTemplateId === 'blank') {
+			state.setupDraft.selectedTemplateId = 'custom';
+		}
+		if (!Array.isArray(state.setupDraft.customBeats)) {
+			state.setupDraft.customBeats = [];
+		}
+		if (state.setupDraft.customBeatModelName === undefined) {
+			state.setupDraft.customBeatModelName = 'Custom';
 		}
 		return state.setupDraft;
 	}
@@ -107,9 +124,21 @@ export class BookSetupView {
 	 * z pliku książki zamiast zapisywać wskaźnik, którego nikt nie rozpozna.
 	 */
 	private effectiveTemplateId(base?: BookFileConfig | null): string {
-		const selected = this.draft.selectedTemplateId;
+		const selected = normalizeBeatPresetId(this.draft.selectedTemplateId);
 		const known = this.plugin.bookService.getAvailableBeatPresets().some(item => item.id === selected);
 		return known ? selected : (base?.beats_system ?? selected);
+	}
+
+	private resolveBeatModelLabel(draft: BookSetupDraft, base?: BookFileConfig | null): string | undefined {
+		const templateId = normalizeBeatPresetId(draft.selectedTemplateId);
+		const preset = this.plugin.bookService.getAvailableBeatPresets().find(item => item.id === templateId);
+		if (!isCustomBeatPresetId(templateId)) return preset?.name;
+		if (draft.mode === 'create') {
+			return draft.customBeatModelName?.trim() || 'Custom';
+		}
+		return detectBeatModelNameFromFiles(this.filesByRole.beats ?? [])
+			?? base?.beatModelName
+			?? 'Custom';
 	}
 
 	/** Przelicza dane podglądu (synchroniczne — czyta z cache Obsidian). */
@@ -135,6 +164,15 @@ export class BookSetupView {
 		const beatsFolder = draft.roleAssignments.find(item => item.role === 'beats')?.folderPath;
 		this.fileBeats = beatsFolder ? service.loadBeatPreview(beatsFolder, draft.systemFieldMap) : [];
 		this.syncFieldDecisions();
+
+		// Gdy w przejmowanych plikach są już pliki beatów, automatycznie wybieramy opcję Custom.
+		if (!draft.editingBookPath && !this.beatTemplateManuallyChosen) {
+			if (hasExistingBeatFiles(this.scanResult, this.fileBeats.length) && draft.selectedTemplateId !== 'custom') {
+				draft.selectedTemplateId = 'custom';
+				void this.plugin.saveSettings();
+			}
+		}
+
 		this.render();
 	}
 
@@ -209,7 +247,11 @@ export class BookSetupView {
 				text: 'Przejmij folder',
 				cls: `feather-flame-book-setup-mode-btn ${draft.mode === 'existing' ? 'is-active' : ''}`,
 			});
-			existingBtn.onclick = () => this.updateDraft({ mode: 'existing', activeTab: 'beats' }, true);
+			existingBtn.onclick = () => {
+				this.beatTemplateManuallyChosen = false;
+				this.updateDraft({ mode: 'existing', activeTab: 'beats' });
+				this.refreshDerived();
+			};
 		}
 
 		if (draft.mode === 'create') {
@@ -286,26 +328,34 @@ export class BookSetupView {
 		const def = ROLE_DEFS[activeTab];
 		panel.createEl('p', { cls: 'feather-flame-book-setup-muted', text: def.description });
 
+		const isCustomBeats = activeTab === 'beats' && isCustomBeatPresetId(draft.selectedTemplateId);
+
 		new Setting(panel)
-			.setName(`Plik przykładowy: ${def.className}`)
+			.setName(isCustomBeats ? 'Utwórz pliki beatów' : `Plik przykładowy: ${def.className}`)
 			.setDesc(activeTab === 'beats'
-				? 'Utwórz pliki beatów z wybranego systemu.'
+				? (isCustomBeats
+					? 'Utwórz w folderze Beats/ pliki zdefiniowane w kreatorze poniżej (Custom nie ma domyślnych plików).'
+					: 'Utwórz pliki beatów z wybranego systemu.')
 				: `Utwórz ${SAMPLE_FILES[activeTab]} z przykładowymi polami.`)
 			.addToggle(toggle => {
 				toggle.setValue(this.includeSample(activeTab));
-				toggle.onChange(value => this.setIncludeSample(activeTab, value));
+				toggle.onChange(value => {
+					this.setIncludeSample(activeTab, value);
+					if (activeTab === 'beats') this.render();
+				});
 			});
 
 		if (activeTab === 'beats') {
 			new Setting(panel)
 				.setName('System beatów')
-				.setDesc('Przykładowe pliki beatów są generowane z tego profilu.')
+				.setDesc(isCustomBeats
+					? 'Opcja Custom nie ma przypisanych plików — utwórz własne beaty w kreatorze poniżej.'
+					: 'Przykładowe pliki beatów są generowane z tego profilu.')
 				.addDropdown(drop => {
 					for (const preset of presets) drop.addOption(preset.id, preset.name);
-					drop.setValue(draft.selectedTemplateId);
+					drop.setValue(normalizeBeatPresetId(draft.selectedTemplateId));
 					drop.onChange(value => {
-						this.updateDraft({ selectedTemplateId: value });
-						this.render();
+						this.updateDraft({ selectedTemplateId: value }, true);
 					});
 				});
 			this.renderBeatsBlock(panel, draft);
@@ -377,6 +427,7 @@ export class BookSetupView {
 	private applyAutoScan(): void {
 		const root = this.draft.bookRootFolder;
 		if (!root) return;
+		this.beatTemplateManuallyChosen = false;
 		const suggestions = this.plugin.bookConfigService.inferAssignments(root);
 		const merged = mergeAssignments(this.draft.roleAssignments, suggestions, this.draft.manuallyCleared, true);
 		this.draft.roleAssignments = merged;
@@ -401,6 +452,7 @@ export class BookSetupView {
 				drop.onChange(value => {
 					assignment.folderPath = value || null;
 					assignment.auto = false;
+					if (role === 'beats') this.beatTemplateManuallyChosen = false;
 					this.draft.manuallyCleared = this.draft.manuallyCleared.filter(item => item !== role);
 					if (!value) this.draft.manuallyCleared.push(role);
 					this.updateDraft({ roleAssignments: [...this.draft.roleAssignments] });
@@ -413,15 +465,22 @@ export class BookSetupView {
 
 		if (role === 'beats') {
 			const presets = this.plugin.bookService.getAvailableBeatPresets();
+			const hasBeats = hasExistingBeatFiles(this.scanResult, this.fileBeats.length);
+			const isAutoCustom = draft.mode === 'existing'
+				&& !draft.editingBookPath
+				&& hasBeats
+				&& isCustomBeatPresetId(draft.selectedTemplateId);
 			new Setting(parent)
 				.setName('System beatów')
-				.setDesc('Zapisany w pliku książki jako `beats_system`.')
+				.setDesc(isAutoCustom
+					? 'Wykryto istniejące pliki beatów — automatycznie wybrano opcję Custom (zapisany w pliku książki jako `beats_system`).'
+					: 'Zapisany w pliku książki jako `beats_system`.')
 				.addDropdown(drop => {
 					for (const preset of presets) drop.addOption(preset.id, preset.name);
-					drop.setValue(draft.selectedTemplateId);
+					drop.setValue(normalizeBeatPresetId(draft.selectedTemplateId));
 					drop.onChange(value => {
-						this.updateDraft({ selectedTemplateId: value });
-						this.render();
+						this.beatTemplateManuallyChosen = true;
+						this.updateDraft({ selectedTemplateId: value }, true);
 					});
 				});
 			// Podgląd beatów jest częścią analizy frontmattera — bez drugiej listy plików.
@@ -430,8 +489,36 @@ export class BookSetupView {
 		this.renderFrontmatterSection(parent, draft, role);
 	}
 
-	/** Podgląd profilu beatów — w kreatorze od zera; w trybie istniejącym dane plików są w analizie. */
+	/** Kreator beatów dla Custom lub podgląd profilu w kreatorze od zera. */
 	private renderBeatsBlock(parent: HTMLElement, draft: BookSetupDraft): void {
+		if (isCustomBeatPresetId(draft.selectedTemplateId)) {
+			const editorBox = parent.createDiv('feather-flame-book-setup-custom-beats');
+			if (!this.includeSample('beats')) {
+				editorBox.createEl('p', {
+					cls: 'feather-flame-book-setup-muted',
+					text: 'Tworzenie plików w folderze Beats/ jest wyłączone powyżej — zdefiniowane beaty zostaną zapisane tylko w pliku książki.',
+				});
+			}
+			const editorWrap = editorBox.createDiv();
+			const editor = new CustomBeatsEditor(
+				draft.customBeats ?? [],
+				draft.customBeatModelName || 'Custom',
+				(updatedBeats, updatedName) => {
+					this.updateDraft({
+						customBeats: updatedBeats,
+						customBeatModelName: updatedName,
+					}, false);
+				},
+				async (modelName, beats) => {
+					await this.plugin.bookService.saveGlobalBeatModel(modelName, beats);
+					new Notice(`Zapisano model beatów „${modelName}” w ustawieniach wtyczki.`);
+					this.render();
+				},
+			);
+			editor.render(editorWrap);
+			return;
+		}
+
 		const box = parent.createDiv('feather-flame-book-setup-beats');
 		const header = box.createDiv('feather-flame-book-setup-beats-header');
 		header.createEl('span', { text: 'Podgląd beatów' });
@@ -588,13 +675,13 @@ export class BookSetupView {
 			byRole: Object.fromEntries(BOOK_ROLES.map(item => [item, []])) as unknown as ScanResult['byRole'],
 			entries: [],
 		};
-		const preset = this.plugin.bookService.getAvailableBeatPresets().find(item => item.id === draft.selectedTemplateId);
-		const repairPlan = buildRepairPlan(result, role, { modelName: preset?.name });
+		const modelName = this.resolveBeatModelLabel(draft);
+		const repairPlan = buildRepairPlan(result, role, { modelName });
 		const creationPlan = buildFieldCreationPlan(
 			result,
 			draft.systemFieldDecisions,
 			draft.systemFieldMap,
-			{ modelName: preset?.name },
+			{ modelName },
 		).find(item => item.role === role);
 		// Jeden plan do podglądu i aplikacji: poprawki + pola do dodania przy zapisie.
 		const repairByPath = new Map(repairPlan.files.map(file => [file.path, file]));
@@ -638,6 +725,13 @@ export class BookSetupView {
 		return String(value);
 	}
 
+	private getSanitizedCustomBeats(draft: BookSetupDraft) {
+		return (draft.customBeats ?? []).map((beat, index) => ({
+			...beat,
+			name: beat.name.trim() || `Beat ${index + 1}`,
+		}));
+	}
+
 	/** Oblicza plan zmian do pokazania w ostatniej zakładce kreatora. */
 	private buildChangeSummary(draft: BookSetupDraft): {
 		added: string[];
@@ -652,12 +746,20 @@ export class BookSetupView {
 		const assignments = this.assignmentsWithDefaults(root, draft.roleAssignments, draft.mode === 'create');
 		const oldFile = draft.editingBookPath ? service.getBookFile(draft.editingBookPath) : null;
 		const oldConfig = oldFile ? service.getConfigFromCache(oldFile) : null;
+		const templateId = this.effectiveTemplateId(oldConfig);
+		const isCustom = isCustomBeatPresetId(templateId);
+		const customBeatsList = this.getSanitizedCustomBeats(draft);
+		const modelLabel = this.resolveBeatModelLabel(draft, oldConfig);
 		const nextFm = service.toFrontmatter(
 			service.configFromDraft(
 				assignments,
-				this.effectiveTemplateId(oldConfig),
+				templateId,
 				draft.systemFieldMap,
 				oldConfig,
+				{
+					beatModelName: modelLabel,
+					customBeats: draft.mode === 'create' ? (isCustom ? customBeatsList : []) : undefined,
+				},
 			),
 		);
 		const oldFm = oldConfig ? service.toFrontmatter(oldConfig) : {};
@@ -680,7 +782,7 @@ export class BookSetupView {
 		const removed: string[] = [];
 		const fileNotes: string[] = [];
 		const presets = this.plugin.bookService.getAvailableBeatPresets();
-		const preset = presets.find(item => item.id === draft.selectedTemplateId);
+		const preset = presets.find(item => item.id === normalizeBeatPresetId(draft.selectedTemplateId));
 
 		if (draft.mode === 'create') {
 			added.push(bookPath);
@@ -688,14 +790,15 @@ export class BookSetupView {
 			for (const role of BOOK_ROLES) {
 				if (!this.includeSample(role)) continue;
 				if (role === 'beats') {
-					if (preset && preset.beats.length > 0) {
-						for (let i = 0; i < preset.beats.length; i++) {
-							const beat = preset.beats[i]!;
+					const beatsToCreate = isCustom ? customBeatsList : (preset?.beats ?? []);
+					if (beatsToCreate.length > 0) {
+						for (let i = 0; i < beatsToCreate.length; i++) {
+							const beat = beatsToCreate[i]!;
 							added.push(`${root}/${DEFAULT_ROLE_FOLDER.beats}/${String(i + 1).padStart(2, '0')} - ${safeFileName(beat.name)}.md`);
 						}
-						fileNotes.push(`${DEFAULT_ROLE_FOLDER.beats}/: Class: Beat, Beat Model: ${preset.name}, Act, Order, Nazwa, Opis, Stan`);
+						fileNotes.push(`${DEFAULT_ROLE_FOLDER.beats}/: Class: Beat, Beat Model: ${modelLabel ?? 'Custom'}, Act, Order, Nazwa, Opis, Stan`);
 					} else {
-						added.push(`${root}/${DEFAULT_ROLE_FOLDER.beats}/ (profil bez beatów)`);
+						added.push(`${root}/${DEFAULT_ROLE_FOLDER.beats}/ (brak przypisanych plików beatów — Custom)`);
 					}
 				} else {
 					const sample = SAMPLE_FILES[role].split('/').pop() ?? `${ROLE_DEFS[role].className}.md`;
@@ -709,7 +812,7 @@ export class BookSetupView {
 
 		if (draft.mode === 'existing' && this.scanResult) {
 			for (const role of BOOK_ROLES) {
-				for (const file of buildRepairPlan(this.scanResult, role, { modelName: preset?.name }).files) {
+				for (const file of buildRepairPlan(this.scanResult, role, { modelName: modelLabel }).files) {
 					const fixes = file.fixes.map(fix => {
 						if (fix.kind === 'add-class') return `+ Class: ${this.formatChangeValue(fix.value)}`;
 						if (fix.kind === 'add-field') return `+ ${fix.key}: ${this.formatChangeValue(fix.value)}`;
@@ -722,7 +825,7 @@ export class BookSetupView {
 				this.scanResult,
 				draft.systemFieldDecisions,
 				draft.systemFieldMap,
-				{ modelName: preset?.name },
+				{ modelName: modelLabel },
 			);
 			for (const plan of creationPlans) {
 				fileNotes.push(`${ROLE_DEFS[plan.role].label}: dodanie pól systemowych w ${plan.files.length} plikach`);
@@ -748,11 +851,13 @@ export class BookSetupView {
 			? normPath(draft.targetFolder ? `${draft.targetFolder}/${safeFileName(draft.name)}` : safeFileName(draft.name))
 			: draft.bookRootFolder ?? '—';
 
+		const templatePreset = this.plugin.bookService.getAvailableBeatPresets()
+			.find(item => item.id === normalizeBeatPresetId(draft.selectedTemplateId));
 		const lines: [string, string][] = [
 			['Nazwa książki', draft.name || '—'],
 			['Sposób konfiguracji', draft.editingBookPath ? 'Edycja istniejącej książki' : draft.mode === 'create' ? 'Nowa książka' : 'Przejęcie folderu'],
 			['Folder książki', root],
-			['System beatów', draft.selectedTemplateId],
+			['System beatów', templatePreset?.name ?? normalizeBeatPresetId(draft.selectedTemplateId)],
 			['Zmapowane pola systemowe', String(Object.keys(draft.systemFieldMap).length)],
 			['Pola do utworzenia', String(Object.values(draft.systemFieldDecisions).filter(value => value === 'create').length)],
 		];
@@ -833,15 +938,20 @@ export class BookSetupView {
 			const name = draft.name.trim();
 			let file: TFile;
 			let assignments: RoleAssignment[];
+			let finalModelName = this.resolveBeatModelLabel(draft);
 
 			if (draft.mode === 'create') {
 				const root = normPath(draft.targetFolder ? `${draft.targetFolder}/${safeFileName(name)}` : safeFileName(name));
+				const templateId = this.effectiveTemplateId(null);
+				const isCustom = isCustomBeatPresetId(templateId);
+				const customBeats = isCustom ? this.getSanitizedCustomBeats(draft) : undefined;
 				const project = await this.plugin.bookService.createBook({
 					title: name,
 					parentFolder: draft.targetFolder,
 					includeBeats: this.includeSample('beats'),
-					beatPresetId: draft.selectedTemplateId,
-					customBeats: undefined,
+					beatPresetId: templateId,
+					beatModelName: finalModelName,
+					customBeats,
 					includeArcs: this.includeSample('arcs'),
 					includeSubplots: this.includeSample('subplots'),
 					includeMechanics: this.includeSample('mechanics'),
@@ -851,8 +961,13 @@ export class BookSetupView {
 				assignments = this.assignmentsWithDefaults(project.rootFolder ?? root, draft.roleAssignments, true);
 				const config = this.plugin.bookConfigService.configFromDraft(
 					assignments,
-					this.effectiveTemplateId(null),
+					templateId,
 					draft.systemFieldMap,
+					null,
+					{
+						beatModelName: finalModelName,
+						customBeats: isCustom ? customBeats : [],
+					},
 				);
 				file = await this.plugin.bookConfigService.createBookFile(project.rootFolder ?? root, name, config);
 			} else {
@@ -865,11 +980,13 @@ export class BookSetupView {
 					if (!existing) throw new Error('Plik książki nie istnieje w vaulcie.');
 					// Odczyt świeżej treści: plik książki jest źródłem prawdy.
 					const existingConfig = await this.plugin.bookConfigService.readConfig(existing);
+					finalModelName = this.resolveBeatModelLabel(draft, existingConfig);
 					const config = this.plugin.bookConfigService.configFromDraft(
 						assignments,
 						this.effectiveTemplateId(existingConfig),
 						draft.systemFieldMap,
 						existingConfig,
+						{ beatModelName: finalModelName },
 					);
 					await this.plugin.bookConfigService.writeConfig(existing, config);
 					file = existing;
@@ -878,6 +995,8 @@ export class BookSetupView {
 						assignments,
 						this.effectiveTemplateId(null),
 						draft.systemFieldMap,
+						null,
+						{ beatModelName: finalModelName },
 					);
 					file = await this.plugin.bookConfigService.createBookFile(root, name, config);
 				}
@@ -885,12 +1004,11 @@ export class BookSetupView {
 
 			// Pola systemowe bez klucza, oznaczone jako „utwórz", dodajemy do plików ról
 			// dopiero przy zapisie książki — tak jak pozostałe zatwierdzone poprawki.
-			const preset = this.plugin.bookService.getAvailableBeatPresets().find(item => item.id === draft.selectedTemplateId);
 			const creationPlans = buildFieldCreationPlan(
 				this.plugin.bookConfigService.scan(assignments),
 				draft.systemFieldDecisions,
 				draft.systemFieldMap,
-				{ modelName: preset?.name },
+				{ modelName: finalModelName },
 			);
 			let addedFiles = 0;
 			for (const plan of creationPlans) {

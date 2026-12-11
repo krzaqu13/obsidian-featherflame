@@ -64,7 +64,7 @@ export class DecisionModal extends Modal {
 
 		addArea('rozstrzygniecie', 'Twoja decyzja', this.initial.rozstrzygniecie ?? '');
 		addText('data', 'Data (DD-MM-RRRR)', this.initial.data ?? '');
-		addText('zastepuje', 'Zastępuje (id)', this.initial.zastępuje ?? '');
+		addList('zastepuje', 'Zastępuje (id po przecinku)', this.initial.zastepuje);
 
 		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
 		actions.createEl('button', { text: 'Anuluj' }).addEventListener('click', () => this.close());
@@ -90,7 +90,7 @@ export class DecisionModal extends Modal {
 					status: inputs.get('status')!.value as DecisionForm['status'],
 					rozstrzygniecie: value('rozstrzygniecie') || undefined,
 					data: value('data') || undefined,
-					zastępuje: value('zastepuje') || undefined,
+					zastepuje: split('zastepuje'),
 				});
 				this.close();
 			} catch (error) {

@@ -9,7 +9,7 @@ export interface FeatherFlameProject {
 	rootFolder?: string;  // folder scen tego projektu
 	structureProfileId?: string; // profil fabuły przypisany do tego projektu
 	beatModelName?: string; // nazwa wykrytego lub własnego modelu z atrybutu 'Beat Model'
-	customBeats?: BeatDefinition[]; // definicje beatów dla Blank Custom
+	customBeats?: BeatDefinition[]; // definicje beatów dla Custom
 	createdAt?: number;   // timestamp
 }
 

@@ -1,7 +1,12 @@
 import { setIcon } from 'obsidian';
 import type { BeatDefinition } from '../../models/StoryBeats';
 
-export class BlankCustomBeatsEditor {
+/**
+ * Kreator i edytor własnych beatów dla trybu Custom.
+ * Startuje pusty (bez przypisanych plików beatów) — użytkownik sam dodaje beaty,
+ * ustawia ich nazwy, akty, opisy oraz kolejność (drag & drop lub przyciski góra/dół).
+ */
+export class CustomBeatsEditor {
 	private beats: BeatDefinition[];
 	private modelName: string;
 	private onChange: (beats: BeatDefinition[], modelName: string) => void;
@@ -11,19 +16,12 @@ export class BlankCustomBeatsEditor {
 
 	constructor(
 		beats: BeatDefinition[],
-		modelName: string = 'Blank Custom',
+		modelName: string = 'Custom',
 		onChange: (beats: BeatDefinition[], modelName: string) => void,
 		onSaveGlobal?: (modelName: string, beats: BeatDefinition[]) => Promise<void>,
 	) {
-		this.beats = beats.length > 0 ? beats : [
-			{ name: 'Otwarcie', act: 1, purpose: 'Wprowadzenie bohatera i status quo.' },
-			{ name: 'Incydent inicjujący', act: 1, purpose: 'Zdarzenie burzące początkowy porządek.' },
-			{ name: 'Punkt zwrotny 1', act: 1, purpose: 'Wejście w nowy świat bez możliwości powrotu.' },
-			{ name: 'Punkt centralny (Midpoint)', act: 2, purpose: 'Pozorne zwycięstwo lub porażka; zmiana perspektywy.' },
-			{ name: 'Kryzys (Wszystko stracone)', act: 2, purpose: 'Najniższy punkt bohatera przed ostateczną decyzją.' },
-			{ name: 'Kulminacja', act: 3, purpose: 'Ostateczne starcie i rozwiązanie konfliktu.' },
-		];
-		this.modelName = modelName;
+		this.beats = beats.map(beat => ({ ...beat }));
+		this.modelName = modelName.trim() || 'Custom';
 		this.onChange = onChange;
 		this.onSaveGlobal = onSaveGlobal;
 	}
@@ -34,6 +32,19 @@ export class BlankCustomBeatsEditor {
 
 	getModelName(): string {
 		return this.modelName;
+	}
+
+	private emitChange(): void {
+		this.onChange(this.beats.map(beat => ({ ...beat })), this.modelName);
+	}
+
+	private moveBeat(fromIndex: number, toIndex: number): void {
+		if (toIndex < 0 || toIndex >= this.beats.length || fromIndex === toIndex) return;
+		const moved = this.beats.splice(fromIndex, 1)[0];
+		if (!moved) return;
+		this.beats.splice(toIndex, 0, moved);
+		this.emitChange();
+		if (this.containerEl) this.render(this.containerEl);
 	}
 
 	render(container: HTMLElement): void {
@@ -51,18 +62,18 @@ export class BlankCustomBeatsEditor {
 			type: 'text',
 			cls: 'feather-flame-model-name-input',
 			value: this.modelName,
-			placeholder: 'Wpisz nazwę Beat Modelu (np. Moja 4-aktowa struktura)...',
+			placeholder: 'Wpisz nazwę Beat Modelu (np. Moja struktura)...',
 		});
 		nameInput.oninput = () => {
-			this.modelName = nameInput.value.trim() || 'Blank Custom';
-			this.onChange(this.beats, this.modelName);
+			this.modelName = nameInput.value.trim() || 'Custom';
+			this.emitChange();
 		};
 
 		// 2. Header listy z przyciskami
 		const header = container.createDiv('feather-flame-custom-beats-header');
 		const headerLeft = header.createDiv('feather-flame-custom-beats-title-wrap');
 		setIcon(headerLeft.createSpan('feather-flame-custom-beats-icon'), 'list-ordered');
-		headerLeft.createEl('strong', { text: `Zdefiniowane Beaty (${this.beats.length})` });
+		headerLeft.createEl('strong', { text: `Własne beaty (${this.beats.length})` });
 
 		const headerActions = header.createDiv('feather-flame-custom-beats-header-actions');
 
@@ -70,15 +81,20 @@ export class BlankCustomBeatsEditor {
 			const saveGlobalBtn = headerActions.createEl('button', {
 				cls: 'feather-flame-btn-save-global',
 				text: 'Zapisz Beat Model w wtyczce',
-				attr: { title: 'Zapisuje ten model do ustawień wtyczki — będzie dostępny we wszystkich książkach' },
+				attr: {
+					type: 'button',
+					title: 'Zapisuje ten model do ustawień wtyczki — będzie dostępny we wszystkich książkach',
+				},
 			});
+			saveGlobalBtn.disabled = this.beats.length === 0;
 			setIcon(saveGlobalBtn.createSpan('feather-flame-icon-span-btn'), 'bookmark');
 			saveGlobalBtn.onclick = async () => {
+				if (this.beats.length === 0) return;
 				saveGlobalBtn.disabled = true;
 				try {
 					await this.onSaveGlobal!(this.modelName, this.beats);
 				} finally {
-					saveGlobalBtn.disabled = false;
+					saveGlobalBtn.disabled = this.beats.length === 0;
 				}
 			};
 		}
@@ -86,25 +102,28 @@ export class BlankCustomBeatsEditor {
 		const addBtn = headerActions.createEl('button', {
 			cls: 'mod-cta feather-flame-btn-add-beat',
 			text: '+ Dodaj beat',
+			attr: { type: 'button' },
 		});
 		addBtn.onclick = () => {
 			const lastAct = this.beats.length > 0 ? this.beats[this.beats.length - 1]!.act : 1;
 			this.beats.push({
-				name: `Nowy Beat ${this.beats.length + 1}`,
+				name: `Nowy beat ${this.beats.length + 1}`,
 				act: lastAct,
 				purpose: '',
 			});
-			this.onChange(this.beats, this.modelName);
+			this.emitChange();
 			this.render(container);
 		};
 
 		if (this.beats.length === 0) {
 			const empty = container.createDiv('feather-flame-empty-state');
-			empty.createEl('p', { text: 'Brak zdefiniowanych beatów. Kliknij „+ Dodaj beat”, aby stworzyć swój pierwszy rytm.' });
+			empty.createEl('p', {
+				text: 'Brak zdefiniowanych beatów — opcja Custom nie narzuca żadnych plików. Kliknij „+ Dodaj beat”, aby utworzyć własną strukturę (lub zostaw pustą i dodaj pliki później).',
+			});
 			return;
 		}
 
-		// 3. Lista beatów z Drag & Drop
+		// 3. Lista beatów z Drag & Drop oraz przyciskami góra/dół
 		const list = container.createDiv('feather-flame-custom-beats-list');
 
 		this.beats.forEach((beat, index) => {
@@ -141,11 +160,9 @@ export class BlankCustomBeatsEditor {
 				e.preventDefault();
 				itemEl.removeClass('drag-over');
 				if (this.draggedIndex !== null && this.draggedIndex !== index) {
-					const movedItem = this.beats.splice(this.draggedIndex, 1)[0]!;
-					this.beats.splice(index, 0, movedItem);
+					const from = this.draggedIndex;
 					this.draggedIndex = null;
-					this.onChange(this.beats, this.modelName);
-					this.render(container);
+					this.moveBeat(from, index);
 				}
 			};
 
@@ -157,13 +174,14 @@ export class BlankCustomBeatsEditor {
 			leftControls.createSpan({ cls: 'feather-flame-beat-num-badge', text: `#${index + 1}` });
 
 			const actSelect = leftControls.createEl('select', { cls: 'feather-flame-beat-act-select' });
-			for (let a = 1; a <= 5; a++) {
+			const maxAct = Math.max(5, beat.act || 1);
+			for (let a = 1; a <= maxAct; a++) {
 				const opt = actSelect.createEl('option', { value: String(a), text: `Akt ${a}` });
 				if (beat.act === a) opt.selected = true;
 			}
 			actSelect.onchange = () => {
-				beat.act = parseInt(actSelect.value) || 1;
-				this.onChange(this.beats, this.modelName);
+				beat.act = parseInt(actSelect.value, 10) || 1;
+				this.emitChange();
 			};
 
 			const bodyEl = itemEl.createDiv('feather-flame-beat-item-body');
@@ -175,9 +193,7 @@ export class BlankCustomBeatsEditor {
 			});
 			nameInput.oninput = () => {
 				beat.name = nameInput.value;
-			};
-			nameInput.onblur = () => {
-				this.onChange(this.beats, this.modelName);
+				this.emitChange();
 			};
 
 			const purposeInput = bodyEl.createEl('input', {
@@ -188,20 +204,35 @@ export class BlankCustomBeatsEditor {
 			});
 			purposeInput.oninput = () => {
 				beat.purpose = purposeInput.value;
-			};
-			purposeInput.onblur = () => {
-				this.onChange(this.beats, this.modelName);
+				this.emitChange();
 			};
 
 			const rightActions = itemEl.createDiv('feather-flame-beat-right-actions');
+
+			const upBtn = rightActions.createEl('button', {
+				cls: 'feather-flame-icon-btn',
+				attr: { type: 'button', title: 'Przesuń wyżej' },
+			});
+			upBtn.disabled = index === 0;
+			setIcon(upBtn, 'arrow-up');
+			upBtn.onclick = () => this.moveBeat(index, index - 1);
+
+			const downBtn = rightActions.createEl('button', {
+				cls: 'feather-flame-icon-btn',
+				attr: { type: 'button', title: 'Przesuń niżej' },
+			});
+			downBtn.disabled = index === this.beats.length - 1;
+			setIcon(downBtn, 'arrow-down');
+			downBtn.onclick = () => this.moveBeat(index, index + 1);
+
 			const deleteBtn = rightActions.createEl('button', {
 				cls: 'mod-warning feather-flame-icon-btn',
-				attr: { title: 'Usuń beat' },
+				attr: { type: 'button', title: 'Usuń beat' },
 			});
 			setIcon(deleteBtn, 'trash-2');
 			deleteBtn.onclick = () => {
 				this.beats.splice(index, 1);
-				this.onChange(this.beats, this.modelName);
+				this.emitChange();
 				this.render(container);
 			};
 		});

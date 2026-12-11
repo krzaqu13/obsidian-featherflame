@@ -17,13 +17,13 @@ export interface Decision {
 	opcje?: string;
 	/** Id decyzji, od których ta zależy. */
 	zalezyOd: string[];
-	/** Id elementów/beatów, które ta decyzja odblokowuje. */
+	/** Id elementów/beatów/obszarów, które ta decyzja odblokowuje. */
 	odblokowuje: string[];
 	status: DecisionStatus;
 	rozstrzygniecie?: string;
 	data?: string;
-	/** Id poprzedniej decyzji, którą ta zastępuje. */
-	zastępuje?: string;
+	/** Id poprzednich decyzji, które ta zastępuje. */
+	zastepuje: string[];
 }
 
 /** Dane formularza kreatora/edycji decyzji. */
@@ -36,5 +36,5 @@ export interface DecisionForm {
 	status: DecisionStatus;
 	rozstrzygniecie?: string;
 	data?: string;
-	zastępuje?: string;
+	zastepuje: string[];
 }

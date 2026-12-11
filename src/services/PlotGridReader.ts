@@ -1,10 +1,11 @@
 import type { App, TFile } from 'obsidian';
 import type { Beat, BeatStan } from '../models/Beat';
-import type { Arc } from '../models/Arc';
+import type { Arc, SubcolumnDef } from '../models/Arc';
 import type { Subplot } from '../models/Subplot';
 import type { Mechanic } from '../models/Mechanic';
 import type { Secret } from '../models/Secret';
 import type { Decision, DecisionStatus } from '../models/Decision';
+import type { Character } from '../models/Character';
 import type { PlotGridFieldMapping, PlotGridReaderOptions } from '../models/PlotGridMapping';
 import { BEAT_STRUCTURAL_KEYS } from '../models/PlotGridMapping';
 import {
@@ -15,10 +16,27 @@ import {
 } from './plotGridMappingLogic';
 import { buildArcDefinitionMeta } from './arcDefinitionLogic';
 import {
+	buildSectionId,
+	foldPolishAscii,
+	normalizeOwnerId,
+	parseBeatSections,
+	parsePodkolumnyList,
+	type ParsedBeatBody,
+	type PlotGridSectionKind,
+} from './beatSectionsLogic';
+import {
 	DEFAULT_ENTRY_CONFIDENCE,
 	parseEntryConfidence,
 	type EntryConfidence,
 } from '../models/EntryConfidence';
+
+const beatBodyCache = new Map<string, { mtime: number; parsed: ParsedBeatBody }>();
+
+/** Czyści cache parsowania treści beatów (np. po zapisie lub migracji). */
+export function invalidateBeatSectionCache(filePath?: string): void {
+	if (filePath) beatBodyCache.delete(filePath);
+	else beatBodyCache.clear();
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -260,22 +278,45 @@ export class PlotGridReader {
 	}
 
 	// -------------------------------------------------------------------------
-	// Publiczne metody synchroniczne
+	// Publiczne metody
 	// -------------------------------------------------------------------------
 
-	/** Wczytuje wszystkie beaty projektu posortowane po Act, Order. */
-	readBeats(): Beat[] {
+	/** Wczytuje wszystkie beaty projektu posortowane po Act, Order (z cache po mtime). */
+	async readBeats(): Promise<Beat[]> {
 		const beats: Beat[] = [];
 		const files = this.candidateFiles(['Beaty', 'Beats'], 'beats');
 		for (const file of files) {
 			const fm = this.fm(file);
 			if (!matchClass(fm, 'beat')) continue;
-			const beat = this.parseBeat(file, fm);
+			const parsedBody = await this.readBeatBodyCached(file);
+			const beat = this.parseBeat(file, fm, parsedBody);
 			this.applyFieldMappings(fm, beat);
 			beats.push(beat);
 		}
 		beats.sort((a, b) => a.act - b.act || a.order - b.order);
 		return beats;
+	}
+
+	private async readBeatBodyCached(file: TFile): Promise<ParsedBeatBody> {
+		const mtime = (file as { stat?: { mtime?: number } }).stat?.mtime;
+		if (typeof mtime === 'number') {
+			const cached = beatBodyCache.get(file.path);
+			if (cached && cached.mtime === mtime) {
+				return cached.parsed;
+			}
+		}
+		const vault = this.app.vault as {
+			cachedRead?: (f: TFile) => Promise<string>;
+			read: (f: TFile) => Promise<string>;
+		};
+		const content = vault.cachedRead
+			? await vault.cachedRead(file)
+			: await vault.read(file);
+		const parsed = parseBeatSections(content);
+		if (typeof mtime === 'number') {
+			beatBodyCache.set(file.path, { mtime, parsed });
+		}
+		return parsed;
 	}
 
 	/**
@@ -370,6 +411,18 @@ export class PlotGridReader {
 		return result.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
 	}
 
+	/** Wczytuje wszystkie postacie / obsadę (Class: Character). */
+	readCharacters(): Character[] {
+		const result: Character[] = [];
+		const files = this.candidateFiles(['Postacie', 'Postaci', 'Characters', 'Obsada'], 'characters');
+		for (const file of files) {
+			const fm = this.fm(file);
+			if (!matchClass(fm, 'character')) continue;
+			result.push(this.parseCharacter(file, fm));
+		}
+		return result.sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+	}
+
 	/** Wczytuje dziennik decyzji (Class: Decision). */
 	readDecisions(): Decision[] {
 		const result: Decision[] = [];
@@ -403,7 +456,11 @@ export class PlotGridReader {
 			status,
 			rozstrzygniecie: fmString(fm, ['rozstrzygniecie', 'Rozstrzygniecie', 'decyzja']),
 			data: fmString(fm, ['data', 'Data', 'date']),
-			zastępuje: fmString(fm, ['zastepuje', 'Zastępuje', 'zastępuje']),
+			zastepuje: [
+				...fmStringList(fm, 'zastepuje'),
+				...fmStringList(fm, 'Zastępuje'),
+				...fmStringList(fm, 'zastępuje'),
+			].filter((v, i, a) => a.indexOf(v) === i),
 		};
 	}
 
@@ -525,30 +582,33 @@ export class PlotGridReader {
 	// Parsery prywatne
 	// -------------------------------------------------------------------------
 
-	private parseBeat(file: TFile, fm: Record<string, unknown>): Beat {
+	private parseBeat(
+		file: TFile,
+		fm: Record<string, unknown>,
+		parsedBody: ParsedBeatBody = { sections: {}, sectionOrder: [], sectionRanges: {}, issues: [] },
+	): Beat {
 		const cells: Record<string, string[]> = {};
 		const entryStatuses: Record<string, EntryConfidence[]> = {};
 		const extraFields: Record<string, string> = {};
+		const legacyCellKeys: string[] = [];
 		const mappedKeys = new Set((this.options.fieldMappings ?? []).map(m => m.pole.toLowerCase()));
 
-		// Zbierz klucze komórek z frontmattera:
-		// 1. Nowy format: arc_*, subplot_*, mechanic_*
-		// 2. Legacy (dual-read): kom_* → normalizuj do nowego formatu
+		// 1. Sekcje z treści notatki (źródło prawdy w nowym modelu)
+		for (const sectionId of parsedBody.sectionOrder) {
+			const entries = parsedBody.sections[sectionId] ?? [];
+			cells[sectionId] = entries.map(e => e.text);
+			entryStatuses[sectionId] = entries.map(e => e.status);
+		}
+
+		// 2. Wykryj pozostałości starego formatu we frontmatterze (dual-read do czasu migracji)
+		const legacyCells: Record<string, string[]> = {};
+		const legacyStatuses: Record<string, EntryConfidence[]> = {};
 		for (const [key, val] of Object.entries(fm)) {
-			let normalizedKey: string | null = null;
+			const lower = key.toLowerCase();
+			const isLegacyCellKey = CELL_PREFIXES.some(p => lower.startsWith(p))
+				|| lower.startsWith(LEGACY_PREFIX);
 
-			if (CELL_PREFIXES.some(p => key.toLowerCase().startsWith(p))) {
-				// Nowy format — użyj jak jest
-				normalizedKey = key;
-			} else if (key.toLowerCase().startsWith(LEGACY_PREFIX)) {
-				// Legacy: kom_<id>[_<sub>] → potrzebujemy kontekstu kolumny
-				// Na razie zachowujemy klucz legacy — enrichSubcolumnsFromBeats
-				// i cellValue obsługują oba formatu
-				normalizedKey = key;
-			}
-
-			if (!normalizedKey) {
-				const lower = key.toLowerCase();
+			if (!isLegacyCellKey) {
 				if (
 					!BEAT_STRUCTURAL_KEYS.has(lower)
 					&& !mappedKeys.has(lower)
@@ -561,23 +621,34 @@ export class PlotGridReader {
 				}
 				continue;
 			}
+			legacyCellKeys.push(key);
 			if (val === null || val === undefined) continue;
 
-			// Klucz <cellKey>_stan trzyma poziomy pewności wpisów tej komórki.
-			if (key.toLowerCase().endsWith('_stan')) {
+			if (lower.endsWith('_stan')) {
 				const cellKeyName = key.slice(0, -'_stan'.length);
 				const rawList = Array.isArray(val) ? val : [val];
-				entryStatuses[cellKeyName] = rawList.map(item => parseEntryConfidence(item) ?? DEFAULT_ENTRY_CONFIDENCE);
+				legacyStatuses[cellKeyName] = rawList.map(item => parseEntryConfidence(item) ?? DEFAULT_ENTRY_CONFIDENCE);
 				continue;
 			}
 
 			if (Array.isArray(val)) {
 				const list = val.map(String).map(s => s.trim()).filter(Boolean);
-				if (list.length > 0) cells[normalizedKey] = list;
+				if (list.length > 0) legacyCells[key] = list;
 			} else if (typeof val === 'string' && val.trim()) {
-				cells[normalizedKey] = [val.trim()];
+				legacyCells[key] = [val.trim()];
 			} else if (typeof val === 'number' || typeof val === 'boolean') {
-				cells[normalizedKey] = [String(val)];
+				legacyCells[key] = [String(val)];
+			}
+		}
+
+		for (const [key, list] of Object.entries(legacyCells)) {
+			if (!cells[key] || cells[key].length === 0) {
+				cells[key] = list;
+			}
+		}
+		for (const [key, stList] of Object.entries(legacyStatuses)) {
+			if (!entryStatuses[key] || entryStatuses[key].length === 0) {
+				entryStatuses[key] = stList;
 			}
 		}
 
@@ -639,6 +710,9 @@ export class PlotGridReader {
 			].filter((v, i, a) => a.indexOf(v) === i),
 			cells,
 			entryStatuses,
+			...(parsedBody.sectionOrder.length > 0 ? { bodySectionIds: parsedBody.sectionOrder } : {}),
+			...(parsedBody.issues.length > 0 ? { sectionIssues: parsedBody.issues } : {}),
+			...(legacyCellKeys.length > 0 ? { legacyCellKeys } : {}),
 			...(Object.keys(extraFields).length > 0 ? { extraFields } : {}),
 		};
 	}
@@ -655,12 +729,15 @@ export class PlotGridReader {
 		const lustro = fmStringMap(fm, 'lustro');
 		const uwagi = fmStringMap(fm, 'uwagi');
 
-		let podkolumny = fmStringList(fm, 'podkolumny');
-		if (podkolumny.length === 0) podkolumny = fmStringList(fm, 'subcolumns');
-		if (podkolumny.length === 0) {
+		let rawPodkolumny = fmStringList(fm, 'podkolumny');
+		if (rawPodkolumny.length === 0) rawPodkolumny = fmStringList(fm, 'subcolumns');
+		if (rawPodkolumny.length === 0) {
 			// Jeśli brak listy w YAML, użyj nazw definicji (treść + mapa YAML)
-			podkolumny = Object.keys(defs);
+			rawPodkolumny = Object.keys(defs);
 		}
+		const { subcolumns, hiddenSlugs } = parsePodkolumnyList(rawPodkolumny, fm['hidden_subcolumns']);
+		const podkolumny = subcolumns.map(s => s.label);
+		const hiddenPodkolumny = subcolumns.filter(s => hiddenSlugs.includes(s.slug)).map(s => s.label);
 
 		const definitionMeta = buildArcDefinitionMeta({
 			podkolumny,
@@ -676,13 +753,15 @@ export class PlotGridReader {
 
 		return {
 			filePath: file.path,
-			id: fmString(fm, ['id']) ?? this.toId(file.basename),
+			id: normalizeOwnerId(fmString(fm, ['id']) ?? this.toId(file.basename)),
 			nazwa,
 			owner: ownerRaw ? extractAlias(ownerRaw) : undefined,
 			kolor: fmString(fm, ['kolor', 'color']) ?? '#c9a24a',
 			columnOrder: fmNumber(fm, COLUMN_ORDER_KEYS) ?? 999,
 			podkolumny,
-			hiddenPodkolumny: fmStringList(fm, 'hidden_subcolumns'),
+			subcolumns,
+			hiddenPodkolumny,
+			hiddenSubcolumnSlugs: hiddenSlugs,
 			stan: this.parseStan(fm),
 			definitions: defs,
 			definitionMeta,
@@ -705,17 +784,20 @@ export class PlotGridReader {
 		const rawTitle = fmString(fm, ['nazwa', 'name', 'title', 'Title']) ?? file.basename;
 		const nazwa = rawTitle.replace(/^w[aą]tek\s*-\s*/i, '');
 
-		let podkolumny = fmStringList(fm, 'podkolumny');
-		if (podkolumny.length === 0) podkolumny = fmStringList(fm, 'subcolumns');
+		let rawPodkolumny = fmStringList(fm, 'podkolumny');
+		if (rawPodkolumny.length === 0) rawPodkolumny = fmStringList(fm, 'subcolumns');
+		const { subcolumns, hiddenSlugs } = parsePodkolumnyList(rawPodkolumny, fm['hidden_subcolumns']);
 
 		return {
 			filePath: file.path,
-			id: fmString(fm, ['id']) ?? this.toId(file.basename),
+			id: normalizeOwnerId(fmString(fm, ['id']) ?? this.toId(file.basename)),
 			nazwa,
 			kolor: fmString(fm, ['kolor', 'color']) ?? '#3f6e8c',
 			columnOrder: fmNumber(fm, COLUMN_ORDER_KEYS) ?? 999,
-			podkolumny,
-			hiddenPodkolumny: fmStringList(fm, 'hidden_subcolumns'),
+			podkolumny: subcolumns.map(s => s.label),
+			subcolumns,
+			hiddenPodkolumny: subcolumns.filter(s => hiddenSlugs.includes(s.slug)).map(s => s.label),
+			hiddenSubcolumnSlugs: hiddenSlugs,
 			stan: this.parseStan(fm),
 			status: fmString(fm, ['Status', 'status', 'stan']),
 			description: fmString(fm, ['opis', 'description']) ?? '',
@@ -726,17 +808,20 @@ export class PlotGridReader {
 		const rawTitle = fmString(fm, ['nazwa', 'name', 'title', 'Title']) ?? file.basename;
 		const nazwa = rawTitle.replace(/^w[aą]tek\s*-\s*/i, '');
 
-		let podkolumny = fmStringList(fm, 'podkolumny');
-		if (podkolumny.length === 0) podkolumny = fmStringList(fm, 'subcolumns');
+		let rawPodkolumny = fmStringList(fm, 'podkolumny');
+		if (rawPodkolumny.length === 0) rawPodkolumny = fmStringList(fm, 'subcolumns');
+		const { subcolumns, hiddenSlugs } = parsePodkolumnyList(rawPodkolumny, fm['hidden_subcolumns']);
 
 		return {
 			filePath: file.path,
-			id: fmString(fm, ['id']) ?? this.toId(file.basename),
+			id: normalizeOwnerId(fmString(fm, ['id']) ?? this.toId(file.basename)),
 			nazwa,
 			kolor: fmString(fm, ['kolor', 'color']) ?? '#8a8a8a',
 			columnOrder: fmNumber(fm, COLUMN_ORDER_KEYS) ?? 999,
-			podkolumny: podkolumny.length > 0 ? podkolumny : undefined,
-			hiddenPodkolumny: fmStringList(fm, 'hidden_subcolumns'),
+			podkolumny: subcolumns.length > 0 ? subcolumns.map(s => s.label) : undefined,
+			subcolumns: subcolumns.length > 0 ? subcolumns : undefined,
+			hiddenPodkolumny: subcolumns.filter(s => hiddenSlugs.includes(s.slug)).map(s => s.label),
+			hiddenSubcolumnSlugs: hiddenSlugs,
 		};
 	}
 
@@ -745,10 +830,19 @@ export class PlotGridReader {
 			? fmStringList(fm, 'kto_wie')
 			: fmStringList(fm, 'known_by');
 		const revealRaw = fmString(fm, ['reveal_target', 'revealTarget']);
+		const etap = fmString(fm, ['Etap', 'etap']);
+		const pytanieCzytelnika = fmString(fm, ['PytanieCzytelnika', 'pytanie_czytelnika', 'pytanieCzytelnika']);
+		const jak = fmString(fm, ['Jak', 'jak']);
+		const beatRef = fmString(fm, ['Beat', 'beat']);
+		const wymiarIUwagi = fmString(fm, ['WymiarIUwagi', 'wymiar_i_uwagi', 'wymiarIUwagi']);
+		const rawStatusZrodla = fmString(fm, ['StatusZrodla', 'status_zrodla', 'statusZrodla']);
+		const statusZrodla = rawStatusZrodla ? parseEntryConfidence(rawStatusZrodla) : undefined;
+		const fallbackEtapTitle = etap ? (/^\d+$/.test(etap) ? `Odsłona ${etap}` : etap) : undefined;
+
 		return {
 			filePath: file.path,
 			id: file.basename,
-			tytul: fmString(fm, ['tytul', 'title']) ?? file.basename,
+			tytul: fmString(fm, ['tytul', 'title']) ?? pytanieCzytelnika ?? fallbackEtapTitle ?? file.basename,
 			prawda: fmString(fm, ['prawda', 'truth', 'fact']) ?? '',
 			ktoWie: ktoWieRaw.map(extractAlias).filter(Boolean),
 			revealTarget: revealRaw ? extractAlias(revealRaw) : undefined,
@@ -757,6 +851,33 @@ export class PlotGridReader {
 			zasiewWymagany: fmString(fm, ['zasiew_wymagany', 'seed_required'])?.toLowerCase() !== 'nie'
 				&& fmString(fm, ['zasiew_wymagany', 'seed_required'])?.toLowerCase() !== 'false',
 			status: fmString(fm, ['Status', 'status', 'stan']),
+			etap,
+			pytanieCzytelnika,
+			jak,
+			beatRef,
+			wymiarIUwagi,
+			statusZrodla,
+		};
+	}
+
+	private parseCharacter(file: TFile, fm: Record<string, unknown>): Character {
+		const roleWLukach: Record<string, string> = {};
+		for (const [key, val] of Object.entries(fm)) {
+			const lower = key.toLowerCase();
+			if (lower.startsWith('rolawluku') || lower.startsWith('rola_w_luku')) {
+				const text = toAttributeText(val);
+				if (text) roleWLukach[key] = text;
+			}
+		}
+		const rawStatus = fmString(fm, ['StatusZrodla', 'status_zrodla', 'statusZrodla', 'Status', 'status']);
+		return {
+			filePath: file.path,
+			id: fmString(fm, ['id']) ?? this.toId(file.basename),
+			name: fmString(fm, ['name', 'Name', 'nazwa', 'title', 'Title']) ?? file.basename,
+			pewneFakty: fmString(fm, ['PewneFakty', 'pewne_fakty', 'pewneFakty']),
+			doWymyslenia: fmString(fm, ['DoWymyslenia', 'do_wymyslenia', 'doWymyslenia']),
+			statusZrodla: rawStatus ? parseEntryConfidence(rawStatus) : undefined,
+			roleWLukach,
 		};
 	}
 
@@ -824,33 +945,92 @@ export class PlotGridReader {
 }
 
 // ---------------------------------------------------------------------------
-// Eksporty pomocnicze: klucz i wartość komórki
+// Eksporty pomocnicze: klucz, slugi podkolumn i wartość komórki
 // ---------------------------------------------------------------------------
 
-/** Poziomy pewności wpisów komórki (obsługuje też legacy `kom_`). */
-export function getEntryStatuses(beat: Beat, key: string): EntryConfidence[] | undefined {
-	return beat.entryStatuses?.[key]
-		?? beat.entryStatuses?.[key.replace(/^(arc|subplot|mechanic)_/, 'kom_')];
+/** Zwraca znormalizowaną listę definicji podkolumn (slug + etykieta) dla kolumny. */
+export function columnSubcolumns(col: Arc | Subplot | Mechanic): SubcolumnDef[] {
+	if (col.subcolumns && col.subcolumns.length > 0) return col.subcolumns;
+	if (!col.podkolumny || col.podkolumny.length === 0) return [];
+	return parsePodkolumnyList(col.podkolumny, col.hiddenPodkolumny).subcolumns;
+}
+
+/** Zwraca widoczne definicje podkolumn w kolejności z pliku właściciela. */
+export function visibleColumnSubcolumns(col: Arc | Subplot | Mechanic): SubcolumnDef[] {
+	const defs = columnSubcolumns(col);
+	const hiddenSlugs = new Set(col.hiddenSubcolumnSlugs ?? []);
+	const hiddenLabels = new Set(col.hiddenPodkolumny ?? []);
+	return defs.filter(s => !hiddenSlugs.has(s.slug) && !hiddenLabels.has(s.label));
+}
+
+/** Zwraca etykietę podkolumny na podstawie sluga lub nazwy. */
+export function subcolumnLabelFor(
+	col: Arc | Subplot | Mechanic,
+	slugOrLabel: string | null | undefined,
+): string | null {
+	if (!slugOrLabel) return null;
+	const defs = columnSubcolumns(col);
+	const bySlug = defs.find(s => s.slug === slugOrLabel);
+	if (bySlug) return bySlug.label;
+	const byLabel = defs.find(s => s.label === slugOrLabel);
+	return byLabel ? byLabel.label : slugOrLabel;
+}
+
+/** Zwraca slug podkolumny na podstawie sluga lub nazwy. */
+export function subcolumnSlugFor(
+	col: Arc | Subplot | Mechanic,
+	slugOrLabel: string | null | undefined,
+): string | null {
+	if (!slugOrLabel) return null;
+	const defs = columnSubcolumns(col);
+	const bySlug = defs.find(s => s.slug === slugOrLabel);
+	if (bySlug) return bySlug.slug;
+	const byLabel = defs.find(s => s.label === slugOrLabel);
+	return byLabel ? byLabel.slug : slugOrLabel;
+}
+
+/** Sprawdza, czy kolumna ma w beatach wpisy w sekcji bez podkolumny (`<kind>_<id>`). */
+export function hasUnassignedSectionEntries(
+	beats: Beat[],
+	columnId: string,
+	columnType: PlotGridSectionKind,
+): boolean {
+	const baseKey = buildSectionId(columnType, columnId, null);
+	return beats.some(beat => (beat.cells[baseKey]?.length ?? 0) > 0);
+}
+
+/** Poziomy pewności wpisów komórki (ściśle po slugu, z fallbackiem legacy tylko przed migracją). */
+export function getEntryStatuses(
+	beat: Beat,
+	key: string,
+	legacyLabelKey?: string,
+): EntryConfidence[] | undefined {
+	if (beat.entryStatuses?.[key]) return beat.entryStatuses[key];
+	if (legacyLabelKey && beat.entryStatuses?.[legacyLabelKey]) return beat.entryStatuses[legacyLabelKey];
+	if (beat.legacyCellKeys && beat.legacyCellKeys.length > 0) {
+		const komKey = key.replace(/^(arc|subplot|mechanic)_/, 'kom_');
+		return beat.entryStatuses?.[komKey];
+	}
+	return undefined;
 }
 
 /**
- * Buduje klucz frontmattera komórki.
- * Nowy format: `<type>_<id>[_<subcolumn>]` (np. arc_merharin_lie).
- * @param columnType - Typ kolumny: 'arc', 'subplot' lub 'mechanic'.
- * @param columnId - Id kolumny.
- * @param sub - Opcjonalna nazwa podkolumny.
+ * Buduje identyfikator sekcji / klucz komórki: `<type>_<id>[_<subSlug>]`.
  */
 export function cellKey(columnId: string, sub: string | null, columnType?: string): string {
+	if (columnType === 'arc' || columnType === 'subplot' || columnType === 'mechanic') {
+		const owner = normalizeOwnerId(columnId);
+		return sub ? `${columnType}_${owner}_${sub}` : `${columnType}_${owner}`;
+	}
 	const prefix = columnType ? `${columnType}_` : '';
 	return sub ? `${prefix}${columnId}_${sub}` : `${prefix}${columnId}`;
 }
 
 /**
  * Zwraca wartość komórki z beatu lub pustą listę.
- * Obsługuje:
- * 1. Nowy format: arc_<id>[_<sub>], subplot_<id>[_<sub>], mechanic_<id>[_<sub>]
- * 2. Legacy: kom_<id>[_<sub>]
- * 3. Znormalizowane dopasowanie (odporne na spacje, myślniki i wielkość liter)
+ * W nowym modelu dopasowanie jest ścisłe po identyfikatorze ze slugiem (bez rozmytego porównywania B5).
+ * Fallback na stare klucze (`kom_*` lub nazwy przed slugifikacją) działa wyłącznie
+ * dla beatów posiadających pozostałości starego formatu we frontmatterze.
  */
 export function cellValue(
 	beat: Beat,
@@ -860,15 +1040,30 @@ export function cellValue(
 ): string[] {
 	if (!beat?.cells) return [];
 
-	// Próba 1: nowy format z podanym typem
-	if (columnType) {
-		const newKey = cellKey(columnId, sub, columnType);
-		if (beat.cells[newKey] && beat.cells[newKey].length > 0) {
-			return beat.cells[newKey];
+	// 1. Ścisłe dopasowanie kanoniczne (sekcje w treści ze slugiem)
+	if (columnType === 'arc' || columnType === 'subplot' || columnType === 'mechanic') {
+		const canonical = cellKey(columnId, sub, columnType);
+		if (beat.cells[canonical] && beat.cells[canonical].length > 0) {
+			return beat.cells[canonical];
+		}
+		if (beat.bodySectionIds?.includes(canonical)) {
+			return [];
 		}
 	}
 
-	// Próba 2: nowy format ze wszystkimi typami
+	// 2. Ścisłe dopasowanie dla jawnie przekazanego klucza
+	if (columnType) {
+		const exact = cellKey(columnId, sub, columnType);
+		if (beat.cells[exact] && beat.cells[exact].length > 0) {
+			return beat.cells[exact];
+		}
+	}
+
+	// 3. Fallback wyłącznie dla niezmigrowanych beatów z polami frontmattera
+	const hasLegacy = Boolean(beat.legacyCellKeys && beat.legacyCellKeys.length > 0)
+		|| (!beat.bodySectionIds && Object.keys(beat.cells).length > 0);
+	if (!hasLegacy) return [];
+
 	for (const prefix of CELL_PREFIXES) {
 		const key = sub ? `${prefix}${columnId}_${sub}` : `${prefix}${columnId}`;
 		if (beat.cells[key] && beat.cells[key].length > 0) {
@@ -876,37 +1071,24 @@ export function cellValue(
 		}
 	}
 
-	// Próba 3: legacy kom_
 	const legacyKey = sub ? `${LEGACY_PREFIX}${columnId}_${sub}` : `${LEGACY_PREFIX}${columnId}`;
 	if (beat.cells[legacyKey] && beat.cells[legacyKey].length > 0) {
 		return beat.cells[legacyKey];
 	}
 
-	// Próba 4: klucz bez prefiksu (obecny format w starym kodzie)
 	const bareKey = sub ? `${columnId}_${sub}` : columnId;
 	if (beat.cells[bareKey] && beat.cells[bareKey].length > 0) {
 		return beat.cells[bareKey];
 	}
 
-	// Próba 5: normalizacja jako fallback (usuwa spacje, podkreślenia, myślniki)
-	const norm = (s: string) => s.toLowerCase().replace(/[\s_\-–—]+/g, '');
-
-	// Szukaj w nowym formacie
-	for (const prefix of CELL_PREFIXES) {
+	const norm = (s: string) => foldPolishAscii(s).toLowerCase().replace(/[\s_\-–—]+/g, '');
+	for (const prefix of [...CELL_PREFIXES, LEGACY_PREFIX]) {
 		const key = sub ? `${prefix}${columnId}_${sub}` : `${prefix}${columnId}`;
 		const targetNorm = norm(key);
 		for (const [k, v] of Object.entries(beat.cells)) {
 			if (norm(k) === targetNorm && Array.isArray(v) && v.length > 0) {
 				return v;
 			}
-		}
-	}
-
-	// Szukaj w legacy formacie
-	const legacyNorm = norm(legacyKey);
-	for (const [k, v] of Object.entries(beat.cells)) {
-		if (norm(k) === legacyNorm && Array.isArray(v) && v.length > 0) {
-			return v;
 		}
 	}
 

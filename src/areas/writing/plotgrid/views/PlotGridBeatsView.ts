@@ -1,16 +1,18 @@
 import type { PlotGridState } from '../state/PlotGridState';
 import { renderTensionTempoBars } from '../components/TensionTempoBars';
 import { renderSecretChip } from '../components/SecretChip';
-import { cellKey, cellValue } from '../../../../services/PlotGridReader';
-import { parseTrajectoryValue } from '../../../../services/plotGridMappingLogic';
+import { cellValue } from '../../../../services/PlotGridReader';
 import {
-	renderEntryGroups,
-	type EntryGroupSpec,
-	type EntryEditCallbacks,
-} from '../components/EditableEntryList';
+	isTrajectoryValueFormat,
+	parseTrajectoryValue,
+} from '../../../../services/plotGridMappingLogic';
+import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
+import { addResizableTableColumns } from '../components/ColumnResizer';
 import type { SecretEventKind } from '../../../../models/Secret';
+import { addCtrlWheelZoom } from './PlotGridMatrixView';
+import { renderNotionTh } from '../components/NotionTableHeader';
 
-export interface PlotGridBeatsViewCallbacks extends EntryEditCallbacks {
+export interface PlotGridBeatsViewCallbacks {
 	onSelectBeat: (beatFilePath: string) => void;
 	onSelectSecret: (secretId: string) => void;
 	onMapFields?: () => void;
@@ -72,28 +74,28 @@ export function renderPlotGridBeatsView(
 	}
 
 	const table = scrollWrap.createEl('table', { cls: 'ff-pg-list-table' });
+	addCtrlWheelZoom(scrollWrap, table, state);
 
 	// THEAD
 	const thead = table.createEl('thead');
 	const trHead = thead.createEl('tr');
-	trHead.createEl('th', { cls: 'ff-pg-th-num', text: '#' });
-	trHead.createEl('th', { cls: 'ff-pg-th-beat', text: 'BEAT' });
-	trHead.createEl('th', { cls: 'ff-pg-th-akt', text: 'AKT' });
-	if (hasRange) trHead.createEl('th', { cls: 'ff-pg-th-range', text: 'RANGE' });
-	trHead.createEl('th', { cls: 'ff-pg-th-purpose', text: 'PURPOSE' });
-	if (hasTensionPacing) trHead.createEl('th', { cls: 'ff-pg-th-tension', text: 'NAPIĘCIE, TEMPO' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-num', label: '#', icon: 'hash' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-beat', label: 'Beat', icon: 'type' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-akt', label: 'Akt', icon: 'layers' });
+	if (hasRange) renderNotionTh(trHead, { cls: 'ff-pg-th-range', label: 'Range', icon: 'percent' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-purpose', label: 'Purpose', icon: 'align-left' });
+	if (hasTensionPacing) renderNotionTh(trHead, { cls: 'ff-pg-th-tension', label: 'Napięcie / Tempo', icon: 'activity' });
 	for (const col of attrCols) {
-		trHead.createEl('th', { cls: 'ff-pg-th-attr', text: col.label.toUpperCase() });
+		renderNotionTh(trHead, { cls: 'ff-pg-th-attr', label: col.label, icon: 'sliders-horizontal' });
 	}
-	trHead.createEl('th', { cls: 'ff-pg-th-cells-count', text: 'KOMÓRKI' });
-	trHead.createEl('th', { cls: 'ff-pg-th-secrets', text: 'SEKRETY' });
-	trHead.createEl('th', { cls: 'ff-pg-th-status', text: 'STATUS' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-cells-count', label: 'Komórki', icon: 'grid-3x3' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-secrets', label: 'Sekrety', icon: 'key' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-status', label: 'Status', icon: 'lock' });
 
 	// TBODY
 	const tbody = table.createEl('tbody');
 	const visibleCols = state.data.cols.filter(col => !state.hiddenCols.has(col.source.id));
 	const totalCols = visibleCols.length;
-	const totalTableCols = trHead.children.length;
 
 	for (const beat of beats) {
 		const isSelected = state.selection?.kind === 'beat' && state.selection.beatFilePath === beat.filePath;
@@ -102,12 +104,19 @@ export function renderPlotGridBeatsView(
 		});
 
 		tr.createEl('td', { cls: 'ff-pg-td-num', text: String(beat.order) });
-		tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
+		const beatNameCell = tr.createEl('td', { cls: 'ff-pg-td-beat' });
+		renderCellEntriesInteractive(beatNameCell, [beat.name], '', 3);
 		tr.createEl('td', { cls: 'ff-pg-td-akt', text: `Akt ${beat.act}` });
 		if (hasRange) {
 			tr.createEl('td', { cls: 'ff-pg-td-range', text: beat.range ? `${beat.range}%` : '—' });
 		}
-		tr.createEl('td', { cls: 'ff-pg-td-purpose', text: beat.purpose || '—' });
+		const purposeCell = tr.createEl('td', { cls: 'ff-pg-td-purpose' });
+		renderCellEntriesInteractive(
+			purposeCell,
+			beat.purpose ? [beat.purpose] : [],
+			'—',
+			3,
+		);
 
 		if (hasTensionPacing) {
 			const tdTension = tr.createEl('td', { cls: 'ff-pg-td-tension' });
@@ -124,7 +133,9 @@ export function renderPlotGridBeatsView(
 				tdAttr.createSpan({ cls: 'ff-pg-muted-dash', text: '—' });
 				continue;
 			}
-			const trajectory = parseTrajectoryValue(attr.value);
+			const trajectory = isTrajectoryValueFormat(attr.value)
+				? parseTrajectoryValue(attr.value)
+				: null;
 			if (trajectory) {
 				const tWrap = tdAttr.createDiv('ff-pg-trajectory-wrap');
 				const track = tWrap.createDiv('ff-pg-bar-track');
@@ -136,8 +147,8 @@ export function renderPlotGridBeatsView(
 				if (qCount > 0) {
 					tdAttr.createSpan({ cls: 'ff-pg-q-badge', text: `[?] ${qCount}` });
 				}
-				const previewText = attr.value.length > 90 ? `${attr.value.slice(0, 87)}…` : attr.value;
-				tdAttr.createSpan({ text: previewText, attr: { title: attr.value } });
+				const value = tdAttr.createDiv('ff-pg-beat-attr-expandable');
+				renderCellEntriesInteractive(value, [attr.value], '', 3);
 			}
 		}
 
@@ -185,72 +196,13 @@ export function renderPlotGridBeatsView(
 			text: statusText,
 		});
 
-		tr.addEventListener('click', () => {
+		tr.addEventListener('click', (event) => {
+			if (event.target instanceof Element
+				&& event.target.closest('.ff-pg-cell-expandable.is-expanded')) return;
 			callbacks.onSelectBeat(beat.filePath);
 		});
-
-		// Rozwinięcie wpisów i atrybutów z wiersza beatu (gdy beat jest zaznaczony)
-		if (isSelected) {
-			const entriesTr = tbody.createEl('tr', { cls: 'ff-pg-beat-entries-tr' });
-			const tdEntries = entriesTr.createEl('td', {
-				attr: { colspan: String(totalTableCols) },
-			});
-
-			const mappedEntries = Object.values(beat.mappedAttributes ?? {});
-			if (mappedEntries.length > 0) {
-				tdEntries.createDiv({ cls: 'ff-pg-beat-entries-head', text: `ATRYBUTY I OPISY — ${beat.name}` });
-				const attrGrid = tdEntries.createDiv('ff-pg-beat-attr-grid');
-				for (const item of mappedEntries) {
-					const card = attrGrid.createDiv('ff-pg-beat-attr-card');
-					card.createDiv({ cls: 'ff-pg-beat-attr-label', text: item.label });
-					const valDiv = card.createDiv('ff-pg-beat-attr-value');
-					for (const line of item.value.split(/\r?\n/)) {
-						valDiv.createDiv({ text: line || ' ' });
-					}
-				}
-			}
-
-			tdEntries.createDiv({ cls: 'ff-pg-beat-entries-head', text: `WPISY — ${beat.name}` });
-
-			const groups: EntryGroupSpec[] = [];
-			for (const col of visibleCols) {
-				const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
-				const leaves = col.leaves.length > 0 ? col.leaves : [null];
-				const items: EntryGroupSpec['items'] = [];
-				for (const sub of leaves) {
-					const values = cellValue(beat, col.source.id, sub, colType);
-					if (values.length > 0) {
-						items.push({
-							label: sub ?? undefined,
-							filePath: beat.filePath,
-							key: cellKey(col.source.id, sub, colType),
-							values,
-						});
-					}
-				}
-				if (items.length > 0) {
-					groups.push({
-						title: `${col.type.toUpperCase()}: ${(col.source as any).nazwa}`,
-						items,
-					});
-				}
-			}
-			const firstCol = state.data.cols[0];
-			renderEntryGroups(tdEntries, groups, callbacks, {
-				emptyText: 'Brak wpisów w tym wierszu',
-				addTarget: firstCol
-					? {
-						filePath: beat.filePath,
-						key: cellKey(
-							firstCol.source.id,
-							firstCol.leaves[0] ?? null,
-							firstCol.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic',
-						),
-					}
-					: undefined,
-			});
-		}
 	}
 
+	addResizableTableColumns(table, state, 'beats');
 	return scrollWrap;
 }

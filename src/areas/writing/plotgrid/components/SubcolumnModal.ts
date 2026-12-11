@@ -87,3 +87,96 @@ export class SubcolumnModal extends Modal {
 		this.contentEl.empty();
 	}
 }
+
+export interface SubcolumnActionChoice {
+	label: string;
+	hint?: string;
+	primary?: boolean;
+	onSelect: () => void;
+}
+
+/** Okno wyboru docelowej podkolumny (np. scalanie podkolumn). */
+export class SubcolumnPickerModal extends Modal {
+	constructor(
+		app: App,
+		private readonly options: {
+			title: string;
+			description: string;
+			label: string;
+			choices: SubcolumnModalChoice[];
+			submitLabel: string;
+			onSubmit: (selectedValue: string) => void;
+		},
+	) {
+		super(app);
+	}
+
+	onOpen(): void {
+		const { contentEl } = this;
+		contentEl.empty();
+		contentEl.createEl('h2', { text: this.options.title });
+		contentEl.createEl('p', { cls: 'ff-pg-create-modal-desc', text: this.options.description });
+
+		const row = contentEl.createDiv('ff-pg-create-modal-field');
+		row.createEl('label', { text: this.options.label });
+		const select = row.createEl('select', { cls: 'ff-pg-create-modal-input' });
+		for (const choice of this.options.choices) {
+			select.createEl('option', { text: choice.label, value: choice.value });
+		}
+
+		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
+		actions.createEl('button', { text: 'Anuluj' })
+			.addEventListener('click', () => this.close());
+		const submitBtn = actions.createEl('button', {
+			text: this.options.submitLabel,
+			cls: 'mod-cta',
+		});
+		submitBtn.addEventListener('click', () => {
+			const val = select.value;
+			this.close();
+			if (val) this.options.onSubmit(val);
+		});
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
+}
+
+/** Okno wyboru jednej z kilku akcji (np. przy dodaniu pierwszej podkolumny). */
+export class SubcolumnChoiceModal extends Modal {
+	constructor(
+		app: App,
+		private readonly options: {
+			title: string;
+			message: string;
+			choices: SubcolumnActionChoice[];
+		},
+	) {
+		super(app);
+	}
+
+	onOpen(): void {
+		const { contentEl } = this;
+		contentEl.empty();
+		contentEl.createEl('h2', { text: this.options.title });
+		contentEl.createEl('p', { cls: 'ff-pg-create-modal-desc', text: this.options.message });
+
+		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
+		for (const ch of this.options.choices) {
+			const btn = actions.createEl('button', {
+				text: ch.label,
+				cls: ch.primary ? 'mod-cta' : '',
+				attr: ch.hint ? { title: ch.hint } : {},
+			});
+			btn.addEventListener('click', () => {
+				this.close();
+				ch.onSelect();
+			});
+		}
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
+}

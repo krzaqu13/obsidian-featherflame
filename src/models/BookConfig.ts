@@ -9,7 +9,7 @@ import type { PlotGridFieldMapping } from './PlotGridMapping';
  * Stan formularza (draft) oraz aktywna książka są zapisywane w `plugin.settings.books`.
  */
 
-export type BookRole = 'beats' | 'scenes' | 'arcs' | 'subplots' | 'mechanics' | 'secrets' | 'decisions';
+export type BookRole = 'beats' | 'scenes' | 'arcs' | 'subplots' | 'mechanics' | 'secrets' | 'decisions' | 'characters';
 
 export const BOOK_ROLES: BookRole[] = [
 	'beats',
@@ -19,6 +19,7 @@ export const BOOK_ROLES: BookRole[] = [
 	'mechanics',
 	'secrets',
 	'decisions',
+	'characters',
 ];
 
 export interface RoleDefinition {
@@ -87,6 +88,14 @@ export const ROLE_DEFS: Record<BookRole, RoleDefinition> = {
 		requiredKeys: ['Id', 'Pytanie', 'Status'],
 		systemFields: ['id', 'pytanie', 'status'],
 	},
+	characters: {
+		label: 'Postacie',
+		className: 'Character',
+		description: 'Obsada książki i role postaci w łukach.',
+		folderHints: ['postacie', 'postaci', 'characters', 'obsada', 'bohaterowie'],
+		requiredKeys: ['name'],
+		systemFields: ['name', 'PewneFakty', 'StatusZrodla'],
+	},
 };
 
 /** Konfiguracja zapisywana w pliku książki (frontmatter). */
@@ -125,7 +134,7 @@ export interface BookFileConfig {
 export function createEmptyBookConfig(): BookFileConfig {
 	return {
 		schema_version: 1,
-		beats_system: 'blank',
+		beats_system: 'custom',
 		folders: {},
 		fieldAliases: [],
 		systemFieldMap: {},
@@ -165,6 +174,10 @@ export interface BookSetupDraft {
 	includeSamples: Record<BookRole, boolean>;
 	/** Aktywna podzakładka w „Zatwierdź i zapisz". */
 	confirmSubTab: ConfirmSubTab;
+	/** Definicje beatów tworzone w kreatorze dla opcji Custom. */
+	customBeats?: BeatDefinition[];
+	/** Nazwa własnego modelu beatów w kreatorze (domyślnie „Custom"). */
+	customBeatModelName?: string;
 }
 
 export function createEmptyDraft(patch: Partial<BookSetupDraft> = {}): BookSetupDraft {
@@ -183,6 +196,8 @@ export function createEmptyDraft(patch: Partial<BookSetupDraft> = {}): BookSetup
 		manuallyCleared: [],
 		includeSamples: Object.fromEntries(BOOK_ROLES.map(role => [role, true])) as unknown as Record<BookRole, boolean>,
 		confirmSubTab: 'files',
+		customBeats: [],
+		customBeatModelName: 'Custom',
 		...patch,
 	};
 }

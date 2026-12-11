@@ -62,6 +62,9 @@ export class PlotGridDetailsView extends ItemView {
 				onOpenSource: source => callbacks.onOpenFile(source),
 				onShowBeat: callbacks.onShowBeat,
 				onMapFields: callbacks.onMapFields,
+				onFixStructure: callbacks.onFixStructure,
+				onOpenTab: callbacks.onOpenTab,
+				onRefreshOverview: callbacks.onRefreshOverview,
 			});
 			return;
 		}
@@ -81,6 +84,9 @@ export class PlotGridDetailsView extends ItemView {
 				onOpenSource: source => callbacks?.onOpenFile(source),
 				onShowBeat: callbacks?.onShowBeat,
 				onMapFields: callbacks?.onMapFields,
+				onFixStructure: callbacks?.onFixStructure,
+				onOpenTab: callbacks?.onOpenTab,
+				onRefreshOverview: callbacks?.onRefreshOverview,
 			});
 		} else {
 			this.renderEmpty();

@@ -114,7 +114,7 @@ export class ProjectManager {
 		config.title = project.title;
 		config.icon = project.icon;
 		config.color = project.color;
-		config.beats_system = project.structureProfileId ?? 'blank';
+		config.beats_system = project.structureProfileId ?? 'custom';
 		config.beatModelName = project.beatModelName;
 		config.customBeats = project.customBeats;
 		void this.books.createBookFile(project.rootFolder, project.title, config)

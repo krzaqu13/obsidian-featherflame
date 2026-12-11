@@ -20,7 +20,7 @@ import {
 	type ScanEntry,
 	type ScanResult,
 } from '../models/BookConfig';
-import type { StoryBeatsSettings } from '../models/StoryBeats';
+import type { BeatDefinition, StoryBeatsSettings } from '../models/StoryBeats';
 import type { StructureProfile } from '../models/StructureProfile';
 import { fieldMappingsToFrontmatter, parseFieldMappings } from './plotGridMappingLogic';
 
@@ -330,7 +330,7 @@ export function parseBookConfigFromFrontmatter(fm: Record<string, unknown>): Boo
 	const config = createEmptyBookConfig();
 	const version = Number(fm['schema_version']);
 	config.schema_version = Number.isFinite(version) && version > 0 ? version : 1;
-	config.beats_system = String(fm['beats_system'] ?? 'blank');
+	config.beats_system = String(fm['beats_system'] ?? 'custom');
 	for (const [key, field] of [
 		['title', 'title'],
 		['icon', 'icon'],
@@ -430,7 +430,7 @@ export function bookConfigToFrontmatter(config: BookFileConfig): Record<string, 
 	const fm: Record<string, unknown> = {
 		Class: 'Book',
 		schema_version: config.schema_version || 1,
-		beats_system: config.beats_system || 'blank',
+		beats_system: config.beats_system || 'custom',
 	};
 
 	for (const role of BOOK_ROLES) {
@@ -498,6 +498,7 @@ export function configFromDraftData(
 	assignments: RoleAssignment[],
 	templateId: string,
 	systemFieldMap: Record<string, string>,
+	extras?: { customBeats?: BeatDefinition[]; beatModelName?: string },
 ): BookFileConfig {
 	const config: BookFileConfig = {
 		...(base ?? createEmptyBookConfig()),
@@ -507,6 +508,14 @@ export function configFromDraftData(
 	};
 	for (const assignment of assignments) {
 		config.folders[assignment.role] = assignment.folderPath ? normPath(assignment.folderPath) : null;
+	}
+	if (extras) {
+		if (extras.beatModelName !== undefined) {
+			config.beatModelName = extras.beatModelName.trim() || undefined;
+		}
+		if (extras.customBeats !== undefined) {
+			config.customBeats = extras.customBeats.length > 0 ? extras.customBeats : undefined;
+		}
 	}
 	return config;
 }
@@ -700,6 +709,7 @@ const EMPTY_ROLE_SCAN: Record<BookRole, ScanEntry[]> = {
 	mechanics: [],
 	secrets: [],
 	decisions: [],
+	characters: [],
 };
 
 export function scanBook(filesByRole: Record<BookRole, FileEntry[]>): ScanResult {
@@ -870,6 +880,35 @@ export function buildRepairPlan(
 export function frontmatterHasBookClass(fm: Record<string, unknown> | undefined): boolean {
 	if (!fm) return false;
 	return isBookClass(fm['Class'] ?? fm['class']);
+}
+
+/** Normalizuje identyfikator systemu beatów (stary `blank` mapuje na `custom`). */
+export function normalizeBeatPresetId(id: string | null | undefined): string {
+	const trimmed = (id ?? '').trim();
+	if (!trimmed || trimmed === 'blank') return 'custom';
+	return trimmed;
+}
+
+export function isCustomBeatPresetId(id: string | null | undefined): boolean {
+	return normalizeBeatPresetId(id) === 'custom';
+}
+
+/**
+ * Zwraca `true`, gdy wśród plików roli `beats` istnieją już pliki beatów
+ * (oznaczonych `Class: Beat` lub zwykłych notatek w folderze beatów — bez plików innych klas).
+ */
+export function hasExistingBeatFiles(scan: ScanResult | null | undefined, previewBeatsCount = 0): boolean {
+	if (previewBeatsCount > 0) return true;
+	return (scan?.byRole.beats ?? []).some(entry => entry.status !== 'decision');
+}
+
+/** Wyciąga pierwszą niepustą wartość pola `Beat Model` z istniejących plików beatów. */
+export function detectBeatModelNameFromFiles(files: FileEntry[]): string | undefined {
+	for (const file of files) {
+		const value = findKeyValue(file.frontmatter, 'Beat Model');
+		if (value && value.trim()) return value.trim();
+	}
+	return undefined;
 }
 
 /** Wyciąga najstarszy/wartość pola z mapowania systemowego (używane przez podgląd beatów). */

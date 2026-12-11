@@ -1,31 +1,85 @@
-import { ItemView, WorkspaceLeaf, TFile, TFolder, setIcon } from 'obsidian';
+import { ItemView, WorkspaceLeaf, TFile, TFolder, Menu, setIcon } from 'obsidian';
 import type FeatherFlamePlugin from '../main';
 import {
 	FEATHER_FLAME_SIDEBAR_VIEW_TYPE,
 	FEATHER_FLAME_EVENT_AREA_CHANGED,
 	FEATHER_FLAME_EVENT_TAB_CHANGED,
+	FEATHER_FLAME_EVENT_SELECT_COLUMN,
 	AREA_ORDER,
 	TAB_FOLDER_MAP,
 	type AreaId,
 } from '../constants';
-import type { AreaConfig } from '../models/Area';
 import { getActiveTab } from '../areas/AreaRouter';
 import { renderProjectSelector } from './ProjectSelector';
 import { FeatherFlameMainView } from './FeatherFlameMainView';
+import { PlotGridReader, cellValue, visibleColumnSubcolumns } from '../services/PlotGridReader';
+import { BOOK_ROLES } from '../models/BookConfig';
+import type { Beat } from '../models/Beat';
+import type { Arc } from '../models/Arc';
+import type { Subplot } from '../models/Subplot';
+import type { Mechanic } from '../models/Mechanic';
 
-interface FileTreeNode {
-	files: TFile[];
-	children: Map<string, FileTreeNode>;
+type GridColumn = Arc | Subplot | Mechanic;
+type ColumnType = 'arc' | 'subplot' | 'mechanic';
+
+/** Dane potrzebne do karty pliku w podglądzie folderu. */
+interface FileCardData {
+	title: string;
+	color: string;
+	owner?: string;
+	subcolumns: number;
+	definitions: number;
+	filled: number;
+	total: number;
+	/** Ustawione dla plików, które są kolumnami PlotGridu (Arc/Subplot/Mechanic). */
+	columnType?: ColumnType;
+}
+
+const COLUMN_SELECT_TABS = new Set(['arcs', 'subplots', 'mechanics']);
+
+
+function asText(value: unknown): string | undefined {
+	if (typeof value === 'string' && value.trim()) return value.trim();
+	if (Array.isArray(value) && typeof value[0] === 'string' && value[0].trim()) return value[0].trim();
+	return undefined;
+}
+
+function asList(value: unknown): string[] {
+	if (!value) return [];
+	if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean);
+	const text = asText(value);
+	return text ? [text] : [];
+}
+
+/** "[[Merharin|Merharin]]" → "Merharin". */
+function linkAlias(value: string): string {
+	const withAlias = value.match(/\[\[.*?\|(.*?)\]\]/);
+	if (withAlias?.[1]) return withAlias[1].trim();
+	const bare = value.match(/\[\[(.*?)\]\]/);
+	if (bare?.[1]) {
+		const parts = bare[1].split('/');
+		return (parts[parts.length - 1] ?? bare[1]).trim();
+	}
+	return value.trim();
+}
+
+function normalizePath(path: string): string {
+	return path.replace(/\\/g, '/').replace(/\/$/, '').toLowerCase();
 }
 
 export class FeatherFlameSidebarView extends ItemView {
 	private plugin: FeatherFlamePlugin;
 	private projectSelectorWrap: HTMLElement | null = null;
 	private areaSidebarEl: HTMLElement | null = null;
+	private navEl: HTMLElement | null = null;
+	private backBtn: HTMLButtonElement | null = null;
+	private crumbsEl: HTMLElement | null = null;
 	private listEl: HTMLElement | null = null;
-	private headerTitleEl: HTMLElement | null = null;
-	private collapsedFoldersByKey: Map<string, Set<string>> = new Map();
-	private initializedKeys: Set<string> = new Set();
+	/** Ścieżka folderu względem folderu bazowego zakładki (np. "Podfolder/Wnętrze"). */
+	private currentFolderPath = '';
+	/** Statystyki kolumn PlotGridu indeksowane ścieżką pliku. */
+	private cardData: Map<string, FileCardData> = new Map();
+	private refreshToken = 0;
 
 	constructor(leaf: WorkspaceLeaf, plugin: FeatherFlamePlugin) {
 		super(leaf);
@@ -63,42 +117,49 @@ export class FeatherFlameSidebarView extends ItemView {
 		this.areaSidebarEl = innerSidebarEl.createDiv('feather-flame-area-sidebar');
 		this.renderAreaSidebar(this.plugin.areaManager.getCurrentAreaId());
 
-		// ── Sekcja 2: Drzewo plików pod selektorem obszarów ────────────
+		// ── Sekcja 2: Nawigacja po folderach zamiast drzewa ───────────
 		const browserSection = container.createDiv('feather-flame-browser-section');
 		const header = browserSection.createDiv('feather-flame-browser-header');
-		this.headerTitleEl = header.createSpan({ cls: 'feather-flame-browser-title', text: 'Pliki' });
+		this.navEl = header.createDiv('feather-flame-browser-nav');
+		this.backBtn = this.navEl.createEl('button', {
+			cls: 'feather-flame-browser-back is-hidden',
+			attr: { type: 'button', 'aria-label': 'Wstecz', 'data-tooltip-position': 'top' },
+		});
+		setIcon(this.backBtn.createSpan({ cls: 'feather-flame-browser-back-chevron' }), 'chevron-left');
+		this.backBtn.addEventListener('click', () => this.goBack());
+		this.crumbsEl = this.navEl.createDiv('feather-flame-browser-crumbs');
 
 		this.listEl = browserSection.createDiv('feather-flame-browser-list');
-		this.refreshFileTree();
+		void this.refreshFileTree();
 
 		// ── Obsługa zdarzeń w workspace ──────────────────────────────
 		this.registerEvent(
 			this.app.workspace.on(FEATHER_FLAME_EVENT_AREA_CHANGED as any, ((areaId: AreaId) => {
 				this.setAreaActive(areaId);
-				this.refreshFileTree();
+				this.resetNavigation();
+				void this.refreshFileTree();
 			}) as any),
 		);
 
 		this.registerEvent(
 			this.app.workspace.on(FEATHER_FLAME_EVENT_TAB_CHANGED as any, () => {
-				this.refreshFileTree();
+				this.resetNavigation();
+				void this.refreshFileTree();
 			}),
 		);
 
 		this.registerEvent(
 			this.app.workspace.on('feather-flame:project-changed' as any, () => {
-				this.collapsedFoldersByKey.clear();
-				this.initializedKeys.clear();
+				this.resetNavigation();
 				this.renderProjectSelector();
-				const currentAreaId = this.plugin.areaManager.getCurrentAreaId();
-				this.renderAreaSidebar(currentAreaId);
-				this.refreshFileTree();
+				this.renderAreaSidebar(this.plugin.areaManager.getCurrentAreaId());
+				void this.refreshFileTree();
 			}),
 		);
 
-		this.registerEvent(this.app.vault.on('create', () => this.refreshFileTree()));
-		this.registerEvent(this.app.vault.on('delete', () => this.refreshFileTree()));
-		this.registerEvent(this.app.vault.on('rename', () => this.refreshFileTree()));
+		this.registerEvent(this.app.vault.on('create', () => void this.refreshFileTree()));
+		this.registerEvent(this.app.vault.on('delete', () => void this.refreshFileTree()));
+		this.registerEvent(this.app.vault.on('rename', () => void this.refreshFileTree()));
 		this.registerEvent(
 			this.app.workspace.on('active-leaf-change', (leaf) => {
 				if (leaf?.view instanceof FeatherFlameMainView) {
@@ -115,8 +176,11 @@ export class FeatherFlameSidebarView extends ItemView {
 	async onClose(): Promise<void> {
 		this.projectSelectorWrap = null;
 		this.areaSidebarEl = null;
+		this.navEl = null;
+		this.backBtn = null;
+		this.crumbsEl = null;
 		this.listEl = null;
-		this.headerTitleEl = null;
+		this.cardData.clear();
 	}
 
 	// ── Project Selector ─────────────────────────────────────────
@@ -125,11 +189,9 @@ export class FeatherFlameSidebarView extends ItemView {
 		if (!this.projectSelectorWrap) return;
 		this.projectSelectorWrap.empty();
 		renderProjectSelector(this.projectSelectorWrap, this.plugin, () => {
-			this.collapsedFoldersByKey.clear();
-			this.initializedKeys.clear();
-			const currentAreaId = this.plugin.areaManager.getCurrentAreaId();
-			this.renderAreaSidebar(currentAreaId);
-			this.refreshFileTree();
+			this.resetNavigation();
+			this.renderAreaSidebar(this.plugin.areaManager.getCurrentAreaId());
+			void this.refreshFileTree();
 		});
 	}
 
@@ -159,15 +221,56 @@ export class FeatherFlameSidebarView extends ItemView {
 		});
 	}
 
-	// ── File Tree (pod sekcją inner sidebar) ──────────────────────
+	// ── Nawigacja po folderach ───────────────────────────────────
 
-	private refreshFileTree(): void {
+	private resetNavigation(): void {
+		this.currentFolderPath = '';
+		this.cardData.clear();
+	}
+
+	private goToFolder(relativePath: string): void {
+		this.currentFolderPath = relativePath;
+		void this.refreshFileTree();
+	}
+
+	private goBack(): void {
+		const separator = this.currentFolderPath.lastIndexOf('/');
+		this.currentFolderPath = separator >= 0
+			? this.currentFolderPath.slice(0, separator)
+			: '';
+		void this.refreshFileTree();
+	}
+
+	private renderBreadcrumbs(baseRelPath: string | null): void {
+		if (!this.crumbsEl) return;
+		this.crumbsEl.empty();
+		if (this.backBtn) {
+			this.backBtn.classList.toggle('is-hidden', !this.currentFolderPath);
+		}
+
+		const labels: string[] = [
+			baseRelPath ? `Pliki: ${baseRelPath.split('/').pop() ?? baseRelPath}` : 'Pliki',
+			...this.currentFolderPath.split('/').filter(Boolean),
+		];
+
+		labels.forEach((label, index) => {
+			if (index > 0) {
+				this.crumbsEl!.createSpan({ cls: 'feather-flame-browser-crumb-sep', text: '›' });
+			}
+			this.crumbsEl!.createSpan({ cls: 'feather-flame-browser-crumb', text: label });
+		});
+	}
+
+	// ── Odświeżanie panelu ───────────────────────────────────────
+
+	private async refreshFileTree(): Promise<void> {
 		if (!this.listEl) return;
-		this.listEl.empty();
+		const token = ++this.refreshToken;
 
 		const project = this.plugin.projectManager.getActiveProject();
 		if (!project?.rootFolder) {
-			if (this.headerTitleEl) this.headerTitleEl.setText('Pliki');
+			this.renderBreadcrumbs(null);
+			this.listEl.empty();
 			this.listEl.createDiv({
 				cls: 'feather-flame-browser-empty',
 				text: 'Wybierz aktywną książkę w selektorze projektów, aby przeglądać pliki.',
@@ -179,49 +282,51 @@ export class FeatherFlameSidebarView extends ItemView {
 		const currentAreaId = this.plugin.areaManager.getCurrentAreaId();
 		const currentTabId = this.plugin.areaManager.getActiveTabForArea(currentAreaId);
 		const activeTab = getActiveTab(currentAreaId, currentTabId);
-		const tabId = activeTab?.id ?? '';
+		const baseRelPath = this.getAssignedFolderForTab(projectRoot, activeTab?.id ?? '');
 
-		// Sprawdź czy podzakładka ma przypisany folder w książce
-		const targetFolderRelPath = this.getAssignedFolderForTab(projectRoot, tabId);
+		this.renderBreadcrumbs(baseRelPath);
 
-		// Tytuł sekcji plików w sidebarze
-		if (this.headerTitleEl) {
-			if (targetFolderRelPath) {
-				this.headerTitleEl.setText(`Pliki: ${targetFolderRelPath}`);
-			} else if (activeTab?.label) {
-				this.headerTitleEl.setText(`Pliki: ${activeTab.label}`);
-			} else {
-				this.headerTitleEl.setText(project.title ? `Pliki: ${project.title}` : 'Pliki');
-			}
-		}
+		// Statystyki kolumn (owner, podkolumny, definicje, komórki) liczymy
+		// tym samym readerem co PlotGrid — karty są z nimi spójne.
+		this.cardData = await this.loadCardData(project.filePath, projectRoot);
+		if (token !== this.refreshToken) return;
 
-		const { files, folders } = this.getProjectFilesAndFolders(projectRoot, targetFolderRelPath);
+		this.listEl.empty();
+		const basePath = baseRelPath ? `${projectRoot}/${baseRelPath}` : projectRoot;
+		const currentPath = this.currentFolderPath
+			? `${basePath}/${this.currentFolderPath}`
+			: basePath;
+		const currentNorm = normalizePath(currentPath);
 
-		if (files.length === 0 && folders.length === 0) {
+		const folders = this.app.vault.getAllLoadedFiles()
+			.filter((item): item is TFolder =>
+				item instanceof TFolder && normalizePath(item.parent?.path ?? '') === currentNorm)
+			.sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+
+		const files = this.app.vault.getMarkdownFiles()
+			.filter(file => normalizePath(file.parent?.path ?? '') === currentNorm)
+			.sort((a, b) => a.basename.localeCompare(b.basename, 'pl'));
+
+		if (folders.length === 0 && files.length === 0) {
 			this.listEl.createDiv({
 				cls: 'feather-flame-browser-empty',
-				text: targetFolderRelPath
-					? `Brak plików w folderze "${targetFolderRelPath}".`
-					: `Brak plików w książce "${project.title}".`,
+				text: this.currentFolderPath
+					? `Folder "${this.currentFolderPath}" jest pusty.`
+					: 'Brak plików i folderów w tej książce.',
 			});
 			return;
 		}
 
-		const collapseKey = `${currentAreaId}:${tabId}`;
-		if (!this.initializedKeys.has(collapseKey)) {
-			this.initializeCollapsedFolders(collapseKey, files, projectRoot, targetFolderRelPath, folders);
-			this.initializedKeys.add(collapseKey);
+		for (const folder of folders) {
+			const relativePath = this.currentFolderPath
+				? `${this.currentFolderPath}/${folder.name}`
+				: folder.name;
+			this.renderFolderItem(folder, relativePath);
 		}
 
-		// Upewnij się, że przypisany folder jest automatycznie rozwinięty
-		if (targetFolderRelPath) {
-			const collapsed = this.collapsedFoldersByKey.get(collapseKey);
-			if (collapsed) {
-				collapsed.delete(targetFolderRelPath);
-			}
+		for (const file of files) {
+			this.renderFileCard(file);
 		}
-
-		this.renderTree(this.listEl, files, projectRoot, collapseKey, folders);
 	}
 
 	private getAssignedFolderForTab(projectRoot: string, tabId: string): string | null {
@@ -256,194 +361,204 @@ export class FeatherFlameSidebarView extends ItemView {
 		return candidates[0] ?? null;
 	}
 
-	private getProjectFilesAndFolders(
-		projectRoot: string,
-		targetFolderRelPath: string | null,
-	): { files: TFile[]; folders: TFolder[] } {
-		const normalizedRoot = projectRoot.replace(/\\/g, '/').replace(/\/$/, '').toLowerCase();
-		const allMarkdown = this.app.vault.getMarkdownFiles();
-		const allLoaded = this.app.vault.getAllLoadedFiles();
-		const allFolders = allLoaded.filter((f): f is TFolder => f instanceof TFolder);
+	// ── Statystyki do kart ───────────────────────────────────────
 
-		const filterPrefix = targetFolderRelPath
-			? `${normalizedRoot}/${targetFolderRelPath.toLowerCase()}/`
-			: null;
-		const exactTargetFolder = targetFolderRelPath
-			? `${normalizedRoot}/${targetFolderRelPath.toLowerCase()}`
+	private async loadCardData(bookPath: string, projectRoot: string): Promise<Map<string, FileCardData>> {
+		const result = new Map<string, FileCardData>();
+		const bookFile = this.plugin.bookConfigService?.getBookFile(bookPath);
+		const bookConfig = bookFile
+			? this.plugin.bookConfigService.getConfigFromCache(bookFile)
 			: null;
 
-		const files = allMarkdown.filter(f => {
-			const p = f.path.replace(/\\/g, '/').toLowerCase();
-			if (filterPrefix && exactTargetFolder) {
-				return p.startsWith(filterPrefix) || p === exactTargetFolder;
-			}
-			return p.startsWith(normalizedRoot + '/') || p === normalizedRoot;
+		const folders: Partial<Record<string, string[]>> = {};
+		for (const role of BOOK_ROLES) {
+			const folder = bookConfig?.folders?.[role];
+			if (folder) folders[role] = [folder];
+		}
+
+		const reader = new PlotGridReader(this.app, projectRoot, {
+			folders,
+			systemFieldMap: bookConfig?.systemFieldMap,
+			fieldMappings: bookConfig?.fieldMappings ?? [],
 		});
 
-		const folders = allFolders.filter(f => {
-			const p = f.path.replace(/\\/g, '/').toLowerCase();
-			if (filterPrefix && exactTargetFolder) {
-				return p === exactTargetFolder || p.startsWith(filterPrefix);
-			}
-			return p.startsWith(normalizedRoot + '/');
-		});
+		const beats = await reader.readBeats();
+		const arcs = await reader.readArcs();
+		const subplots = reader.readSubplots();
+		const mechanics = reader.readMechanics();
 
+		this.addColumnStats(result, arcs, beats, 'arc');
+		this.addColumnStats(result, subplots, beats, 'subplot');
+		this.addColumnStats(result, mechanics, beats, 'mechanic');
+		return result;
+	}
+
+	private addColumnStats(
+		target: Map<string, FileCardData>,
+		columns: GridColumn[],
+		beats: Beat[],
+		columnType: ColumnType,
+	): void {
+		for (const column of columns) {
+			const visible = visibleColumnSubcolumns(column);
+			const leaves: Array<string | null> = visible.length > 0 ? visible.map(s => s.slug) : [null];
+
+			let filled = 0;
+			for (const beat of beats) {
+				for (const sub of leaves) {
+					if (cellValue(beat, column.id, sub, columnType).length > 0) filled++;
+				}
+			}
+
+			target.set(column.filePath, {
+				title: column.nazwa,
+				color: column.kolor,
+				owner: 'owner' in column ? column.owner : undefined,
+				subcolumns: visible.length,
+				definitions: 'definitions' in column
+					? Object.keys(column.definitions ?? {}).length
+					: 0,
+				filled,
+				total: beats.length * leaves.length,
+				columnType,
+			});
+		}
+	}
+
+	private getGenericCardData(file: TFile): FileCardData {
+		const fm = (this.app.metadataCache.getFileCache(file)?.frontmatter ?? {}) as Record<string, unknown>;
+		const rawTitle = asText(fm['nazwa']) ?? asText(fm['name'])
+			?? asText(fm['title']) ?? asText(fm['Title']) ?? file.basename;
+		const owner = asText(fm['owner']) ?? asText(fm['Owner']);
+		const definitions = fm['definicje'];
 		return {
-			files: files.sort((a, b) => a.path.localeCompare(b.path)),
-			folders: folders.sort((a, b) => a.path.localeCompare(b.path)),
+			title: rawTitle.replace(/^w[aą]tek\s*-\s*/i, ''),
+			color: asText(fm['kolor']) ?? asText(fm['color']) ?? '#c9a24a',
+			owner: owner ? linkAlias(owner) : undefined,
+			subcolumns: asList(fm['podkolumny']).length || asList(fm['subcolumns']).length,
+			definitions: definitions && typeof definitions === 'object' && !Array.isArray(definitions)
+				? Object.keys(definitions as Record<string, unknown>).length
+				: 0,
+			filled: 0,
+			total: 0,
 		};
 	}
 
-	private buildFileTree(files: TFile[], rootFolder: string, folders?: TFolder[]): FileTreeNode {
-		const root: FileTreeNode = { files: [], children: new Map() };
-		const normalizedRoot = rootFolder.replace(/\\/g, '/').replace(/\/$/, '');
+	// ── Renderowanie ─────────────────────────────────────────────
 
-		// Najpierw zarejestruj foldery
-		if (folders) {
-			for (const folder of folders) {
-				const folderClean = folder.path.replace(/\\/g, '/');
-				const relativePath = folderClean.slice(normalizedRoot.length + 1);
-				if (!relativePath) continue;
-				const parts = relativePath.split('/');
-				let node = root;
-				for (const part of parts) {
-					if (!node.children.has(part)) {
-						node.children.set(part, { files: [], children: new Map() });
-					}
-					node = node.children.get(part)!;
-				}
-			}
+	private renderFolderItem(folder: TFolder, relativePath: string): void {
+		if (!this.listEl) return;
+		const item = this.listEl.createDiv('feather-flame-folder-item');
+		item.setAttribute('data-folder-path', relativePath);
+		setIcon(item.createSpan({ cls: 'feather-flame-folder-chevron' }), 'chevron-right');
+		setIcon(item.createSpan({ cls: 'feather-flame-folder-icon' }), 'folder');
+		item.createSpan({ cls: 'feather-flame-folder-name', text: folder.name });
+
+		const fileCount = this.app.vault.getMarkdownFiles()
+			.filter(file => normalizePath(file.parent?.path ?? '') === normalizePath(folder.path)).length;
+		if (fileCount > 0) {
+			item.createSpan({ cls: 'feather-flame-folder-count', text: String(fileCount) });
 		}
 
-		// Dodaj pliki
-		for (const file of files) {
-			const fileClean = file.path.replace(/\\/g, '/');
-			const relativePath = rootFolder
-				? fileClean.slice(normalizedRoot.length + 1)
-				: fileClean;
-			const parts = relativePath.split('/');
-			let node = root;
-
-			for (let i = 0; i < parts.length - 1; i++) {
-				const folderName = parts[i]!;
-				if (!node.children.has(folderName)) {
-					node.children.set(folderName, { files: [], children: new Map() });
-				}
-				node = node.children.get(folderName)!;
-			}
-			node.files.push(file);
-		}
-		return root;
+		item.addEventListener('click', () => this.goToFolder(relativePath));
 	}
 
-	private initializeCollapsedFolders(
-		collapseKey: string,
-		files: TFile[],
-		rootFolder: string,
-		targetFolderRelPath: string | null,
-		folders?: TFolder[],
-	): void {
-		const collapsed = new Set<string>();
-		this.collapsedFoldersByKey.set(collapseKey, collapsed);
-		const tree = this.buildFileTree(files, rootFolder, folders);
-		this.collectFolderPaths(collapsed, tree, '');
+	private renderFileCard(file: TFile): void {
+		if (!this.listEl) return;
+		const data = this.cardData.get(file.path) ?? this.getGenericCardData(file);
+		const isActive = this.app.workspace.getActiveFile()?.path === file.path;
 
-		// Jeśli podzakładka ma przypisany folder, upewnij się że ten główny folder jest rozwinięty
-		if (targetFolderRelPath) {
-			collapsed.delete(targetFolderRelPath);
-		}
-	}
-
-	private collectFolderPaths(set: Set<string>, node: FileTreeNode, prefix: string): void {
-		for (const [name, child] of node.children.entries()) {
-			const path = prefix ? `${prefix}/${name}` : name;
-			set.add(path);
-			this.collectFolderPaths(set, child, path);
-		}
-	}
-
-	private renderTree(
-		container: HTMLElement,
-		files: TFile[],
-		rootFolder: string,
-		collapseKey: string,
-		folders?: TFolder[],
-	): void {
-		const tree = this.buildFileTree(files, rootFolder, folders);
-		this.renderTreeNode(container, tree, '', collapseKey);
-	}
-
-	private renderTreeNode(
-		container: HTMLElement,
-		node: FileTreeNode,
-		folderPath: string,
-		collapseKey: string,
-	): void {
-		const collapsed = this.collapsedFoldersByKey.get(collapseKey) ?? new Set();
-
-		for (const file of node.files) {
-			this.renderFileItem(container, file);
-		}
-
-		const sortedFolders = Array.from(node.children.keys()).sort((a, b) => a.localeCompare(b));
-
-		for (const folderName of sortedFolders) {
-			const child = node.children.get(folderName)!;
-			const fullPath = folderPath ? `${folderPath}/${folderName}` : folderName;
-			const isCollapsed = collapsed.has(fullPath);
-
-			const folderEl = container.createDiv('feather-flame-folder-item');
-			folderEl.setAttribute('data-folder-path', fullPath);
-
-			const chevronEl = folderEl.createSpan({ cls: 'feather-flame-folder-chevron' });
-			setIcon(chevronEl, isCollapsed ? 'chevron-right' : 'chevron-down');
-
-			setIcon(folderEl.createSpan({ cls: 'feather-flame-folder-icon' }), 'folder');
-			folderEl.createSpan({ cls: 'feather-flame-folder-name', text: folderName });
-
-			folderEl.addEventListener('click', () => this.toggleFolder(fullPath, collapseKey));
-
-			const childrenEl = container.createDiv('feather-flame-folder-children');
-			if (isCollapsed) childrenEl.style.display = 'none';
-
-			this.renderTreeNode(childrenEl, child, fullPath, collapseKey);
-		}
-	}
-
-	private toggleFolder(folderPath: string, collapseKey: string): void {
-		const collapsed = this.collapsedFoldersByKey.get(collapseKey);
-		if (!collapsed) return;
-
-		if (collapsed.has(folderPath)) {
-			collapsed.delete(folderPath);
-		} else {
-			collapsed.add(folderPath);
-		}
-		this.refreshFileTree();
-	}
-
-	private renderFileItem(container: HTMLElement, file: TFile): void {
-		const activeFile = this.app.workspace.getActiveFile();
-		const isActive = activeFile?.path === file.path;
-
-		const item = container.createDiv({
-			cls: `feather-flame-file-item${isActive ? ' is-active' : ''}`,
+		const card = this.listEl.createDiv({
+			cls: `feather-flame-file-card${isActive ? ' is-active' : ''}`,
 			attr: { 'data-path': file.path },
 		});
 
-		setIcon(item.createSpan({ cls: 'feather-flame-file-icon' }), 'file-text');
-		item.createSpan({ cls: 'feather-flame-file-name', text: file.basename });
+		const head = card.createDiv('feather-flame-file-card-head');
+		const colorEl = head.createSpan({ cls: 'feather-flame-file-card-color' });
+		colorEl.style.background = data.color;
+		head.createSpan({ cls: 'feather-flame-file-card-title', text: data.title });
 
-		item.addEventListener('click', (e) => {
-			this.app.workspace.openLinkText(file.path, '', e.ctrlKey || e.metaKey);
+		const info = [
+			data.owner ? `owner: ${data.owner}` : null,
+			data.subcolumns > 0 ? `podkolumny: ${data.subcolumns}` : 'bez podkolumn',
+			data.definitions > 0 ? `definicje: ${data.definitions}` : null,
+		].filter(Boolean);
+		if (info.length > 0) {
+			card.createDiv({ cls: 'feather-flame-file-card-subinfo', text: info.join(' · ') });
+		}
+		if (data.total > 0) {
+			card.createDiv({
+				cls: 'feather-flame-file-card-progress',
+				text: `${data.filled} z ${data.total} komórek wypełnionych`,
+			});
+		}
+
+		card.addEventListener('click', (event: MouseEvent) => {
+			if (data.columnType && this.isColumnSelectTab()) {
+				this.selectColumnInPlotGrid(file);
+				return;
+			}
+			this.openFile(file, event.ctrlKey || event.metaKey);
 		});
+
+		card.addEventListener('contextmenu', (event: MouseEvent) => {
+			event.preventDefault();
+			event.stopPropagation();
+			this.showFileMenu(event, file, data);
+		});
+	}
+
+	private isColumnSelectTab(): boolean {
+		const areaId = this.plugin.areaManager.getCurrentAreaId();
+		if (areaId !== 'plotgrid') return false;
+		const tabId = this.plugin.areaManager.getActiveTabForArea(areaId);
+		return COLUMN_SELECT_TABS.has(tabId);
+	}
+
+	private selectColumnInPlotGrid(file: TFile): void {
+		this.app.workspace.trigger(
+			FEATHER_FLAME_EVENT_SELECT_COLUMN as any,
+			{ filePath: file.path } as any,
+		);
+	}
+
+	private openFile(file: TFile, newTab: boolean = false): void {
+		void this.app.workspace.openLinkText(file.path, '', newTab);
+	}
+
+	private showFileMenu(event: MouseEvent, file: TFile, data: FileCardData): void {
+		const menu = new Menu();
+		menu.addItem(item => item
+			.setTitle('Otwórz plik')
+			.setIcon('file-text')
+			.onClick(() => this.openFile(file, true)));
+		menu.addItem(item => item
+			.setTitle('Otwórz w podziale')
+			.setIcon('columns-2')
+			.onClick(() => void this.app.workspace.openLinkText(file.path, '', 'split')));
+		menu.addItem(item => item
+			.setTitle('Otwórz w nowym oknie')
+			.setIcon('window')
+			.onClick(() => void this.app.workspace.openLinkText(file.path, '', 'window')));
+		menu.addSeparator();
+		if (data.columnType) {
+			menu.addItem(item => item
+				.setTitle('Wybierz w PlotGridzie')
+				.setIcon('layout-grid')
+				.onClick(() => this.selectColumnInPlotGrid(file)));
+		}
+		menu.addItem(item => item
+			.setTitle('Kopiuj ścieżkę pliku')
+			.setIcon('link')
+			.onClick(() => void navigator.clipboard.writeText(file.path)));
+		menu.showAtMouseEvent(event);
 	}
 
 	private highlightActiveFile(): void {
 		if (!this.listEl) return;
-		const activeFile = this.app.workspace.getActiveFile();
-		this.listEl.querySelectorAll('.feather-flame-file-item').forEach(el => {
-			el.classList.toggle('is-active', el.getAttribute('data-path') === activeFile?.path);
+		const activePath = this.app.workspace.getActiveFile()?.path;
+		this.listEl.querySelectorAll('.feather-flame-file-card').forEach(el => {
+			el.classList.toggle('is-active', el.getAttribute('data-path') === activePath);
 		});
 	}
 }

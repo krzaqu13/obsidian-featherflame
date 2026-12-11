@@ -6,6 +6,12 @@
 import { App, TFile } from 'obsidian';
 import type FeatherFlamePlugin from '../main';
 import { removeRecordKey, renameRecordKey } from './arcDefinitionLogic';
+import {
+	formatPodkolumnaEntry,
+	normalizeSubcolumnName,
+	parsePodkolumnyList,
+	uniqueSubcolumnSlug,
+} from './beatSectionsLogic';
 
 const BACKUP_ROOT = '.feather-flame/backups';
 
@@ -116,13 +122,20 @@ export class ArcDefinitionWriter {
 			if (update.lustro !== undefined) writeMap('lustro', update.lustro);
 
 			if (update.addAsSubcolumn) {
-				const subs = Array.isArray(fm['podkolumny']) ? fm['podkolumny'].map(String) : [];
-				if (!subs.includes(trimmed)) fm['podkolumny'] = [...subs, trimmed];
-				if (Array.isArray(fm['hidden_subcolumns'])) {
-					const filtered = fm['hidden_subcolumns'].map(String).filter(item => item !== trimmed);
-					if (filtered.length > 0) fm['hidden_subcolumns'] = filtered;
-					else delete fm['hidden_subcolumns'];
-				}
+				const parsed = parsePodkolumnyList(fm['podkolumny'], fm['hidden_subcolumns']);
+				const targetNorm = normalizeSubcolumnName(trimmed);
+				const existing = parsed.subcolumns.find(
+					s => normalizeSubcolumnName(s.label) === targetNorm || s.slug === trimmed,
+				);
+				const sub = existing ?? {
+					slug: uniqueSubcolumnSlug(trimmed, parsed.subcolumns.map(s => s.slug)),
+					label: trimmed,
+				};
+				const nextList = existing ? parsed.subcolumns : [...parsed.subcolumns, sub];
+				fm['podkolumny'] = nextList.map(formatPodkolumnaEntry);
+				const filteredHidden = parsed.hiddenSlugs.filter(slug => slug !== sub.slug);
+				if (filteredHidden.length > 0) fm['hidden_subcolumns'] = filteredHidden;
+				else delete fm['hidden_subcolumns'];
 			}
 		});
 	}

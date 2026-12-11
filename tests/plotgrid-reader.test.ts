@@ -22,7 +22,7 @@ function fakeApp(files: FakeFile[]): any {
 	};
 }
 
-test('reader stosuje mapowanie pól beatu do komórek i zdarzeń sekretów', () => {
+test('reader stosuje mapowanie pól beatu do komórek i zdarzeń sekretów', async () => {
 	const files: FakeFile[] = [{
 		path: 'K/Beaty/01 - Hook.md',
 		basename: '01 - Hook',
@@ -42,12 +42,12 @@ test('reader stosuje mapowanie pól beatu do komórek i zdarzeń sekretów', () 
 		],
 	});
 
-	const [beat] = reader.readBeats();
+	const [beat] = await reader.readBeats();
 	assert.deepEqual(beat?.cells['arc_merharin_Kłamstwo'], ['Pierwszy akapit', 'Drugi akapit']);
 	assert.deepEqual(beat?.sekretPelne, ['S4']);
 });
 
-test('reader honoruje field_map_<Pole> z książki', () => {
+test('reader honoruje field_map_<Pole> z książki', async () => {
 	const files: FakeFile[] = [{
 		path: 'K/Beaty/01.md',
 		basename: '01',
@@ -57,7 +57,7 @@ test('reader honoruje field_map_<Pole> z książki', () => {
 		systemFieldMap: { StoryTension: 'Napięcie' },
 	});
 
-	assert.equal(reader.readBeats()[0]?.tension, 7);
+	assert.equal((await reader.readBeats())[0]?.tension, 7);
 });
 
 test('reader czyta definicje z mapy YAML razem ze statusem, lustrem i uwagami', async () => {
@@ -88,7 +88,7 @@ test('reader czyta definicje z mapy YAML razem ze statusem, lustrem i uwagami', 
 	assert.equal(arc?.lustro?.['Kłamstwo'], 'Ten sam korzeń po obu stronach.');
 });
 
-test('reader nadaje pierwszeństwo folderom z pliku książki', () => {
+test('reader nadaje pierwszeństwo folderom z pliku książki', async () => {
 	const files: FakeFile[] = [
 		{
 			path: 'K/Vlastni/01.md',
@@ -105,10 +105,10 @@ test('reader nadaje pierwszeństwo folderom z pliku książki', () => {
 		folders: { beats: ['Vlastni'] },
 	});
 
-	assert.deepEqual(reader.readBeats().map(beat => beat.name), ['01']);
+	assert.deepEqual((await reader.readBeats()).map(beat => beat.name), ['01']);
 });
 
-test('reader mapuje atrybuty wiersza, tryb block i zbiera extraFields', () => {
+test('reader mapuje atrybuty wiersza, tryb block i zbiera extraFields', async () => {
 	const files: FakeFile[] = [{
 		path: 'K/Beaty/04 - Hook.md',
 		basename: '04 - Hook',
@@ -129,9 +129,89 @@ test('reader mapuje atrybuty wiersza, tryb block i zbiera extraFields', () => {
 		],
 	});
 
-	const [beat] = reader.readBeats();
+	const [beat] = await reader.readBeats();
 	assert.equal(beat?.mappedAttributes?.['FazaLokacja']?.label, 'Faza / lokacja');
 	assert.equal(beat?.mappedAttributes?.['FazaLokacja']?.value, 'Poza barierami');
 	assert.deepEqual(beat?.cells['mechanic_wydarzenia'], ['Pierwszy akapit\nDrugi akapit']);
 	assert.equal(beat?.extraFields?.['DoWymyslenia'], '[?] Kto jest delegatem?');
+});
+
+test('reader wczytuje rozszerzone pola sekretów (Odsłony) i fallback tytułu', () => {
+	const files: FakeFile[] = [
+		{
+			path: 'K/Sekrety/S1 - Zasada.md',
+			basename: 'S1 - Zasada',
+			frontmatter: {
+				Class: 'Secret',
+				Etap: 'Zasada',
+				prawda: 'Czytelnik poznaje organizację stopniowo.',
+				Jak: 'Wzór: Daredevil.',
+				StatusZrodla: 'PEWNE',
+			},
+		},
+		{
+			path: 'K/Sekrety/S4 - Odsłona 1.md',
+			basename: 'S4 - Odsłona 1',
+			frontmatter: {
+				Class: 'Secret',
+				Etap: '1',
+				PytanieCzytelnika: 'Czego chce organizacja?',
+				Beat: 'Hook, Calling',
+				WymiarIUwagi: 'Wymiar: cel',
+				StatusZrodla: 'CZĘŚCIOWO',
+			},
+		},
+	];
+
+	const secrets = new PlotGridReader(fakeApp(files), 'K').readSecrets();
+	assert.equal(secrets[0]?.tytul, 'Zasada');
+	assert.equal(secrets[0]?.jak, 'Wzór: Daredevil.');
+	assert.equal(secrets[0]?.statusZrodla, 'pewne');
+
+	assert.equal(secrets[1]?.tytul, 'Czego chce organizacja?');
+	assert.equal(secrets[1]?.beatRef, 'Hook, Calling');
+	assert.equal(secrets[1]?.wymiarIUwagi, 'Wymiar: cel');
+	assert.equal(secrets[1]?.statusZrodla, 'czesciowo');
+});
+
+test('reader wczytuje Class: Character razem z dynamicznymi polami RolaWLuku*', () => {
+	const files: FakeFile[] = [{
+		path: 'K/Postacie/Vaelthar.md',
+		basename: 'Vaelthar',
+		frontmatter: {
+			Class: 'Character',
+			name: 'Vaelthar (przywódca Zamaskowanych)',
+			RolaWLukuMerharina: 'Antagonista w masce.',
+			RolaWLukuVaelthara: 'Lustro Merharina.',
+			PewneFakty: 'Manipulowany przez Cień.',
+			StatusZrodla: 'CZĘŚCIOWO',
+			DoWymyslenia: '[?] Pseudonim w pierwszej połowie.',
+		},
+	}];
+
+	const [ch] = new PlotGridReader(fakeApp(files), 'K').readCharacters();
+	assert.equal(ch?.name, 'Vaelthar (przywódca Zamaskowanych)');
+	assert.equal(ch?.roleWLukach['RolaWLukuMerharina'], 'Antagonista w masce.');
+	assert.equal(ch?.roleWLukach['RolaWLukuVaelthara'], 'Lustro Merharina.');
+	assert.equal(ch?.statusZrodla, 'czesciowo');
+	assert.equal(ch?.doWymyslenia, '[?] Pseudonim w pierwszej połowie.');
+});
+
+test('reader wczytuje tablicę Zastępuje w plikach Decision bez obcinania', () => {
+	const files: FakeFile[] = [{
+		path: 'K/Decyzje/42.md',
+		basename: '42',
+		frontmatter: {
+			Class: 'Decision',
+			Id: '42',
+			Pytanie: 'Wydarzenie Hooka',
+			Status: 'ROZSTRZYGNIĘTE',
+			Data: '06-12-2026',
+			Zastępuje: ['34', '35'],
+		},
+	}];
+
+	const [dec] = new PlotGridReader(fakeApp(files), 'K').readDecisions();
+	assert.deepEqual(dec?.zastepuje, ['34', '35']);
+	assert.equal(dec?.data, '06-12-2026');
 });

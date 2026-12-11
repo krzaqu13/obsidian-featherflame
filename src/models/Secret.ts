@@ -1,5 +1,7 @@
+import type { EntryConfidence } from './EntryConfidence';
+
 /**
- * Secret — tajemnica/sekret narracyjny.
+ * Secret — tajemnica/sekret/odsłona narracyjna.
  * Plik w folderze Sekrety/ z Class: Secret.
  * Basename pliku = id sekretu (np. "S1").
  */
@@ -26,8 +28,20 @@ export interface Secret {
 	 * false = wyłącza ostrzeżenie "odsłona bez zasiewu".
 	 */
 	zasiewWymagany: boolean;
-	/** Status sekretu: 'approved' | 'proposed' | 'open'. */
+	/** Status sekretu: 'approved' | 'proposed' | 'open' / 'zatw' | 'prop' | 'otwarte'. */
 	status?: string;
+	/** Etap odsłony (np. "Zasada", "Ramy", "1".."6"). */
+	etap?: string;
+	/** Pytanie czytelnika napędzające odsłonę (pole `PytanieCzytelnika`). */
+	pytanieCzytelnika?: string;
+	/** Jak i przez jakie zderzenie odsłona trafia do czytelnika (pole `Jak`). */
+	jak?: string;
+	/** Tekstowe wskazanie beatów z pliku sekretu (np. "Hook, Calling, 8.01–12.01"). */
+	beatRef?: string;
+	/** Wymiar i uwagi dodatkowe (pole `WymiarIUwagi`). */
+	wymiarIUwagi?: string;
+	/** Poziom pewności źródła (pole `StatusZrodla`: PEWNE/CZĘŚCIOWO/ROBOCZE/PUSTE). */
+	statusZrodla?: EntryConfidence;
 }
 
 /** Rodzaj zdarzenia sekretu w beacie. */
@@ -38,9 +52,9 @@ export type SecretEventCode = 'S' | 'P' | 'R' | 'U';
 
 /** Polskie etykiety zdarzeń (pełne). */
 export const SECRET_EVENT_LABELS: Record<SecretEventKind, string> = {
-	zasiew: 'zasiew',
-	czesciowo: 'częściowo',
-	pelne: 'pełna',
+	zasiew:     'zasiew',
+	czesciowo:  'częściowo',
+	pelne:      'pełna',
 	podwazenie: 'podważenie',
 };
 
@@ -49,16 +63,16 @@ export const SECRET_EVENT_ORDER: SecretEventKind[] = ['zasiew', 'czesciowo', 'pe
 
 /** Kody literowe na chipach S/P/R/U. */
 export const SECRET_EVENT_CODES: Record<SecretEventKind, SecretEventCode> = {
-	zasiew: 'S',
-	czesciowo: 'P',
-	pelne: 'R',
+	zasiew:     'S',
+	czesciowo:  'P',
+	pelne:      'R',
 	podwazenie: 'U',
 };
 
 /** Wyświetlane etykiety chipów (z dużej litery). */
 export const SECRET_EVENT_CHIP_LABELS: Record<SecretEventKind, string> = {
-	zasiew: 'Zasiew',
-	czesciowo: 'Częściowo',
-	pelne: 'Pełna',
+	zasiew:     'Zasiew',
+	czesciowo:  'Częściowo',
+	pelne:      'Pełna',
 	podwazenie: 'Podważenie',
 };

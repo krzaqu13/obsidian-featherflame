@@ -1,29 +1,13 @@
 import type { BeatDefinition, BeatLibraryItem, LoadedBeatTab, StoryBeatsSettings } from './StoryBeats';
 
-export const BLANK_CUSTOM_BEATS: BeatDefinition[] = [
-	{ name: 'Kapitan', act: 1, purpose: 'Wprowadzenie protagonisty i status quo.' },
-	{ name: 'Ostatnia kropla', act: 1, purpose: 'Incydent inicjujący, który burzy równowagę.' },
-	{ name: 'Odrzucenie', act: 1, purpose: 'Wahanie, próba uniknięcia nieuchronnego powołania.' },
-	{ name: 'Organizacja', act: 1, purpose: 'Zgromadzenie zasobów, sojuszników lub planu.' },
-	{ name: 'Między młotem a kowadłem', act: 1, purpose: 'Przekroczenie progu aktu pierwszego i punkt bez powrotu.' },
-	{ name: 'Pęknięcia', act: 2, purpose: 'Pierwsze rysy na początkowym planie i wzrost presji.' },
-	{ name: 'Człowiek który przeżył', act: 2, purpose: 'Konfrontacja z przeszłością lub poprzednią ofiarą.' },
-	{ name: 'Lustro', act: 2, purpose: 'Punkt centralny (midpoint) – prawda wychodzi na jaw.' },
-	{ name: 'Który z nas miał rację', act: 2, purpose: 'Rozłam w zespole, konflikt wartości i wątpliwości.' },
-	{ name: 'Z wyboru', act: 2, purpose: 'Kryzys, wszystko stracone, świadoma decyzja o dalszej walce.' },
-	{ name: 'Wszystkie fragmenty', act: 3, purpose: 'Synteza wiedzy i przygotowanie do ostatecznego starcia.' },
-	{ name: 'Bez dobrego wyjścia', act: 3, purpose: 'Kulminacja – poświęcenie i nieodwracalny wybór.' },
-	{ name: 'Choć cień nadziei', act: 3, purpose: 'Rozwiązanie, nowy porządek świata i powrót odmienionego bohatera.' },
-];
+export const CUSTOM_BEAT_MODEL_DESC = `Starts empty with no pre-assigned beat files so you can design your own structure from scratch.
 
-export const BLANK_CUSTOM_DESC = `Starts empty so you can design your own structure from scratch.
+Use it when none of the library lenses match your process, when importing existing beat files, or when you want a project-specific model.
 
-Use it when none of the library lenses match your process or you want a project-specific model.
-
-Best for: custom beat design, experimentation, hybrid structures, teaching your own method
+Best for: custom beat design, imported manuscripts, hybrid structures, teaching your own method
 Momentum profile: author-defined
 
-Start with at least 3 beats. Name each beat by function, not theme. Use a clear progression such as opening → pressure → shift. Add or reorder beats only when each one serves a distinct structural purpose.`;
+Add beats, set their names, acts, descriptions, and order freely.`;
 
 export const HEROS_JOURNEY_BEATS: BeatDefinition[] = [
 	{ name: 'Ordinary World', act: 1, purpose: 'The hero\'s normal life before the adventure begins.' },
@@ -129,13 +113,13 @@ Momentum profile: hook → framing → development → payoff`;
 
 export const ALL_LIBRARY_ITEMS: BeatLibraryItem[] = [
 	{
-		id: 'blank',
-		kind: 'blank',
-		category: 'blank',
-		icon: 'square',
-		name: 'Blank custom',
-		description: BLANK_CUSTOM_DESC,
-		beats: BLANK_CUSTOM_BEATS,
+		id: 'custom',
+		kind: 'custom',
+		category: 'custom',
+		icon: 'sliders',
+		name: 'Custom',
+		description: CUSTOM_BEAT_MODEL_DESC,
+		beats: [],
 		config: {
 			beatYamlAdvanced: 'status: draft\npov:\nlocation:\nconflict:',
 		},
@@ -203,13 +187,13 @@ export const ALL_LIBRARY_ITEMS: BeatLibraryItem[] = [
 ];
 
 export function createDefaultStoryBeatsSettings(): StoryBeatsSettings {
-	const blankTab: LoadedBeatTab = {
-		tabId: 'tab_blank_custom',
-		sourceKind: 'blank',
-		sourceId: 'blank',
-		name: 'Blank custom',
-		description: BLANK_CUSTOM_DESC,
-		beats: JSON.parse(JSON.stringify(BLANK_CUSTOM_BEATS)),
+	const customTab: LoadedBeatTab = {
+		tabId: 'tab_custom',
+		sourceKind: 'custom',
+		sourceId: 'custom',
+		name: 'Custom',
+		description: CUSTOM_BEAT_MODEL_DESC,
+		beats: [],
 		config: {
 			beatYamlAdvanced: 'status: draft\npov:\nlocation:\nconflict:',
 		},
@@ -228,8 +212,8 @@ export function createDefaultStoryBeatsSettings(): StoryBeatsSettings {
 	};
 
 	return {
-		loadedTabs: [blankTab, herosJourneyTab],
-		activeTabId: blankTab.tabId,
+		loadedTabs: [customTab, herosJourneyTab],
+		activeTabId: customTab.tabId,
 		actCount: 3,
 	};
 }

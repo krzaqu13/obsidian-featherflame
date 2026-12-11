@@ -18,6 +18,7 @@ import {
 	type RepairPlan,
 	type ScanResult,
 } from '../models/BookConfig';
+import type { BeatDefinition } from '../models/StoryBeats';
 import {
 	bookConfigToFrontmatter,
 	commonParentFolder,
@@ -187,8 +188,9 @@ export class BookConfigService {
 		templateId: string,
 		systemFieldMap: Record<string, string>,
 		base?: BookFileConfig | null,
+		extras?: { customBeats?: BeatDefinition[]; beatModelName?: string },
 	): BookFileConfig {
-		return configFromDraftData(base ?? null, assignments, templateId, systemFieldMap);
+		return configFromDraftData(base ?? null, assignments, templateId, systemFieldMap, extras);
 	}
 
 	// ── Vault → dane czystej logiki ─────────────────────────────────────────
