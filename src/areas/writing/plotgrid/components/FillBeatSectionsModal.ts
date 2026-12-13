@@ -1,4 +1,5 @@
 import { App, Modal, Notice } from 'obsidian';
+import { buildModalShell, createModalSection } from './ModalShell';
 
 export interface BeatSectionFillTarget {
 	filePath: string;
@@ -20,40 +21,64 @@ export class FillBeatSectionsModal extends Modal {
 	}
 
 	private renderPreview(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.createEl('h2', { text: 'Uzupełnij sekcje beatów' });
+		let runFn = async (): Promise<void> => {};
 		const sectionCount = this.targets.reduce((sum, target) => sum + target.missingSections, 0);
-		contentEl.createEl('p', {
+		const shell = buildModalShell(this, {
+			width: 'min(620px, 94vw)',
+			icon: 'list-plus',
+			contextLabel: 'Uzupełnij sekcje beatów',
+			subLabel: `${sectionCount} brakujących sekcji`,
+			footerStatus: 'Przed zapisem powstanie kopia zapasowa',
+			onPrimaryShortcut: () => { void runFn(); },
+		});
+
+		const { bodyEl, footerActionsEl } = shell;
+		bodyEl.createDiv({
+			cls: 'ff-modal-hint-box',
 			text: `Zostanie dodanych ${sectionCount} pustych sekcji w ${this.targets.length} beatach. Przed zapisem powstanie kopia zapasowa.`,
 		});
-		const list = contentEl.createEl('ul');
+
+		const sec = createModalSection(bodyEl, 'BEATY DO UZUPEŁNIENIA', { counter: this.targets.length });
+		const list = sec.sectionEl.createDiv('ff-mgr-card-list');
 		for (const target of this.targets) {
-			list.createEl('li', {
-				text: `${target.beatName}: ${target.missingSections} sekcji`,
-			});
+			const row = list.createDiv('ff-mgr-compact-row');
+			row.createSpan({ cls: 'ff-mgr-compact-k', text: target.beatName });
+			row.createSpan({ cls: 'ff-mgr-compact-v', text: `${target.missingSections} sekcji` });
 		}
 
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		actions.createEl('button', { text: 'Anuluj' })
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
 			.addEventListener('click', () => this.close());
-		const runButton = actions.createEl('button', { text: 'Utwórz kopię i uzupełnij', cls: 'mod-cta' });
-		runButton.addEventListener('click', async () => {
+		const runButton = footerActionsEl.createEl('button', {
+			text: 'Utwórz kopię i uzupełnij (Shift+Enter)',
+			cls: 'ff-modal-btn mod-cta',
+			attr: { type: 'button' },
+		});
+		runFn = async () => {
 			runButton.disabled = true;
 			runButton.textContent = 'Przetwarzanie…';
 			try {
 				const updated = await this.onConfirm();
-				contentEl.empty();
-				contentEl.createEl('h2', { text: 'Uzupełnianie zakończone' });
-				contentEl.createEl('p', { text: `Zaktualizowano ${updated} beatów.` });
-				contentEl.createEl('button', { text: 'Zamknij', cls: 'mod-cta' })
-					.addEventListener('click', () => this.close());
+				const doneShell = buildModalShell(this, {
+					width: 'min(480px, 90vw)',
+					icon: 'check-circle-2',
+					contextLabel: 'Uzupełnianie zakończone',
+				});
+				doneShell.bodyEl.createDiv({
+					cls: 'ff-modal-hint-box',
+					text: `Zaktualizowano ${updated} beatów.`,
+				});
+				doneShell.footerActionsEl.createEl('button', {
+					text: 'Zamknij',
+					cls: 'ff-modal-btn mod-cta',
+					attr: { type: 'button' },
+				}).addEventListener('click', () => this.close());
 			} catch (error) {
 				new Notice(`Nie udało się uzupełnić sekcji: ${error instanceof Error ? error.message : String(error)}`);
 				runButton.disabled = false;
-				runButton.textContent = 'Utwórz kopię i uzupełnij';
+				runButton.textContent = 'Utwórz kopię i uzupełnij (Shift+Enter)';
 			}
-		});
+		};
+		runButton.addEventListener('click', () => { void runFn(); });
 	}
 
 	onClose(): void {

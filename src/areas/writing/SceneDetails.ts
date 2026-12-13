@@ -6,6 +6,7 @@ import {
 	TFile,
 	setIcon,
 } from 'obsidian';
+import { buildModalShell } from './plotgrid/components/ModalShell';
 import type FeatherFlamePlugin from '../../main';
 import {
 	Scene,
@@ -51,20 +52,30 @@ export class ConfirmModal extends Modal {
 	}
 
 	onOpen(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.addClass('feather-flame-confirm-modal');
+		const shell = buildModalShell(this, {
+			width: 'min(480px, 92vw)',
+			icon: 'alert-triangle',
+			contextLabel: this.titleText,
+			modalClass: 'feather-flame-confirm-modal',
+			onPrimaryShortcut: () => {
+				this.close();
+				this.onConfirm();
+			},
+		});
 
-		contentEl.createEl('h2', { text: this.titleText });
-		contentEl.createEl('p', { text: this.messageText });
+		shell.bodyEl.createDiv({ cls: 'ff-modal-hint-box', text: this.messageText });
 
-		const btnRow = contentEl.createDiv('feather-flame-modal-btn-row');
-		const cancelBtn = btnRow.createEl('button', { text: 'Anuluj', cls: 'feather-flame-modal-btn' });
+		const cancelBtn = shell.footerActionsEl.createEl('button', {
+			text: 'Anuluj',
+			cls: 'ff-modal-btn',
+			attr: { type: 'button' },
+		});
 		cancelBtn.addEventListener('click', () => this.close());
 
-		const confirmBtn = btnRow.createEl('button', {
+		const confirmBtn = shell.footerActionsEl.createEl('button', {
 			text: this.confirmLabel,
-			cls: 'feather-flame-modal-btn feather-flame-modal-btn-warning mod-warning',
+			cls: 'ff-modal-btn mod-warning',
+			attr: { type: 'button' },
 		});
 		confirmBtn.addEventListener('click', () => {
 			this.close();

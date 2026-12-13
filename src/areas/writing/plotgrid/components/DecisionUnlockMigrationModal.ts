@@ -1,5 +1,6 @@
 import { App, Modal, Notice } from 'obsidian';
 import type { Decision } from '../../../../models/Decision';
+import { buildModalShell, createModalSection } from './ModalShell';
 
 export interface DecisionUnlockMigrationPlan {
 	decision: Decision;
@@ -17,29 +18,45 @@ export class DecisionUnlockMigrationModal extends Modal {
 	}
 
 	onOpen(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.addClass('ff-pg-create-modal');
-		contentEl.createEl('h2', { text: 'Podgląd migracji „Odblokowuje”' });
-		contentEl.createEl('p', {
+		let confirmFn = async (): Promise<void> => {};
+		const shell = buildModalShell(this, {
+			width: 'min(760px, 94vw)',
+			icon: 'unlock',
+			contextLabel: 'Migracja „Odblokowuje”',
+			managerHeader: {
+				eyebrow: 'DZIENNIK DECYZJI · MIGRACJA',
+				title: 'Podgląd migracji „Odblokowuje”',
+			},
+			footerStatus: `${this.plans.length} decyzji do aktualizacji`,
+			onPrimaryShortcut: () => { void confirmFn(); },
+		});
+
+		const { bodyEl, footerActionsEl } = shell;
+		bodyEl.createDiv({
+			cls: 'ff-modal-hint-box',
 			text: 'Identyfikatory #12 i D12 trafią do listy odblokowywanych decyzji. Pozostały tekst zostanie zachowany w odblokowuje_opis.',
 		});
-		const list = contentEl.createDiv('ff-pg-decision-migration-list');
+
+		const sec = createModalSection(bodyEl, 'ZMIANY W DECYZJACH', { counter: this.plans.length });
+		const list = sec.sectionEl.createDiv('ff-mgr-card-list');
 		for (const plan of this.plans) {
-			const item = list.createDiv('ff-pg-decision-migration-item');
-			item.createEl('strong', { text: `#${plan.decision.id} — ${plan.decision.pytanie}` });
-			item.createDiv({ text: `Przed: ${plan.decision.odblokowuje.join('; ')}` });
-			item.createDiv({ text: `ID: ${plan.ids.join(', ') || 'brak'}` });
-			item.createDiv({ text: `Opis: ${plan.description || 'brak'}` });
+			const card = list.createDiv('ff-mgr-card');
+			const head = card.createDiv('ff-mgr-card-head');
+			head.createEl('strong', { text: `#${plan.decision.id} — ${plan.decision.pytanie}` });
+			const meta = card.createDiv('ff-mgr-card-meta-rows');
+			meta.createDiv({ text: `Przed: ${plan.decision.odblokowuje.join('; ') || '—'}` });
+			meta.createDiv({ text: `ID: ${plan.ids.join(', ') || 'brak'}` });
+			meta.createDiv({ text: `Opis: ${plan.description || 'brak'}` });
 		}
 
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		actions.createEl('button', { text: 'Anuluj' }).addEventListener('click', () => this.close());
-		const confirm = actions.createEl('button', {
-			text: 'Utwórz kopie i zastosuj',
-			cls: 'mod-cta',
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
+			.addEventListener('click', () => this.close());
+		const confirm = footerActionsEl.createEl('button', {
+			text: 'Utwórz kopie i zastosuj (Shift+Enter)',
+			cls: 'ff-modal-btn mod-cta',
+			attr: { type: 'button' },
 		});
-		confirm.addEventListener('click', async () => {
+		confirmFn = async () => {
 			confirm.disabled = true;
 			try {
 				await this.onConfirm(this.plans);
@@ -48,7 +65,8 @@ export class DecisionUnlockMigrationModal extends Modal {
 				new Notice(`Nie udało się zmigrować pól: ${error instanceof Error ? error.message : String(error)}`);
 				confirm.disabled = false;
 			}
-		});
+		};
+		confirm.addEventListener('click', () => { void confirmFn(); });
 	}
 
 	onClose(): void {

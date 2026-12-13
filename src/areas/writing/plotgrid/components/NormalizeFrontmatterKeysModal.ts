@@ -1,5 +1,6 @@
 import { App, Modal, Notice } from 'obsidian';
 import type { FrontmatterKeyFilePlan } from '../../../../services/frontmatterKeys';
+import { buildModalShell, createModalSection } from './ModalShell';
 
 export class NormalizeFrontmatterKeysModal extends Modal {
 	constructor(
@@ -11,25 +12,39 @@ export class NormalizeFrontmatterKeysModal extends Modal {
 	}
 
 	onOpen(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.createEl('h2', { text: 'Ujednolić klucze frontmattera' });
-		contentEl.createEl('p', {
+		let runFn = async (): Promise<void> => {};
+		const shell = buildModalShell(this, {
+			width: 'min(580px, 94vw)',
+			icon: 'key-round',
+			contextLabel: 'Ujednolić klucze frontmattera',
+			subLabel: `${this.plan.changes.length} zmian`,
+			footerPath: this.plan.filePath,
+			footerStatus: 'Przed zapisem powstanie kopia zapasowa',
+			onPrimaryShortcut: () => { void runFn(); },
+		});
+
+		const { bodyEl, footerActionsEl } = shell;
+		bodyEl.createDiv({
+			cls: 'ff-modal-hint-box',
 			text: `Podgląd zmian w pliku ${this.plan.filePath}. Przed zapisem zostanie utworzona kopia zapasowa.`,
 		});
-		const list = contentEl.createEl('ul');
+
+		const sec = createModalSection(bodyEl, 'ZMIANY KLUCZY', { counter: this.plan.changes.length });
+		const list = sec.sectionEl.createDiv('ff-mgr-card-list');
 		for (const change of this.plan.changes) {
-			list.createEl('li', { text: `${change.from} → ${change.to}` });
+			const row = list.createDiv('ff-mgr-compact-row');
+			row.createSpan({ cls: 'ff-mgr-compact-k is-mono', text: change.from });
+			row.createSpan({ cls: 'ff-mgr-compact-v is-mono', text: `→ ${change.to}` });
 		}
 
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		actions.createEl('button', { text: 'Anuluj' })
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
 			.addEventListener('click', () => this.close());
-		const runButton = actions.createEl('button', {
-			text: 'Utwórz kopię i ujednolić',
-			cls: 'mod-cta',
+		const runButton = footerActionsEl.createEl('button', {
+			text: 'Utwórz kopię i ujednolić (Shift+Enter)',
+			cls: 'ff-modal-btn mod-cta',
+			attr: { type: 'button' },
 		});
-		runButton.addEventListener('click', async () => {
+		runFn = async () => {
 			runButton.disabled = true;
 			runButton.textContent = 'Przetwarzanie…';
 			try {
@@ -38,9 +53,10 @@ export class NormalizeFrontmatterKeysModal extends Modal {
 			} catch (error) {
 				new Notice(`Nie udało się ujednolicić kluczy: ${error instanceof Error ? error.message : String(error)}`);
 				runButton.disabled = false;
-				runButton.textContent = 'Utwórz kopię i ujednolić';
+				runButton.textContent = 'Utwórz kopię i ujednolić (Shift+Enter)';
 			}
-		});
+		};
+		runButton.addEventListener('click', () => { void runFn(); });
 	}
 
 	onClose(): void {
