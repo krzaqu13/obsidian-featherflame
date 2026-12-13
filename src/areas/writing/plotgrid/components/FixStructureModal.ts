@@ -1,6 +1,7 @@
 import { App, Modal, Notice } from 'obsidian';
 import type { PlotGridMigrationPlan } from '../../../../services/plotGridMigrationLogic';
 import type { PlotGridMigrationReport } from '../../../../services/plotGridMigrationService';
+import { buildModalShell, createModalSection, createPropertyGrid, createPropertyRow } from './ModalShell';
 
 export class FixStructureModal extends Modal {
 	private readonly aspectChoices = new Map<string, HTMLSelectElement>();
@@ -20,93 +21,96 @@ export class FixStructureModal extends Modal {
 	}
 
 	private renderPreview(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.createEl('h2', { text: 'Napraw strukturę PlotGrid' });
-
 		const s = this.plan.summary;
+		let runFn = async (): Promise<void> => {};
+		const shell = buildModalShell(this, {
+			width: 'min(760px, 94vw)',
+			icon: 'wrench',
+			contextLabel: 'Napraw strukturę PlotGrid',
+			managerHeader: {
+				eyebrow: 'PLOTGRID · MIGRACJA',
+				title: 'Napraw strukturę PlotGrid',
+			},
+			footerStatus: s.alreadyClean ? 'Struktura aktualna' : 'Przed zmianami powstanie kopia zapasowa',
+			onPrimaryShortcut: s.alreadyClean ? undefined : () => { void runFn(); },
+		});
+
+		const { bodyEl, footerActionsEl } = shell;
+
 		if (s.alreadyClean) {
-			contentEl.createEl('p', {
+			bodyEl.createDiv({
+				cls: 'ff-modal-hint-box',
 				text: 'Wszystkie beaty i pliki kolumn korzystają już z aktualnego formatu sekcji. Brak zmian do wykonania.',
 			});
 			if (this.plan.unrecognizedKeys.length > 0) {
-				this.renderUnrecognizedList(contentEl);
+				this.renderUnrecognizedList(bodyEl);
 			}
-			const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-			actions.createEl('button', { text: 'Zamknij', cls: 'mod-cta' })
+			footerActionsEl.createEl('button', { cls: 'ff-modal-btn mod-cta', text: 'Zamknij', attr: { type: 'button' } })
 				.addEventListener('click', () => this.close());
 			return;
 		}
 
-		contentEl.createEl('p', {
-			cls: 'ff-pg-create-modal-desc',
+		bodyEl.createDiv({
+			cls: 'ff-modal-hint-box',
 			text: 'Migracja przeniesie wpisy komórek i statusy z frontmattera do sekcji w treści beatów oraz zapisze podkolumny w formacie „slug | Nazwa”. Przed zmianami powstanie kopia zapasowa w .feather-flame/backups/.',
 		});
 
-		const stats = contentEl.createEl('ul', { cls: 'ff-pg-migration-stats' });
-		stats.createEl('li', { text: `Beaty do migracji: ${s.affectedBeats}` });
-		stats.createEl('li', { text: `Wpisy komórek do przeniesienia: ${s.totalEntries}` });
-		stats.createEl('li', { text: `Pliki kolumn do ujednolicenia (slug | Nazwa): ${s.affectedColumns}` });
-		if (s.orphanedStatusKeys > 0) {
-			stats.createEl('li', { text: `Osierocone pola *_stan do usunięcia: ${s.orphanedStatusKeys}` });
-		}
-		if (s.unassignedEntries > 0) {
-			stats.createEl('li', {
-				text: `Wpisy bez podkolumny w kolumnach z podkolumnami: ${s.unassignedEntries} (widoczne w kolumnie „(bez podkolumny)”)`,
-			});
-		}
+		const stats = bodyEl.createDiv('ff-mgr-stats');
+		const addStat = (label: string, val: number | string, accent = false): void => {
+			const pill = stats.createSpan({ cls: `ff-mgr-stat-pill${accent ? ' is-accent' : ''}` });
+			pill.createSpan({ cls: 'ff-mgr-stat-label', text: label });
+			pill.createSpan({ cls: 'ff-mgr-stat-val', text: String(val) });
+		};
+		addStat('Beaty do migracji', s.affectedBeats, s.affectedBeats > 0);
+		addStat('Wpisy do przeniesienia', s.totalEntries);
+		addStat('Pliki kolumn', s.affectedColumns);
+		if (s.orphanedStatusKeys > 0) addStat('Osierocone *_stan', s.orphanedStatusKeys);
+		if (s.unassignedEntries > 0) addStat('Wpisy bez podkolumny', s.unassignedEntries);
+
 		if (this.plan.legacyArcAspects.length > 0) {
-			stats.createEl('li', {
-				text: `Łuki z definicjami bez jawnych podkolumn: ${this.plan.legacyArcAspects.length}`,
+			const sec = createModalSection(bodyEl, 'ASPEKTY ŁUKÓW A PODKOLUMNY', {
+				counter: this.plan.legacyArcAspects.length,
 			});
-			const section = contentEl.createDiv('ff-pg-migration-aspects');
-			section.createEl('h3', { text: 'Aspekty łuków a podkolumny' });
-			section.createEl('p', {
+			sec.sectionEl.createDiv({
+				cls: 'ff-modal-hint-box',
 				text: 'Stare pliki traktowały definicje jako podkolumny. Wybierz, czy zachować ten układ, czy pozostawić definicje wyłącznie jako aspekty.',
 			});
+			const grid = createPropertyGrid(sec.sectionEl);
 			for (const candidate of this.plan.legacyArcAspects) {
-				const row = section.createDiv('ff-pg-migration-aspect-row');
-				row.createDiv({
-					text: `${candidate.label}: dotąd ${candidate.definitionNames.length} definicji jako podkolumny`,
+				const slot = createPropertyRow(grid, {
+					icon: 'columns',
+					label: candidate.label,
+					hint: `${candidate.definitionNames.length} definicji${candidate.hasEntries ? ' (zawiera wpisy)' : ''}`,
 				});
-				const choice = row.createEl('select');
-				choice.createEl('option', {
-					text: 'Zachowaj jako podkolumny',
-					attr: { value: 'keep' },
-				});
-				choice.createEl('option', {
-					text: 'Zostaw jako aspekty',
-					attr: { value: 'aspects' },
-				});
+				const choice = slot.createEl('select', { cls: 'ff-prop-select' });
+				choice.createEl('option', { text: 'Zachowaj jako podkolumny', attr: { value: 'keep' } });
+				choice.createEl('option', { text: 'Zostaw jako aspekty', attr: { value: 'aspects' } });
 				choice.value = candidate.defaultAction;
-				if (candidate.hasEntries) {
-					row.createDiv({
-						cls: 'ff-pg-create-modal-desc',
-						text: 'W beatach są wpisy w tych sekcjach. Przy wyborze „Zostaw jako aspekty” pozostaną w plikach beatów, ale nie będą widoczne jako podkolumny.',
-					});
-				}
 				this.aspectChoices.set(candidate.filePath, choice);
 			}
 		}
+
 		if (this.plan.mappedCellPolesToDrop.length > 0) {
-			stats.createEl('li', {
-				text: `Jednorazowy import z mapowania pól książki: ${this.plan.mappedCellPolesToDrop.join(', ')}`,
+			const sec = createModalSection(bodyEl, 'JEDNORAZOWY IMPORT Z MAPOWANIA');
+			sec.sectionEl.createDiv({
+				cls: 'ff-modal-hint-box',
+				text: this.plan.mappedCellPolesToDrop.join(', '),
 			});
 		}
 
 		if (this.plan.unrecognizedKeys.length > 0) {
-			this.renderUnrecognizedList(contentEl);
+			this.renderUnrecognizedList(bodyEl);
 		}
 
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		actions.createEl('button', { text: 'Anuluj' })
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
 			.addEventListener('click', () => this.close());
 
-		const runBtn = actions.createEl('button', {
-			text: 'Utwórz kopię i napraw strukturę',
-			cls: 'mod-cta',
+		const runBtn = footerActionsEl.createEl('button', {
+			text: 'Utwórz kopię i napraw (Shift+Enter)',
+			cls: 'ff-modal-btn mod-cta',
+			attr: { type: 'button' },
 		});
-		runBtn.addEventListener('click', async () => {
+		runFn = async () => {
 			runBtn.disabled = true;
 			runBtn.textContent = 'Przetwarzanie…';
 			try {
@@ -121,42 +125,55 @@ export class FixStructureModal extends Modal {
 			} catch (error) {
 				new Notice(`Błąd migracji: ${error instanceof Error ? error.message : String(error)}`);
 				runBtn.disabled = false;
-				runBtn.textContent = 'Utwórz kopię i napraw strukturę';
+				runBtn.textContent = 'Utwórz kopię i napraw (Shift+Enter)';
 			}
-		});
+		};
+		runBtn.addEventListener('click', () => { void runFn(); });
 	}
 
 	private renderUnrecognizedList(container: HTMLElement): void {
-		container.createEl('p', {
-			cls: 'ff-pg-create-modal-desc',
-			text: `Nierozpoznane klucze (${this.plan.unrecognizedKeys.length}) — pozostaną nietknięte we frontmatterze:`,
+		const sec = createModalSection(container, 'NIEROZPOZNANE KLUCZE (NIETKNIĘTE)', {
+			counter: this.plan.unrecognizedKeys.length,
 		});
-		const list = container.createEl('ul', { cls: 'ff-pg-migration-unrecognized' });
+		const list = sec.sectionEl.createDiv('ff-mgr-card-list');
 		for (const item of this.plan.unrecognizedKeys.slice(0, 15)) {
-			list.createEl('li', { text: `${item.beatName}: ${item.key}` });
+			const row = list.createDiv('ff-mgr-compact-row');
+			row.createSpan({ cls: 'ff-mgr-compact-k', text: item.beatName });
+			row.createSpan({ cls: 'ff-mgr-compact-v', text: item.key });
 		}
 		if (this.plan.unrecognizedKeys.length > 15) {
-			list.createEl('li', { text: `…i jeszcze ${this.plan.unrecognizedKeys.length - 15}` });
+			list.createDiv({
+				cls: 'ff-modal-hint-box',
+				text: `…i jeszcze ${this.plan.unrecognizedKeys.length - 15} kluczy.`,
+			});
 		}
 	}
 
 	private renderReport(report: PlotGridMigrationReport): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.createEl('h2', { text: 'Migracja zakończona' });
+		const shell = buildModalShell(this, {
+			width: 'min(640px, 92vw)',
+			icon: 'check-circle-2',
+			contextLabel: 'Migracja zakończona',
+			managerHeader: {
+				eyebrow: 'PLOTGRID · RAPORT',
+				title: 'Migracja zakończona pomyślnie',
+			},
+		});
 
-		const list = contentEl.createEl('ul', { cls: 'ff-pg-migration-stats' });
-		list.createEl('li', { text: `Zmigrowane beaty: ${report.migratedBeats}` });
-		list.createEl('li', { text: `Przeniesione wpisy: ${report.migratedEntries}` });
-		list.createEl('li', { text: `Zaktualizowane kolumny: ${report.updatedColumns}` });
-		list.createEl('li', { text: `Usunięte osierocone *_stan: ${report.removedOrphanStatuses}` });
-		list.createEl('li', { text: `Utworzone kopie zapasowe: ${report.backupsCreated}` });
-		if (report.unrecognizedKeysCount > 0) {
-			list.createEl('li', { text: `Klucze nierozpoznane (nietknięte): ${report.unrecognizedKeysCount}` });
-		}
+		const stats = shell.bodyEl.createDiv('ff-mgr-stats');
+		const addStat = (label: string, val: number): void => {
+			const pill = stats.createSpan({ cls: 'ff-mgr-stat-pill is-accent' });
+			pill.createSpan({ cls: 'ff-mgr-stat-label', text: label });
+			pill.createSpan({ cls: 'ff-mgr-stat-val', text: String(val) });
+		};
+		addStat('Zmigrowane beaty', report.migratedBeats);
+		addStat('Przeniesione wpisy', report.migratedEntries);
+		addStat('Zaktualizowane kolumny', report.updatedColumns);
+		addStat('Usunięte *_stan', report.removedOrphanStatuses);
+		addStat('Kopie zapasowe', report.backupsCreated);
+		if (report.unrecognizedKeysCount > 0) addStat('Nierozpoznane', report.unrecognizedKeysCount);
 
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		actions.createEl('button', { text: 'Zamknij', cls: 'mod-cta' })
+		shell.footerActionsEl.createEl('button', { cls: 'ff-modal-btn mod-cta', text: 'Zamknij', attr: { type: 'button' } })
 			.addEventListener('click', () => this.close());
 	}
 

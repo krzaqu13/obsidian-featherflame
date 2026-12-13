@@ -14,6 +14,7 @@ import { renderNotionTh } from '../components/NotionTableHeader';
 
 export interface PlotGridSecretsViewCallbacks {
 	onSelectSecret: (secretId: string) => void;
+	onEditSecret?: (secretId: string) => void;
 	onSelectBeat?: (beatFilePath: string) => void;
 	onToggleSecretEvent?: (beatFilePath: string, secretId: string, kind: SecretEventKind) => Promise<void>;
 	onRefreshView?: () => void;
@@ -170,6 +171,11 @@ export function renderPlotGridSecretsView(
 
 		tr.addEventListener('click', () => {
 			callbacks.onSelectSecret(secret.id);
+		});
+		tr.addEventListener('dblclick', (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			callbacks.onEditSecret?.(secret.id);
 		});
 	}
 

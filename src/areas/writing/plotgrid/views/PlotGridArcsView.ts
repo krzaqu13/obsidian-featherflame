@@ -22,6 +22,8 @@ export interface PlotGridArcsViewCallbacks {
 	onEditCell?: (beatFilePath: string, colId: string, sub: string | null, colType: 'arc') => void;
 	/** Podwójne kliknięcie nagłówka kolumny otwiera szczegóły kolumny. */
 	onEditColumn?: (arcId: string, sub: string | null) => void;
+	/** Podwójne kliknięcie wiersza beatu otwiera edytor beatu. */
+	onEditBeat?: (beatFilePath: string) => void;
 	/** Otwiera edytor własnej definicji podkolumny / aspektu (np. z tabeli Lustro). */
 	onEditDefinition?: (arcId: string, sub: string, mirrorPartnerId?: string) => void;
 	/** Otwiera notatkę postaci przypisanej jako owner arcu. */
@@ -194,7 +196,12 @@ export function renderPlotGridArcsView(
 	for (const beat of state.data.beats) {
 		const tr = tbody.createEl('tr', { cls: 'ff-pg-arc-tr' });
 		tr.createEl('td', { cls: 'ff-pg-td-num', text: String(beat.order) });
-		tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
+		const tdBeat = tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
+		tdBeat.addEventListener('dblclick', (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			callbacks.onEditBeat?.(beat.filePath);
+		});
 		const isBeatSelected = state.selection?.kind === 'beat'
 			&& state.selection.beatFilePath === beat.filePath;
 

@@ -5,6 +5,7 @@ import { renderNotionTh } from '../components/NotionTableHeader';
 
 export interface PlotGridCharactersViewCallbacks {
 	onSelectCharacter: (characterFilePath: string) => void;
+	onEditCharacter?: (characterFilePath: string) => void;
 	onOpenFile: (filePath: string) => void;
 	onRefreshView: () => void;
 }
@@ -202,6 +203,11 @@ export function renderPlotGridCharactersView(
 		}
 
 		tr.addEventListener('click', () => callbacks.onSelectCharacter(ch.filePath));
+		tr.addEventListener('dblclick', (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			callbacks.onEditCharacter?.(ch.filePath);
+		});
 	}
 
 	if (filtered.length === 0) {

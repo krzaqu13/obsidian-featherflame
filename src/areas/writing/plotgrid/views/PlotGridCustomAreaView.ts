@@ -22,6 +22,10 @@ export interface PlotGridCustomAreaViewOptions {
 	onSelectCell: (beatFilePath: string, colId: string, sub: string | null) => void;
 	/** Podwójne kliknięcie komórki otwiera edytor w oknie. */
 	onEditCell?: (beatFilePath: string, colId: string, sub: string | null) => void;
+	/** Podwójne kliknięcie nagłówka kolumny otwiera edytor kolumny. */
+	onEditColumn?: (colId: string, sub: string | null) => void;
+	/** Podwójne kliknięcie wiersza beatu otwiera edytor beatu. */
+	onEditBeat?: (beatFilePath: string) => void;
 	onColumnMenu?: ColumnMenuCallback;
 	onAddColumn?: (ownerId: string) => void;
 	onCreateOwner?: () => void;
@@ -107,6 +111,11 @@ export function renderPlotGridCustomAreaView(
 			icon: 'align-left',
 		});
 		th.addEventListener('click', () => options.onSelectColumn(activeCol.source.id, leaf.slug));
+		th.addEventListener('dblclick', (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			options.onEditColumn?.(activeCol.source.id, leaf.slug);
+		});
 		th.addEventListener('contextmenu', (event: MouseEvent) => {
 			// Własny obszar ma własną listę kolumn — nie tę z głównej siatki.
 			openColumnMenuFromHeader(
@@ -119,7 +128,12 @@ export function renderPlotGridCustomAreaView(
 	for (const beat of state.data.beats) {
 		const tr = tbody.createEl('tr', { cls: 'ff-pg-arc-tr' });
 		tr.createEl('td', { cls: 'ff-pg-td-num', text: String(beat.order) });
-		tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
+		const tdBeat = tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
+		tdBeat.addEventListener('dblclick', (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			options.onEditBeat?.(beat.filePath);
+		});
 		const isBeatSelected = state.selection?.kind === 'beat' && state.selection.beatFilePath === beat.filePath;
 
 		for (const leaf of leaves) {

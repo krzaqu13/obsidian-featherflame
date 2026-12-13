@@ -4,6 +4,12 @@ import {
 	DECISION_STATUS_ORDER,
 	type DecisionForm,
 } from '../../../../models/Decision';
+import {
+	buildModalShell,
+	createModalSection,
+	createPropertyGrid,
+	createPropertyRow,
+} from './ModalShell';
 
 /** Kreator i edytor pojedynczej decyzji fabularnej. */
 export class DecisionModal extends Modal {
@@ -17,61 +23,94 @@ export class DecisionModal extends Modal {
 	}
 
 	onOpen(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.addClass('ff-pg-create-modal');
-		contentEl.createEl('h2', { text: this.initial.id ? `Decyzja ${this.initial.id}` : 'Nowa decyzja' });
+		let submitFn = async (): Promise<void> => {};
+		const isEdit = Boolean(this.initial.id);
+		const shell = buildModalShell(this, {
+			width: 'min(780px, 94vw)',
+			icon: 'git-branch',
+			contextLabel: isEdit ? `Decyzja ${this.initial.id}` : 'Nowa decyzja',
+			subLabel: DECISION_STATUS_LABELS[this.initial.status],
+			footerStatus: 'Dziennik decyzji',
+			onPrimaryShortcut: () => { void submitFn(); },
+		});
 
-		const form = contentEl.createDiv('ff-pg-create-modal-form');
+		const { bodyEl, footerActionsEl } = shell;
 		const inputs = new Map<string, HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>();
 
-		const addText = (key: string, label: string, value: string, required = false): void => {
-			const row = form.createDiv('ff-pg-create-modal-field');
-			row.createEl('label', { text: label });
-			const input = row.createEl('input', { cls: 'ff-pg-create-modal-input', attr: { type: 'text' } });
-			input.value = value;
+		// Hero pytanie decyzji
+		const hero = bodyEl.createDiv('ff-qe-hero');
+		const qArea = hero.createEl('textarea', {
+			cls: 'ff-qe-hero-title-input is-create-hero is-multiline',
+			attr: { rows: '2', placeholder: 'Pytanie decyzji fabularnej…', 'aria-label': 'Pytanie' },
+		});
+		qArea.value = this.initial.pytanie;
+		inputs.set('pytanie', qArea);
+
+		// 2-kolumnowa siatka właściwości
+		const grid = createPropertyGrid(bodyEl);
+
+		const idSlot = createPropertyRow(grid, { icon: 'fingerprint', label: 'Identyfikator' });
+		const idInput = idSlot.createEl('input', {
+			cls: 'ff-modal-grid-input is-mono',
+			attr: { type: 'text', placeholder: 'np. D1, 12', 'aria-required': 'true' },
+		});
+		idInput.value = this.initial.id;
+		inputs.set('id', idInput);
+
+		const statusSlot = createPropertyRow(grid, { icon: 'circle-dot', label: 'Status' });
+		const statusSelect = statusSlot.createEl('select', { cls: 'ff-prop-select' });
+		for (const key of DECISION_STATUS_ORDER) {
+			statusSelect.createEl('option', { value: key, text: DECISION_STATUS_LABELS[key] });
+		}
+		statusSelect.value = this.initial.status;
+		inputs.set('status', statusSelect);
+
+		const addGridList = (key: string, icon: string, label: string, values: string[], placeholder: string): void => {
+			const slot = createPropertyRow(grid, { icon, label });
+			const input = slot.createEl('input', {
+				cls: 'ff-modal-grid-input',
+				attr: { type: 'text', placeholder },
+			});
+			input.value = values.join(', ');
 			inputs.set(key, input);
-			if (required) input.setAttribute('aria-required', 'true');
 		};
-		const addArea = (key: string, label: string, value: string): void => {
-			const row = form.createDiv('ff-pg-create-modal-field');
-			row.createEl('label', { text: label });
-			const area = row.createEl('textarea', {
-				cls: 'ff-pg-create-modal-input',
-				attr: { rows: '3' },
+
+		addGridList('zalezyOd', 'arrow-left', 'Zależy od', this.initial.zalezyOd, 'id po przecinku');
+		addGridList('odblokowuje', 'unlock', 'Odblokowuje', this.initial.odblokowuje, 'np. 12, D13');
+		addGridList('dotyczyBeatow', 'milestone', 'Dotyczy beatów', this.initial.dotyczyBeatow ?? [], 'nazwy beatów po przecinku');
+		addGridList('zastepuje', 'replace', 'Zastępuje', this.initial.zastepuje, 'id po przecinku');
+
+		const dateSlot = createPropertyRow(grid, { icon: 'calendar', label: 'Data' });
+		const dateInput = dateSlot.createEl('input', {
+			cls: 'ff-modal-grid-input',
+			attr: { type: 'text', placeholder: 'RRRR-MM-DD' },
+		});
+		dateInput.value = this.initial.data ?? '';
+		inputs.set('data', dateInput);
+
+		const addAreaSection = (key: string, title: string, value: string, placeholder: string): void => {
+			const sec = createModalSection(bodyEl, title);
+			const area = sec.sectionEl.createEl('textarea', {
+				cls: 'ff-modal-narrative-area',
+				attr: { rows: '3', placeholder },
 			});
 			area.value = value;
 			inputs.set(key, area);
 		};
-		const addList = (key: string, label: string, values: string[]): void => {
-			addText(key, label, values.join(', '));
-		};
 
-		addText('id', 'Id', this.initial.id, true);
-		addArea('pytanie', 'Pytanie', this.initial.pytanie);
-		addArea('opcje', 'Opcje / uwagi', this.initial.opcje ?? '');
-		addList('zalezyOd', 'Zależy od (id po przecinku)', this.initial.zalezyOd);
-		addList('odblokowuje', 'Odblokowuje (id decyzji, np. 12, D13)', this.initial.odblokowuje);
-		addArea('odblokowujeOpis', 'Odblokowuje — opis', this.initial.odblokowujeOpis ?? '');
-		addList('dotyczyBeatow', 'Dotyczy beatów (nazwy po przecinku)', this.initial.dotyczyBeatow ?? []);
+		addAreaSection('opcje', 'OPCJE / UWAGI', this.initial.opcje ?? '', 'Możliwe kierunki lub rozważania…');
+		addAreaSection('odblokowujeOpis', 'ODBLOKOWUJE — OPIS', this.initial.odblokowujeOpis ?? '', 'Co odblokuje rozstrzygnięcie tej decyzji?');
+		addAreaSection('rozstrzygniecie', 'TWOJA DECYZJA', this.initial.rozstrzygniecie ?? '', 'Ostateczne postanowienie…');
 
-		const statusRow = form.createDiv('ff-pg-create-modal-field');
-		statusRow.createEl('label', { text: 'Status' });
-		const status = statusRow.createEl('select', { cls: 'ff-pg-create-modal-input' });
-		for (const key of DECISION_STATUS_ORDER) {
-			status.createEl('option', { value: key, text: DECISION_STATUS_LABELS[key] });
-		}
-		status.value = this.initial.status;
-		inputs.set('status', status);
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
+			.addEventListener('click', () => this.close());
+		const save = footerActionsEl.createEl('button', {
+			text: 'Zapisz (Shift+Enter)',
+			cls: 'ff-modal-btn mod-cta',
+			attr: { type: 'button' },
+		});
 
-		addArea('rozstrzygniecie', 'Twoja decyzja', this.initial.rozstrzygniecie ?? '');
-		addText('data', 'Data (RRRR-MM-DD)', this.initial.data ?? '');
-		addList('zastepuje', 'Zastępuje (id po przecinku)', this.initial.zastepuje);
-
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		actions.createEl('button', { text: 'Anuluj' }).addEventListener('click', () => this.close());
-		const save = actions.createEl('button', { text: 'Zapisz', cls: 'mod-cta' });
-		save.addEventListener('click', async () => {
+		submitFn = async () => {
 			const value = (key: string): string => String(inputs.get(key)?.value ?? '').trim();
 			const id = value('id');
 			const pytanie = value('pytanie');
@@ -102,7 +141,10 @@ export class DecisionModal extends Modal {
 			} finally {
 				save.removeAttribute('disabled');
 			}
-		});
+		};
+
+		save.addEventListener('click', () => { void submitFn(); });
+		qArea.focus();
 	}
 
 	onClose(): void {

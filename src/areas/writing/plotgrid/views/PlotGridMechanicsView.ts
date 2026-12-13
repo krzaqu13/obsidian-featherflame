@@ -21,6 +21,8 @@ export interface PlotGridMechanicsViewCallbacks {
 	onEditCell?: (beatFilePath: string, colId: string, sub: string | null, colType: 'mechanic') => void;
 	/** Podwójne kliknięcie nagłówka kolumny otwiera szczegóły kolumny. */
 	onEditColumn?: (mechanicId: string, sub: string | null) => void;
+	/** Podwójne kliknięcie wiersza beatu otwiera edytor beatu. */
+	onEditBeat?: (beatFilePath: string) => void;
 	/** Dodaje podkolumnę do aktywnej mechaniki — bez tworzenia nowego pliku. */
 	onAddColumn?: (ownerId: string) => void;
 	/** Menu nagłówka kolumny (prawo-klik) — odpowiednik menu z macierzy. */
@@ -120,7 +122,12 @@ export function renderPlotGridMechanicsView(
 	for (const beat of state.data.beats) {
 		const tr = tbody.createEl('tr', { cls: 'ff-pg-arc-tr' });
 		tr.createEl('td', { cls: 'ff-pg-td-num', text: String(beat.order) });
-		tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
+		const tdBeat = tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
+		tdBeat.addEventListener('dblclick', (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			callbacks.onEditBeat?.(beat.filePath);
+		});
 		const isBeatSelected = state.selection?.kind === 'beat'
 			&& state.selection.beatFilePath === beat.filePath;
 

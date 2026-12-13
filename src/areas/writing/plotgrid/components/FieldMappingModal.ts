@@ -1,4 +1,4 @@
-import { Modal, Notice } from 'obsidian';
+import { Modal, Notice, setIcon } from 'obsidian';
 import type { App } from 'obsidian';
 import type {
 	PlotGridColumnType,
@@ -8,6 +8,13 @@ import type {
 } from '../../../../models/PlotGridMapping';
 import type { SecretEventKind } from '../../../../models/Secret';
 import { suggestBeatMappings } from '../../../../services/plotGridMappingLogic';
+import {
+	buildModalShell,
+	createPropertyGrid,
+	createPropertyRow,
+	type ModalHeaderButton,
+	type ModalShellRefs,
+} from './ModalShell';
 
 export interface FieldMappingColumnOption {
 	id: string;
@@ -49,12 +56,14 @@ const TEXT_MODES: Array<{ value: PlotGridTextMode; label: string }> = [
 	{ value: 'block', label: 'Zachowaj jako jeden blok tekstu' },
 ];
 
-/** Edytor mapowań zapisywanych w pliku książki jako `plotgrid_field_map`. */
+/** Edytor mapowań zapisywanych w pliku książki jako `plotgrid_field_map` (styl managera ze zrzutu 3). */
 export class FieldMappingModal extends Modal {
 	private readonly options: FieldMappingModalOptions;
 	private draft: PlotGridFieldMapping[];
 	private listEl!: HTMLElement;
+	private statsEl!: HTMLElement;
 	private saveBtn!: HTMLButtonElement;
+	private shell!: ModalShellRefs;
 
 	constructor(app: App, options: FieldMappingModalOptions) {
 		super(app);
@@ -63,50 +72,58 @@ export class FieldMappingModal extends Modal {
 	}
 
 	onOpen(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.addClass('ff-pg-create-modal');
-
-		contentEl.createEl('h2', { text: 'Mapowanie pól książki' });
-		contentEl.createDiv({
-			cls: 'ff-pg-create-modal-desc',
-			text: 'Pliki są źródłem prawdy. Wskaż pole z plików Beat i wybierz, czy ma trafić do komórki siatki, atrybutu wiersza (Beats/Inspektor) czy do sekretu. Mapowanie zapisuje się w pliku książki.',
+		const headerActions: ModalHeaderButton[] = [];
+		if (this.options.detectedFields.length > 0) {
+			headerActions.push({
+				icon: 'wand-2',
+				label: 'Zaproponuj mapowania automatycznie',
+				onClick: () => this.suggestMappings(),
+			});
+		}
+		headerActions.push({
+			icon: 'plus',
+			label: 'Dodaj mapowanie',
+			onClick: () => {
+				this.draft.push({ pole: '', typ: 'cell', cel: '' });
+				this.renderRows();
+			},
 		});
 
-		const datalist = contentEl.createEl('datalist', { attr: { id: 'ff-pg-map-fields' } });
-		for (const name of this.options.detectedFields) {
-			datalist.createEl('option', { attr: { value: name } });
-		}
+		this.shell = buildModalShell(this, {
+			width: 'min(920px, 95vw)',
+			icon: 'waypoints',
+			contextLabel: 'Mapowanie pól książki',
+			managerHeader: {
+				eyebrow: 'PLOTGRID · KONFIGURACJA',
+				title: 'Mapowanie pól książki',
+			},
+			headerActions,
+			footerStatus: 'Zapisuje się w pliku książki (plotgrid_field_map)',
+			onPrimaryShortcut: () => { void this.save(); },
+		});
 
-		this.listEl = contentEl.createDiv('ff-pg-map-list');
-		this.renderRows();
+		const { bodyEl, footerActionsEl } = this.shell;
 
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
+		bodyEl.createDiv({
+			cls: 'ff-modal-hint-box',
+			text: 'Pliki są źródłem prawdy. Wskaż pole z plików Beat i wybierz, czy ma trafić do komórki siatki, atrybutu wiersza (Beats/Inspektor) czy do sekretu.',
+		});
 
+		// Pasek podsumowania i akcji w stylu zrzutu 3
+		const toolbar = bodyEl.createDiv('ff-mgr-toolbar');
+		this.statsEl = toolbar.createDiv('ff-mgr-stats');
+
+		const toolbarBtns = toolbar.createDiv('ff-mgr-toolbar-actions');
 		if (this.options.detectedFields.length > 0) {
-			const suggestBtn = actions.createEl('button', {
-				cls: 'ff-pg-action-btn',
+			const suggestBtn = toolbarBtns.createEl('button', {
+				cls: 'ff-modal-btn',
 				text: 'Zaproponuj mapowania',
-				attr: { type: 'button', title: 'Automatycznie dopasuj wykryte pola z plików Beat' },
+				attr: { type: 'button' },
 			});
-			suggestBtn.addEventListener('click', () => {
-				const suggestions = suggestBeatMappings(
-					this.options.detectedFields,
-					this.options.columns,
-					this.draft,
-				);
-				if (suggestions.length === 0) {
-					new Notice('Wszystkie wykryte pola są już ujęte w mapowaniu.');
-					return;
-				}
-				this.draft.push(...suggestions);
-				this.renderRows();
-				new Notice(`Zaproponowano ${suggestions.length} mapowań. Sprawdź i kliknij „Zapisz”.`);
-			});
+			suggestBtn.addEventListener('click', () => this.suggestMappings());
 		}
-
-		const addBtn = actions.createEl('button', {
-			cls: 'ff-pg-action-btn',
+		const addBtn = toolbarBtns.createEl('button', {
+			cls: 'ff-modal-btn',
 			text: '+ Dodaj mapowanie',
 			attr: { type: 'button' },
 		});
@@ -115,18 +132,55 @@ export class FieldMappingModal extends Modal {
 			this.renderRows();
 		});
 
-		const cancelBtn = actions.createEl('button', { text: 'Anuluj', attr: { type: 'button' } });
-		cancelBtn.addEventListener('click', () => this.close());
+		const datalist = bodyEl.createEl('datalist', { attr: { id: 'ff-pg-map-fields' } });
+		for (const name of this.options.detectedFields) {
+			datalist.createEl('option', { attr: { value: name } });
+		}
 
-		this.saveBtn = actions.createEl('button', {
-			cls: 'ff-pg-action-btn mod-cta',
-			text: 'Zapisz',
+		this.listEl = bodyEl.createDiv('ff-mgr-card-list');
+		this.renderRows();
+
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
+			.addEventListener('click', () => this.close());
+
+		this.saveBtn = footerActionsEl.createEl('button', {
+			cls: 'ff-modal-btn mod-cta',
+			text: 'Zapisz (Shift+Enter)',
 			attr: { type: 'button' },
 		});
-		this.saveBtn.addEventListener('click', () => void this.save());
+		this.saveBtn.addEventListener('click', () => { void this.save(); });
+	}
+
+	private suggestMappings(): void {
+		const suggestions = suggestBeatMappings(
+			this.options.detectedFields,
+			this.options.columns,
+			this.draft,
+		);
+		if (suggestions.length === 0) {
+			new Notice('Wszystkie wykryte pola są już ujęte w mapowaniu.');
+			return;
+		}
+		this.draft.push(...suggestions);
+		this.renderRows();
+		new Notice(`Zaproponowano ${suggestions.length} mapowań. Sprawdź i kliknij „Zapisz”.`);
+	}
+
+	private renderStats(): void {
+		this.statsEl.empty();
+		const totalPill = this.statsEl.createSpan({ cls: 'ff-mgr-stat-pill' });
+		totalPill.createSpan({ cls: 'ff-mgr-stat-label', text: 'Mapowania' });
+		totalPill.createSpan({ cls: 'ff-mgr-stat-val', text: String(this.draft.length) });
+
+		const detPill = this.statsEl.createSpan({
+			cls: `ff-mgr-stat-pill${this.options.detectedFields.length > 0 ? ' is-accent' : ''}`,
+		});
+		detPill.createSpan({ cls: 'ff-mgr-stat-label', text: 'Wykryte w beatach' });
+		detPill.createSpan({ cls: 'ff-mgr-stat-val', text: String(this.options.detectedFields.length) });
 	}
 
 	private renderRows(): void {
+		this.renderStats();
 		this.listEl.empty();
 		if (this.draft.length === 0) {
 			this.listEl.createDiv({
@@ -135,15 +189,16 @@ export class FieldMappingModal extends Modal {
 					? `Wykryto ${this.options.detectedFields.length} niezmapowanych pól w beatach. Użyj „Zaproponuj mapowania” albo dodaj mapowanie ręcznie.`
 					: 'Brak mapowań. Dodaj pierwsze, aby połączyć pola swoich plików z siatką.',
 			});
+			return;
 		}
 
 		this.draft.forEach((mapping, index) => {
-			const row = this.listEl.createDiv('ff-pg-map-row');
-			const header = row.createDiv('ff-pg-map-row-head');
-			header.createSpan({ cls: 'ff-pg-map-index', text: String(index + 1) });
+			const card = this.listEl.createDiv('ff-mgr-card');
+			const header = card.createDiv('ff-mgr-card-head');
+			const headLeft = header.createDiv('ff-mgr-card-head-left');
+			headLeft.createSpan({ cls: 'ff-pg-map-index', text: `#${index + 1}` });
 
-			// Status pola: czy klucz istnieje w plikach, czy to stare mapowanie, czy nowy wpis.
-			const statusEl = header.createSpan({ cls: 'ff-pg-map-status' });
+			const statusEl = headLeft.createSpan({ cls: 'ff-pg-map-status' });
 			const refreshStatus = (): void => {
 				const field = mapping.pole.trim();
 				const detected = this.options.detectedFields.includes(field);
@@ -151,7 +206,7 @@ export class FieldMappingModal extends Modal {
 				statusEl.textContent = detected
 					? 'Wykryte w plikach'
 					: known
-						? 'Istniejące mapowanie'
+						? 'Istniejące'
 						: field
 							? 'Nowe pole'
 							: 'Uzupełnij pole';
@@ -160,20 +215,20 @@ export class FieldMappingModal extends Modal {
 			refreshStatus();
 
 			const remove = header.createEl('button', {
-				cls: 'ff-pg-map-remove',
-				text: 'Usuń',
-				attr: { type: 'button', 'aria-label': 'Usuń mapowanie' },
+				cls: 'ff-modal-icon-btn is-danger',
+				attr: { type: 'button', 'aria-label': 'Usuń mapowanie', title: 'Usuń mapowanie' },
 			});
+			setIcon(remove, 'trash-2');
 			remove.addEventListener('click', () => {
 				this.draft.splice(index, 1);
 				this.renderRows();
 			});
 
-			// Źródło — lista wykrytych pól jako podpowiedź, ale dowolny tekst jest dozwolony.
-			const fieldLabel = row.createEl('label', { cls: 'ff-pg-create-modal-field' });
-			fieldLabel.createSpan({ text: 'Pole w pliku beatu' });
-			const pole = fieldLabel.createEl('input', {
-				cls: 'ff-pg-create-modal-input',
+			const grid = createPropertyGrid(card);
+
+			const poleSlot = createPropertyRow(grid, { icon: 'tag', label: 'Pole w beacie' });
+			const pole = poleSlot.createEl('input', {
+				cls: 'ff-modal-grid-input',
 				attr: { type: 'text', list: 'ff-pg-map-fields', placeholder: 'np. WplywLukMerharina' },
 			});
 			pole.value = mapping.pole;
@@ -185,10 +240,8 @@ export class FieldMappingModal extends Modal {
 				}
 			});
 
-			// Typ mapowania
-			const typeLabel = row.createEl('label', { cls: 'ff-pg-create-modal-field' });
-			typeLabel.createSpan({ text: 'Typ' });
-			const type = typeLabel.createEl('select', { cls: 'ff-pg-create-modal-input' });
+			const typeSlot = createPropertyRow(grid, { icon: 'layers', label: 'Typ mapowania' });
+			const type = typeSlot.createEl('select', { cls: 'ff-prop-select' });
 			for (const item of TYPES) {
 				type.createEl('option', { text: item.label, attr: { value: item.value } });
 			}
@@ -204,9 +257,8 @@ export class FieldMappingModal extends Modal {
 			});
 
 			if (mapping.typ === 'cell') {
-				const targetLabel = row.createEl('label', { cls: 'ff-pg-create-modal-field' });
-				targetLabel.createSpan({ text: 'Kolumna / komórka' });
-				const target = targetLabel.createEl('select', { cls: 'ff-pg-create-modal-input' });
+				const targetSlot = createPropertyRow(grid, { icon: 'columns', label: 'Kolumna / cel' });
+				const target = targetSlot.createEl('select', { cls: 'ff-prop-select' });
 				const current = mapping.cel;
 				const groups = new Map<string, HTMLOptGroupElement>();
 				const addTarget = (groupName: string, text: string, value: string): void => {
@@ -241,13 +293,12 @@ export class FieldMappingModal extends Modal {
 				mapping.cel = target.value;
 				target.addEventListener('change', () => { mapping.cel = target.value; });
 
-				const subLabel = row.createEl('label', { cls: 'ff-pg-create-modal-field' });
-				subLabel.createSpan({ text: 'Podkolumna (opcjonalnie)' });
-				const sub = subLabel.createEl('input', {
-					cls: 'ff-pg-create-modal-input',
+				const subSlot = createPropertyRow(grid, { icon: 'corner-down-right', label: 'Podkolumna' });
+				const sub = subSlot.createEl('input', {
+					cls: 'ff-modal-grid-input',
 					attr: {
 						type: 'text',
-						placeholder: 'np. Izolacja',
+						placeholder: 'opcjonalnie, np. Izolacja',
 						title: 'Zostaw puste, jeśli cel powyżej już wskazuje „kolumna → podkolumna".',
 					},
 				});
@@ -256,9 +307,8 @@ export class FieldMappingModal extends Modal {
 					mapping.podkolumna = sub.value.trim() || undefined;
 				});
 
-				const modeLabel = row.createEl('label', { cls: 'ff-pg-create-modal-field' });
-				modeLabel.createSpan({ text: 'Podział wieloliniowy' });
-				const modeSel = modeLabel.createEl('select', { cls: 'ff-pg-create-modal-input' });
+				const modeSlot = createPropertyRow(grid, { icon: 'align-left', label: 'Tryb tekstu' });
+				const modeSel = modeSlot.createEl('select', { cls: 'ff-prop-select' });
 				for (const item of TEXT_MODES) {
 					modeSel.createEl('option', { text: item.label, attr: { value: item.value } });
 				}
@@ -267,10 +317,9 @@ export class FieldMappingModal extends Modal {
 					mapping.trybTekstu = modeSel.value as PlotGridTextMode;
 				});
 			} else if (mapping.typ === 'attribute') {
-				const labelField = row.createEl('label', { cls: 'ff-pg-create-modal-field' });
-				labelField.createSpan({ text: 'Etykieta w tabeli Beats i inspektorze' });
-				const labelInput = labelField.createEl('input', {
-					cls: 'ff-pg-create-modal-input',
+				const labelSlot = createPropertyRow(grid, { icon: 'type', label: 'Etykieta' });
+				const labelInput = labelSlot.createEl('input', {
+					cls: 'ff-modal-grid-input',
 					attr: { type: 'text', placeholder: 'np. Faza / lokacja' },
 				});
 				labelInput.value = mapping.etykieta ?? mapping.pole;
@@ -278,17 +327,17 @@ export class FieldMappingModal extends Modal {
 					mapping.etykieta = labelInput.value.trim() || undefined;
 				});
 
-				const showCheck = row.createEl('label', { cls: 'ff-pg-create-modal-check' });
+				const showSlot = createPropertyRow(grid, { icon: 'table', label: 'Tabela Beats' });
+				const showCheck = showSlot.createEl('label', { cls: 'ff-pg-create-modal-check' });
 				const cb = showCheck.createEl('input', { attr: { type: 'checkbox' } });
 				cb.checked = mapping.pokazWTabeli !== false;
-				showCheck.createSpan({ text: 'Pokaż jako kolumnę w tabeli Beats' });
+				showCheck.createSpan({ text: 'Pokaż jako kolumnę w tabeli' });
 				cb.addEventListener('change', () => {
 					mapping.pokazWTabeli = cb.checked;
 				});
 			} else if (mapping.typ === 'secret') {
-				const targetLabel = row.createEl('label', { cls: 'ff-pg-create-modal-field' });
-				targetLabel.createSpan({ text: 'Sekret' });
-				const target = targetLabel.createEl('select', { cls: 'ff-pg-create-modal-input' });
+				const targetSlot = createPropertyRow(grid, { icon: 'key', label: 'Sekret' });
+				const target = targetSlot.createEl('select', { cls: 'ff-prop-select' });
 				for (const secret of this.options.secrets) {
 					target.createEl('option', { text: secret.label, attr: { value: secret.id } });
 				}
@@ -299,9 +348,8 @@ export class FieldMappingModal extends Modal {
 				mapping.cel = target.value;
 				target.addEventListener('change', () => { mapping.cel = target.value; });
 
-				const eventLabel = row.createEl('label', { cls: 'ff-pg-create-modal-field' });
-				eventLabel.createSpan({ text: 'Rodzaj zdarzenia' });
-				const event = eventLabel.createEl('select', { cls: 'ff-pg-create-modal-input' });
+				const eventSlot = createPropertyRow(grid, { icon: 'sparkles', label: 'Zdarzenie' });
+				const event = eventSlot.createEl('select', { cls: 'ff-prop-select' });
 				for (const item of EVENTS) {
 					event.createEl('option', { text: item.label, attr: { value: item.value } });
 				}

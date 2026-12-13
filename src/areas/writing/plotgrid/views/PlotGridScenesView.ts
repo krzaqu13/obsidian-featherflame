@@ -5,6 +5,7 @@ import { renderNotionTh } from '../components/NotionTableHeader';
 
 export interface PlotGridScenesViewCallbacks {
 	onSelectScene: (sceneFilePath: string) => void;
+	onEditScene?: (sceneFilePath: string) => void;
 }
 
 export function renderPlotGridScenesView(
@@ -74,6 +75,11 @@ export function renderPlotGridScenesView(
 		// Kliknięcie w wiersz
 		tr.addEventListener('click', () => {
 			callbacks.onSelectScene(scene.filePath);
+		});
+		tr.addEventListener('dblclick', (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			callbacks.onEditScene?.(scene.filePath);
 		});
 	}
 

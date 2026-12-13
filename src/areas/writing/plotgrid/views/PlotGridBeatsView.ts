@@ -15,6 +15,7 @@ import { renderNotionTh } from '../components/NotionTableHeader';
 
 export interface PlotGridBeatsViewCallbacks {
 	onSelectBeat: (beatFilePath: string) => void;
+	onEditBeat?: (beatFilePath: string) => void;
 	onSelectSecret: (secretId: string) => void;
 	onMapFields?: () => void;
 }
@@ -204,6 +205,11 @@ export function renderPlotGridBeatsView(
 			if (event.target instanceof Element
 				&& event.target.closest('.ff-pg-cell-expandable.is-expanded')) return;
 			callbacks.onSelectBeat(beat.filePath);
+		});
+		tr.addEventListener('dblclick', (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			callbacks.onEditBeat?.(beat.filePath);
 		});
 	}
 

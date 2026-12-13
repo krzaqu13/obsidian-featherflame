@@ -11,7 +11,9 @@ graphify query "<question>"                      # scoped subgraph
 graphify path "A" "B"                             # dependency path
 graphify explain "concept"                        # related nodes
 ```
-
+- Pick **one** most specific graph (or `graphify path` / `graphify explain`) instead of firing multiple near-duplicate `graphify query` calls.
+- After Graphify narrows down files or symbols, open **only** the relevant line ranges instead of broad `src` sweeps or reading hundreds of lines blindly.
+- Use `Read`/`Grep`/`Glob` only for exact matches, CSS/styling details, or when Graphify returns no relevant nodes.
 Only use Read/Grep/Glob when graphify has oriented you or the graph doesn't exist.
 
 ## Graph Routing

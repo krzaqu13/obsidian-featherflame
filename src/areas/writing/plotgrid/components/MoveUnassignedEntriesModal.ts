@@ -1,4 +1,5 @@
 import { App, Modal, Notice } from 'obsidian';
+import { buildModalShell, createModalSection, createPropertyGrid, createPropertyRow } from './ModalShell';
 
 export interface UnassignedBeatPreview {
 	beatName: string;
@@ -22,21 +23,26 @@ export class MoveUnassignedEntriesModal extends Modal {
 	}
 
 	onOpen(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.createEl('h2', { text: 'Przenieś wpisy bez podkolumny' });
+		let runFn = async (): Promise<void> => {};
 		const total = this.beats.reduce((count, beat) => count + beat.entryCount, 0);
-		contentEl.createEl('p', {
-			text: `Podgląd: ${total} wpisów w ${this.beats.length} beatach zostanie przeniesionych do wybranej podkolumny. Przed zapisem powstanie kopia zapasowa.`,
+		const shell = buildModalShell(this, {
+			width: 'min(620px, 94vw)',
+			icon: 'folder-input',
+			contextLabel: 'Przenieś wpisy bez podkolumny',
+			subLabel: `${total} wpisów`,
+			footerStatus: 'Przed zapisem powstanie kopia zapasowa',
+			onPrimaryShortcut: () => { void runFn(); },
 		});
-		const list = contentEl.createEl('ul');
-		for (const beat of this.beats) {
-			list.createEl('li', { text: `${beat.beatName}: ${beat.entryCount} wpisów` });
-		}
 
-		const row = contentEl.createDiv('ff-pg-create-modal-field');
-		row.createEl('label', { text: 'Podkolumna docelowa' });
-		const select = row.createEl('select', { cls: 'ff-pg-create-modal-input' });
+		const { bodyEl, footerActionsEl } = shell;
+		bodyEl.createDiv({
+			cls: 'ff-modal-hint-box',
+			text: `Podgląd: ${total} wpisów w ${this.beats.length} beatach zostanie przeniesionych do wybranej podkolumny.`,
+		});
+
+		const grid = createPropertyGrid(bodyEl);
+		const slot = createPropertyRow(grid, { icon: 'columns', label: 'Podkolumna docelowa' });
+		const select = slot.createEl('select', { cls: 'ff-prop-select' });
 		for (const target of this.targets) {
 			select.createEl('option', { text: target.label, value: target.slug });
 		}
@@ -44,15 +50,24 @@ export class MoveUnassignedEntriesModal extends Modal {
 			? this.defaultTarget!
 			: this.targets[0]?.slug ?? '';
 
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		actions.createEl('button', { text: 'Anuluj' })
+		const sec = createModalSection(bodyEl, 'BEATY OBJĘTE PRZENIESIENIEM', { counter: this.beats.length });
+		const list = sec.sectionEl.createDiv('ff-mgr-card-list');
+		for (const beat of this.beats) {
+			const row = list.createDiv('ff-mgr-compact-row');
+			row.createSpan({ cls: 'ff-mgr-compact-k', text: beat.beatName });
+			row.createSpan({ cls: 'ff-mgr-compact-v', text: `${beat.entryCount} wpisów` });
+		}
+
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
 			.addEventListener('click', () => this.close());
-		const runButton = actions.createEl('button', {
-			text: 'Utwórz kopię i przenieś',
-			cls: 'mod-cta',
+		const runButton = footerActionsEl.createEl('button', {
+			text: 'Utwórz kopię i przenieś (Shift+Enter)',
+			cls: 'ff-modal-btn mod-cta',
+			attr: { type: 'button' },
 		});
 		runButton.disabled = this.targets.length === 0;
-		runButton.addEventListener('click', async () => {
+		runFn = async () => {
+			if (runButton.disabled) return;
 			runButton.disabled = true;
 			runButton.textContent = 'Przetwarzanie…';
 			try {
@@ -62,9 +77,10 @@ export class MoveUnassignedEntriesModal extends Modal {
 			} catch (error) {
 				new Notice(`Nie udało się przenieść wpisów: ${error instanceof Error ? error.message : String(error)}`);
 				runButton.disabled = false;
-				runButton.textContent = 'Utwórz kopię i przenieś';
+				runButton.textContent = 'Utwórz kopię i przenieś (Shift+Enter)';
 			}
-		});
+		};
+		runButton.addEventListener('click', () => { void runFn(); });
 	}
 
 	onClose(): void {

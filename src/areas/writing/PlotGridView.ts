@@ -90,6 +90,7 @@ export class PlotGridView {
 	private selectColumnEventRef: EventRef | null = null;
 	private pendingColumnPath: string | null = null;
 	private frontmatterKeyChanges: FrontmatterKeyFilePlan[] = [];
+	private activeQuickEditModal: QuickEditModal | null = null;
 
 	constructor(plugin: FeatherFlamePlugin, container: HTMLElement, onStateChange?: () => void) {
 		this.plugin = plugin;
@@ -318,6 +319,7 @@ export class PlotGridView {
 		// Przy otwarciu PlotGridu nie zaznaczamy żadnej komórki — widok
 		// pokazuje ogólne liczniki i walidację.
 		this.renderShell();
+		this.activeQuickEditModal?.refresh();
 		this.onStateChange?.();
 	}
 
@@ -391,6 +393,7 @@ export class PlotGridView {
 		}
 		this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_DATA_CHANGED as any);
 		this.renderShell();
+		this.activeQuickEditModal?.refresh();
 		this.onStateChange?.();
 	}
 
@@ -967,7 +970,7 @@ export class PlotGridView {
 		}, 220);
 	}
 
-	/** Podwójne kliknięcie komórki — rozwija komórkę do edycji inline. */
+	/** Podwójne kliknięcie komórki — otwiera wyskakujący edytor komórki. */
 	private editCell(
 		beatFilePath: string,
 		colId: string,
@@ -978,9 +981,7 @@ export class PlotGridView {
 			window.clearTimeout(this.cellClickTimer);
 			this.cellClickTimer = null;
 		}
-		// Zaznacz komórkę i przerysuj — to rozwija komórkę inline do edycji
-		this.state.selectCell(beatFilePath, colId, sub, colType);
-		this.renderShell();
+		this.openDetailsPopup({ kind: 'cell', beatFilePath, colId, sub, colType });
 	}
 
 	// =========================================================================
@@ -1042,6 +1043,9 @@ export class PlotGridView {
 						this.state.selectBeat(beatFilePath);
 						this.renderShell();
 					},
+					onEditBeat: (beatFilePath) => {
+						this.openDetailsPopup({ kind: 'beat', beatFilePath });
+					},
 					onSelectSecret: (secretId) => {
 						this.state.selectSecret(secretId);
 						this.renderShell();
@@ -1056,6 +1060,9 @@ export class PlotGridView {
 						this.state.selectScene(sceneFilePath);
 						this.renderShell();
 					},
+					onEditScene: (sceneFilePath) => {
+						this.openDetailsPopup({ kind: 'scene', sceneFilePath });
+					},
 				});
 				break;
 
@@ -1068,6 +1075,9 @@ export class PlotGridView {
 					},
 					onEditColumn: (arcId, sub) => {
 						this.openDetailsPopup({ kind: 'column', colId: arcId, colType: 'arc', sub });
+					},
+					onEditBeat: (beatFilePath) => {
+						this.openDetailsPopup({ kind: 'beat', beatFilePath });
 					},
 					onSelectCell: (beatFilePath, colId, sub, colType) =>
 						this.selectCellWithDelay(beatFilePath, colId, sub, colType),
@@ -1094,6 +1104,9 @@ export class PlotGridView {
 					onEditColumn: (subplotId, sub) => {
 						this.openDetailsPopup({ kind: 'column', colId: subplotId, colType: 'subplot', sub });
 					},
+					onEditBeat: (beatFilePath) => {
+						this.openDetailsPopup({ kind: 'beat', beatFilePath });
+					},
 					onSelectCell: (beatFilePath, colId, sub, colType) =>
 						this.selectCellWithDelay(beatFilePath, colId, sub, colType),
 					onEditCell: (beatFilePath, colId, sub, colType) =>
@@ -1113,6 +1126,9 @@ export class PlotGridView {
 					onEditColumn: (mechanicId, sub) => {
 						this.openDetailsPopup({ kind: 'column', colId: mechanicId, colType: 'mechanic', sub });
 					},
+					onEditBeat: (beatFilePath) => {
+						this.openDetailsPopup({ kind: 'beat', beatFilePath });
+					},
 					onSelectCell: (beatFilePath, colId, sub, colType) =>
 						this.selectCellWithDelay(beatFilePath, colId, sub, colType),
 					onEditCell: (beatFilePath, colId, sub, colType) =>
@@ -1127,6 +1143,9 @@ export class PlotGridView {
 					onSelectSecret: (secretId) => {
 						this.state.selectSecret(secretId);
 						this.renderShell();
+					},
+					onEditSecret: (secretId) => {
+						this.openDetailsPopup({ kind: 'secret', secretId });
 					},
 					onSelectBeat: (beatFilePath) => {
 						this.state.selectBeat(beatFilePath);
@@ -1153,6 +1172,9 @@ export class PlotGridView {
 					onSelectCharacter: (characterFilePath) => {
 						this.state.selectCharacter(characterFilePath);
 						this.renderShell();
+					},
+					onEditCharacter: (characterFilePath) => {
+						this.openDetailsPopup({ kind: 'character', characterFilePath });
 					},
 					onOpenFile: (filePath) => void this.plugin.app.workspace.openLinkText(filePath, '', false),
 					onRefreshView: () => this.renderShell(),
@@ -1207,6 +1229,12 @@ export class PlotGridView {
 						this.selectCellWithDelay(beatFilePath, colId, sub, 'arc'),
 					onEditCell: (beatFilePath, colId, sub) =>
 						this.editCell(beatFilePath, colId, sub, 'arc'),
+					onEditColumn: (colId, sub) => {
+						this.openDetailsPopup({ kind: 'column', colId, colType: 'arc', sub });
+					},
+					onEditBeat: (beatFilePath) => {
+						this.openDetailsPopup({ kind: 'beat', beatFilePath });
+					},
 					onColumnMenu: (col, sub, event) => this.showColumnMenu(col, sub, event),
 					onAddColumn: (ownerId) => this.addColumnToActive(ownerId, cols),
 					onCreateOwner: () => this.createFileOfClass('Arc', area.folder),
@@ -1280,10 +1308,20 @@ export class PlotGridView {
 			new Notice('Najpierw wybierz komórkę, kolumnę lub inny element PlotGridu.');
 			return;
 		}
-		new QuickEditModal(this.plugin.app, {
+		const modal = new QuickEditModal(this.plugin.app, {
 			state: this.state,
 			callbacks: this.getDrawerCallbacks(),
-		}).open();
+			onAddSubcolumn: (col) => this.addColumnToActive(col.source.id, [col]),
+			onOpenColumnMenu: (col, sub, event) => this.showColumnMenu(col, sub, event),
+			onEditArcDefinition: (arcId, sub) => this.openArcDefinitionModal(arcId, sub),
+		});
+		const origOnClose = modal.onClose.bind(modal);
+		modal.onClose = () => {
+			if (this.activeQuickEditModal === modal) this.activeQuickEditModal = null;
+			origOnClose();
+		};
+		this.activeQuickEditModal = modal;
+		modal.open();
 	}
 
 	/** Otwiera ulepszone okno szczegółów (popup) — używa QuickEditModal. */

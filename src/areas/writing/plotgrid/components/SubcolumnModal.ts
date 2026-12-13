@@ -1,4 +1,9 @@
 import { App, Modal, Notice } from 'obsidian';
+import {
+	buildModalShell,
+	createPropertyGrid,
+	createPropertyRow,
+} from './ModalShell';
 
 export interface SubcolumnModalChoice {
 	value: string;
@@ -17,7 +22,7 @@ export interface SubcolumnModalOptions {
 	onSubmit: (value: string, choice?: string) => void;
 }
 
-/** Proste okno do nadania nazwy podkolumny (dodanie lub zmiana nazwy). */
+/** Okno do nadania nazwy podkolumny (dodanie lub zmiana nazwy). */
 export class SubcolumnModal extends Modal {
 	private readonly options: SubcolumnModalOptions;
 
@@ -27,18 +32,32 @@ export class SubcolumnModal extends Modal {
 	}
 
 	onOpen(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.createEl('h2', { text: this.options.title });
-		if (this.options.hint) {
-			contentEl.createEl('p', { cls: 'ff-pg-create-modal-desc', text: this.options.hint });
-		}
+		let submitFn = (): void => {};
+		const shell = buildModalShell(this, {
+			width: 'min(540px, 92vw)',
+			icon: 'columns',
+			contextLabel: this.options.title,
+			subLabel: 'Podkolumna',
+			onPrimaryShortcut: () => submitFn(),
+		});
+
+		const { bodyEl, footerActionsEl } = shell;
+
+		const hero = bodyEl.createDiv('ff-qe-hero');
+		const input = hero.createEl('input', {
+			cls: 'ff-qe-hero-title-input is-create-hero',
+			attr: { type: 'text', placeholder: 'Nazwa podkolumny…', 'aria-label': this.options.label },
+		});
+		input.value = this.options.initialValue ?? '';
 
 		let chosen: string | undefined;
 		if (this.options.choices?.length) {
-			const choiceRow = contentEl.createDiv('ff-pg-create-modal-field');
-			choiceRow.createEl('label', { text: this.options.choiceLabel ?? 'Właściciel' });
-			const select = choiceRow.createEl('select', { cls: 'ff-pg-create-modal-input' });
+			const grid = createPropertyGrid(bodyEl);
+			const slot = createPropertyRow(grid, {
+				icon: 'folder-tree',
+				label: this.options.choiceLabel ?? 'Właściciel',
+			});
+			const select = slot.createEl('select', { cls: 'ff-prop-select' });
 			for (const choice of this.options.choices) {
 				select.createEl('option', { text: choice.label, value: choice.value });
 			}
@@ -46,26 +65,19 @@ export class SubcolumnModal extends Modal {
 			select.addEventListener('change', () => { chosen = select.value; });
 		}
 
-		const row = contentEl.createDiv('ff-pg-create-modal-field');
-		row.createEl('label', { text: this.options.label });
-		const input = row.createEl('input', {
-			cls: 'ff-pg-create-modal-input',
-			attr: { type: 'text', placeholder: 'Nazwa podkolumny' },
-		});
-		input.value = this.options.initialValue ?? '';
-		input.addEventListener('keydown', event => {
-			if (event.key === 'Enter') submit();
-		});
+		if (this.options.hint) {
+			bodyEl.createDiv({ cls: 'ff-modal-hint-box', text: this.options.hint });
+		}
 
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		actions.createEl('button', { text: 'Anuluj' })
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
 			.addEventListener('click', () => this.close());
-		const createBtn = actions.createEl('button', {
-			text: this.options.submitLabel ?? 'Zapisz',
-			cls: 'mod-cta',
+		const createBtn = footerActionsEl.createEl('button', {
+			text: `${this.options.submitLabel ?? 'Zapisz'} (Shift+Enter)`,
+			cls: 'ff-modal-btn mod-cta',
+			attr: { type: 'button' },
 		});
 
-		const submit = (): void => {
+		submitFn = (): void => {
 			const value = input.value.trim();
 			if (!value) {
 				new Notice('Nazwa podkolumny nie może być pusta.');
@@ -78,7 +90,13 @@ export class SubcolumnModal extends Modal {
 			this.options.onSubmit(value, chosen);
 			this.close();
 		};
-		createBtn.addEventListener('click', submit);
+		input.addEventListener('keydown', event => {
+			if (event.key === 'Enter' && !event.shiftKey) {
+				event.preventDefault();
+				submitFn();
+			}
+		});
+		createBtn.addEventListener('click', submitFn);
 		input.focus();
 		input.select();
 	}
@@ -112,30 +130,38 @@ export class SubcolumnPickerModal extends Modal {
 	}
 
 	onOpen(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.createEl('h2', { text: this.options.title });
-		contentEl.createEl('p', { cls: 'ff-pg-create-modal-desc', text: this.options.description });
+		let submitFn = (): void => {};
+		const shell = buildModalShell(this, {
+			width: 'min(540px, 92vw)',
+			icon: 'merge',
+			contextLabel: this.options.title,
+			subLabel: 'Wybór celu',
+			onPrimaryShortcut: () => submitFn(),
+		});
 
-		const row = contentEl.createDiv('ff-pg-create-modal-field');
-		row.createEl('label', { text: this.options.label });
-		const select = row.createEl('select', { cls: 'ff-pg-create-modal-input' });
+		const { bodyEl, footerActionsEl } = shell;
+		bodyEl.createDiv({ cls: 'ff-modal-hint-box', text: this.options.description });
+
+		const grid = createPropertyGrid(bodyEl);
+		const slot = createPropertyRow(grid, { icon: 'columns', label: this.options.label });
+		const select = slot.createEl('select', { cls: 'ff-prop-select' });
 		for (const choice of this.options.choices) {
 			select.createEl('option', { text: choice.label, value: choice.value });
 		}
 
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		actions.createEl('button', { text: 'Anuluj' })
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
 			.addEventListener('click', () => this.close());
-		const submitBtn = actions.createEl('button', {
-			text: this.options.submitLabel,
-			cls: 'mod-cta',
+		const submitBtn = footerActionsEl.createEl('button', {
+			text: `${this.options.submitLabel} (Shift+Enter)`,
+			cls: 'ff-modal-btn mod-cta',
+			attr: { type: 'button' },
 		});
-		submitBtn.addEventListener('click', () => {
+		submitFn = (): void => {
 			const val = select.value;
 			this.close();
 			if (val) this.options.onSubmit(val);
-		});
+		};
+		submitBtn.addEventListener('click', submitFn);
 	}
 
 	onClose(): void {
@@ -157,17 +183,20 @@ export class SubcolumnChoiceModal extends Modal {
 	}
 
 	onOpen(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.createEl('h2', { text: this.options.title });
-		contentEl.createEl('p', { cls: 'ff-pg-create-modal-desc', text: this.options.message });
+		const shell = buildModalShell(this, {
+			width: 'min(560px, 92vw)',
+			icon: 'git-fork',
+			contextLabel: this.options.title,
+			subLabel: 'Wybierz akcję',
+		});
 
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
+		shell.bodyEl.createDiv({ cls: 'ff-modal-hint-box', text: this.options.message });
+
 		for (const ch of this.options.choices) {
-			const btn = actions.createEl('button', {
+			const btn = shell.footerActionsEl.createEl('button', {
 				text: ch.label,
-				cls: ch.primary ? 'mod-cta' : '',
-				attr: ch.hint ? { title: ch.hint } : {},
+				cls: ch.primary ? 'ff-modal-btn mod-cta' : 'ff-modal-btn',
+				attr: { type: 'button', ...(ch.hint ? { title: ch.hint } : {}) },
 			});
 			btn.addEventListener('click', () => {
 				this.close();

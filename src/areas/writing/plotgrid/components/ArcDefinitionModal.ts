@@ -2,6 +2,12 @@ import { Modal, Notice } from 'obsidian';
 import type { App } from 'obsidian';
 import { ConfirmModal } from '../../SceneDetails';
 import type { ArcDefinitionUpdate } from '../../../../services/arcDefinitionWriter';
+import {
+	buildModalShell,
+	createModalSection,
+	createPropertyGrid,
+	createPropertyRow,
+} from './ModalShell';
 
 export interface ArcDefinitionSubmitPayload extends ArcDefinitionUpdate {
 	name: string;
@@ -48,61 +54,73 @@ export class ArcDefinitionModal extends Modal {
 	}
 
 	onOpen(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.addClass('ff-pg-create-modal');
-
 		const isCreate = this.options.mode === 'create';
-		contentEl.createEl('h2', {
-			text: isCreate ? 'Nowa definicja kolumny arcu' : `Definicja: ${this.options.sub}`,
-		});
-		contentEl.createDiv({
-			cls: 'ff-pg-create-modal-desc',
-			text: `Łuk: ${this.options.arcName}. Definicja zapisuje się w pliku łuku — w mapie \`definicje:\` albo w sekcji \`## Definicje\`, zależnie od tego, gdzie już jest.`,
+		const shell = buildModalShell(this, {
+			width: 'min(760px, 94vw)',
+			icon: 'sparkles',
+			contextLabel: `Łuk · ${this.options.arcName}`,
+			subLabel: isCreate ? 'Nowa definicja' : this.options.sub,
+			footerStatus: 'Zapisuje się w pliku łuku',
+			onPrimaryShortcut: () => { void this.save(); },
 		});
 
+		const { bodyEl, footerActionsEl } = shell;
+
+		const hero = bodyEl.createDiv('ff-qe-hero');
 		if (isCreate) {
-			this.addText('name', 'Nazwa definicji / aspektu', 'np. Motywacja zewnętrzna');
+			const nameInput = hero.createEl('input', {
+				cls: 'ff-qe-hero-title-input is-create-hero',
+				attr: { type: 'text', placeholder: 'Nazwa definicji / aspektu (np. Motywacja zewnętrzna)…' },
+			});
+			nameInput.value = this.values['name'] ?? '';
+			nameInput.addEventListener('input', () => { this.values['name'] = nameInput.value; });
+			requestAnimationFrame(() => nameInput.focus());
+		} else {
+			hero.createEl('h2', { cls: 'ff-qe-hero-title', text: this.options.sub });
 		}
 
-		this.addArea('tekst', 'Definicja');
-		this.addSelect('stan', 'Pewność', STANY, 'Bez zmiany');
-		this.addArea('uwagi', 'Uwagi / do wymyślenia [?]');
-		this.addArea('lustro', 'Odbicie w łuku lustra');
+		// Siatka właściwości
+		const grid = createPropertyGrid(bodyEl);
+		const stanSlot = createPropertyRow(grid, { icon: 'circle-dot', label: 'Pewność' });
+		const stanSelect = stanSlot.createEl('select', { cls: 'ff-prop-select' });
+		stanSelect.createEl('option', { text: 'Bez zmiany', attr: { value: '' } });
+		for (const option of STANY) {
+			if (!option) continue;
+			stanSelect.createEl('option', { text: option, attr: { value: option } });
+		}
+		stanSelect.value = this.values['stan'] ?? '';
+		stanSelect.addEventListener('change', () => { this.values['stan'] = stanSelect.value; });
 
 		if (isCreate || !this.options.isSubcolumn) {
-			const subRow = contentEl.createEl('label', { cls: 'ff-pg-create-modal-check' });
+			const subSlot = createPropertyRow(grid, { icon: 'columns', label: 'Siatka' });
+			const subRow = subSlot.createEl('label', { cls: 'ff-pg-create-modal-check' });
 			const subCb = subRow.createEl('input', { attr: { type: 'checkbox' } });
 			subCb.checked = this.addAsSubcolumn;
 			subRow.createSpan({
-				text: isCreate
-					? 'Dodaj także jako podkolumnę w siatce'
-					: 'Dodaj ten aspekt do podkolumn w siatce',
+				text: isCreate ? 'Dodaj jako podkolumnę' : 'Pokaż jako podkolumnę',
 			});
-			subCb.addEventListener('change', () => {
-				this.addAsSubcolumn = subCb.checked;
-			});
+			subCb.addEventListener('change', () => { this.addAsSubcolumn = subCb.checked; });
 		}
 
 		if (this.options.mirrorPartnerName) {
-			const mirrorRow = contentEl.createEl('label', { cls: 'ff-pg-create-modal-check' });
+			const mirrorSlot = createPropertyRow(grid, { icon: 'flip-horizontal', label: 'Synchronizacja' });
+			const mirrorRow = mirrorSlot.createEl('label', { cls: 'ff-pg-create-modal-check' });
 			const mirrorCb = mirrorRow.createEl('input', { attr: { type: 'checkbox' } });
 			mirrorCb.checked = this.mirrorSyncToPartner;
-			mirrorRow.createSpan({
-				text: `Zapisz pole „Lustro” także w łuku: ${this.options.mirrorPartnerName}`,
-			});
-			mirrorCb.addEventListener('change', () => {
-				this.mirrorSyncToPartner = mirrorCb.checked;
-			});
+			mirrorRow.createSpan({ text: `Zapisz „Lustro” także w: ${this.options.mirrorPartnerName}` });
+			mirrorCb.addEventListener('change', () => { this.mirrorSyncToPartner = mirrorCb.checked; });
 		}
 
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		const cancelBtn = actions.createEl('button', { text: 'Anuluj', attr: { type: 'button' } });
-		cancelBtn.addEventListener('click', () => this.close());
+		this.addNarrativeSection(bodyEl, 'tekst', 'DEFINICJA', 4, 'Opisz znaczenie tego aspektu w łuku postaci…');
+		this.addNarrativeSection(bodyEl, 'uwagi', 'UWAGI / DO WYMYŚLENIA [?]', 3, 'Otwarte pytania lub uwagi robocze…');
+		this.addNarrativeSection(bodyEl, 'lustro', 'ODBICIE W ŁUKU LUSTRA', 3, 'Jak ten aspekt odbija się w lustrzanym łuku?');
+
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
+			.addEventListener('click', () => this.close());
 
 		if (!isCreate && this.options.onDelete) {
-			const deleteBtn = actions.createEl('button', {
-				cls: 'ff-pg-action-btn',
+			const deleteBtn = footerActionsEl.createEl('button', {
+				cls: 'ff-modal-btn mod-warning',
 				text: 'Usuń',
 				attr: { type: 'button' },
 			});
@@ -120,47 +138,28 @@ export class ArcDefinitionModal extends Modal {
 			});
 		}
 
-		this.saveBtn = actions.createEl('button', {
-			cls: 'ff-pg-action-btn mod-cta',
-			text: isCreate ? 'Dodaj' : 'Zapisz',
+		this.saveBtn = footerActionsEl.createEl('button', {
+			cls: 'ff-modal-btn mod-cta',
+			text: `${isCreate ? 'Stwórz' : 'Zapisz'} (Shift+Enter)`,
 			attr: { type: 'button' },
 		});
-		this.saveBtn.addEventListener('click', () => void this.save());
+		this.saveBtn.addEventListener('click', () => { void this.save(); });
 	}
 
-	private addText(key: string, label: string, placeholder: string): void {
-		const wrap = this.contentEl.createEl('label', { cls: 'ff-pg-create-modal-field' });
-		wrap.createSpan({ text: label });
-		const input = wrap.createEl('input', {
-			cls: 'ff-pg-create-modal-input',
-			attr: { type: 'text', placeholder },
-		});
-		input.value = this.values[key] ?? '';
-		input.addEventListener('input', () => { this.values[key] = input.value; });
-	}
-
-	private addArea(key: string, label: string): void {
-		const wrap = this.contentEl.createEl('label', { cls: 'ff-pg-create-modal-field' });
-		wrap.createSpan({ text: label });
-		const area = wrap.createEl('textarea', {
-			cls: 'ff-pg-create-modal-input',
-			attr: { rows: key === 'tekst' ? 5 : 3 },
+	private addNarrativeSection(
+		container: HTMLElement,
+		key: string,
+		title: string,
+		rows: number,
+		placeholder: string,
+	): void {
+		const sec = createModalSection(container, title);
+		const area = sec.sectionEl.createEl('textarea', {
+			cls: 'ff-modal-narrative-area',
+			attr: { rows: String(rows), placeholder },
 		});
 		area.value = this.values[key] ?? '';
 		area.addEventListener('input', () => { this.values[key] = area.value; });
-	}
-
-	private addSelect(key: string, label: string, options: string[], emptyLabel: string): void {
-		const wrap = this.contentEl.createEl('label', { cls: 'ff-pg-create-modal-field' });
-		wrap.createSpan({ text: label });
-		const select = wrap.createEl('select', { cls: 'ff-pg-create-modal-input' });
-		select.createEl('option', { text: emptyLabel, attr: { value: '' } });
-		for (const option of options) {
-			if (!option) continue;
-			select.createEl('option', { text: option, attr: { value: option } });
-		}
-		select.value = this.values[key] ?? '';
-		select.addEventListener('change', () => { this.values[key] = select.value; });
 	}
 
 	private async save(): Promise<void> {

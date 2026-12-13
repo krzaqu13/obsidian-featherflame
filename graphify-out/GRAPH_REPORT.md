@@ -5,12 +5,12 @@
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1424 nodes · 4451 edges · 50 communities (40 shown, 10 thin omitted)
+- 1424 nodes · 4448 edges · 47 communities (40 shown, 7 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 78 edges (avg confidence: 0.78)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c6c7d22e`
+- Built from commit: `a7e471c7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -34,33 +34,30 @@
 - FeatherFlameSidebarView
 - BookSetupView.ts
 - Secret.ts
-- Decision.ts
-- FeatherFlameMainView.ts
-- main.ts
-- FeatherFlameSidebarView.ts
+- PlotGridDecisionsView.ts
 - PlotGridView.ts
+- Scene
+- main.ts
+- EditableEntryList.ts
 - FeatherFlamePlugin
 - SceneReader
-- BookConfig.ts
+- FixPreviewModal.ts
 - ProjectManager
 - PlotGridMatrixView.ts
-- PlotGridState
+- PlotGridState.ts
 - WritingBoard
 - AreaId
 - beatSectionEditorExtension.ts
 - ArcDefinitionModal.ts
-- PlotGridOverview.ts
+- BookConfig.ts
 - SubcolumnModal.ts
 - FeatherFlameMainView
 - PlotlinesView
 - TimelineView
 - BookCustomizeInlineView.ts
-- PlotGridDecisionsView.ts
-- Beat.ts
-- Scene
+- entitySpecs.ts
+- plotGridMigrationService.ts
 - frontmatterKeys.ts
-- PlotGridArea
-- PlotGridDetailsView
 - WritingArea
 - MoveUnassignedEntriesModal
 - FixStructureModal
@@ -76,7 +73,7 @@
 7. `BookSetupView` - 36 edges
 8. `cellValue()` - 34 edges
 9. `PlotGridReader` - 33 edges
-10. `BookConfigService` - 32 edges
+10. `FeatherFlameSidebarView` - 32 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `CellEntryOptions` --references--> `EntryConfidence`  [EXTRACTED]
@@ -85,42 +82,42 @@
   src/areas/writing/plotgrid/components/EditableEntryList.ts → src/models/EntryConfidence.ts
 - `EntryListOptions` --references--> `EntryConfidence`  [EXTRACTED]
   src/areas/writing/plotgrid/components/EditableEntryList.ts → src/models/EntryConfidence.ts
-- `PlotGridOverviewCallbacks` --references--> `PlotGridTabId`  [EXTRACTED]
-  src/areas/writing/plotgrid/components/PlotGridOverview.ts → src/areas/writing/plotgrid/tabRegistry.ts
-- `PlotGridDecisionsViewCallbacks` --references--> `PlotGridTabId`  [EXTRACTED]
-  src/areas/writing/plotgrid/views/PlotGridDecisionsView.ts → src/areas/writing/plotgrid/tabRegistry.ts
+- `SecretBeatLinkProposal` --references--> `Beat`  [EXTRACTED]
+  src/services/secretMatchingLogic.ts → src/models/Beat.ts
+- `buildPlotGridMigrationPlan()` --indirect_call--> `formatPodkolumnaEntry()`  [INFERRED]
+  src/services/plotGridMigrationLogic.ts → src/services/beatSectionsLogic.ts
 
 ## Import Cycles
-- 3-file cycle: `src/services/dataJsonHygieneLogic.ts -> src/settings.ts -> src/views/DataJsonHygieneModal.ts -> src/services/dataJsonHygieneLogic.ts`
-- 3-file cycle: `src/main.ts -> src/views/FeatherFlameSidebarView.ts -> src/views/ProjectSelector.ts -> src/main.ts`
-- 3-file cycle: `src/areas/writing/WritingBoard.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/WritingBoard.ts`
-- 3-file cycle: `src/main.ts -> src/services/plotGridWriter.ts -> src/services/arcDefinitionWriter.ts -> src/main.ts`
-- 3-file cycle: `src/main.ts -> src/settings.ts -> src/views/books/BooksSettingSection.ts -> src/main.ts`
-- 3-file cycle: `src/areas/connections/PlotlinesView.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/connections/PlotlinesView.ts`
-- 3-file cycle: `src/areas/plotgrid/PlotGridArea.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/plotgrid/PlotGridArea.ts`
-- 3-file cycle: `src/areas/worldbuilding/WorldbuildingArea.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/worldbuilding/WorldbuildingArea.ts`
-- 3-file cycle: `src/areas/writing/StoryGraphView.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/StoryGraphView.ts`
-- 3-file cycle: `src/areas/writing/WritingArea.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/WritingArea.ts`
 - 3-file cycle: `src/layout/FeatherFlameLayout.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/layout/FeatherFlameLayout.ts`
-- 4-file cycle: `src/settings.ts -> src/views/books/BooksSettingSection.ts -> src/views/books/BookSetupView.ts -> src/views/books/BeatsPreviewHelper.ts -> src/settings.ts`
-- 4-file cycle: `src/areas/writing/TimelineView.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/WritingArea.ts -> src/areas/writing/TimelineView.ts`
+- 3-file cycle: `src/areas/writing/StoryGraphView.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/StoryGraphView.ts`
+- 3-file cycle: `src/main.ts -> src/services/plotGridWriter.ts -> src/services/arcDefinitionWriter.ts -> src/main.ts`
+- 3-file cycle: `src/services/dataJsonHygieneLogic.ts -> src/settings.ts -> src/views/DataJsonHygieneModal.ts -> src/services/dataJsonHygieneLogic.ts`
+- 3-file cycle: `src/areas/worldbuilding/WorldbuildingArea.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/worldbuilding/WorldbuildingArea.ts`
+- 3-file cycle: `src/main.ts -> src/settings.ts -> src/views/books/BooksSettingSection.ts -> src/main.ts`
+- 3-file cycle: `src/areas/plotgrid/PlotGridArea.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/plotgrid/PlotGridArea.ts`
+- 3-file cycle: `src/areas/writing/WritingBoard.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/WritingBoard.ts`
+- 3-file cycle: `src/areas/connections/PlotlinesView.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/connections/PlotlinesView.ts`
+- 3-file cycle: `src/areas/writing/WritingArea.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/WritingArea.ts`
+- 3-file cycle: `src/main.ts -> src/views/FeatherFlameSidebarView.ts -> src/views/ProjectSelector.ts -> src/main.ts`
+- 4-file cycle: `src/layout/FeatherFlameLayout.ts -> src/main.ts -> src/views/FeatherFlameSidebarView.ts -> src/views/FeatherFlameMainView.ts -> src/layout/FeatherFlameLayout.ts`
+- 4-file cycle: `src/areas/writing/StoryGraphView.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/WritingArea.ts -> src/areas/writing/StoryGraphView.ts`
+- 4-file cycle: `src/areas/writing/StoryGraphView.ts -> src/main.ts -> src/views/FeatherFlameSidebarView.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/StoryGraphView.ts`
+- 4-file cycle: `src/areas/writing/StoryGraphView.ts -> src/services/StoryGraphReader.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/StoryGraphView.ts`
 - 4-file cycle: `src/areas/worldbuilding/CharactersView.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/worldbuilding/WorldbuildingArea.ts -> src/areas/worldbuilding/CharactersView.ts`
+- 4-file cycle: `src/areas/worldbuilding/WorldbuildingArea.ts -> src/main.ts -> src/views/FeatherFlameSidebarView.ts -> src/views/FeatherFlameMainView.ts -> src/areas/worldbuilding/WorldbuildingArea.ts`
 - 4-file cycle: `src/main.ts -> src/settings.ts -> src/views/books/BooksSettingSection.ts -> src/views/books/BookSetupView.ts -> src/main.ts`
-- 4-file cycle: `src/areas/writing/SceneDetails.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/WritingBoard.ts -> src/areas/writing/SceneDetails.ts`
-- 4-file cycle: `src/areas/writing/WritingArea.ts -> src/areas/writing/WritingBoard.ts -> src/main.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/WritingArea.ts`
-- 4-file cycle: `src/areas/writing/WritingBoard.ts -> src/main.ts -> src/views/FeatherFlameSidebarView.ts -> src/views/FeatherFlameMainView.ts -> src/areas/writing/WritingBoard.ts`
-- 4-file cycle: `src/areas/connections/PlotlinesView.ts -> src/main.ts -> src/views/FeatherFlameSidebarView.ts -> src/views/FeatherFlameMainView.ts -> src/areas/connections/PlotlinesView.ts`
-- 4-file cycle: `src/areas/plotgrid/PlotGridArea.ts -> src/main.ts -> src/views/FeatherFlameSidebarView.ts -> src/views/FeatherFlameMainView.ts -> src/areas/plotgrid/PlotGridArea.ts`
+- 4-file cycle: `src/settings.ts -> src/views/books/BooksSettingSection.ts -> src/views/books/BookSetupView.ts -> src/views/books/BeatsPreviewHelper.ts -> src/settings.ts`
+- 4-file cycle: `src/main.ts -> src/services/BookService.ts -> src/settings.ts -> src/views/books/BooksSettingSection.ts -> src/main.ts`
 
-## Communities (50 total, 10 thin omitted)
+## Communities (47 total, 7 thin omitted)
 
 ### Community 0 - "StoryGraphView"
 Cohesion: 0.05
 Nodes (16): ACT_COLORS, ConnectionItem, LayerFlag, MARGIN, StoryGraphView, BeatSegment, GraphScene, GraphYMode (+8 more)
 
 ### Community 1 - "PlotGridView"
-Cohesion: 0.06
-Nodes (24): CreateAreaModal, CreateAreaOptions, renderPlotGridHeader(), renderPlotGridTopbarControls(), showCreateMenu(), showOptionsMenu(), GridCol, buildPlotGridTabs() (+16 more)
+Cohesion: 0.07
+Nodes (8): GridCol, PlotGridMatrixViewCallbacks, PlotGridView, normalizeFrontmatterKeys(), migrateUnlockValues(), PlotGridColumnKind, PlotGridColumnRef, PlotGridDetailsView
 
 ### Community 2 - "StructureManager"
 Cohesion: 0.06
@@ -135,24 +132,24 @@ Cohesion: 0.08
 Nodes (19): ActChapterValue, compareActChapter(), compareScenesByActChapter(), EPILOGUE_ACT, getActDisplayLabel(), isEpilogueAct(), isPrologueAct(), isPureNumericActChapter() (+11 more)
 
 ### Community 5 - "PlotGridReader.ts"
-Cohesion: 0.08
-Nodes (46): ArcFoundationField, FOUNDATION_FIELDS, FoundationSaveHandler, renderArcFoundationCards(), PlotGridData, AnyColumn, ValidationResult, Arc (+38 more)
+Cohesion: 0.06
+Nodes (56): ArcFoundationField, FOUNDATION_FIELDS, FoundationSaveHandler, renderArcFoundationCards(), PlotGridData, allSecretIds(), AnyColumn, kindsOfSecret() (+48 more)
 
 ### Community 6 - "CharactersView"
-Cohesion: 0.08
-Nodes (14): CharactersView, CreateEntityField, CreateEntityModal, CreateEntityOptions, color(), columns(), EntityFieldDefaults, EntitySpec (+6 more)
+Cohesion: 0.13
+Nodes (4): CharactersView, ArcDefinitionWriter, findCharacterOwnedArcs(), resolveCharactersFocus()
 
 ### Community 7 - "beatSectionsLogic.ts"
-Cohesion: 0.09
-Nodes (50): ALIASES, CODE_TO_CONFIDENCE, DEFAULT_ENTRY_CONFIDENCE, ENTRY_STATUS_PREFIX, EntryConfidence, parseEntryStatusCode(), weakestConfidence(), buildSectionId() (+42 more)
+Cohesion: 0.10
+Nodes (44): ALIASES, CODE_TO_CONFIDENCE, DEFAULT_ENTRY_CONFIDENCE, ENTRY_STATUS_PREFIX, EntryConfidence, parseEntryStatusCode(), weakestConfidence(), buildSectionId() (+36 more)
 
 ### Community 8 - "BookConfigService.ts"
-Cohesion: 0.12
-Nodes (16): BookFileConfig, createEmptyBookConfig(), FileEntry, FolderInfo, RoleAssignment, RoleSuggestion, ScanResult, BookConfigService (+8 more)
+Cohesion: 0.15
+Nodes (12): BookFileConfig, createEmptyBookConfig(), FolderInfo, RoleSuggestion, BookConfigService, commonParentFolder(), configFromDraftData(), normPath() (+4 more)
 
 ### Community 9 - "PlotGridReader"
-Cohesion: 0.13
-Nodes (15): PlotGridReaderOptions, frontmatterValue(), mappingCellKey(), toAttributeText(), toEntryValues(), extractAlias(), extractSecretIds(), fmNumber() (+7 more)
+Cohesion: 0.15
+Nodes (13): parseEntryConfidence(), frontmatterValue(), toAttributeText(), extractAlias(), extractSecretIds(), fmNumber(), fmString(), fmStringList() (+5 more)
 
 ### Community 10 - "bookSetupLogic.ts"
 Cohesion: 0.10
@@ -160,7 +157,7 @@ Nodes (36): analyzeSystemFields(), BOOK_CLASS_ALIASES, BOOK_CONFIG_KEYS, bookCon
 
 ### Community 11 - "cellValue"
 Cohesion: 0.22
-Nodes (29): ArcMirrorTableCallbacks, isUncertainStatus(), renderArcMirrorTable(), CellEntryOptions, renderCellEntries(), renderCellEntriesInteractive(), ColumnMenuCallback, openColumnMenuFromHeader() (+21 more)
+Nodes (28): ArcMirrorTableCallbacks, isUncertainStatus(), renderArcMirrorTable(), CellEntryOptions, renderCellEntries(), renderCellEntriesInteractive(), ColumnMenuCallback, openColumnMenuFromHeader() (+20 more)
 
 ### Community 12 - "BookSetupView"
 Cohesion: 0.20
@@ -171,60 +168,64 @@ Cohesion: 0.11
 Nodes (24): EVENTS, FieldMappingColumnOption, FieldMappingModal, FieldMappingModalOptions, FieldMappingSecretOption, TEXT_MODES, TYPES, BEAT_STRUCTURAL_KEYS (+16 more)
 
 ### Community 14 - "PlotGridDrawer.ts"
-Cohesion: 0.13
-Nodes (24): EntryEditCallbacks, EntryGroupSpec, EntryListOptions, renderAddEntryUI(), renderEditableEntryList(), renderEmptyEntries(), renderEntryGroups(), EditableFieldHost (+16 more)
+Cohesion: 0.15
+Nodes (21): renderEntryGroups(), EditableFieldHost, EditableFieldRowCallbacks, EditableFieldSpec, EditableFieldType, renderEditableFieldBox(), renderEditableFieldRow(), QuickEditModal (+13 more)
 
 ### Community 15 - "PlotGridWriter"
-Cohesion: 0.24
-Nodes (4): Beat, formatPodkolumnaEntry(), parsePodkolumnyList(), PlotGridWriter
+Cohesion: 0.19
+Nodes (5): LinkSecretBeatsModal, Beat, formatPodkolumnaEntry(), parsePodkolumnyList(), PlotGridWriter
 
 ### Community 16 - "FeatherFlameSidebarView"
 Cohesion: 0.14
 Nodes (4): FeatherFlameFileBrowserView, FeatherFlameInnerSidebarView, FeatherFlameSidebarView, normalizePath()
 
 ### Community 17 - "BookSetupView.ts"
-Cohesion: 0.13
-Nodes (12): BOOK_ROLES, createEmptyDraft(), PreviewBeat, mergeAssignments(), pathBasename(), DEFAULT_ROLE_FOLDER, emptyFilesByRole(), SAMPLE_FILES (+4 more)
+Cohesion: 0.15
+Nodes (11): BOOK_ROLES, createEmptyDraft(), mergeAssignments(), pathBasename(), DEFAULT_ROLE_FOLDER, emptyFilesByRole(), SAMPLE_FILES, BooksSettingSection (+3 more)
 
 ### Community 18 - "Secret.ts"
 Cohesion: 0.16
 Nodes (19): renderSecretChip(), renderSecretLegend(), SecretChipOptions, renderValidationBoxList(), PlotGridSecretsViewCallbacks, renderPlotGridSecretsView(), renderRevealLadder(), SECRET_EVENT_CHIP_LABELS (+11 more)
 
-### Community 19 - "Decision.ts"
+### Community 19 - "PlotGridDecisionsView.ts"
+Cohesion: 0.11
+Nodes (17): DecisionModal, DecisionUnlockMigrationModal, DecisionUnlockMigrationPlan, PlotGridDecisionsViewCallbacks, renderDecisionsView(), DECISION_STATUS_LABELS, DECISION_STATUS_ORDER, DecisionForm (+9 more)
+
+### Community 20 - "PlotGridView.ts"
 Cohesion: 0.13
-Nodes (8): DecisionModal, DecisionUnlockMigrationModal, DecisionUnlockMigrationPlan, DECISION_STATUS_LABELS, DECISION_STATUS_ORDER, DecisionForm, DecisionStatus, DecisionWriter
+Nodes (20): CreateAreaModal, CreateAreaOptions, PlotGridHeaderCallbacks, renderPlotGridHeader(), renderPlotGridTopbarControls(), showCreateMenu(), showOptionsMenu(), buildPlotGridTabs() (+12 more)
 
-### Community 20 - "FeatherFlameMainView.ts"
-Cohesion: 0.19
-Nodes (6): getActiveTab(), TabDef, TABS_BY_AREA, WorldbuildingArea, BoardGroupBy, BoardMode
+### Community 21 - "Scene"
+Cohesion: 0.16
+Nodes (14): renderAutocompleteInput(), renderTagPillInput(), SceneDetails, SceneDetailsCallbacks, SwimlaneGroupBy, TimelineOrder, getStatusCfg(), Scene (+6 more)
 
-### Community 21 - "main.ts"
-Cohesion: 0.20
-Nodes (12): BeatSectionFillTarget, SceneDetailsCallbacks, SwimlaneGroupBy, TimelineOrder, CharactersFocusTarget, getStatusCfg(), SceneStatus, STATUS_CONFIG (+4 more)
+### Community 22 - "main.ts"
+Cohesion: 0.10
+Nodes (28): getActiveTab(), TabDef, TABS_BY_AREA, BoardGroupBy, BoardMode, AREA_ORDER, FEATHER_FLAME_EVENT_AREA_CHANGED, FEATHER_FLAME_EVENT_DATA_CHANGED (+20 more)
 
-### Community 22 - "FeatherFlameSidebarView.ts"
-Cohesion: 0.12
-Nodes (21): AREA_ORDER, FEATHER_FLAME_EVENT_AREA_CHANGED, FEATHER_FLAME_EVENT_DATA_CHANGED, FEATHER_FLAME_EVENT_SELECT_COLUMN, FEATHER_FLAME_EVENT_TAB_CHANGED, FEATHER_FLAME_FILE_BROWSER_VIEW_TYPE, FEATHER_FLAME_FILE_BROWSER_VIEW_TYPE_LEGACY, FEATHER_FLAME_INNER_SIDEBAR_VIEW_TYPE (+13 more)
-
-### Community 23 - "PlotGridView.ts"
-Cohesion: 0.18
-Nodes (15): EditableFieldType, PlotGridHeaderCallbacks, QuickEditModalOptions, PlotGridDrawerCallbacks, DrawerTabMode, PlotGridSelection, PlotGridTabId, buildRoleColumns() (+7 more)
+### Community 23 - "EditableEntryList.ts"
+Cohesion: 0.16
+Nodes (15): EntryEditCallbacks, EntryGroupSpec, EntryListOptions, renderAddEntryUI(), renderEditableEntryList(), renderEmptyEntries(), buildRoleColumns(), getCharacterRoleText() (+7 more)
 
 ### Community 24 - "FeatherFlamePlugin"
-Cohesion: 0.14
-Nodes (3): FeatherFlamePlugin, FeatherFlameSettingTab, BeatStage
+Cohesion: 0.08
+Nodes (5): PlotGridArea, WorldbuildingArea, FeatherFlamePlugin, FeatherFlameSettingTab, BeatStage
 
-### Community 26 - "BookConfig.ts"
-Cohesion: 0.14
-Nodes (13): ConfirmSubTab, FieldAnalysis, FieldFix, FileRepair, FileStatus, FixKind, RepairPlan, ROLE_DEFS (+5 more)
+### Community 26 - "FixPreviewModal.ts"
+Cohesion: 0.27
+Nodes (5): RepairPlan, ROLE_DEFS, buildFrontmatterDiff(), previewFrontmatterAfterFixes(), FixPreviewModal
 
 ### Community 27 - "ProjectManager"
 Cohesion: 0.19
 Nodes (3): FeatherFlameProject, ProjectManager, BookCustomizeInlineView
 
 ### Community 28 - "PlotGridMatrixView.ts"
-Cohesion: 0.20
-Nodes (14): addColumnResizeHandle(), ResizableColumn, ResizableColumnBinding, tableVisualScale(), renderTensionTempoBars(), TensionTempoOptions, PlotGridBeatsViewCallbacks, renderPlotGridBeatsView() (+6 more)
+Cohesion: 0.23
+Nodes (13): addColumnResizeHandle(), ResizableColumn, ResizableColumnBinding, tableVisualScale(), renderTensionTempoBars(), TensionTempoOptions, PlotGridBeatsViewCallbacks, renderPlotGridBeatsView() (+5 more)
+
+### Community 29 - "PlotGridState.ts"
+Cohesion: 0.09
+Nodes (15): computeConfidenceCounts(), ConfidenceCounts, renderConfidenceCounters(), appendIssueActions(), PlotGridOverviewCallbacks, QUESTION_KIND_LABELS, renderPlotGridOverview(), DrawerTabMode (+7 more)
 
 ### Community 31 - "AreaId"
 Cohesion: 0.30
@@ -238,9 +239,9 @@ Nodes (8): allowBeatMarkerMutation, buildBeatSectionDecorations(), collectMarker
 Cohesion: 0.15
 Nodes (6): ArcDefinitionModal, ArcDefinitionModalOptions, ArcDefinitionSubmitPayload, STANY, ConfirmModal, ArcDefinitionUpdate
 
-### Community 34 - "PlotGridOverview.ts"
-Cohesion: 0.18
-Nodes (12): computeConfidenceCounts(), ConfidenceCounts, renderConfidenceCounters(), appendIssueActions(), PlotGridOverviewCallbacks, QUESTION_KIND_LABELS, renderPlotGridOverview(), ValidationIssue (+4 more)
+### Community 34 - "BookConfig.ts"
+Cohesion: 0.13
+Nodes (13): ConfirmSubTab, FieldAnalysis, FieldFix, FileEntry, FileRepair, FileStatus, FixKind, PreviewBeat (+5 more)
 
 ### Community 35 - "SubcolumnModal.ts"
 Cohesion: 0.12
@@ -254,17 +255,13 @@ Nodes (4): getSubplotColor(), PlotlinesSortMode, PlotlinesView, SUBPLOT_HUES
 Cohesion: 0.24
 Nodes (6): ProjectsData, ALL_LIBRARY_ITEMS, isCustomBeatPresetId(), normalizeBeatPresetId(), renderBeatsPreview(), BeatSystemConfirmModal
 
-### Community 40 - "PlotGridDecisionsView.ts"
+### Community 40 - "entitySpecs.ts"
+Cohesion: 0.20
+Nodes (8): CreateEntityField, CreateEntityModal, CreateEntityOptions, color(), columns(), EntityFieldDefaults, EntitySpec, getEntitySpec()
+
+### Community 41 - "plotGridMigrationService.ts"
 Cohesion: 0.27
-Nodes (12): PlotGridDecisionsViewCallbacks, renderDecisionsView(), allSecretIds(), kindsOfSecret(), validatePlotGrid(), buildDecisionGraphLayers(), computeSupersededMap(), findDecisionById() (+4 more)
-
-### Community 41 - "Beat.ts"
-Cohesion: 0.18
-Nodes (6): LinkSecretBeatsModal, BeatMappedAttribute, BeatSectionIssue, BeatSectionIssueKind, BeatStan, ParsedBeatBody
-
-### Community 42 - "Scene"
-Cohesion: 0.30
-Nodes (4): renderAutocompleteInput(), renderTagPillInput(), SceneDetails, Scene
+Nodes (8): hasFrontmatterKey(), applyBeatMigrationToContent(), MigrationBeatInput, PlotGridMigrationPlan, PlotGridMigrationReport, PlotGridMigrationService, invalidateBeatSectionCache(), secretEventKeys()
 
 ### Community 43 - "frontmatterKeys.ts"
 Cohesion: 0.21
@@ -275,24 +272,24 @@ Cohesion: 0.29
 Nodes (3): MoveUnassignedEntriesModal, SubcolumnTarget, UnassignedBeatPreview
 
 ## Knowledge Gaps
-- **126 isolated node(s):** `SUBPLOT_HUES`, `PlotlinesSortMode`, `AnyColumn`, `MARGIN`, `ACT_COLORS` (+121 more)
+- **128 isolated node(s):** `PlotGridDecisionsViewCallbacks`, `ConfidenceSummaryCounts`, `LegendSummary`, `OpenQuestionItem`, `UnlockMigration` (+123 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **7 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `FeatherFlamePlugin` connect `FeatherFlamePlugin` to `StoryGraphView`, `PlotGridView`, `StructureManager`, `BeatDefinition`, `ManuscriptView`, `PlotGridReader.ts`, `CharactersView`, `beatSectionsLogic.ts`, `BookConfigService.ts`, `PlotGridReader`, `BookSetupView`, `PlotGridWriter`, `FeatherFlameSidebarView`, `BookSetupView.ts`, `Decision.ts`, `FeatherFlameMainView.ts`, `main.ts`, `FeatherFlameSidebarView.ts`, `PlotGridView.ts`, `SceneReader`, `BookConfig.ts`, `ProjectManager`, `WritingBoard`, `AreaId`, `PlotGridOverview.ts`, `FeatherFlameMainView`, `PlotlinesView`, `TimelineView`, `BookCustomizeInlineView.ts`, `Scene`, `PlotGridArea`, `PlotGridDetailsView`, `WritingArea`?**
-  _High betweenness centrality (0.395) - this node is a cross-community bridge._
-- **Why does `StoryGraphView` connect `StoryGraphView` to `FeatherFlameMainView`, `WritingArea`, `FeatherFlameMainView.ts`, `main.ts`, `FeatherFlamePlugin`?**
-  _High betweenness centrality (0.098) - this node is a cross-community bridge._
-- **Why does `PlotGridView` connect `PlotGridView` to `CharactersView`, `beatSectionsLogic.ts`, `PlotGridDecisionsView.ts`, `PlotGridReader`, `frontmatterKeys.ts`, `PlotGridArea`, `PlotGridWriter`, `Decision.ts`, `PlotGridView.ts`, `FeatherFlamePlugin`, `PlotGridState`?**
-  _High betweenness centrality (0.091) - this node is a cross-community bridge._
-- **What connects `SUBPLOT_HUES`, `PlotlinesSortMode`, `AnyColumn` to the rest of the system?**
-  _126 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `FeatherFlamePlugin` connect `FeatherFlamePlugin` to `StoryGraphView`, `PlotGridView`, `StructureManager`, `BeatDefinition`, `ManuscriptView`, `PlotGridReader.ts`, `CharactersView`, `beatSectionsLogic.ts`, `BookConfigService.ts`, `PlotGridReader`, `BookSetupView`, `PlotGridWriter`, `FeatherFlameSidebarView`, `BookSetupView.ts`, `PlotGridDecisionsView.ts`, `PlotGridView.ts`, `Scene`, `main.ts`, `SceneReader`, `FixPreviewModal.ts`, `ProjectManager`, `PlotGridState.ts`, `WritingBoard`, `AreaId`, `FeatherFlameMainView`, `PlotlinesView`, `TimelineView`, `BookCustomizeInlineView.ts`, `plotGridMigrationService.ts`, `WritingArea`?**
+  _High betweenness centrality (0.351) - this node is a cross-community bridge._
+- **Why does `StoryGraphView` connect `StoryGraphView` to `FeatherFlameMainView`, `WritingArea`, `Scene`, `main.ts`, `FeatherFlamePlugin`?**
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
+- **Why does `PlotGridView` connect `PlotGridView` to `PlotGridReader.ts`, `CharactersView`, `beatSectionsLogic.ts`, `PlotGridReader`, `frontmatterKeys.ts`, `PlotGridWriter`, `PlotGridDecisionsView.ts`, `PlotGridView.ts`, `FeatherFlamePlugin`, `PlotGridState.ts`?**
+  _High betweenness centrality (0.062) - this node is a cross-community bridge._
+- **What connects `PlotGridDecisionsViewCallbacks`, `ConfidenceSummaryCounts`, `LegendSummary` to the rest of the system?**
+  _128 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `StoryGraphView` be split into smaller, more focused modules?**
   _Cohesion score 0.05025284450063211 - nodes in this community are weakly interconnected._
 - **Should `PlotGridView` be split into smaller, more focused modules?**
-  _Cohesion score 0.055651176133103844 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06680080482897384 - nodes in this community are weakly interconnected._
 - **Should `StructureManager` be split into smaller, more focused modules?**
   _Cohesion score 0.05824561403508772 - nodes in this community are weakly interconnected._

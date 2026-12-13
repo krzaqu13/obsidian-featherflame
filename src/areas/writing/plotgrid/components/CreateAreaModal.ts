@@ -1,5 +1,10 @@
 import { App, Modal, Notice } from 'obsidian';
 import { slugifyAreaName } from '../tabRegistry';
+import {
+	buildModalShell,
+	createPropertyGrid,
+	createPropertyRow,
+} from './ModalShell';
 
 export { slugifyAreaName };
 
@@ -8,7 +13,7 @@ export interface CreateAreaOptions {
 	onSubmit: (name: string, color: string) => void;
 }
 
-/** Etap 8.6: kreator własnej zakładki — nazwa i kolor, folder powstaje automatycznie. */
+/** Kreator własnej zakładki — nazwa i kolor, folder powstaje automatycznie. */
 export class CreateAreaModal extends Modal {
 	private readonly options: CreateAreaOptions;
 
@@ -18,43 +23,60 @@ export class CreateAreaModal extends Modal {
 	}
 
 	onOpen(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.addClass('ff-pg-create-modal');
-		contentEl.createEl('h2', { text: 'Nowa zakładka' });
-		contentEl.createDiv({
-			cls: 'ff-pg-create-modal-desc',
-			text: 'Zakładka dostaje własny folder w książce. Właścicieli (Class: Arc) dodasz przyciskiem „+ Nowy właściciel".',
+		let submit = (): void => {};
+		const shell = buildModalShell(this, {
+			width: 'min(540px, 92vw)',
+			icon: 'folder-plus',
+			contextLabel: 'Nowa zakładka',
+			subLabel: 'Własny obszar',
+			onPrimaryShortcut: () => submit(),
 		});
 
-		const nameRow = contentEl.createDiv('ff-pg-create-modal-field');
-		nameRow.createEl('label', { text: 'Nazwa zakładki' });
-		const nameInput = nameRow.createEl('input', {
-			cls: 'ff-pg-create-modal-input',
-			attr: { type: 'text', placeholder: 'np. Świat' },
-		});
-		nameInput.value = '';
-		nameInput.addEventListener('keydown', event => {
-			if (event.key === 'Enter') submit();
+		const { bodyEl, footerActionsEl } = shell;
+
+		const hero = bodyEl.createDiv('ff-qe-hero');
+		const nameInput = hero.createEl('input', {
+			cls: 'ff-qe-hero-title-input is-create-hero',
+			attr: { type: 'text', placeholder: 'Nazwa zakładki (np. Świat)…', 'aria-label': 'Nazwa zakładki' },
 		});
 
-		const colorRow = contentEl.createDiv('ff-pg-create-modal-field');
-		colorRow.createEl('label', { text: 'Kolor' });
-		const colorInput = colorRow.createEl('input', {
-			cls: 'ff-pg-create-modal-input',
+		const grid = createPropertyGrid(bodyEl);
+		const colorSlot = createPropertyRow(grid, { icon: 'palette', label: 'Kolor zakładki' });
+		const colorWrap = colorSlot.createDiv('ff-prop-color-wrap');
+		const colorInput = colorWrap.createEl('input', {
+			cls: 'ff-prop-color-input',
 			attr: { type: 'color', value: '#6366f1' },
 		});
 		colorInput.value = '#6366f1';
+		const hexSpan = colorWrap.createSpan({ cls: 'ff-prop-color-hex', text: '#6366f1' });
+		colorInput.addEventListener('input', () => {
+			hexSpan.textContent = colorInput.value;
+		});
 
-		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		actions.createEl('button', { text: 'Anuluj' })
+		const slugPreview = createPropertyRow(grid, { icon: 'folder', label: 'Folder' });
+		const slugText = slugPreview.createSpan({ cls: 'ff-prop-value is-readonly is-mono', text: 'nowy-obszar' });
+		nameInput.addEventListener('input', () => {
+			slugText.textContent = nameInput.value.trim() ? slugifyAreaName(nameInput.value.trim()) : 'nowy-obszar';
+		});
+
+		bodyEl.createDiv({
+			cls: 'ff-modal-hint-box',
+			text: 'Zakładka dostaje własny folder w książce. Właścicieli (Class: Arc) dodasz przyciskiem „+ Nowy właściciel".',
+		});
+
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
 			.addEventListener('click', () => this.close());
-		const createBtn = actions.createEl('button', { text: 'Utwórz', cls: 'mod-cta' });
+		const createBtn = footerActionsEl.createEl('button', {
+			text: 'Stwórz (Shift+Enter)',
+			cls: 'ff-modal-btn mod-cta',
+			attr: { type: 'button' },
+		});
 
-		const submit = (): void => {
+		submit = (): void => {
 			const name = nameInput.value.trim();
 			if (!name) {
 				new Notice('Podaj nazwę zakładki.');
+				nameInput.focus();
 				return;
 			}
 			if (/[\\/:*?"<>|]/.test(name) || name.length > 40) {
@@ -68,6 +90,12 @@ export class CreateAreaModal extends Modal {
 			this.options.onSubmit(name, colorInput.value);
 			this.close();
 		};
+		nameInput.addEventListener('keydown', event => {
+			if (event.key === 'Enter' && !event.shiftKey) {
+				event.preventDefault();
+				submit();
+			}
+		});
 		createBtn.addEventListener('click', submit);
 		nameInput.focus();
 	}
