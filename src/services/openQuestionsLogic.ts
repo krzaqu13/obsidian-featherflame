@@ -180,7 +180,7 @@ export function buildDecisionGraphLayers(decisions: Decision[]): DecisionGraphLa
 		}));
 	const unresolvedItems = decisions.filter(decision => unresolved.has(normDecisionId(decision.id)));
 	if (unresolvedItems.length > 0) {
-		layers.push({ label: 'Cykl lub brak zależności', decisions: unresolvedItems });
+		layers.push({ depth: -1, label: 'Cykl lub brak zależności', decisions: unresolvedItems });
 	}
 	return layers;
 }

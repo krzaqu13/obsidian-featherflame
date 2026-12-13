@@ -1,88 +1,50 @@
 # FeatherFlame Plugin — Agent Guide
 
 Obsidian plugin for narrative planning and worldbuilding.
-Do not treat StoryLine or TaskGenius as the architectural source of truth.
 
-## Quick rules
+## MANDATORY: Graphify First
 
-- `src/` is the real source of the app.
-- Obsidian runs `main.js`, not TypeScript directly.
-- If watch mode is off, keep `main.js` in sync with `src/`.
-- Use vanilla Obsidian DOM APIs; no React/Vue.
-- No Node.js `fs` in plugin code.
-- Keep layout and area logic separate.
+Before using Read/Grep/Glob, run graphify. Include this rule in every subagent prompt.
 
-## Structure
-
-```text
-src/
-├── main.ts
-├── settings.ts
-├── constants.ts
-├── models/
-│   ├── Area.ts
-│   ├── Project.ts
-│   └── Scene.ts
-├── services/
-│   ├── AreaManager.ts
-│   ├── ProjectManager.ts
-│   └── SceneReader.ts
-├── layout/
-│   └── FeatherFlameLayout.ts
-├── areas/
-│   ├── AreaRouter.ts
-│   ├── writing/
-│   │   ├── WritingArea.ts
-│   │   └── WritingBoard.ts
-│   ├── worldbuilding/
-│   ├── connections/
-│   ├── databases/
-│   └── dashboard/
-├── views/
-│   ├── FeatherFlameMainView.ts
-│   ├── FeatherFlameSidebarView.ts
-│   ├── FeatherFlameFileBrowserView.ts
-│   └── ProjectSelector.ts
-└── styles.css
+```bash
+graphify query "<question>"                      # scoped subgraph
+graphify path "A" "B"                             # dependency path
+graphify explain "concept"                        # related nodes
 ```
 
-## Ownership rules
+Only use Read/Grep/Glob when graphify has oriented you or the graph doesn't exist.
 
-- `layout/` = global shell: sidebar, topbar, main container
-- `areas/<name>/` = feature-specific logic and views
-- `services/` = shared logic and state
-- `models/` = domain types
-- `views/` = global app coordination and shared UI
+## Graph Routing
 
-Examples:
-- `WritingBoard` belongs in `src/areas/writing/`
-- global app shell belongs in `src/layout/`
-- project/state logic belongs in `src/services/`
+- **writing/scene/beat/manuscript/timeline** → `graphify-out/writing/graph.json` (289 nodes)
+- **plotgrid/column/row/entry/mechanic** → `graphify-out/plotgrid/graph.json` (261 nodes)
+- **worldbuilding/character/entity** → `graphify-out/worldbuilding/graph.json` (29 nodes)
+- **connections/plotline/subplot** → `graphify-out/connections/graph.json` (15 nodes)
+- Cross-area questions → `graphify-out/graph.json` (main, 1424 nodes)
 
-## Workflow
+## Quick Rules
 
-- read the target file before editing
-- keep edits narrow and in the correct layer
-- reload the plugin after JS changes
-- reload the app after CSS changes
+- `src/` is the real source (not `main.js` directly)
+- No React/Vue, no Node.js `fs`, vanilla Obsidian DOM APIs
+- `layout/` = shell, `areas/<name>/` = features, `services/` = shared logic, `models/` = types, `views/` = global UI
+- Read before editing, keep edits narrow, reload plugin after JS changes
 
-## Do not
+## Where to Put Code
 
-- create `src/featherflame` wrapper folders
-- mix all area logic into one giant file
-- use `innerHTML` for UI
-- use React/Vue/Svelte
-- treat StoryLine as authoritative architecture
+- Feature → `src/areas/<area>/`
+- App shell → `src/layout/` or `src/views/`
+- State/data → `src/services/` or `src/models/`
 
-## Start here
+## Graph Maintenance
 
-If a change is for a specific feature area, put it under `src/areas/<area>/`.
-If it is app-wide shell logic, put it in `src/layout/` or `src/views/`.
-If it is state/data logic, put it in `src/services/` or `src/models/`.
+```bash
+graphify update .                                  # after code changes (main graph)
+# Re-extract area graphs after significant changes to that area
+graphify extract src/areas/writing src/models src/services src/layout src/views src/main.ts --code-only --out graphify-out/writing && graphify cluster-only graphify-out/writing --graph graphify-out/writing/graph.json
+graphify extract src/areas/writing/plotgrid src/models src/services src/layout src/views src/main.ts --code-only --out graphify-out/plotgrid && graphify cluster-only graphify-out/plotgrid --graph graphify-out/plotgrid/graph.json
+graphify extract src/areas/worldbuilding src/models src/services src/layout src/views src/main.ts --code-only --out graphify-out/worldbuilding && graphify cluster-only graphify-out/worldbuilding --graph graphify-out/worldbuilding/graph.json
+graphify extract src/areas/connections src/models src/services src/layout src/views src/main.ts --code-only --out graphify-out/connections && graphify cluster-only graphify-out/connections --graph graphify-out/connections/graph.json
+```
 
-## Developer docs
-
-The project also includes Obsidian developer documentation in `docs/obsidian/docs/`.
-Use it as the reference for plugin APIs, view lifecycle, editor extensions, state fields, and UI patterns.
-It is useful for questions about `ItemView`, `WorkspaceLeaf`, metadata caching, editor integrations, and Obsidian-specific best practices.
+Git hooks auto-update the main graph on commit (runs in background, no LLM needed).
 

@@ -1,0 +1,434 @@
+{
+  "communities": {
+    "0": [
+      "components_arcmirrortable",
+      "components_arcmirrortable_arcmirrortablecallbacks",
+      "components_arcmirrortable_isuncertainstatus",
+      "components_arcmirrortable_renderarcmirrortable",
+      "components_cellentryrenderer",
+      "components_cellentryrenderer_cellentryoptions",
+      "components_cellentryrenderer_rendercellentries",
+      "components_cellentryrenderer_rendercellentriesinteractive",
+      "components_columnheadermenu",
+      "components_columnheadermenu_columnmenucallback",
+      "components_columnheadermenu_opencolumnmenufromheader",
+      "components_columnresizer",
+      "components_columnresizer_addcolumnresizehandle",
+      "components_columnresizer_addresizabletablecolumns",
+      "components_columnresizer_resizablecolumn",
+      "components_columnresizer_resizablecolumnbinding",
+      "components_columnresizer_tablevisualscale",
+      "components_notiontableheader",
+      "components_notiontableheader_notionthoptions",
+      "components_notiontableheader_rendernotionth",
+      "components_tensiontempobars",
+      "components_tensiontempobars_rendertensiontempobars",
+      "components_tensiontempobars_tensiontempooptions",
+      "state_plotgridstate_gridcol",
+      "state_plotgridstate_plotgridstate_getcolumnwidth",
+      "state_plotgridstate_plotgridstate_setcolumnwidth",
+      "tabregistry_plotgridcustomarea",
+      "views_plotgridarcsview",
+      "views_plotgridarcsview_plotgridarcsviewcallbacks",
+      "views_plotgridarcsview_renderplotgridarcsview",
+      "views_plotgridbeatsview",
+      "views_plotgridbeatsview_plotgridbeatsviewcallbacks",
+      "views_plotgridbeatsview_renderplotgridbeatsview",
+      "views_plotgridbeatsview_statuspillclass",
+      "views_plotgridcustomareaview",
+      "views_plotgridcustomareaview_plotgridcustomareaviewoptions",
+      "views_plotgridcustomareaview_renderplotgridcustomareaview",
+      "views_plotgridmatrixview",
+      "views_plotgridmatrixview_addctrlwheelzoom",
+      "views_plotgridmatrixview_columnkeyforcell",
+      "views_plotgridmatrixview_plotgridmatrixviewcallbacks",
+      "views_plotgridmatrixview_renderplotgridmatrixview",
+      "views_plotgridmechanicsview",
+      "views_plotgridmechanicsview_plotgridmechanicsviewcallbacks",
+      "views_plotgridmechanicsview_renderplotgridmechanicsview",
+      "views_plotgridscenesview",
+      "views_plotgridscenesview_plotgridscenesviewcallbacks",
+      "views_plotgridscenesview_renderplotgridscenesview",
+      "views_plotgridsubplotsview",
+      "views_plotgridsubplotsview_plotgridsubplotsviewcallbacks",
+      "views_plotgridsubplotsview_renderplotgridsubplotsview"
+    ],
+    "1": [
+      "components_confidencecounters",
+      "components_confidencecounters_computeconfidencecounts",
+      "components_confidencecounters_confidencecounts",
+      "components_confidencecounters_renderconfidencecounters",
+      "components_plotgridheader_plotgridheadercallbacks",
+      "components_plotgridoverview",
+      "components_plotgridoverview_appendissueactions",
+      "components_plotgridoverview_plotgridoverviewcallbacks",
+      "components_plotgridoverview_question_kind_labels",
+      "components_plotgridoverview_renderplotgridoverview",
+      "components_quickeditmodal",
+      "components_quickeditmodal_quickeditmodaloptions",
+      "drawer_plotgriddrawer_plotgriddrawercallbacks",
+      "state_plotgridstate",
+      "state_plotgridstate_drawertabmode",
+      "state_plotgridstate_plotgriddata",
+      "state_plotgridstate_plotgridselection",
+      "state_plotgridstate_plotgridstate",
+      "state_plotgridstate_plotgridstate_autoselectfirst",
+      "state_plotgridstate_plotgridstate_closedrawer",
+      "state_plotgridstate_plotgridstate_getzoom",
+      "state_plotgridstate_plotgridstate_resetzoom",
+      "state_plotgridstate_plotgridstate_selectbeat",
+      "state_plotgridstate_plotgridstate_selectcell",
+      "state_plotgridstate_plotgridstate_selectcharacter",
+      "state_plotgridstate_plotgridstate_selectcolumn",
+      "state_plotgridstate_plotgridstate_selectscene",
+      "state_plotgridstate_plotgridstate_selectsecret",
+      "state_plotgridstate_plotgridstate_setzoom",
+      "state_plotgridstate_plotgridstate_switchtab",
+      "state_plotgridstate_plotgridstate_zoomin",
+      "state_plotgridstate_plotgridstate_zoomout",
+      "tabregistry_plotgridtabid",
+      "views_plotgriddecisionsview",
+      "views_plotgriddecisionsview_plotgriddecisionsviewcallbacks",
+      "views_plotgriddecisionsview_renderdecisionsview"
+    ],
+    "2": [
+      "components_arcfoundationcards",
+      "components_arcfoundationcards_arcfoundationfield",
+      "components_arcfoundationcards_foundation_fields",
+      "components_arcfoundationcards_foundationsavehandler",
+      "components_arcfoundationcards_renderarcfoundationcards",
+      "components_editableentrylist",
+      "components_editableentrylist_entryeditcallbacks",
+      "components_editableentrylist_entrygroupspec",
+      "components_editableentrylist_entrylistoptions",
+      "components_editableentrylist_renderaddentryui",
+      "components_editableentrylist_rendereditableentrylist",
+      "components_editableentrylist_renderemptyentries",
+      "components_editableentrylist_renderentrygroups",
+      "components_editablefieldrow",
+      "components_editablefieldrow_editablefieldhost",
+      "components_editablefieldrow_editablefieldrowcallbacks",
+      "components_editablefieldrow_editablefieldspec",
+      "components_editablefieldrow_editablefieldtype",
+      "components_editablefieldrow_rendereditablefieldbox",
+      "components_editablefieldrow_rendereditablefieldrow",
+      "drawer_plotgriddrawer",
+      "drawer_plotgriddrawer_plotgriddraweroptions",
+      "drawer_plotgriddrawer_renderbeatcontent",
+      "drawer_plotgriddrawer_rendercellcontent",
+      "drawer_plotgriddrawer_rendercharactercontent",
+      "drawer_plotgriddrawer_rendercolumncontent",
+      "drawer_plotgriddrawer_renderplotgriddrawer",
+      "drawer_plotgriddrawer_renderscenecontent",
+      "drawer_plotgriddrawer_rendersecretcontent",
+      "state_plotgridstate_plotgridstate_findgridcol"
+    ],
+    "3": [
+      "components_createareamodal",
+      "components_createareamodal_createareamodal",
+      "components_createareamodal_createareamodal_constructor",
+      "components_createareamodal_createareamodal_onclose",
+      "components_createareamodal_createareamodal_onopen",
+      "components_createareamodal_createareaoptions",
+      "components_plotgridheader",
+      "components_plotgridheader_renderplotgridheader",
+      "components_plotgridheader_renderplotgridtopbarcontrols",
+      "components_plotgridheader_showcreatemenu",
+      "components_plotgridheader_showoptionsmenu",
+      "tabregistry",
+      "tabregistry_buildplotgridtabs",
+      "tabregistry_core_tab_defs",
+      "tabregistry_coreplotgridtabid",
+      "tabregistry_fromcustomtabid",
+      "tabregistry_iscustomtabid",
+      "tabregistry_plotgridtabdef",
+      "tabregistry_primary_actions",
+      "tabregistry_primaryactioncallbacks",
+      "tabregistry_primaryactionspec",
+      "tabregistry_slugifyareaname",
+      "tabregistry_tocustomtabid"
+    ],
+    "4": [
+      "components_subcolumnmodal",
+      "components_subcolumnmodal_subcolumnactionchoice",
+      "components_subcolumnmodal_subcolumnchoicemodal",
+      "components_subcolumnmodal_subcolumnchoicemodal_constructor",
+      "components_subcolumnmodal_subcolumnchoicemodal_onclose",
+      "components_subcolumnmodal_subcolumnchoicemodal_onopen",
+      "components_subcolumnmodal_subcolumnmodal",
+      "components_subcolumnmodal_subcolumnmodal_constructor",
+      "components_subcolumnmodal_subcolumnmodal_onclose",
+      "components_subcolumnmodal_subcolumnmodal_onopen",
+      "components_subcolumnmodal_subcolumnmodalchoice",
+      "components_subcolumnmodal_subcolumnmodaloptions",
+      "components_subcolumnmodal_subcolumnpickermodal",
+      "components_subcolumnmodal_subcolumnpickermodal_constructor",
+      "components_subcolumnmodal_subcolumnpickermodal_onclose",
+      "components_subcolumnmodal_subcolumnpickermodal_onopen"
+    ],
+    "5": [
+      "components_createentitymodal",
+      "components_createentitymodal_createentityfield",
+      "components_createentitymodal_createentitymodal",
+      "components_createentitymodal_createentitymodal_constructor",
+      "components_createentitymodal_createentitymodal_onclose",
+      "components_createentitymodal_createentitymodal_onopen",
+      "components_createentitymodal_createentitymodal_quote",
+      "components_createentitymodal_createentitymodal_render",
+      "components_createentitymodal_createentityoptions",
+      "entityspecs",
+      "entityspecs_color",
+      "entityspecs_columns",
+      "entityspecs_entityfielddefaults",
+      "entityspecs_entityspec",
+      "entityspecs_getentityspec"
+    ],
+    "6": [
+      "components_fieldmappingmodal",
+      "components_fieldmappingmodal_events",
+      "components_fieldmappingmodal_fieldmappingcolumnoption",
+      "components_fieldmappingmodal_fieldmappingmodal",
+      "components_fieldmappingmodal_fieldmappingmodal_constructor",
+      "components_fieldmappingmodal_fieldmappingmodal_onclose",
+      "components_fieldmappingmodal_fieldmappingmodal_onopen",
+      "components_fieldmappingmodal_fieldmappingmodal_renderrows",
+      "components_fieldmappingmodal_fieldmappingmodal_save",
+      "components_fieldmappingmodal_fieldmappingmodaloptions",
+      "components_fieldmappingmodal_fieldmappingsecretoption",
+      "components_fieldmappingmodal_text_modes",
+      "components_fieldmappingmodal_types"
+    ],
+    "7": [
+      "components_arcdefinitionmodal",
+      "components_arcdefinitionmodal_arcdefinitionmodal",
+      "components_arcdefinitionmodal_arcdefinitionmodal_addarea",
+      "components_arcdefinitionmodal_arcdefinitionmodal_addselect",
+      "components_arcdefinitionmodal_arcdefinitionmodal_addtext",
+      "components_arcdefinitionmodal_arcdefinitionmodal_constructor",
+      "components_arcdefinitionmodal_arcdefinitionmodal_onclose",
+      "components_arcdefinitionmodal_arcdefinitionmodal_onopen",
+      "components_arcdefinitionmodal_arcdefinitionmodal_save",
+      "components_arcdefinitionmodal_arcdefinitionmodaloptions",
+      "components_arcdefinitionmodal_arcdefinitionsubmitpayload",
+      "components_arcdefinitionmodal_stany"
+    ],
+    "8": [
+      "components_secretchip",
+      "components_secretchip_rendersecretchip",
+      "components_secretchip_rendersecretlegend",
+      "components_secretchip_secretchipoptions",
+      "components_validationbadge",
+      "components_validationbadge_rendervalidationboxlist",
+      "views_plotgridsecretsview",
+      "views_plotgridsecretsview_plotgridsecretsviewcallbacks",
+      "views_plotgridsecretsview_renderplotgridsecretsview",
+      "views_plotgridsecretsview_renderrevealladder"
+    ],
+    "9": [
+      "components_fixstructuremodal",
+      "components_fixstructuremodal_fixstructuremodal",
+      "components_fixstructuremodal_fixstructuremodal_constructor",
+      "components_fixstructuremodal_fixstructuremodal_onclose",
+      "components_fixstructuremodal_fixstructuremodal_onopen",
+      "components_fixstructuremodal_fixstructuremodal_renderpreview",
+      "components_fixstructuremodal_fixstructuremodal_renderreport",
+      "components_fixstructuremodal_fixstructuremodal_renderunrecognizedlist"
+    ],
+    "10": [
+      "components_fillbeatsectionsmodal",
+      "components_fillbeatsectionsmodal_beatsectionfilltarget",
+      "components_fillbeatsectionsmodal_fillbeatsectionsmodal",
+      "components_fillbeatsectionsmodal_fillbeatsectionsmodal_constructor",
+      "components_fillbeatsectionsmodal_fillbeatsectionsmodal_onclose",
+      "components_fillbeatsectionsmodal_fillbeatsectionsmodal_onopen",
+      "components_fillbeatsectionsmodal_fillbeatsectionsmodal_renderpreview"
+    ],
+    "11": [
+      "components_moveunassignedentriesmodal",
+      "components_moveunassignedentriesmodal_moveunassignedentriesmodal",
+      "components_moveunassignedentriesmodal_moveunassignedentriesmodal_constructor",
+      "components_moveunassignedentriesmodal_moveunassignedentriesmodal_onclose",
+      "components_moveunassignedentriesmodal_moveunassignedentriesmodal_onopen",
+      "components_moveunassignedentriesmodal_subcolumntarget",
+      "components_moveunassignedentriesmodal_unassignedbeatpreview"
+    ],
+    "12": [
+      "views_plotgridcharactersview",
+      "views_plotgridcharactersview_buildrolecolumns",
+      "views_plotgridcharactersview_getcharacterroletext",
+      "views_plotgridcharactersview_normascii",
+      "views_plotgridcharactersview_plotgridcharactersviewcallbacks",
+      "views_plotgridcharactersview_renderplotgridcharactersview",
+      "views_plotgridcharactersview_rolecolumnspec"
+    ],
+    "13": [
+      "components_decisionunlockmigrationmodal",
+      "components_decisionunlockmigrationmodal_decisionunlockmigrationmodal",
+      "components_decisionunlockmigrationmodal_decisionunlockmigrationmodal_constructor",
+      "components_decisionunlockmigrationmodal_decisionunlockmigrationmodal_onclose",
+      "components_decisionunlockmigrationmodal_decisionunlockmigrationmodal_onopen",
+      "components_decisionunlockmigrationmodal_decisionunlockmigrationplan"
+    ],
+    "14": [
+      "components_decisionmodal",
+      "components_decisionmodal_decisionmodal",
+      "components_decisionmodal_decisionmodal_constructor",
+      "components_decisionmodal_decisionmodal_onclose",
+      "components_decisionmodal_decisionmodal_onopen"
+    ],
+    "15": [
+      "components_linksecretbeatsmodal",
+      "components_linksecretbeatsmodal_linksecretbeatsmodal",
+      "components_linksecretbeatsmodal_linksecretbeatsmodal_constructor",
+      "components_linksecretbeatsmodal_linksecretbeatsmodal_onclose",
+      "components_linksecretbeatsmodal_linksecretbeatsmodal_onopen"
+    ],
+    "16": [
+      "components_normalizefrontmatterkeysmodal",
+      "components_normalizefrontmatterkeysmodal_normalizefrontmatterkeysmodal",
+      "components_normalizefrontmatterkeysmodal_normalizefrontmatterkeysmodal_constructor",
+      "components_normalizefrontmatterkeysmodal_normalizefrontmatterkeysmodal_onclose",
+      "components_normalizefrontmatterkeysmodal_normalizefrontmatterkeysmodal_onopen"
+    ],
+    "17": [
+      "components_quickeditmodal_quickeditmodal",
+      "components_quickeditmodal_quickeditmodal_constructor",
+      "components_quickeditmodal_quickeditmodal_describeselection",
+      "components_quickeditmodal_quickeditmodal_onclose",
+      "components_quickeditmodal_quickeditmodal_onopen"
+    ]
+  },
+  "cohesion": {
+    "0": 0.13254901960784313,
+    "1": 0.09841269841269841,
+    "2": 0.12873563218390804,
+    "3": 0.1422924901185771,
+    "4": 0.125,
+    "5": 0.2,
+    "6": 0.1794871794871795,
+    "7": 0.22727272727272727,
+    "8": 0.35555555555555557,
+    "9": 0.35714285714285715,
+    "10": 0.3333333333333333,
+    "11": 0.2857142857142857,
+    "12": 0.42857142857142855,
+    "13": 0.3333333333333333,
+    "14": 0.4,
+    "15": 0.4,
+    "16": 0.4,
+    "17": 0.5
+  },
+  "gods": [
+    {
+      "id": "state_plotgridstate_plotgridstate",
+      "label": "PlotGridState",
+      "degree": 39
+    },
+    {
+      "id": "components_notiontableheader_rendernotionth",
+      "label": "renderNotionTh()",
+      "degree": 22
+    },
+    {
+      "id": "components_columnresizer_addresizabletablecolumns",
+      "label": "addResizableTableColumns()",
+      "degree": 17
+    },
+    {
+      "id": "views_plotgridmatrixview_addctrlwheelzoom",
+      "label": "addCtrlWheelZoom()",
+      "degree": 17
+    },
+    {
+      "id": "components_cellentryrenderer_rendercellentriesinteractive",
+      "label": "renderCellEntriesInteractive()",
+      "degree": 16
+    },
+    {
+      "id": "tabregistry_plotgridtabid",
+      "label": "PlotGridTabId",
+      "degree": 12
+    },
+    {
+      "id": "components_columnheadermenu_columnmenucallback",
+      "label": "ColumnMenuCallback",
+      "degree": 11
+    },
+    {
+      "id": "components_columnheadermenu_opencolumnmenufromheader",
+      "label": "openColumnMenuFromHeader()",
+      "degree": 11
+    },
+    {
+      "id": "components_secretchip_rendersecretchip",
+      "label": "renderSecretChip()",
+      "degree": 11
+    },
+    {
+      "id": "drawer_plotgriddrawer_renderplotgriddrawer",
+      "label": "renderPlotGridDrawer()",
+      "degree": 10
+    }
+  ],
+  "surprises": [
+    {
+      "source": "renderDecisionsView()",
+      "target": "renderNotionTh()",
+      "source_files": [
+        "views/PlotGridDecisionsView.ts",
+        "components/NotionTableHeader.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "connects across different repos/directories; bridges separate communities; peripheral node `renderDecisionsView()` unexpectedly reaches hub `renderNotionTh()`"
+    },
+    {
+      "source": "PlotGridArcsViewCallbacks",
+      "target": "ColumnMenuCallback",
+      "source_files": [
+        "views/PlotGridArcsView.ts",
+        "components/ColumnHeaderMenu.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "why": "connects across different repos/directories; peripheral node `PlotGridArcsViewCallbacks` unexpectedly reaches hub `ColumnMenuCallback`"
+    },
+    {
+      "source": "PlotGridMechanicsViewCallbacks",
+      "target": "ColumnMenuCallback",
+      "source_files": [
+        "views/PlotGridMechanicsView.ts",
+        "components/ColumnHeaderMenu.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "why": "connects across different repos/directories; peripheral node `PlotGridMechanicsViewCallbacks` unexpectedly reaches hub `ColumnMenuCallback`"
+    },
+    {
+      "source": "PlotGridSubplotsViewCallbacks",
+      "target": "ColumnMenuCallback",
+      "source_files": [
+        "views/PlotGridSubplotsView.ts",
+        "components/ColumnHeaderMenu.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "why": "connects across different repos/directories; peripheral node `PlotGridSubplotsViewCallbacks` unexpectedly reaches hub `ColumnMenuCallback`"
+    },
+    {
+      "source": "PlotGridDrawerCallbacks",
+      "target": "EditableFieldType",
+      "source_files": [
+        "drawer/PlotGridDrawer.ts",
+        "components/EditableFieldRow.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "why": "connects across different repos/directories; bridges separate communities"
+    }
+  ],
+  "tokens": {
+    "input": 0,
+    "output": 0
+  }
+}

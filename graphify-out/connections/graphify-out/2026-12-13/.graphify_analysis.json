@@ -1,0 +1,65 @@
+{
+  "communities": {
+    "0": [
+      "plotlinesview_plotlinesview",
+      "plotlinesview_plotlinesview_constructor",
+      "plotlinesview_plotlinesview_parsenum",
+      "plotlinesview_plotlinesview_render",
+      "plotlinesview_plotlinesview_renderempty",
+      "plotlinesview_plotlinesview_rendernosubplots",
+      "plotlinesview_plotlinesview_rerender"
+    ],
+    "1": [
+      "plotlinesview",
+      "plotlinesview_getsubplotcolor",
+      "plotlinesview_plotlinessortmode",
+      "plotlinesview_plotlinesview_rendersubwaymatrix",
+      "plotlinesview_subplot_hues"
+    ],
+    "2": [
+      "plotlinesview_plotlinesview_buildtopbarcontrols",
+      "plotlinesview_plotlinesview_opennewscenemodal",
+      "plotlinesview_plotlinesview_refresh"
+    ]
+  },
+  "cohesion": {
+    "0": 0.47619047619047616,
+    "1": 0.4,
+    "2": 1.0
+  },
+  "gods": [
+    {
+      "id": "plotlinesview_plotlinesview",
+      "label": "PlotlinesView",
+      "degree": 11
+    },
+    {
+      "id": "plotlinesview_getsubplotcolor",
+      "label": "getSubplotColor()",
+      "degree": 2
+    },
+    {
+      "id": "plotlinesview_plotlinessortmode",
+      "label": "PlotlinesSortMode",
+      "degree": 1
+    },
+    {
+      "id": "plotlinesview_subplot_hues",
+      "label": "SUBPLOT_HUES",
+      "degree": 1
+    }
+  ],
+  "surprises": [],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `PlotlinesView` connect `PlotlinesView` to `PlotlinesView.ts`, `.buildTopbarControls`?",
+      "why": "High betweenness centrality (0.665) - this node is a cross-community bridge."
+    },
+    {
+      "type": "isolated_nodes",
+      "question": "What connects `PlotlinesSortMode`, `SUBPLOT_HUES` to the rest of the system?",
+      "why": "2 weakly-connected nodes found - possible documentation gaps or missing edges."
+    }
+  ]
+}

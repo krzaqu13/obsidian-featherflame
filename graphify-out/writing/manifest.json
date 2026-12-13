@@ -1,0 +1,68 @@
+{
+  "FormattingToolbar.ts": {
+    "mtime": 1797159326.3809314,
+    "seen": 1797159329.5642996,
+    "ast_hash": "e05998beb9aed672450d73ea6e942b7e",
+    "semantic_hash": "e05998beb9aed672450d73ea6e942b7e"
+  },
+  "ManuscriptView.ts": {
+    "mtime": 1797159326.3819315,
+    "seen": 1797159329.564303,
+    "ast_hash": "de22aea5cf0654719fd95868ae048df7",
+    "semantic_hash": "de22aea5cf0654719fd95868ae048df7"
+  },
+  "PlotGridValidator.ts": {
+    "mtime": 1797159326.382936,
+    "seen": 1797159329.5643044,
+    "ast_hash": "3e631acac8d7a6bffe39d394a1b10f97",
+    "semantic_hash": "3e631acac8d7a6bffe39d394a1b10f97"
+  },
+  "PlotGridView.ts": {
+    "mtime": 1797159326.3844123,
+    "seen": 1797159329.5643048,
+    "ast_hash": "bb66fd87bc15b9dbff45e303273dc1b9",
+    "semantic_hash": "bb66fd87bc15b9dbff45e303273dc1b9"
+  },
+  "SceneDetails.ts": {
+    "mtime": 1797159326.3854182,
+    "seen": 1797159329.5643058,
+    "ast_hash": "1cd0b3993d2a15f0f848c0e2ba19262e",
+    "semantic_hash": "1cd0b3993d2a15f0f848c0e2ba19262e"
+  },
+  "StoryGraphView.ts": {
+    "mtime": 1797159326.38642,
+    "seen": 1797159329.5643063,
+    "ast_hash": "f1544cdbd32e88f36366467b0f8a82a5",
+    "semantic_hash": "f1544cdbd32e88f36366467b0f8a82a5"
+  },
+  "TimelineView.ts": {
+    "mtime": 1797159326.3887417,
+    "seen": 1797159329.564307,
+    "ast_hash": "d81b16555f5fb215404cc85d3973af9a",
+    "semantic_hash": "d81b16555f5fb215404cc85d3973af9a"
+  },
+  "WritingArea.ts": {
+    "mtime": 1797159326.3903036,
+    "seen": 1797159329.5643077,
+    "ast_hash": "2e0d1b4e3f6222283551a9fd46c055c7",
+    "semantic_hash": "2e0d1b4e3f6222283551a9fd46c055c7"
+  },
+  "WritingBoard.ts": {
+    "mtime": 1797159326.3908107,
+    "seen": 1797159329.5643082,
+    "ast_hash": "6c29b925bd80ca9bcae8f0c74384a6cc",
+    "semantic_hash": "6c29b925bd80ca9bcae8f0c74384a6cc"
+  },
+  "actChapter.ts": {
+    "mtime": 1797159326.3913376,
+    "seen": 1797159329.5643086,
+    "ast_hash": "d8c5c2766ac5cb6e2b216042eb3e505b",
+    "semantic_hash": "d8c5c2766ac5cb6e2b216042eb3e505b"
+  },
+  "beatSectionEditorExtension.ts": {
+    "mtime": 1797159326.3926961,
+    "seen": 1797159329.5643096,
+    "ast_hash": "30b9cf51088a71fa8e4f0f5a64625c56",
+    "semantic_hash": "30b9cf51088a71fa8e4f0f5a64625c56"
+  }
+}

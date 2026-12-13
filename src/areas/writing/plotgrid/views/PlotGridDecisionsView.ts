@@ -20,24 +20,6 @@ export interface PlotGridDecisionsViewCallbacks {
 	onRefreshView?: () => void;
 	onMigrateUnlocks?: () => void;
 }
-for (const [mode, label] of [['graph', 'Graf'], ['table', 'Tabela']] as const) {
-	const btn = filterGroup.createEl('button', {
-		cls: `ff-pg-pill-btn${state.decisionsViewMode === mode ? ' is-active' : ''}`,
-		text: label,
-		attr: { type: 'button' },
-	});
-	btn.addEventListener('click', () => {
-		state.decisionsViewMode = mode;
-		callbacks.onRefreshView?.();
-	});
-}
-if (callbacks.onMigrateUnlocks) {
-	toolbar.createEl('button', {
-		cls: 'ff-pg-action-btn',
-		text: 'Migruj „Odblokowuje”…',
-		attr: { type: 'button' },
-	}).addEventListener('click', () => callbacks.onMigrateUnlocks?.());
-}
 
 /** Dziennik decyzji — tabela z zależnościami, historią zastąpień i statusami rozstrzygnięć. */
 export function renderDecisionsView(
@@ -112,6 +94,33 @@ export function renderDecisionsView(
 			container.empty();
 			renderDecisionsView(container, state, callbacks);
 		}
+	});
+
+	// Calculate visible decisions for both graph and table views
+	const query = state.decisionsSearch.trim().toLowerCase();
+	const visible = decisions.filter(item => {
+		const isSuperseded = supersededMap.has(item.id);
+		if (state.decisionsHideSuperseded && isSuperseded) return false;
+		const unresolved = unresolvedDependencies(item, decisions);
+
+		if (state.decisionsFilter === 'otwarte' && item.status !== 'otwarte') return false;
+		if (state.decisionsFilter === 'czesciowo' && item.status !== 'czesciowo') return false;
+		if (state.decisionsFilter === 'ready' && (item.status !== 'otwarte' || unresolved.length > 0 || isSuperseded)) return false;
+		if (state.decisionsFilter === 'blocked' && (item.status !== 'otwarte' || unresolved.length === 0)) return false;
+
+		if (query) {
+			const hay = [
+				item.id,
+				item.pytanie,
+				item.opcje ?? '',
+				item.rozstrzygniecie ?? '',
+				...item.odblokowuje,
+				item.odblokowujeOpis ?? '',
+				...(item.dotyczyBeatow ?? []),
+			].join(' ').toLowerCase();
+			if (!hay.includes(query)) return false;
+		}
+		return true;
 	});
 
 	/** Zależność jako klikalny chip — kolor wg statusu decyzji, którą wskazuje. */
@@ -236,31 +245,6 @@ export function renderDecisionsView(
 	}
 
 	const tbody = table.createEl('tbody');
-	const query = state.decisionsSearch.trim().toLowerCase();
-	const visible = decisions.filter(item => {
-		const isSuperseded = supersededMap.has(item.id);
-		if (state.decisionsHideSuperseded && isSuperseded) return false;
-		const unresolved = unresolvedDependencies(item, decisions);
-
-		if (state.decisionsFilter === 'otwarte' && item.status !== 'otwarte') return false;
-		if (state.decisionsFilter === 'czesciowo' && item.status !== 'czesciowo') return false;
-		if (state.decisionsFilter === 'ready' && (item.status !== 'otwarte' || unresolved.length > 0 || isSuperseded)) return false;
-		if (state.decisionsFilter === 'blocked' && (item.status !== 'otwarte' || unresolved.length === 0)) return false;
-
-		if (query) {
-			const hay = [
-				item.id,
-				item.pytanie,
-				item.opcje ?? '',
-				item.rozstrzygniecie ?? '',
-				...item.odblokowuje,
-				item.odblokowujeOpis ?? '',
-				...(item.dotyczyBeatow ?? []),
-			].join(' ').toLowerCase();
-			if (!hay.includes(query)) return false;
-		}
-		return true;
-	});
 
 	for (const decision of visible) {
 		const replacedBy = supersededMap.get(decision.id) ?? [];

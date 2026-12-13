@@ -1,0 +1,69 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+main.js
+styles.css
+dist/
+build/
+out/
+
+# Documentation
+docs/
+designs/
+*.md
+!src/**/*.md
+AGENTS.md
+
+# Tests
+tests/
+test/
+spec/
+*.test.ts
+*.spec.ts
+
+# Graphify output
+graphify-out/
+
+# Devin config
+.devin/
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Config files
+tsconfig.json
+esbuild.config.mjs
+.eslintrc*
+.prettierrc*
+featherflame.code-workspace
+.editorconfig
+
+# Package files
+package.json
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Obsidian manifest (not source code)
+manifest.json
+
+# Temp files
+.tmp/
+*.tmp
+*.log
+
+# Assets
+favicon.ico
+*.png
+*.jpg
+*.jpeg
+*.svg
+*.ico
+graph_style.css
+
+# Other
+.DS_Store
+Thumbs.db
