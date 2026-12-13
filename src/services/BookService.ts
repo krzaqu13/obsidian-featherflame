@@ -236,28 +236,28 @@ export class BookService {
 		if (options.includeArcs) {
 			await this.createFileIfNotExists(
 				`${bookRootPath}/Arcs/Arc - Protagonista.md`,
-				`---\nClass: Arc\nNazwa: Wewnętrzna przemiana\nOwner: Główny Bohater\nKolor: "#6366f1"\nColumnOrder: 1\nStan: zatw\n---\n\n## Definicje\n### Cel\nOsiągnięcie celu protagonisty.\n`,
+				`---\nClass: Arc\nnazwa: Wewnętrzna przemiana\nowner: Główny Bohater\nkolor: "#6366f1"\ncolumn_order: 1\nstan: zatw\npodkolumny:\n  - cel | Cel\n---\n\n## Definicje\n### Cel\nOsiągnięcie celu protagonisty.\n`,
 			);
 		}
 
 		if (options.includeSubplots) {
 			await this.createFileIfNotExists(
 				`${bookRootPath}/Subplots/Subplot - Główny.md`,
-				`---\nClass: Subplot\nNazwa: Wątek poboczny\nKolor: "#ec4899"\nColumnOrder: 2\nStan: prop\n---\n`,
+				`---\nClass: Subplot\nnazwa: Wątek poboczny\nkolor: "#ec4899"\ncolumn_order: 2\nstan: prop\n---\n`,
 			);
 		}
 
 		if (options.includeMechanics) {
 			await this.createFileIfNotExists(
 				`${bookRootPath}/Mechanics/Mechanika - Tempo.md`,
-				`---\nClass: Mechanic\nNazwa: Poziom napięcia\nKolor: "#f59e0b"\nColumnOrder: 3\n---\n`,
+				`---\nClass: Mechanic\nnazwa: Poziom napięcia\nkolor: "#f59e0b"\ncolumn_order: 3\n---\n`,
 			);
 		}
 
 		if (options.includeSecrets) {
 			await this.createFileIfNotExists(
 				`${bookRootPath}/Secrets/S1 - Tajemnica.md`,
-				`---\nClass: Secret\nTytul: Ukryta prawda\nPrawda: Kluczowa tajemnica fabuły.\nKtoWie:\n  - Główny Bohater\nTargetBeat: Midpoint\n---\n`,
+				`---\nClass: Secret\ntytul: Ukryta prawda\nprawda: Kluczowa tajemnica fabuły.\nkto_wie:\n  - Główny Bohater\nreveal_target: Midpoint\n---\n`,
 			);
 		}
 
@@ -697,9 +697,8 @@ export class BookService {
 				`Beat Model: "${(modelName || 'Story Beat').replace(/"/g, '\\"')}"`,
 				`Act: ${b.act}`,
 				`Order: ${i + 1}`,
-				`Nazwa: ${beatName}`,
+				`title: ${beatName}`,
 				`Opis: "${(b.purpose || '').replace(/"/g, '\\"')}"`,
-				'Stan: otwarte',
 				'---',
 				'',
 			];

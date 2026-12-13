@@ -20,6 +20,15 @@ import {
 import { invalidateBeatSectionCache } from './PlotGridReader';
 import { PlotGridWriter } from './plotGridWriter';
 import { secretEventKeys } from './secretMatchingLogic';
+import {
+	buildSectionId,
+	foldPolishAscii,
+	formatPodkolumnaEntry,
+	normalizeOwnerId,
+	parsePodkolumnyList,
+	toSubcolumnSlug,
+} from './beatSectionsLogic';
+import { frontmatterValue, hasFrontmatterKey } from './frontmatterKeys';
 
 export interface PlotGridMigrationReport {
 	migratedBeats: number;
@@ -46,7 +55,7 @@ export class PlotGridMigrationService {
 		const owners: MigrationOwnerInput[] = [];
 		const pushOwner = (
 			kind: 'arc' | 'subplot' | 'mechanic',
-			col: { filePath: string; id: string; nazwa: string },
+			col: { filePath: string; id: string; nazwa: string; definitions?: Record<string, string> },
 		): void => {
 			if (!col.filePath) return;
 			const file = this.app.vault.getAbstractFileByPath(col.filePath);
@@ -57,8 +66,11 @@ export class PlotGridMigrationService {
 				kind,
 				id: col.id,
 				label: col.nazwa,
-				rawPodkolumny: fm['podkolumny'] ?? fm['subcolumns'],
-				rawHidden: fm['hidden_subcolumns'],
+				rawPodkolumny: frontmatterValue(fm, ['podkolumny', 'subcolumns']),
+				rawHidden: frontmatterValue(fm, ['hidden_subcolumns']),
+				hasExplicitSubcolumns: hasFrontmatterKey(fm, 'podkolumny')
+					|| hasFrontmatterKey(fm, 'subcolumns'),
+				...(kind === 'arc' ? { aspectNames: Object.keys(col.definitions ?? {}) } : {}),
 			});
 		};
 
@@ -91,12 +103,17 @@ export class PlotGridMigrationService {
 		plan: PlotGridMigrationPlan,
 		bookFile?: TFile | null,
 		currentMappings: PlotGridFieldMapping[] = [],
+		arcAspectActions: Record<string, 'keep' | 'aspects'> = {},
 	): Promise<PlotGridMigrationReport> {
 		const writer = new PlotGridWriter(this.app, this.plugin);
 		const filesToBackup: TFile[] = [];
 
 		for (const owner of plan.ownerUpdates) {
 			const f = this.app.vault.getAbstractFileByPath(owner.filePath);
+			if (f instanceof TFile) filesToBackup.push(f);
+		}
+		for (const candidate of plan.legacyArcAspects) {
+			const f = this.app.vault.getAbstractFileByPath(candidate.filePath);
 			if (f instanceof TFile) filesToBackup.push(f);
 		}
 		for (const bp of plan.beatPlans) {
@@ -108,6 +125,14 @@ export class PlotGridMigrationService {
 		}
 
 		const backupsCreated = await writer.backup(filesToBackup);
+		const aspectOnly = plan.legacyArcAspects
+			.filter(candidate => (arcAspectActions[candidate.filePath] ?? candidate.defaultAction) === 'aspects')
+			.map(candidate => ({
+				candidate,
+				sectionIds: new Set(parsePodkolumnyList(candidate.definitionNames).subcolumns.map(sub =>
+					buildSectionId('arc', candidate.ownerId, sub.slug),
+				)),
+			}));
 
 		// 1. Zaktualizuj pliki właścicieli kolumn (`slug | Nazwa` + slugi w `hidden_subcolumns`)
 		for (const owner of plan.ownerUpdates) {
@@ -125,17 +150,49 @@ export class PlotGridMigrationService {
 			});
 		}
 
+		for (const candidate of plan.legacyArcAspects) {
+			const file = this.app.vault.getAbstractFileByPath(candidate.filePath);
+			if (!(file instanceof TFile)) continue;
+			const action = arcAspectActions[candidate.filePath] ?? candidate.defaultAction;
+			await this.app.fileManager.processFrontMatter(file, fm => {
+				if (action === 'keep') {
+					fm['podkolumny'] = parsePodkolumnyList(candidate.definitionNames).subcolumns
+						.map(formatPodkolumnaEntry);
+				} else {
+					fm['podkolumny'] = [];
+				}
+			});
+		}
+
 		// 2. Przenieś wpisy beatów do sekcji w treści i wyczyść stare klucze FM
 		for (const bp of plan.beatPlans) {
 			const file = this.app.vault.getAbstractFileByPath(bp.filePath);
 			if (!(file instanceof TFile)) continue;
 
-			if (bp.sectionsToWrite.length > 0) {
-				await writer.modifyBeatContent(file, content => applyBeatMigrationToContent(content, bp));
+			const sectionsToWrite = bp.sectionsToWrite.filter(section =>
+				!aspectOnly.some(item => item.sectionIds.has(section.sectionId)),
+			);
+			const fmKeysToDelete = bp.fmKeysToDelete.filter(key =>
+				!aspectOnly.some(({ candidate }) => {
+					const withoutStatus = key.toLowerCase().endsWith('_stan')
+						? key.slice(0, -'_stan'.length)
+						: key;
+					const prefix = `arc_${normalizeOwnerId(candidate.ownerId)}_`;
+					const normalized = foldPolishAscii(withoutStatus).toLowerCase();
+					if (!normalized.startsWith(prefix)) return false;
+					const subcolumn = normalized.slice(prefix.length);
+					return candidate.definitionNames.some(name => toSubcolumnSlug(name) === toSubcolumnSlug(subcolumn));
+				}),
+			);
+			if (sectionsToWrite.length > 0) {
+				await writer.modifyBeatContent(file, content => applyBeatMigrationToContent(content, {
+					...bp,
+					sectionsToWrite,
+				}));
 			}
 
 			await this.app.fileManager.processFrontMatter(file, fm => {
-				for (const key of bp.fmKeysToDelete) {
+				for (const key of fmKeysToDelete) {
 					delete fm[key];
 				}
 				for (const [kind, ids] of Object.entries(bp.secretAdditions)) {
@@ -166,7 +223,7 @@ export class PlotGridMigrationService {
 		return {
 			migratedBeats: plan.beatPlans.length,
 			migratedEntries: plan.summary.totalEntries,
-			updatedColumns: plan.ownerUpdates.length,
+			updatedColumns: plan.ownerUpdates.length + plan.legacyArcAspects.length,
 			removedOrphanStatuses: plan.orphanedStatusKeysCount,
 			backupsCreated,
 			unrecognizedKeysCount: plan.unrecognizedKeys.length,

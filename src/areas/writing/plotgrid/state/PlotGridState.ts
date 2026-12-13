@@ -8,18 +8,10 @@ import type { Scene } from '../../../../models/Scene';
 import type { Character } from '../../../../models/Character';
 import type { ValidationResult } from '../../PlotGridValidator';
 import type { PlotGridFieldMapping } from '../../../../models/PlotGridMapping';
-import { cellValue } from '../../../../services/PlotGridReader';
+import { cellValue, defaultSubcolumnSlugFor } from '../../../../services/PlotGridReader';
+import type { PlotGridCustomArea, PlotGridTabId } from '../tabRegistry';
 
-export type PlotGridTabId =
-	| 'plotgrid'
-	| 'beats'
-	| 'scenes'
-	| 'arcs'
-	| 'subplots'
-	| 'mechanics'
-	| 'secrets'
-	| 'characters'
-	| 'decisions';
+export type { PlotGridTabId } from '../tabRegistry';
 
 export type DrawerTabMode = 'cell' | 'column';
 
@@ -94,6 +86,11 @@ export class PlotGridState {
 	public fieldMappings: PlotGridFieldMapping[] = [];
 	/** Wykryte, jeszcze niezmapowane klucze frontmattera beatów. */
 	public detectedBeatFields: string[] = [];
+	/** Własne obszary (zakładki `area:<id>`) wczytane z pliku książki. */
+	public customAreas: PlotGridCustomArea[] = [];
+	/** Właściciele (Class: Arc) i kolumny własnych obszarów, klucz = surowy ID obszaru. */
+	public readonly customOwners = new Map<string, Arc[]>();
+	public readonly customCols = new Map<string, GridCol[]>();
 
 	public lastSelectedCell: {
 		beatFilePath: string;
@@ -111,7 +108,9 @@ export class PlotGridState {
 	public mirrorArcBId: string | null = null;
 	public charactersFilter: 'all' | 'questions' | 'uncertain' = 'all';
 	public charactersSearch: string = '';
+	public secretsViewMode: 'matrix' | 'ladder' = 'matrix';
 	public decisionsFilter: 'all' | 'otwarte' | 'czesciowo' | 'ready' | 'blocked' = 'all';
+	public decisionsViewMode: 'graph' | 'table' = 'graph';
 	public decisionsHideSuperseded: boolean = false;
 	public decisionsSearch: string = '';
 	public overviewQuestionsFilter: 'all' | 'beat' | 'arc' | 'character' | 'secret' | 'decision' = 'all';
@@ -228,6 +227,20 @@ export class PlotGridState {
 		this.drawerOpen = false;
 	}
 
+	/** Znajduje kolumnę także w własnych obszarach (zakładki `area:<id>`). */
+	findGridCol(colId: string, kind?: string): GridCol | undefined {
+		const matches = (c: GridCol): boolean =>
+			c.source.id.toLowerCase() === colId.toLowerCase()
+			&& (!kind || c.type.toLowerCase() === kind);
+		const direct = this.data.cols.find(matches);
+		if (direct) return direct;
+		for (const cols of this.customCols.values()) {
+			const match = cols.find(matches);
+			if (match) return match;
+		}
+		return undefined;
+	}
+
 	/** Pobiera poziom przybliżenia dla aktywnej zakładki. */
 	getZoom(): number {
 		return this.tabZoomLevels.get(this.activeTab) ?? 1.0;
@@ -294,7 +307,7 @@ export class PlotGridState {
 					kind: 'cell',
 					beatFilePath: b.filePath,
 					colId: c.source.id,
-					sub: c.leaves[0] ?? null,
+					sub: defaultSubcolumnSlugFor(c.source) ?? null,
 					colType: c.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic',
 				};
 				this.lastSelectedCell = { ...this.selection };

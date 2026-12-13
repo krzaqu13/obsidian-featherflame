@@ -1,7 +1,9 @@
+import { setIcon } from 'obsidian';
 import type { PlotGridState } from '../state/PlotGridState';
 import {
 	cellKey,
 	cellValue,
+	columnSubcolumns,
 	getEntryStatuses,
 	hasUnassignedSectionEntries,
 	visibleColumnSubcolumns,
@@ -10,10 +12,19 @@ import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
 import { addResizableTableColumns } from '../components/ColumnResizer';
 import { addCtrlWheelZoom } from './PlotGridMatrixView';
 import { renderNotionTh } from '../components/NotionTableHeader';
+import { openColumnMenuFromHeader, type ColumnMenuCallback } from '../components/ColumnHeaderMenu';
 
 export interface PlotGridMechanicsViewCallbacks {
 	onSelectColumn: (mechanicId: string, sub: string | null) => void;
 	onSelectCell: (beatFilePath: string, colId: string, sub: string | null, colType: 'mechanic') => void;
+	/** Podwójne kliknięcie komórki otwiera edytor w oknie. */
+	onEditCell?: (beatFilePath: string, colId: string, sub: string | null, colType: 'mechanic') => void;
+	/** Podwójne kliknięcie nagłówka kolumny otwiera szczegóły kolumny. */
+	onEditColumn?: (mechanicId: string, sub: string | null) => void;
+	/** Dodaje podkolumnę do aktywnej mechaniki — bez tworzenia nowego pliku. */
+	onAddColumn?: (ownerId: string) => void;
+	/** Menu nagłówka kolumny (prawo-klik) — odpowiednik menu z macierzy. */
+	onColumnMenu?: ColumnMenuCallback;
 }
 
 export function renderPlotGridMechanicsView(
@@ -41,6 +52,18 @@ export function renderPlotGridMechanicsView(
 		state.selectedMechanicId = activeMech.id;
 	}
 
+	const toolbar = mainContent.createDiv('ff-pg-column-toolbar');
+	toolbar.createSpan({ cls: 'ff-pg-arc-topbar-title', text: activeMech.nazwa });
+	if (callbacks.onAddColumn) {
+		const addBtn = toolbar.createEl('button', {
+			cls: 'ff-pg-action-btn',
+			attr: { type: 'button', title: 'Dodaj podkolumnę do tej mechaniki (bez nowego pliku)' },
+		});
+		setIcon(addBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'plus');
+		addBtn.createSpan({ text: '+ Kolumna' });
+		addBtn.addEventListener('click', () => callbacks.onAddColumn?.(activeMech.id));
+	}
+
 	// Tabela mechaniki
 	const scrollWrap = mainContent.createDiv('ff-pg-scroll-wrap');
 	const table = scrollWrap.createEl('table', { cls: 'ff-pg-arc-table' });
@@ -48,7 +71,10 @@ export function renderPlotGridMechanicsView(
 
 	// Ustal liście (podkolumny): jeśli brak, a to dosing/dawkowanie, domyślne to Wolno, Nie wolno, Notatka
 	const visibleDefs = visibleColumnSubcolumns(activeMech);
-	let leaves: Array<{ slug: string | null; label: string }> = visibleDefs.map(s => ({ slug: s.slug, label: s.label }));
+	let leaves: Array<{ slug: string | null; label: string }> = visibleDefs.map(s => ({
+		slug: s.slug,
+		label: columnSubcolumns(activeMech).length === 1 ? activeMech.nazwa : s.label,
+	}));
 	if (leaves.length === 0 && (activeMech.id === 'dosing' || activeMech.id === 'dawkowanie')) {
 		leaves = [
 			{ slug: 'wolno', label: 'Wolno' },
@@ -79,6 +105,14 @@ export function renderPlotGridMechanicsView(
 			icon: 'sliders-horizontal',
 		});
 		th.addEventListener('click', () => callbacks.onSelectColumn(activeMech.id, leaf.slug));
+		th.addEventListener('dblclick', (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			callbacks.onEditColumn?.(activeMech.id, leaf.slug);
+		});
+		th.addEventListener('contextmenu', (event: MouseEvent) => {
+			openColumnMenuFromHeader(state, activeMech.id, leaf.slug, callbacks.onColumnMenu, event);
+		});
 	}
 
 	// TBODY
@@ -114,6 +148,11 @@ export function renderPlotGridMechanicsView(
 			td.addEventListener('click', (e) => {
 				e.stopPropagation();
 				callbacks.onSelectCell(beat.filePath, activeMech.id, leaf.slug, 'mechanic');
+			});
+			td.addEventListener('dblclick', (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				callbacks.onEditCell?.(beat.filePath, activeMech.id, leaf.slug, 'mechanic');
 			});
 		}
 	}

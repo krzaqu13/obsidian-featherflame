@@ -19,6 +19,10 @@ export interface Decision {
 	zalezyOd: string[];
 	/** Id elementów/beatów/obszarów, które ta decyzja odblokowuje. */
 	odblokowuje: string[];
+	/** Opisowe cele odblokowane przez decyzję, niezawierające identyfikatorów decyzji. */
+	odblokowujeOpis?: string;
+	/** Nazwy beatów, których dotyczy decyzja. */
+	dotyczyBeatow?: string[];
 	status: DecisionStatus;
 	rozstrzygniecie?: string;
 	data?: string;
@@ -33,6 +37,8 @@ export interface DecisionForm {
 	opcje?: string;
 	zalezyOd: string[];
 	odblokowuje: string[];
+	odblokowujeOpis?: string;
+	dotyczyBeatow?: string[];
 	status: DecisionStatus;
 	rozstrzygniecie?: string;
 	data?: string;

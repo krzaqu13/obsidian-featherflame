@@ -1,5 +1,6 @@
 import { App, Notice, TFile } from 'obsidian';
 import type { EditableFieldType } from '../areas/writing/plotgrid/components/EditableFieldRow';
+import { canonicalFrontmatterKey, frontmatterValue } from './frontmatterKeys';
 
 /**
  * Zapisuje pojedyncze pole frontmattera w wybranym pliku projektu.
@@ -22,18 +23,31 @@ export async function saveFrontmatterField(
 	}
 
 	await app.fileManager.processFrontMatter(file, (fm: Record<string, any>) => {
+		const className = frontmatterValue(fm, ['Class']);
+		const subtype = frontmatterValue(fm, ['podtyp', 'subtype', 'typ', 'type']);
+		const effectiveClassName = typeof className === 'string'
+			&& ['thread', 'wątek', 'watek'].includes(className.trim().toLowerCase())
+			&& typeof subtype === 'string'
+			? subtype
+			: className;
+		const canonicalKey = canonicalFrontmatterKey(
+			typeof effectiveClassName === 'string' ? effectiveClassName : undefined,
+			key,
+		);
 		if (!trimmed) {
-			delete fm[key];
+			delete fm[canonicalKey];
+			if (canonicalKey !== key) delete fm[key];
 			return;
 		}
 		if (type === 'number') {
-			fm[key] = Number(trimmed);
-		} else if (key === 'POV' && !trimmed.includes('[[')) {
+			fm[canonicalKey] = Number(trimmed);
+		} else if (canonicalKey === 'POV' && !trimmed.includes('[[')) {
 			// POV jest czytany jako alias linku — zachowujemy format wikilinka.
-			fm[key] = `[[Postacie/${trimmed}|${trimmed}]]`;
+			fm[canonicalKey] = `[[Postacie/${trimmed}|${trimmed}]]`;
 		} else {
-			fm[key] = trimmed;
+			fm[canonicalKey] = trimmed;
 		}
+		if (canonicalKey !== key) delete fm[key];
 	});
 	new Notice(`Zapisano pole "${key}" w "${file.basename}".`);
 	return file;

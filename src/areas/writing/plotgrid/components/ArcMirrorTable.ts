@@ -3,11 +3,14 @@ import type { PlotGridState } from '../state/PlotGridState';
 import { buildArcMirrorRows } from '../../../../services/arcDefinitionLogic';
 import { addResizableTableColumns } from './ColumnResizer';
 import { renderNotionTh } from './NotionTableHeader';
+import { openColumnMenuFromHeader, type ColumnMenuCallback } from './ColumnHeaderMenu';
 
 export interface ArcMirrorTableCallbacks {
 	onEditDefinition: (arcId: string, sub: string, mirrorPartnerId?: string) => void;
 	onCreateDefinition?: (arcId: string) => void;
 	onFilterOrSelectionChange: () => void;
+	/** Menu nagłówka kolumny łuku A/B (prawo-klik). */
+	onColumnMenu?: ColumnMenuCallback;
 }
 
 function isUncertainStatus(stan?: string): boolean {
@@ -80,6 +83,7 @@ export function renderArcMirrorTable(
 
 	const thead = table.createEl('thead');
 	const trHead = thead.createEl('tr');
+	const headers: HTMLTableCellElement[] = [];
 	for (const [label, icon] of [
 		['Aspekt', 'type'],
 		[arcA.nazwa, 'trending-up'],
@@ -88,8 +92,16 @@ export function renderArcMirrorTable(
 		['Status', 'lock'],
 		['Do wymyślenia / uwagi', 'message-square'],
 	] as const) {
-		renderNotionTh(trHead, { label, icon });
+		headers.push(renderNotionTh(trHead, { label, icon }));
 	}
+	const attachMenu = (th: HTMLTableCellElement | undefined, ownerId: string): void => {
+		if (!th || !callbacks.onColumnMenu) return;
+		th.addEventListener('contextmenu', (event: MouseEvent) => {
+			openColumnMenuFromHeader(state, ownerId, null, callbacks.onColumnMenu, event);
+		});
+	};
+	attachMenu(headers[1], arcA.id);
+	attachMenu(headers[2], arcB.id);
 
 	const tbody = table.createEl('tbody');
 	for (const row of rows) {

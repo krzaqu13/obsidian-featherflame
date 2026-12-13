@@ -74,6 +74,9 @@ export interface Beat {
 	sectionIssues?: BeatSectionIssue[];
 	/** Pozostałości starego formatu we frontmatterze (`arc_*`, `subplot_*`, `mechanic_*`, `kom_*`, `*_stan`). */
 	legacyCellKeys?: string[];
+	/** Wartości legacy zachowane osobno, aby migracja nie zgubiła ich przy nakładaniu na treść beatu. */
+	legacyCells?: Record<string, string[]>;
+	legacyEntryStatuses?: Record<string, EntryConfidence[]>;
 	/** Atrybuty wiersza beatu zmapowane przez `plotgrid_field_map` (`typ: 'attribute'`). */
 	mappedAttributes?: Record<string, BeatMappedAttribute>;
 	/** Dodatkowe pola frontmattera nieobsługiwane wbudowanie (do wglądu w inspektorze). */

@@ -51,7 +51,9 @@ export class DecisionModal extends Modal {
 		addArea('pytanie', 'Pytanie', this.initial.pytanie);
 		addArea('opcje', 'Opcje / uwagi', this.initial.opcje ?? '');
 		addList('zalezyOd', 'Zależy od (id po przecinku)', this.initial.zalezyOd);
-		addList('odblokowuje', 'Odblokowuje (po przecinku)', this.initial.odblokowuje);
+		addList('odblokowuje', 'Odblokowuje (id decyzji, np. 12, D13)', this.initial.odblokowuje);
+		addArea('odblokowujeOpis', 'Odblokowuje — opis', this.initial.odblokowujeOpis ?? '');
+		addList('dotyczyBeatow', 'Dotyczy beatów (nazwy po przecinku)', this.initial.dotyczyBeatow ?? []);
 
 		const statusRow = form.createDiv('ff-pg-create-modal-field');
 		statusRow.createEl('label', { text: 'Status' });
@@ -63,7 +65,7 @@ export class DecisionModal extends Modal {
 		inputs.set('status', status);
 
 		addArea('rozstrzygniecie', 'Twoja decyzja', this.initial.rozstrzygniecie ?? '');
-		addText('data', 'Data (DD-MM-RRRR)', this.initial.data ?? '');
+		addText('data', 'Data (RRRR-MM-DD)', this.initial.data ?? '');
 		addList('zastepuje', 'Zastępuje (id po przecinku)', this.initial.zastepuje);
 
 		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
@@ -87,6 +89,8 @@ export class DecisionModal extends Modal {
 					opcje: value('opcje') || undefined,
 					zalezyOd: split('zalezyOd'),
 					odblokowuje: split('odblokowuje'),
+					odblokowujeOpis: value('odblokowujeOpis') || undefined,
+					dotyczyBeatow: split('dotyczyBeatow'),
 					status: inputs.get('status')!.value as DecisionForm['status'],
 					rozstrzygniecie: value('rozstrzygniecie') || undefined,
 					data: value('data') || undefined,

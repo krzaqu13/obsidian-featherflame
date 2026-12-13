@@ -1,7 +1,9 @@
+import { setIcon } from 'obsidian';
 import type { PlotGridState } from '../state/PlotGridState';
 import {
 	cellKey,
 	cellValue,
+	columnSubcolumns,
 	getEntryStatuses,
 	hasUnassignedSectionEntries,
 	visibleColumnSubcolumns,
@@ -10,10 +12,19 @@ import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
 import { addResizableTableColumns } from '../components/ColumnResizer';
 import { addCtrlWheelZoom } from './PlotGridMatrixView';
 import { renderNotionTh } from '../components/NotionTableHeader';
+import { openColumnMenuFromHeader, type ColumnMenuCallback } from '../components/ColumnHeaderMenu';
 
 export interface PlotGridSubplotsViewCallbacks {
 	onSelectColumn: (subplotId: string, sub: string | null) => void;
 	onSelectCell: (beatFilePath: string, colId: string, sub: string | null, colType: 'subplot') => void;
+	/** Podwójne kliknięcie komórki otwiera edytor w oknie. */
+	onEditCell?: (beatFilePath: string, colId: string, sub: string | null, colType: 'subplot') => void;
+	/** Podwójne kliknięcie nagłówka kolumny otwiera szczegóły kolumny. */
+	onEditColumn?: (subplotId: string, sub: string | null) => void;
+	/** Dodaje podkolumnę do aktywnego wątku — bez tworzenia nowego pliku. */
+	onAddColumn?: (ownerId: string) => void;
+	/** Menu nagłówka kolumny (prawo-klik) — odpowiednik menu z macierzy. */
+	onColumnMenu?: ColumnMenuCallback;
 }
 
 export function renderPlotGridSubplotsView(
@@ -41,6 +52,18 @@ export function renderPlotGridSubplotsView(
 		state.selectedSubplotId = activeSub.id;
 	}
 
+	const toolbar = mainContent.createDiv('ff-pg-column-toolbar');
+	toolbar.createSpan({ cls: 'ff-pg-arc-topbar-title', text: activeSub.nazwa });
+	if (callbacks.onAddColumn) {
+		const addBtn = toolbar.createEl('button', {
+			cls: 'ff-pg-action-btn',
+			attr: { type: 'button', title: 'Dodaj podkolumnę do tego wątku (bez nowego pliku)' },
+		});
+		setIcon(addBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'plus');
+		addBtn.createSpan({ text: '+ Kolumna' });
+		addBtn.addEventListener('click', () => callbacks.onAddColumn?.(activeSub.id));
+	}
+
 	// Baner opisu wątku
 	if (activeSub.description) {
 		const banner = mainContent.createDiv('ff-pg-subplot-banner');
@@ -63,7 +86,10 @@ export function renderPlotGridSubplotsView(
 		&& hasUnassignedSectionEntries(state.data.beats, activeSub.id, 'subplot');
 	const leaves: Array<{ slug: string | null; label: string }> = visibleDefs.length > 0
 		? [
-			...visibleDefs.map(s => ({ slug: s.slug, label: s.label })),
+			...visibleDefs.map(s => ({
+				slug: s.slug,
+				label: columnSubcolumns(activeSub).length === 1 ? activeSub.nazwa : s.label,
+			})),
 			...(hasUnassigned ? [{ slug: null, label: '(bez podkolumny)' }] : []),
 		]
 		: [{ slug: null, label: activeSub.nazwa }];
@@ -78,6 +104,14 @@ export function renderPlotGridSubplotsView(
 			icon: 'align-left',
 		});
 		th.addEventListener('click', () => callbacks.onSelectColumn(activeSub.id, leaf.slug));
+		th.addEventListener('dblclick', (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			callbacks.onEditColumn?.(activeSub.id, leaf.slug);
+		});
+		th.addEventListener('contextmenu', (event: MouseEvent) => {
+			openColumnMenuFromHeader(state, activeSub.id, leaf.slug, callbacks.onColumnMenu, event);
+		});
 	}
 
 	// TBODY
@@ -110,6 +144,11 @@ export function renderPlotGridSubplotsView(
 			td.addEventListener('click', (e) => {
 				e.stopPropagation();
 				callbacks.onSelectCell(beat.filePath, activeSub.id, leaf.slug, 'subplot');
+			});
+			td.addEventListener('dblclick', (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				callbacks.onEditCell?.(beat.filePath, activeSub.id, leaf.slug, 'subplot');
 			});
 		}
 	}

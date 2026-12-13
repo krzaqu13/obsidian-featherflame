@@ -5,11 +5,12 @@ import { saveFrontmatterField as writeFrontmatterField } from '../../services/fr
 import { SubcolumnChoiceModal, SubcolumnModal, SubcolumnPickerModal } from './plotgrid/components/SubcolumnModal';
 import { ConfirmModal } from './SceneDetails';
 import type FeatherFlamePlugin from '../../main';
-import { PlotGridState, type GridCol, type PlotGridTabId } from './plotgrid/state/PlotGridState';
+import { PlotGridState, type GridCol, type PlotGridSelection, type PlotGridTabId } from './plotgrid/state/PlotGridState';
 import {
 	PlotGridReader,
 	cellValue,
 	columnSubcolumns,
+	defaultSubcolumnSlugFor,
 	getEntryStatuses,
 	hasUnassignedSectionEntries,
 	subcolumnLabelFor,
@@ -39,17 +40,30 @@ import { renderPlotGridCharactersView } from './plotgrid/views/PlotGridCharacter
 import { renderDecisionsView } from './plotgrid/views/PlotGridDecisionsView';
 import { DecisionWriter } from '../../services/decisionWriter';
 import { DecisionModal } from './plotgrid/components/DecisionModal';
+import { DecisionUnlockMigrationModal, type DecisionUnlockMigrationPlan } from './plotgrid/components/DecisionUnlockMigrationModal';
 import type { DecisionForm } from '../../models/Decision';
 import type { Arc } from '../../models/Arc';
 import type { Subplot } from '../../models/Subplot';
 import type { Mechanic } from '../../models/Mechanic';
 import { BOOK_ROLES } from '../../models/BookConfig';
 import { FieldMappingModal } from './plotgrid/components/FieldMappingModal';
+import { QuickEditModal } from './plotgrid/components/QuickEditModal';
+import { CreateAreaModal, slugifyAreaName } from './plotgrid/components/CreateAreaModal';
+import { MoveUnassignedEntriesModal } from './plotgrid/components/MoveUnassignedEntriesModal';
+import { LinkSecretBeatsModal } from './plotgrid/components/LinkSecretBeatsModal';
+import { proposeSecretBeatLinks } from '../../services/secretMatchingLogic';
+import { fromCustomTabId, toCustomTabId } from './plotgrid/tabRegistry';
+import { renderPlotGridCustomAreaView } from './plotgrid/views/PlotGridCustomAreaView';
 import { ArcDefinitionModal } from './plotgrid/components/ArcDefinitionModal';
 import { ArcDefinitionWriter } from '../../services/arcDefinitionWriter';
 import { collectArcAspectNames } from '../../services/arcDefinitionLogic';
-import { findDecisionById } from '../../services/openQuestionsLogic';
+import { findDecisionById, migrateUnlockValues } from '../../services/openQuestionsLogic';
 import type { EditableFieldType } from './plotgrid/components/EditableFieldRow';
+import { NormalizeFrontmatterKeysModal } from './plotgrid/components/NormalizeFrontmatterKeysModal';
+import {
+	normalizeFrontmatterKeys,
+	type FrontmatterKeyFilePlan,
+} from '../../services/frontmatterKeys';
 
 /**
  * Główny kontroler PlotGridu w obszarze Writing.
@@ -60,6 +74,8 @@ export class PlotGridView {
 	private container: HTMLElement;
 	private state: PlotGridState = new PlotGridState();
 	private keyHandler?: (e: KeyboardEvent) => void;
+	/** Opóźnienie przebudowy DOM po kliknięciu komórki — inaczej dblclick nie ma szans się wyemitować. */
+	private cellClickTimer: number | null = null;
 	private onStateChange?: () => void;
 	/** Pozycje przewijania tabel zapamiętane per zakładka (renderShell rebuilding DOM). */
 	private readonly scrollPositions = new Map<PlotGridTabId, Array<{ left: number; top: number }>>();
@@ -73,6 +89,7 @@ export class PlotGridView {
 	/** Zdarzenie z lewego panelu plików — wybór kolumny zamiast usuniętego ff-pg-sidebar. */
 	private selectColumnEventRef: EventRef | null = null;
 	private pendingColumnPath: string | null = null;
+	private frontmatterKeyChanges: FrontmatterKeyFilePlan[] = [];
 
 	constructor(plugin: FeatherFlamePlugin, container: HTMLElement, onStateChange?: () => void) {
 		this.plugin = plugin;
@@ -92,6 +109,10 @@ export class PlotGridView {
 	}
 
 	destroy(): void {
+		if (this.cellClickTimer !== null) {
+			window.clearTimeout(this.cellClickTimer);
+			this.cellClickTimer = null;
+		}
 		if (this.selectColumnEventRef) {
 			this.plugin.app.workspace.offref(this.selectColumnEventRef);
 			this.selectColumnEventRef = null;
@@ -121,6 +142,7 @@ export class PlotGridView {
 				this.state.closeDrawer();
 			}
 		}
+
 		this.container.empty();
 		this.container.addClass('ff-plotgrid-root');
 
@@ -216,6 +238,13 @@ export class PlotGridView {
 			if (folder) folders[role] = [folder];
 		}
 		this.state.fieldMappings = bookConfig?.fieldMappings ?? [];
+		// Własne zakładki (Etap 8.6) — definicje żyją w pliku książki.
+		this.state.customAreas = (bookConfig?.customAreas ?? []).map(id => ({
+			id,
+			name: bookConfig?.customAreaNames?.[id] ?? id,
+			folder: bookConfig?.customAreaFolders?.[id] ?? `${root}/${id}`,
+			color: bookConfig?.customAreaColors?.[id],
+		}));
 		const reader = new PlotGridReader(this.plugin.app, root, {
 			folders,
 			systemFieldMap: bookConfig?.systemFieldMap,
@@ -235,6 +264,28 @@ export class PlotGridView {
 		this.state.data.decisions = reader.readDecisions();
 		this.state.data.characters = reader.readCharacters();
 		this.state.data.scenes = sceneReader.getAllScenes(this.plugin);
+		this.frontmatterKeyChanges = reader.readFrontmatterKeyChanges();
+
+		// Właściciele własnych obszarów to pliki Class: Arc w folderze zakładki.
+		// Czytając je osobnym readerem, trzymamy siatkę główną w czystości.
+		this.state.customOwners.clear();
+		this.state.customCols.clear();
+		for (const area of this.state.customAreas) {
+			const areaReader = new PlotGridReader(this.plugin.app, root, {
+				folders: { arcs: [area.folder] },
+				systemFieldMap: bookConfig?.systemFieldMap,
+				fieldMappings: this.state.fieldMappings,
+			});
+			const prefix = `${area.folder.replace(/\\/g, '/').replace(/\/$/, '').toLowerCase()}/`;
+			const owners = (await areaReader.readArcs())
+				.filter(owner => owner.filePath.toLowerCase().startsWith(prefix));
+			this.state.customOwners.set(area.id, owners);
+			this.state.customCols.set(
+				area.id,
+				owners.map(owner => this.makeGridCol('Arc', 'arc', owner))
+					.sort((a, b) => a.source.columnOrder - b.source.columnOrder),
+			);
+		}
 
 		const normalizedRoot = root.toLowerCase();
 		const legendFile = this.plugin.app.vault.getMarkdownFiles().find(file =>
@@ -271,7 +322,7 @@ export class PlotGridView {
 	}
 
 	/** Otwiera kreator pliku — kontrakt klasy pochodzi z rejestru encji. */
-	private openCreateEntity(className: string): void {
+	private openCreateEntity(className: string, folderOverride?: string): void {
 		const project = this.plugin.projectManager.getActiveProject();
 		if (!project) return;
 		const spec = getEntitySpec(className, {
@@ -285,7 +336,7 @@ export class PlotGridView {
 
 		const bookFile = this.plugin.bookConfigService.getBookFile(project.filePath);
 		const config = bookFile ? this.plugin.bookConfigService.getConfigFromCache(bookFile) : null;
-		const folder = config?.folders?.[spec.role] || `${project.rootFolder}/${spec.fallbackFolder}`;
+		const folder = folderOverride || config?.folders?.[spec.role] || `${project.rootFolder}/${spec.fallbackFolder}`;
 
 		new CreateEntityModal(this.plugin.app, {
 			className,
@@ -348,8 +399,45 @@ export class PlotGridView {
 	}
 
 	/** Menu klasy w nagłówku otwiera kreator dla wybranego typu pliku. */
-	private createFileOfClass(className: string): void {
-		this.openCreateEntity(className);
+	private createFileOfClass(className: string, folderOverride?: string): void {
+		this.openCreateEntity(className, folderOverride);
+	}
+
+	/** Etap 8.6: zakładka własna = folder + wpisy w pliku książki. */
+	private createArea(): void {
+		const project = this.plugin.projectManager.getActiveProject();
+		const bookFile = project ? this.plugin.bookConfigService.getBookFile(project.filePath) : null;
+		const rootFolder = project?.rootFolder;
+		if (!rootFolder || !bookFile) {
+			new Notice('Najpierw wybierz książkę z plikiem frontmattera.');
+			return;
+		}
+		const config = this.plugin.bookConfigService.getConfigFromCache(bookFile);
+		new CreateAreaModal(this.plugin.app, {
+			existingNames: this.state.customAreas.map(area => area.name),
+			onSubmit: async (name, color) => {
+				const base = slugifyAreaName(name);
+				const used = new Set(config?.customAreas ?? []);
+				let id = base;
+				let suffix = 2;
+				while (used.has(id)) id = `${base}-${suffix++}`;
+				const folder = `${rootFolder.replace(/\\/g, '/').replace(/\/$/, '')}/${id}`;
+				await this.plugin.bookService.ensureFolder(folder);
+				await this.plugin.bookConfigService.patchConfig(bookFile, {
+					customAreas: [...used, id],
+					customAreaFolders: { ...(config?.customAreaFolders ?? {}), [id]: folder },
+					customAreaNames: { ...(config?.customAreaNames ?? {}), [id]: name },
+					customAreaColors: { ...(config?.customAreaColors ?? {}), [id]: color },
+				});
+				await this.reload();
+				const tabId = toCustomTabId(id);
+				this.state.switchTab(tabId);
+				this.plugin.areaManager.setActiveTab('plotgrid', tabId);
+				this.renderShell();
+				this.onStateChange?.();
+				new Notice(`Utworzono zakładkę „${name}".`);
+			},
+		}).open();
 	}
 
 	/** Przenosi beat w listie i zapisuje nową kolejność w polach `Order`. */
@@ -396,36 +484,37 @@ export class PlotGridView {
 		for (const mech of this.state.data.mechanics) register('mechanic', mech);
 	}
 
+	/** Tworzy `GridCol` z encji — współdzielone przez siatkę i własne obszary. */
+	private makeGridCol(
+		type: 'Arc' | 'Subplot' | 'Mechanic',
+		kind: PlotGridColumnKind,
+		source: Arc | Subplot | Mechanic,
+	): GridCol {
+		const allSubs = columnSubcolumns(source);
+		const visible = visibleColumnSubcolumns(source);
+		const hasSubcolumns = allSubs.length > 0;
+		const leaves: Array<string | null> = visible.length > 0
+			? visible.map(s => s.slug)
+			: [null];
+		if (hasSubcolumns && hasUnassignedSectionEntries(this.state.data.beats, source.id, kind)) {
+			leaves.push(null);
+		}
+		const leafLabels = new Map(allSubs.map(s => [s.slug, s.label]));
+		return {
+			type,
+			source,
+			leaves,
+			hasSubcolumns,
+			leafLabels,
+			color: source.kolor,
+		};
+	}
+
 	private buildCols(): GridCol[] {
 		const cols: GridCol[] = [];
-		const makeCol = (
-			type: 'Arc' | 'Subplot' | 'Mechanic',
-			kind: PlotGridColumnKind,
-			source: Arc | Subplot | Mechanic,
-		): GridCol => {
-			const allSubs = columnSubcolumns(source);
-			const visible = visibleColumnSubcolumns(source);
-			const hasSubcolumns = allSubs.length > 0;
-			const leaves: Array<string | null> = visible.length > 0
-				? visible.map(s => s.slug)
-				: [null];
-			if (hasSubcolumns && hasUnassignedSectionEntries(this.state.data.beats, source.id, kind)) {
-				leaves.push(null);
-			}
-			const leafLabels = new Map(allSubs.map(s => [s.slug, s.label]));
-			return {
-				type,
-				source,
-				leaves,
-				hasSubcolumns,
-				leafLabels,
-				color: source.kolor,
-			};
-		};
-
-		for (const arc of this.state.data.arcs) cols.push(makeCol('Arc', 'arc', arc));
-		for (const sub of this.state.data.subplots) cols.push(makeCol('Subplot', 'subplot', sub));
-		for (const mech of this.state.data.mechanics) cols.push(makeCol('Mechanic', 'mechanic', mech));
+		for (const arc of this.state.data.arcs) cols.push(this.makeGridCol('Arc', 'arc', arc));
+		for (const sub of this.state.data.subplots) cols.push(this.makeGridCol('Subplot', 'subplot', sub));
+		for (const mech of this.state.data.mechanics) cols.push(this.makeGridCol('Mechanic', 'mechanic', mech));
 
 		return cols.sort((a, b) => a.source.columnOrder - b.source.columnOrder);
 	}
@@ -440,6 +529,8 @@ export class PlotGridView {
 			this.state.data.scenes,
 			this.state.fieldMappings,
 			this.state.data.characters,
+			this.frontmatterKeyChanges,
+			this.state.data.decisions,
 		);
 	}
 
@@ -456,7 +547,7 @@ export class PlotGridView {
 		};
 	}
 
-	/** Dodaje podkolumnę do istniejącego pliku Arc/Subplot/Mechanic. */
+	/** Dodaje podkolumnę do istniejącego pliku Arc/Subplot/Mechanic (z wyborem właściciela). */
 	private addColumn(): void {
 		const cols = this.state.data.cols;
 		if (cols.length === 0) {
@@ -475,55 +566,134 @@ export class PlotGridView {
 			choiceLabel: 'Właściciel kolumny',
 			onSubmit: (name, filePath) => {
 				const col = cols.find(item => item.source.filePath === filePath);
-				if (!col) return;
-				const allSubs = columnSubcolumns(col.source);
-				const norm = normalizeSubcolumnName(name);
-				const dup = allSubs.find(s => normalizeSubcolumnName(s.label) === norm);
-				if (dup && !(col.source.hiddenSubcolumnSlugs ?? []).includes(dup.slug)) {
-					new Notice(`Podkolumna kolidująca z „${dup.label}" już istnieje.`);
-					return;
-				}
-
-				const ref = this.columnRef(col);
-				const hasExistingUnassigned = allSubs.length === 0
-					&& hasUnassignedSectionEntries(this.state.data.beats, col.source.id, ref.kind);
-
-				const runAdd = (moveEntries: boolean): void => {
-					void this.writer.addSubcolumn(
-						ref,
-						name,
-						moveEntries ? { moveUnassignedFromBeats: this.state.data.beats } : undefined,
-					)
-						.then(() => this.reload())
-						.catch(err => new Notice(err instanceof Error ? err.message : String(err)));
-				};
-
-				if (hasExistingUnassigned) {
-					new SubcolumnChoiceModal(this.plugin.app, {
-						title: 'Istniejące wpisy w kolumnie',
-						message: `Kolumna „${col.source.nazwa}" ma już wpisy bez podkolumny. Co z nimi zrobić po dodaniu „${name}"?`,
-						choices: [
-							{
-								label: `Przenieś do „${name}"`,
-								primary: true,
-								onSelect: () => runAdd(true),
-							},
-							{
-								label: 'Zostaw w „(bez podkolumny)"',
-								onSelect: () => runAdd(false),
-							},
-							{
-								label: 'Anuluj',
-								onSelect: () => {},
-							},
-						],
-					}).open();
-					return;
-				}
-
-				runAdd(false);
+				if (col) this.addSubcolumnTo(col, name);
 			},
 		}).open();
+	}
+
+	/**
+	 * Krok 8.3 planu PlotGrid: „+ Kolumna" w widokach Arcs / Subplots / Mechanics
+	 * dopisuje podkolumnę do aktywnego właściciela — bez wyboru pliku.
+	 */
+	private addColumnToActive(ownerId: string, cols?: GridCol[]): void {
+		const col = (cols ?? this.state.data.cols).find(item => item.source.id === ownerId);
+		if (!col) {
+			new Notice('Nie znaleziono właściciela kolumny.');
+			return;
+		}
+		new SubcolumnModal(this.plugin.app, {
+			title: 'Nowa podkolumna',
+			label: 'Nazwa podkolumny',
+			submitLabel: 'Dodaj',
+			hint: `Kolumna zostanie dopisana do „${col.source.nazwa}" — nie powstaje nowy plik.`,
+			onSubmit: name => this.addSubcolumnTo(col, name),
+		}).open();
+	}
+
+	/** Wspólny zapis podkolumny dla macierzy i widoków kolumn (kroki 8.3 i 8.4). */
+	private addSubcolumnTo(col: GridCol, name: string): void {
+		const allSubs = columnSubcolumns(col.source);
+		const norm = normalizeSubcolumnName(name);
+		const dup = allSubs.find(s => normalizeSubcolumnName(s.label) === norm);
+		if (dup && !(col.source.hiddenSubcolumnSlugs ?? []).includes(dup.slug)) {
+			new Notice(`Podkolumna kolidująca z „${dup.label}" już istnieje.`);
+			return;
+		}
+
+		const ref = this.columnRef(col);
+		const hasExistingUnassigned = hasUnassignedSectionEntries(this.state.data.beats, col.source.id, ref.kind);
+
+		const runAdd = (moveEntries: boolean): void => {
+			void this.writer.addSubcolumn(
+				ref,
+				name,
+				moveEntries ? { moveUnassignedFromBeats: this.state.data.beats } : undefined,
+			)
+				.then(() => this.reload())
+				.catch(err => new Notice(err instanceof Error ? err.message : String(err)));
+		};
+
+		if (hasExistingUnassigned) {
+			new SubcolumnChoiceModal(this.plugin.app, {
+				title: 'Istniejące wpisy w kolumnie',
+				message: `Kolumna „${col.source.nazwa}" ma już wpisy bez podkolumny. Co z nimi zrobić po dodaniu „${name}"?`,
+				choices: [
+					{
+						label: `Przenieś do „${name}"`,
+						primary: true,
+						onSelect: () => runAdd(true),
+					},
+					{
+						label: 'Zostaw w „(bez podkolumny)"',
+						onSelect: () => runAdd(false),
+					},
+					{
+						label: 'Anuluj',
+						onSelect: () => {},
+					},
+				],
+			}).open();
+			return;
+		}
+
+		runAdd(false);
+	}
+
+	private openMoveUnassignedEntries(colId: string): void {
+		const col = this.state.findGridCol(colId);
+		if (!col) {
+			new Notice('Nie znaleziono kolumny.');
+			return;
+		}
+		const targets = columnSubcolumns(col.source);
+		const beats = this.state.data.beats.flatMap(beat => {
+			const entryCount = cellValue(
+				beat,
+				col.source.id,
+				null,
+				col.type.toLowerCase() as PlotGridColumnKind,
+			).length;
+			return entryCount > 0 ? [{ beatName: beat.name, entryCount }] : [];
+		});
+		if (targets.length === 0 || beats.length === 0) {
+			new Notice('Brak wpisów lub podkolumn docelowych do przeniesienia.');
+			return;
+		}
+		const defaultSlug = defaultSubcolumnSlugFor(col.source);
+		new MoveUnassignedEntriesModal(
+			this.plugin.app,
+			beats,
+			targets.map(target => ({ slug: target.slug, label: target.label })),
+			defaultSlug,
+			async targetSlug => {
+				const result = await this.writer.moveUnassignedEntries(
+					this.columnRef(col),
+					targetSlug,
+					this.state.data.beats,
+				);
+				await this.reload();
+				return result.affectedBeats;
+			},
+		).open();
+	}
+
+	private openSecretBeatLinkProposal(secretId: string): void {
+		const secret = this.state.data.secrets.find(item => item.id === secretId);
+		if (!secret) {
+			new Notice(`Nie znaleziono sekretu „${secretId}".`);
+			return;
+		}
+		const proposal = proposeSecretBeatLinks(secret, this.state.data.beats);
+		new LinkSecretBeatsModal(
+			this.plugin.app,
+			secret.id,
+			proposal.beats,
+			proposal.unmatchedTokens,
+			async () => {
+				await this.writer.linkSecretToBeats(secret, proposal.beats);
+				await this.reload();
+			},
+		).open();
 	}
 
 	// =========================================================================
@@ -779,6 +949,41 @@ export class PlotGridView {
 	}
 
 	// =========================================================================
+	// Zaznaczanie komórek i otwarcie edytora podwójnym kliknięciem
+	// =========================================================================
+
+	/** Zaznacza komórkę od razu, ale odracza przebudowę DOM, by zdążyć wyłapać dblclick. */
+	private selectCellWithDelay(
+		beatFilePath: string,
+		colId: string,
+		sub: string | null,
+		colType: 'arc' | 'subplot' | 'mechanic',
+	): void {
+		this.state.selectCell(beatFilePath, colId, sub, colType);
+		if (this.cellClickTimer !== null) window.clearTimeout(this.cellClickTimer);
+		this.cellClickTimer = window.setTimeout(() => {
+			this.cellClickTimer = null;
+			this.renderShell();
+		}, 220);
+	}
+
+	/** Podwójne kliknięcie komórki — rozwija komórkę do edycji inline. */
+	private editCell(
+		beatFilePath: string,
+		colId: string,
+		sub: string | null,
+		colType: 'arc' | 'subplot' | 'mechanic',
+	): void {
+		if (this.cellClickTimer !== null) {
+			window.clearTimeout(this.cellClickTimer);
+			this.cellClickTimer = null;
+		}
+		// Zaznacz komórkę i przerysuj — to rozwija komórkę inline do edycji
+		this.state.selectCell(beatFilePath, colId, sub, colType);
+		this.renderShell();
+	}
+
+	// =========================================================================
 	// Renderowanie powłoki (Shell)
 	// =========================================================================
 
@@ -801,13 +1006,16 @@ export class PlotGridView {
 		switch (this.state.activeTab) {
 			case 'plotgrid':
 				renderPlotGridMatrixView(viewContainer, this.state, {
-					onSelectCell: (beatFilePath, colId, sub, colType) => {
-						this.state.selectCell(beatFilePath, colId, sub, colType);
-						this.renderShell();
-					},
+					onSelectCell: (beatFilePath, colId, sub, colType) =>
+						this.selectCellWithDelay(beatFilePath, colId, sub, colType),
+					onEditCell: (beatFilePath, colId, sub, colType) =>
+						this.editCell(beatFilePath, colId, sub, colType),
 					onSelectColumn: (colId, colType, sub) => {
 						this.state.selectColumn(colId, colType, sub);
 						this.renderShell();
+					},
+					onEditColumn: (colId, colType, sub) => {
+						this.openDetailsPopup({ kind: 'column', colId, colType, sub });
 					},
 					onSelectSecret: (secretId) => {
 						this.state.selectSecret(secretId);
@@ -816,6 +1024,9 @@ export class PlotGridView {
 					onSelectBeat: (beatFilePath) => {
 						this.state.selectBeat(beatFilePath);
 						this.renderShell();
+					},
+					onEditBeat: (beatFilePath) => {
+						this.openDetailsPopup({ kind: 'beat', beatFilePath });
 					},
 					onAddBeat: () => void this.createNewBeat(),
 					onReorderBeat: (source, target) => void this.reorderBeats(source, target),
@@ -855,16 +1066,21 @@ export class PlotGridView {
 						this.state.selectColumn(arcId, 'arc', sub);
 						this.renderShell();
 					},
-					onSelectCell: (beatFilePath, colId, sub, colType) => {
-						this.state.selectCell(beatFilePath, colId, sub, colType);
-						this.renderShell();
+					onEditColumn: (arcId, sub) => {
+						this.openDetailsPopup({ kind: 'column', colId: arcId, colType: 'arc', sub });
 					},
+					onSelectCell: (beatFilePath, colId, sub, colType) =>
+						this.selectCellWithDelay(beatFilePath, colId, sub, colType),
+					onEditCell: (beatFilePath, colId, sub, colType) =>
+						this.editCell(beatFilePath, colId, sub, colType),
 					onEditDefinition: (arcId, sub, mirrorPartnerId) =>
 						this.openArcDefinitionModal(arcId, sub, mirrorPartnerId),
 					onOpenOwner: (ownerName) => this.openArcOwner(ownerName),
 					onOpenWorldCharacters: (arcId, ownerName) =>
 						void this.plugin.openWorldbuildingCharacters({ arcId, ownerName }),
 					onRefreshView: () => this.renderShell(),
+					onAddColumn: (ownerId) => this.addColumnToActive(ownerId),
+					onColumnMenu: (col, sub, event) => this.showColumnMenu(col, sub, event),
 				});
 				break;
 
@@ -875,10 +1091,15 @@ export class PlotGridView {
 						this.state.selectColumn(subplotId, 'subplot', sub);
 						this.renderShell();
 					},
-					onSelectCell: (beatFilePath, colId, sub, colType) => {
-						this.state.selectCell(beatFilePath, colId, sub, colType);
-						this.renderShell();
+					onEditColumn: (subplotId, sub) => {
+						this.openDetailsPopup({ kind: 'column', colId: subplotId, colType: 'subplot', sub });
 					},
+					onSelectCell: (beatFilePath, colId, sub, colType) =>
+						this.selectCellWithDelay(beatFilePath, colId, sub, colType),
+					onEditCell: (beatFilePath, colId, sub, colType) =>
+						this.editCell(beatFilePath, colId, sub, colType),
+					onAddColumn: (ownerId) => this.addColumnToActive(ownerId),
+					onColumnMenu: (col, sub, event) => this.showColumnMenu(col, sub, event),
 				});
 				break;
 
@@ -889,10 +1110,15 @@ export class PlotGridView {
 						this.state.selectColumn(mechanicId, 'mechanic', sub);
 						this.renderShell();
 					},
-					onSelectCell: (beatFilePath, colId, sub, colType) => {
-						this.state.selectCell(beatFilePath, colId, sub, colType);
-						this.renderShell();
+					onEditColumn: (mechanicId, sub) => {
+						this.openDetailsPopup({ kind: 'column', colId: mechanicId, colType: 'mechanic', sub });
 					},
+					onSelectCell: (beatFilePath, colId, sub, colType) =>
+						this.selectCellWithDelay(beatFilePath, colId, sub, colType),
+					onEditCell: (beatFilePath, colId, sub, colType) =>
+						this.editCell(beatFilePath, colId, sub, colType),
+					onAddColumn: (ownerId) => this.addColumnToActive(ownerId),
+					onColumnMenu: (col, sub, event) => this.showColumnMenu(col, sub, event),
 				});
 				break;
 
@@ -918,6 +1144,7 @@ export class PlotGridView {
 							? `Dodano zdarzenie (${kind}) dla ${secretId}.`
 							: `Usunięto zdarzenie (${kind}) dla ${secretId}.`);
 					},
+					onRefreshView: () => this.renderShell(),
 				});
 				break;
 
@@ -958,9 +1185,35 @@ export class PlotGridView {
 						this.renderShell();
 						this.onStateChange?.();
 					},
+					onMigrateUnlocks: () => this.openDecisionUnlockMigration(),
 					onRefreshView: () => this.renderShell(),
 				});
 				break;
+
+			default: {
+				const areaId = fromCustomTabId(this.state.activeTab);
+				const area = this.state.customAreas.find(item => item.id === areaId);
+				if (!area) break;
+				const cols = this.state.customCols.get(area.id) ?? [];
+				renderPlotGridCustomAreaView(viewContainer, this.state, {
+					area,
+					cols,
+					onSelectColumn: (colId, sub) => {
+						this.state.selectedArcId = colId;
+						this.state.selectColumn(colId, 'arc', sub);
+						this.renderShell();
+					},
+					onSelectCell: (beatFilePath, colId, sub) =>
+						this.selectCellWithDelay(beatFilePath, colId, sub, 'arc'),
+					onEditCell: (beatFilePath, colId, sub) =>
+						this.editCell(beatFilePath, colId, sub, 'arc'),
+					onColumnMenu: (col, sub, event) => this.showColumnMenu(col, sub, event),
+					onAddColumn: (ownerId) => this.addColumnToActive(ownerId, cols),
+					onCreateOwner: () => this.createFileOfClass('Arc', area.folder),
+					onRefreshView: () => this.renderShell(),
+				});
+				break;
+			}
 		}
 
 		// Kliknięcie poza elementami siatki czyści zaznaczenie — w sidebarze
@@ -1016,6 +1269,28 @@ export class PlotGridView {
 		detailsView.updateContent(this.state, this.getDrawerCallbacks());
 	}
 
+	/** Otwiera zaznaczenie (lub element wskazany z menu kolumny) w wyskakującym edytorze. */
+	private openQuickEdit(selection?: PlotGridSelection): void {
+		if (selection) {
+			this.state.selection = selection;
+			this.state.drawerMode = selection.kind === 'column' ? 'column' : 'cell';
+			this.state.drawerOpen = true;
+		}
+		if (!this.state.selection) {
+			new Notice('Najpierw wybierz komórkę, kolumnę lub inny element PlotGridu.');
+			return;
+		}
+		new QuickEditModal(this.plugin.app, {
+			state: this.state,
+			callbacks: this.getDrawerCallbacks(),
+		}).open();
+	}
+
+	/** Otwiera ulepszone okno szczegółów (popup) — używa QuickEditModal. */
+	private openDetailsPopup(selection: PlotGridSelection): void {
+		this.openQuickEdit(selection);
+	}
+
 	private getDrawerCallbacks(): PlotGridDrawerCallbacks {
 		return {
 			onClose: () => {
@@ -1026,20 +1301,21 @@ export class PlotGridView {
 			},
 			onModeChange: (mode) => {
 				if (mode === 'column' && this.state.selection?.kind === 'cell') {
+					const sel = this.state.selection;
 					this.state.selection = {
 						kind: 'column',
-						colId: this.state.selection.colId,
-						colType: this.state.selection.colType,
-						sub: this.state.selection.sub,
+						colId: sel.colId,
+						colType: sel.colType,
+						sub: sel.sub,
 					};
 				} else if (mode === 'cell' && this.state.selection?.kind === 'column') {
-					const colId = this.state.selection.colId;
-					const colType = this.state.selection.colType;
-					const col = this.state.data.cols.find(c => c.source.id.toLowerCase() === colId.toLowerCase());
-					const leaves = col?.leaves.length ? col.leaves : [null];
-					const sub = this.state.selection.sub !== undefined
-						? this.state.selection.sub
-						: (leaves[0] ?? null);
+					const sel = this.state.selection;
+					const colId = sel.colId;
+					const colType = sel.colType;
+					const col = this.state.findGridCol(colId);
+					const sub = sel.sub !== undefined
+						? sel.sub
+						: (col ? defaultSubcolumnSlugFor(col.source) : null);
 
 					let targetBeat = (this.state.lastSelectedCell && this.state.lastSelectedCell.colId.toLowerCase() === colId.toLowerCase())
 						? this.state.data.beats.find(b => b.filePath === this.state.lastSelectedCell!.beatFilePath)
@@ -1092,6 +1368,14 @@ export class PlotGridView {
 				this.saveFrontmatterField(filePath, key, rawValue, type),
 			onMapFields: () => this.openFieldMappingModal(),
 			onFixStructure: () => void this.openFixStructureModal(),
+			onNormalizeFrontmatterKeys: source => this.openNormalizeFrontmatterKeysModal(source),
+			onMoveUnassignedEntries: colId => this.openMoveUnassignedEntries(colId),
+			onLinkSecretBeats: secretId => this.openSecretBeatLinkProposal(secretId),
+			onOpenDecision: id => {
+				const decision = findDecisionById(this.state.data.decisions, id);
+				if (decision) this.editDecision(decision.filePath);
+				else new Notice(`Brak decyzji o id „${id}".`);
+			},
 			onOpenTab: (tabId) => {
 				this.state.switchTab(tabId);
 				this.plugin.areaManager.setActiveTab('plotgrid', tabId);
@@ -1107,9 +1391,7 @@ export class PlotGridView {
 		if (!parsed) {
 			return { ownerLabel: key };
 		}
-		const col = this.state.data.cols.find(
-			c => c.type.toLowerCase() === parsed.kind && c.source.id.toLowerCase() === parsed.ownerId.toLowerCase(),
-		);
+		const col = this.state.findGridCol(parsed.ownerId, parsed.kind);
 		const ownerLabel = col?.source.nazwa ?? parsed.ownerId;
 		const subLabel = parsed.subSlug && col
 			? (subcolumnLabelFor(col.source, parsed.subSlug) ?? parsed.subSlug)
@@ -1172,10 +1454,35 @@ export class PlotGridView {
 			fieldMappings: this.state.fieldMappings,
 		});
 
-		new FixStructureModal(this.plugin.app, plan, async () => {
-			const report = await migrator.executePlan(plan, bookFile, this.state.fieldMappings);
+		new FixStructureModal(this.plugin.app, plan, async arcAspectActions => {
+			const report = await migrator.executePlan(
+				plan,
+				bookFile,
+				this.state.fieldMappings,
+				arcAspectActions,
+			);
 			await this.reload();
 			return report;
+		}).open();
+	}
+
+	private openNormalizeFrontmatterKeysModal(source: string): void {
+		const plan = this.frontmatterKeyChanges.find(item => item.filePath === source);
+		const file = this.plugin.app.vault.getAbstractFileByPath(source);
+		if (!plan || !(file instanceof TFile)) {
+			new Notice('Nie znaleziono pliku ani planu normalizacji kluczy.');
+			return;
+		}
+
+		new NormalizeFrontmatterKeysModal(this.plugin.app, plan, async () => {
+			const backupsCreated = await this.writer.backup([file]);
+			if (backupsCreated !== 1) {
+				throw new Error('Nie udało się utworzyć kopii zapasowej. Plik nie został zmieniony.');
+			}
+			await this.plugin.app.fileManager.processFrontMatter(file, fm => {
+				normalizeFrontmatterKeys(fm, plan.changes);
+			});
+			await this.reload();
 		}).open();
 	}
 
@@ -1201,6 +1508,11 @@ export class PlotGridView {
 			onAddColumn: () => this.addColumn(),
 			onMapFields: () => this.openFieldMappingModal(),
 			onFixStructure: () => void this.openFixStructureModal(),
+			onCreateArea: () => this.createArea(),
+			onCreateOwner: (areaId) => {
+				const area = this.state.customAreas.find(item => item.id === areaId);
+				if (area) this.createFileOfClass('Arc', area.folder);
+			},
 			onNewDecision: () => this.editDecision(),
 			onNewBeat: () => this.handleNewEntity('Beat'),
 			onNewScene: () => this.handleNewEntity('Scene'),
@@ -1391,7 +1703,7 @@ export class PlotGridView {
 				path = selection.sceneFilePath;
 				break;
 			case 'column':
-				path = this.state.data.cols.find(col => col.source.id === selection.colId)?.source.filePath;
+				path = this.state.findGridCol(selection.colId)?.source.filePath;
 				break;
 			case 'secret':
 				path = this.state.data.secrets.find(secret => secret.id === selection.secretId)?.filePath;
@@ -1411,6 +1723,18 @@ export class PlotGridView {
 				this.state.selection = null;
 				this.plugin.getPlotGridDetailsView()?.clearContent();
 				this.renderShell();
+				return;
+			}
+			// Shift+Enter działa na każdej zakładce — otwiera edytor zaznaczenia w oknie.
+			if (e.key === 'Enter' && e.shiftKey) {
+				const focused = document.activeElement as HTMLElement | null;
+				if (focused && (
+					focused.matches('input, textarea, select') ||
+					focused.isContentEditable ||
+					focused.closest('.modal-container')
+				)) return;
+				e.preventDefault();
+				this.openQuickEdit();
 				return;
 			}
 			if (this.state.activeTab !== 'plotgrid') return;
@@ -1462,6 +1786,8 @@ export class PlotGridView {
 				opcje: existing.opcje,
 				zalezyOd: [...existing.zalezyOd],
 				odblokowuje: [...existing.odblokowuje],
+				odblokowujeOpis: existing.odblokowujeOpis,
+				dotyczyBeatow: [...(existing.dotyczyBeatow ?? [])],
 				status: existing.status,
 				rozstrzygniecie: existing.rozstrzygniecie,
 				data: existing.data,
@@ -1477,12 +1803,66 @@ export class PlotGridView {
 			};
 
 		new DecisionModal(this.plugin.app, form, async next => {
+			const submitted = next.status === 'rozstrzygniete'
+				&& (!existing || existing.status !== 'rozstrzygniete')
+				? { ...next, data: new Date().toISOString().slice(0, 10) }
+				: next;
 			if (existing) {
-				await this.decisionWriter.update(existing.filePath, next);
+				await this.decisionWriter.update(existing.filePath, submitted);
 			} else {
-				await this.decisionWriter.create(next);
+				await this.decisionWriter.create(submitted);
 			}
 			await this.reload();
+		}).open();
+	}
+
+	private openDecisionUnlockMigration(): void {
+		const plans: DecisionUnlockMigrationPlan[] = this.state.data.decisions
+			.map(decision => {
+				const migration = migrateUnlockValues(decision.odblokowuje);
+				return {
+					decision,
+					ids: migration.ids,
+					description: [decision.odblokowujeOpis, migration.description]
+						.filter((value): value is string => Boolean(value?.trim()))
+						.join('; '),
+				};
+			})
+			.filter(plan => plan.ids.length > 0 || plan.description !== (plan.decision.odblokowujeOpis ?? ''));
+		if (plans.length === 0) {
+			new Notice('Nie znaleziono pól „Odblokowuje” wymagających migracji.');
+			return;
+		}
+
+		new DecisionUnlockMigrationModal(this.plugin.app, plans, async selected => {
+			const files = selected.map(plan => this.plugin.app.vault.getAbstractFileByPath(plan.decision.filePath));
+			if (files.some(file => !(file instanceof TFile))) {
+				throw new Error('Nie znaleziono wszystkich plików decyzji.');
+			}
+			const validFiles = files.filter((file): file is TFile => file instanceof TFile);
+			const expectedBackups = new Set(validFiles.map(file => file.path)).size;
+			const backups = await this.writer.backup(validFiles);
+			if (backups !== expectedBackups) {
+				throw new Error(`Kopia zapasowa objęła ${backups} z ${expectedBackups} plików. Migracja została anulowana.`);
+			}
+			for (const plan of selected) {
+				const decision = plan.decision;
+				await this.decisionWriter.update(decision.filePath, {
+					id: decision.id,
+					pytanie: decision.pytanie,
+					opcje: decision.opcje,
+					zalezyOd: decision.zalezyOd,
+					odblokowuje: plan.ids,
+					odblokowujeOpis: plan.description || undefined,
+					dotyczyBeatow: decision.dotyczyBeatow,
+					status: decision.status,
+					rozstrzygniecie: decision.rozstrzygniecie,
+					data: decision.data,
+					zastepuje: decision.zastepuje,
+				});
+			}
+			await this.reload();
+			new Notice(`Zmigrowano ${selected.length} pól „Odblokowuje”.`);
 		}).open();
 	}
 

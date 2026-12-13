@@ -1,6 +1,6 @@
 import { Menu, setIcon } from 'obsidian';
 import type { GridCol, PlotGridState } from '../state/PlotGridState';
-import { cellKey, cellValue, getEntryStatuses } from '../../../../services/PlotGridReader';
+import { cellKey, cellValue, defaultSubcolumnSlugFor, getEntryStatuses } from '../../../../services/PlotGridReader';
 import { renderTensionTempoBars } from '../components/TensionTempoBars';
 import { renderSecretChip } from '../components/SecretChip';
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
@@ -42,6 +42,9 @@ export interface PlotGridMatrixViewCallbacks {
 	onReorderBeat?: (sourceFilePath: string, targetFilePath: string) => void;
 	onCreateFile?: (className: string) => void;
 	onColumnMenu?: (col: GridCol, sub: string | null, event: MouseEvent) => void;
+	onEditCell?: (beatFilePath: string, colId: string, sub: string | null, colType: 'arc' | 'subplot' | 'mechanic') => void;
+	onEditBeat?: (beatFilePath: string) => void;
+	onEditColumn?: (colId: string, colType: 'arc' | 'subplot' | 'mechanic', sub?: string | null) => void;
 	onFilterColumns?: (anchorEl: HTMLElement) => void;
 }
 
@@ -114,12 +117,16 @@ export function renderPlotGridMatrixView(
 	// Pasma kolumn fabularnych
 	for (const col of visibleCols) {
 		const leaves = col.leaves.length > 0 ? col.leaves : [null];
+		const singleDefaultLeaf = leaves.length === 1
+			&& leaves[0] !== null
+			&& defaultSubcolumnSlugFor(col.source) === leaves[0];
 		const groupBindings = leaves.flatMap(sub => resizeBinding(columnKeyForCell(col.source.id, sub)));
 		const isWholeColumnSelected = selectedColumn?.colId === col.source.id && selectedColumn.sub === undefined;
 		const thGroup = trGroup.createEl('th', {
-			cls: `ff-pg-th-group ff-pg-group-${col.type.toLowerCase()}${isWholeColumnSelected ? ' is-selected' : ''}`,
+			cls: `ff-pg-th-group ff-pg-group-${col.type.toLowerCase()}${singleDefaultLeaf ? ' is-single-default' : ''}${isWholeColumnSelected ? ' is-selected' : ''}`,
 			attr: { colspan: String(leaves.length) },
 		});
+		if (singleDefaultLeaf) thGroup.rowSpan = 2;
 
 		const groupInner = thGroup.createDiv('ff-pg-group-inner');
 		const dot = groupInner.createSpan({ cls: 'ff-pg-col-dot' });
@@ -130,6 +137,11 @@ export function renderPlotGridMatrixView(
 
 		thGroup.addEventListener('click', () => {
 			callbacks.onSelectColumn(col.source.id, col.type.toLowerCase() as any);
+		});
+		thGroup.addEventListener('dblclick', (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			callbacks.onEditColumn?.(col.source.id, col.type.toLowerCase() as any);
 		});
 		thGroup.addEventListener('contextmenu', (event: MouseEvent) => {
 			event.preventDefault();
@@ -203,6 +215,7 @@ export function renderPlotGridMatrixView(
 		const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
 		const leaves = col.leaves.length > 0 ? col.leaves : [null];
 		for (const sub of leaves) {
+			if (leaves.length === 1 && sub !== null && defaultSubcolumnSlugFor(col.source) === sub) continue;
 			const isLeafSelected = selectedColumn?.colId === col.source.id
 				&& (selectedColumn.sub === sub || selectedColumn.sub === undefined);
 			const leafLabel = sub
@@ -215,6 +228,11 @@ export function renderPlotGridMatrixView(
 			addColumnResizeHandle(thLeaf, resizeBinding(columnKeyForCell(col.source.id, sub)), state);
 			thLeaf.addEventListener('click', () => {
 				callbacks.onSelectColumn(col.source.id, colType, sub);
+			});
+			thLeaf.addEventListener('dblclick', (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				callbacks.onEditColumn?.(col.source.id, colType, sub);
 			});
 			thLeaf.addEventListener('contextmenu', (event: MouseEvent) => {
 				event.preventDefault();
@@ -332,6 +350,11 @@ export function renderPlotGridMatrixView(
 		tdBeatInfo.addEventListener('click', () => {
 			callbacks.onSelectBeat?.(beat.filePath);
 		});
+		tdBeatInfo.addEventListener('dblclick', (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			callbacks.onEditBeat?.(beat.filePath);
+		});
 
 		// Kolumny fabularne
 		for (const col of visibleCols) {
@@ -363,6 +386,11 @@ export function renderPlotGridMatrixView(
 				tdCell.addEventListener('click', (e) => {
 					e.stopPropagation();
 					callbacks.onSelectCell(beat.filePath, col.source.id, sub, colType);
+				});
+				tdCell.addEventListener('dblclick', (e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					callbacks.onEditCell?.(beat.filePath, col.source.id, sub, colType);
 				});
 			}
 		}

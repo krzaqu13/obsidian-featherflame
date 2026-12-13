@@ -28,4 +28,6 @@ export interface Mechanic {
 	hiddenPodkolumny?: string[];
 	/** Slugi ukrytych podkolumn z pola `hidden_subcolumns`. */
 	hiddenSubcolumnSlugs?: string[];
+	/** Domyślna podkolumna dla wpisów dodawanych z poziomu całej kolumny. */
+	defaultSubcolumnSlug?: string;
 }

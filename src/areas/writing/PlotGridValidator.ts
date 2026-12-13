@@ -5,11 +5,17 @@ import type { Mechanic } from '../../models/Mechanic';
 import type { Secret } from '../../models/Secret';
 import type { Scene } from '../../models/Scene';
 import type { Character } from '../../models/Character';
+import type { Decision } from '../../models/Decision';
 import { cellValue, columnSubcolumns, visibleColumnSubcolumns } from '../../services/PlotGridReader';
 import { buildSectionId } from '../../services/beatSectionsLogic';
 import type { PlotGridFieldMapping } from '../../models/PlotGridMapping';
 import { resolveArcFoundationValue } from '../../services/arcDefinitionLogic';
 import { resolveSecretReferencedBeatPaths } from '../../services/secretMatchingLogic';
+import type { FrontmatterKeyFilePlan } from '../../services/frontmatterKeys';
+import {
+	findDecisionById,
+	findDecisionDependencyCycles,
+} from '../../services/openQuestionsLogic';
 
 export interface ValidationIssue {
 	severity: 'warn' | 'info';
@@ -17,6 +23,7 @@ export interface ValidationIssue {
 	detail: string;
 	/** Ścieżka pliku lub wzorzec (do wyświetlenia). */
 	source: string;
+	action?: 'normalize-frontmatter';
 }
 
 export interface ValidationResult {
@@ -68,6 +75,8 @@ export function validatePlotGrid(
 	scenes: Scene[],
 	mappings: PlotGridFieldMapping[] = [],
 	characters: Character[] = [],
+	frontmatterKeyChanges: FrontmatterKeyFilePlan[] = [],
+	decisions: Decision[] = [],
 ): ValidationResult {
 	const issues: ValidationIssue[] = [];
 	const ok: Array<{ title: string; detail: string }> = [];
@@ -75,6 +84,18 @@ export function validatePlotGrid(
 	const secretById = new Map(secrets.map(s => [s.id, s]));
 	const beatByName = new Map(beats.map(b => [b.name, b]));
 	const allCols: AnyColumn[] = [...arcs, ...subplots, ...mechanics];
+
+	for (const plan of frontmatterKeyChanges) {
+		issues.push({
+			severity: 'info',
+			title: 'Klucze frontmattera wymagają ujednolicenia',
+			detail: plan.changes
+				.map(change => `Odczytano \`${change.from}\` jako \`${change.to}\`.`)
+				.join(' '),
+			source: plan.filePath,
+			action: 'normalize-frontmatter',
+		});
+	}
 
 	// Zbiór poprawnych identyfikatorów sekcji (ze slugami) → używane przez V8
 	const validSectionIds = new Set<string>();
@@ -135,14 +156,81 @@ export function validatePlotGrid(
 		});
 	}
 
-	// V2: reveal_target wskazuje nieistniejący beat
+	// V2: cel odsłony jest wymagany i musi wskazywać istniejący beat.
 	for (const s of secrets) {
-		if (s.revealTarget && !beatByName.has(s.revealTarget)) {
+		if (!s.revealTarget) {
+			issues.push({
+				severity: s.statusZrodla === 'puste' ? 'info' : 'warn',
+				title: `Brak beatu odsłony: ${s.id}`,
+				detail: 'Sekret nie ma przypisanego reveal_target.',
+				source: s.filePath,
+			});
+		} else if (!beatByName.has(s.revealTarget)) {
 			issues.push({
 				severity: 'warn',
 				title: `Cel odsłony nie jest beatem: ${s.id}`,
 				detail: `reveal_target wskazuje „${s.revealTarget}", a takiego beatu nie ma w zestawie.`,
 				source: s.filePath,
+			});
+		}
+
+		// D1-D4: spójność zależności decyzji i statusów.
+		const looksLikeDecisionId = (value: string): boolean =>
+			/^#?\d+(?:\.\d+)?$/.test(value.trim()) || /^D\d+$/i.test(value.trim());
+		for (const decision of decisions) {
+			for (const id of [...decision.zalezyOd, ...decision.zastepuje]) {
+				if (!findDecisionById(decisions, id)) {
+					issues.push({
+						severity: 'warn',
+						title: `Brak decyzji o id ${id}`,
+						detail: `Decyzja #${decision.id} odwołuje się do nieistniejącej decyzji w polu zależności lub zastąpienia.`,
+						source: decision.filePath,
+					});
+				}
+			}
+			for (const id of decision.odblokowuje.filter(looksLikeDecisionId)) {
+				if (!findDecisionById(decisions, id)) {
+					issues.push({
+						severity: 'warn',
+						title: `Brak odblokowywanej decyzji o id ${id}`,
+						detail: `Decyzja #${decision.id} wskazuje nieistniejącą decyzję w polu odblokowuje.`,
+						source: decision.filePath,
+					});
+				}
+			}
+			if (decision.status === 'rozstrzygniete') {
+				for (const id of decision.zalezyOd) {
+					const dependency = findDecisionById(decisions, id);
+					if (dependency && dependency.status !== 'rozstrzygniete') {
+						issues.push({
+							severity: 'warn',
+							title: `Rozstrzygnięta decyzja zależy od otwartej: ${decision.id}`,
+							detail: `Decyzja #${decision.id} jest rozstrzygnięta, ale zależność #${dependency.id} ma status ${dependency.status}.`,
+							source: decision.filePath,
+						});
+					}
+				}
+			}
+			if (decision.status === 'otwarte') {
+				for (const dependent of decisions) {
+					if (dependent.status !== 'rozstrzygniete') continue;
+					if (dependent.zalezyOd.some(id => findDecisionById(decisions, id)?.id === decision.id)) {
+						issues.push({
+							severity: 'warn',
+							title: `Otwarta decyzja ma rozstrzygniętą zależną: ${decision.id}`,
+							detail: `Decyzja #${dependent.id} jest rozstrzygnięta mimo zależności od otwartej decyzji #${decision.id}.`,
+							source: decision.filePath,
+						});
+					}
+				}
+			}
+		}
+		for (const cycle of findDecisionDependencyCycles(decisions)) {
+			issues.push({
+				severity: 'warn',
+				title: `Cykl zależności decyzji: ${cycle.join(' → ')}`,
+				detail: 'Usuń co najmniej jedną zależność z tego cyklu.',
+				source: 'Decyzje/*.md',
 			});
 		}
 	}
@@ -167,17 +255,18 @@ export function validatePlotGrid(
 	// V4: Odsłona pełna bez wcześniejszego zasiewu
 	for (const s of secrets) {
 		if (!s.zasiewWymagany) continue;
-		const fullBeat = beats.find(b => b.sekretPelne.includes(s.id));
-		if (!fullBeat) continue;
+		const revealBeat = beats.find(b => b.sekretPelne.includes(s.id))
+			?? (s.revealTarget ? beatByName.get(s.revealTarget) : undefined);
+		if (!revealBeat) continue;
 		const seeded = beats.some(
-			b => b.order <= fullBeat.order && b.sekretZasiew.includes(s.id),
+			b => b.order <= revealBeat.order && b.sekretZasiew.includes(s.id),
 		);
 		if (!seeded) {
 			issues.push({
 				severity: 'warn',
 				title: `Odsłona pełna bez zasiewu: ${s.id}`,
-				detail: `Odsłona w beacie „${fullBeat.name}", wcześniej brak zasiewu. Jeśli zamierzone, ustaw zasiew_wymagany: nie w pliku sekretu.`,
-				source: fullBeat.filePath,
+				detail: `Beat odsłony „${revealBeat.name}" nie ma wcześniejszego zasiewu. Jeśli zamierzone, ustaw zasiew_wymagany: nie w pliku sekretu.`,
+				source: revealBeat.filePath,
 			});
 		}
 	}

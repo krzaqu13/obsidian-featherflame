@@ -1,4 +1,4 @@
-import { App, PluginSettingTab } from 'obsidian';
+import { App, PluginSettingTab, Setting } from 'obsidian';
 import type FeatherFlamePlugin from './main';
 import type { AreaConfig } from './models/Area';
 import type { StoryBeatsSettings, BeatDefinition } from './models/StoryBeats';
@@ -7,6 +7,7 @@ import type { BooksSettingsState } from './models/BookConfig';
 import { createDefaultStructureSettings } from './models/StructurePresets';
 import { createDefaultStoryBeatsSettings } from './models/StoryBeatsPresets';
 import { BooksSettingSection } from './views/books/BooksSettingSection';
+import { DataJsonHygieneModal } from './views/DataJsonHygieneModal';
 
 export interface SavedBeatModel {
 	id: string;
@@ -20,6 +21,7 @@ export interface FeatherFlameSettings {
 	areaConfigs?: AreaConfig[];
 	storyBeats?: StoryBeatsSettings;
 	projectStructure?: ProjectStructureSettings;
+	fillBeatSectionsOnOpen?: boolean;
 	plotGrid?: Record<string, PlotGridState>;
 	customBeatModels?: SavedBeatModel[];
 	/** Stan kreatora książki: aktywny plik i niedokończony formularz. */
@@ -37,6 +39,7 @@ export const DEFAULT_SETTINGS: FeatherFlameSettings = {
 	areaConfigs: undefined,
 	projectStructure: createDefaultStructureSettings(),
 	storyBeats: createDefaultStoryBeatsSettings(),
+	fillBeatSectionsOnOpen: false,
 	customBeatModels: [],
 	books: { activeBookPath: null, setupDraft: null },
 };
@@ -53,5 +56,28 @@ export class FeatherFlameSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 		new BooksSettingSection(containerEl, this.plugin).render();
+		containerEl.createEl('h3', { text: 'PlotGrid' });
+		new Setting(containerEl)
+			.setName('Uzupełniaj sekcje przy otwarciu beatu')
+			.setDesc('Domyślnie wyłączone. Włączenie automatycznie dopisuje brakujące, puste sekcje do pliku beatu.')
+			.addToggle(toggle => toggle
+				.setValue(this.plugin.settings.fillBeatSectionsOnOpen === true)
+				.onChange(async value => {
+					this.plugin.settings.fillBeatSectionsOnOpen = value;
+					await this.plugin.saveSettings();
+				}));
+		new Setting(containerEl)
+			.setName('Higiena data.json')
+			.setDesc('Sprawdź spójność profili, zakładek i metadanych PlotGrid. Naprawy wymagają potwierdzenia i kopii zapasowej.')
+			.addButton(button => button
+				.setButtonText('Sprawdź dane')
+				.onClick(() => new DataJsonHygieneModal(
+					this.app,
+					this.plugin.settings,
+					async repaired => {
+						this.plugin.settings = repaired;
+						await this.plugin.saveSettings();
+					},
+				).open()));
 	}
 }

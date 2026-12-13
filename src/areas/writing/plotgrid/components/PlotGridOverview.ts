@@ -1,5 +1,7 @@
 import { App, TFile } from 'obsidian';
 import type { PlotGridState, PlotGridTabId } from '../state/PlotGridState';
+import type { ValidationIssue } from '../../PlotGridValidator';
+import { frontmatterValue } from '../../../../services/frontmatterKeys';
 import { computeConfidenceCounts, renderConfidenceCounters } from './ConfidenceCounters';
 import {
 	collectOpenQuestions,
@@ -16,6 +18,8 @@ export interface PlotGridOverviewCallbacks {
 	onMapFields?: () => void;
 	/** Otwiera narzędzie migracji „Napraw strukturę". */
 	onFixStructure?: () => void;
+	/** Otwiera podgląd normalizacji kluczy frontmattera. */
+	onNormalizeFrontmatterKeys?: (source: string) => void;
 	/** Przełącza na wskazaną zakładkę PlotGridu. */
 	onOpenTab?: (tabId: PlotGridTabId) => void;
 	/** Odświeża zawartość sidebara po zmianie filtra lokalnego. */
@@ -236,7 +240,7 @@ export function renderPlotGridOverview(
 			cls: `ff-pg-val-pill is-${issue.severity}`,
 			text: issue.severity === 'warn' ? 'WARN' : 'INFO',
 		});
-		appendIssueActions(right, app, issue.source, callbacks);
+		appendIssueActions(right, app, issue.source, callbacks, issue.action);
 	}
 
 	for (const ok of validation.ok) {
@@ -254,16 +258,21 @@ function appendIssueActions(
 	app: App,
 	source: string,
 	callbacks: PlotGridOverviewCallbacks,
+	action?: ValidationIssue['action'],
 ): void {
 	const file = app.vault.getAbstractFileByPath(source);
 	if (!(file instanceof TFile)) return;
 
 	const actions = row.createDiv('ff-pg-val-actions');
+	if (action === 'normalize-frontmatter' && callbacks.onNormalizeFrontmatterKeys) {
+		actions.createEl('button', { text: 'Ujednolić klucze' })
+			.addEventListener('click', () => callbacks.onNormalizeFrontmatterKeys!(source));
+	}
 	actions.createEl('button', { text: 'Otwórz plik' })
 		.addEventListener('click', () => callbacks.onOpenSource?.(source));
 
 	const fm = app.metadataCache.getFileCache(file)?.frontmatter;
-	const cls = fm?.['Class'] ?? fm?.['class'];
+	const cls = fm ? frontmatterValue(fm, ['Class']) : undefined;
 	if (typeof cls === 'string' && cls.toLowerCase().trim() === 'beat') {
 		actions.createEl('button', { text: 'Pokaż w siatce' })
 			.addEventListener('click', () => callbacks.onShowBeat?.(source));

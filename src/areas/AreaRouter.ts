@@ -40,5 +40,10 @@ export const TABS_BY_AREA: Record<AreaId, TabDef[]> = {
 export function getActiveTab(areaId: AreaId, activeTabId?: string): TabDef | undefined {
 	const targetAreaId = (areaId as string) === 'databases' ? 'plotgrid' : areaId;
 	const tabs = TABS_BY_AREA[targetAreaId] ?? [];
+	// Własne zakładki PlotGridu (`area:<id>`) nie mają statycznej definicji —
+	// ich nazwa i kolor żyją w pliku książki, a ID musi dotrzeć do PlotGridView.
+	if (activeTabId?.startsWith('area:')) {
+		return { id: activeTabId, label: activeTabId.slice('area:'.length), icon: 'layout-dashboard' };
+	}
 	return tabs.find(t => t.id === activeTabId) ?? tabs[0];
 }

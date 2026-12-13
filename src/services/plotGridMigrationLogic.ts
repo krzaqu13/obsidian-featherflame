@@ -31,6 +31,8 @@ export interface MigrationOwnerInput {
 	label: string;
 	rawPodkolumny: unknown;
 	rawHidden: unknown;
+	hasExplicitSubcolumns?: boolean;
+	aspectNames?: string[];
 }
 
 export interface MigrationBeatInput {
@@ -70,9 +72,19 @@ export interface UnrecognizedMigrationKey {
 	key: string;
 }
 
+export interface LegacyArcAspectMigration {
+	filePath: string;
+	ownerId: string;
+	label: string;
+	definitionNames: string[];
+	hasEntries: boolean;
+	defaultAction: 'keep' | 'aspects';
+}
+
 export interface PlotGridMigrationPlan {
 	ownerUpdates: OwnerMigrationPlan[];
 	beatPlans: BeatMigrationPlan[];
+	legacyArcAspects: LegacyArcAspectMigration[];
 	unrecognizedKeys: UnrecognizedMigrationKey[];
 	orphanedStatusKeysCount: number;
 	unassignedEntriesCount: number;
@@ -124,6 +136,7 @@ export function buildPlotGridMigrationPlan(input: {
 	fieldMappings: PlotGridFieldMapping[];
 }): PlotGridMigrationPlan {
 	const ownerUpdates: OwnerMigrationPlan[] = [];
+	const legacyArcAspects: LegacyArcAspectMigration[] = [];
 	const ownerMap = new Map<string, {
 		owner: MigrationOwnerInput;
 		subcolumns: SubcolumnDef[];
@@ -133,9 +146,14 @@ export function buildPlotGridMigrationPlan(input: {
 	for (const owner of input.owners) {
 		const normId = normalizeOwnerId(owner.id);
 		const parsed = parsePodkolumnyList(owner.rawPodkolumny, owner.rawHidden);
+		const planningSubcolumns = owner.kind === 'arc'
+			&& owner.hasExplicitSubcolumns === false
+			&& (owner.aspectNames?.length ?? 0) > 0
+			? parsePodkolumnyList(owner.aspectNames).subcolumns
+			: parsed.subcolumns;
 		ownerMap.set(`${owner.kind}:${normId}`, {
 			owner,
-			subcolumns: parsed.subcolumns,
+			subcolumns: planningSubcolumns,
 			hiddenSlugs: parsed.hiddenSlugs,
 		});
 
@@ -154,6 +172,42 @@ export function buildPlotGridMigrationPlan(input: {
 				label: owner.label,
 				podkolumnyStrings: expectedPod,
 				hiddenSlugs: parsed.hiddenSlugs,
+			});
+		}
+
+		if (
+			owner.kind === 'arc'
+			&& owner.hasExplicitSubcolumns === false
+			&& (owner.aspectNames?.length ?? 0) > 0
+		) {
+			const definitionNames = [...new Set(owner.aspectNames ?? [])];
+			const definitionSubcolumns = parsePodkolumnyList(definitionNames).subcolumns;
+			const hasEntries = input.beats.some(beat => {
+				const parsedBody = parseBeatSections(beat.content);
+				const hasBodyEntries = definitionSubcolumns.some(sub => {
+					const sectionId = buildSectionId('arc', owner.id, sub.slug);
+					return parsedBody.sectionOrder.some(existing =>
+						foldPolishAscii(existing).toLowerCase() === foldPolishAscii(sectionId).toLowerCase()
+						&& (parsedBody.sections[existing]?.length ?? 0) > 0,
+					);
+				});
+				if (hasBodyEntries) return true;
+				return Object.entries(beat.fm).some(([key, value]) => {
+					if (key.toLowerCase().endsWith('_stan')) return false;
+					const normalizedKey = foldPolishAscii(key).toLowerCase();
+					const prefix = `arc_${normalizeOwnerId(owner.id)}_`;
+					if (!normalizedKey.startsWith(prefix) || asEntryList(value).length === 0) return false;
+					const subSlug = toSubcolumnSlug(normalizedKey.slice(prefix.length));
+					return definitionSubcolumns.some(sub => sub.slug === subSlug);
+				});
+			});
+			legacyArcAspects.push({
+				filePath: owner.filePath,
+				ownerId: owner.id,
+				label: owner.label,
+				definitionNames,
+				hasEntries,
+				defaultAction: hasEntries ? 'keep' : 'aspects',
 			});
 		}
 	}
@@ -374,11 +428,14 @@ export function buildPlotGridMigrationPlan(input: {
 		}
 	}
 
-	const alreadyClean = ownerUpdates.length === 0 && beatPlans.length === 0;
+	const alreadyClean = ownerUpdates.length === 0
+		&& beatPlans.length === 0
+		&& legacyArcAspects.length === 0;
 
 	return {
 		ownerUpdates,
 		beatPlans,
+		legacyArcAspects,
 		unrecognizedKeys,
 		orphanedStatusKeysCount,
 		unassignedEntriesCount,

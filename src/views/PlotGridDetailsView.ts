@@ -63,6 +63,7 @@ export class PlotGridDetailsView extends ItemView {
 				onShowBeat: callbacks.onShowBeat,
 				onMapFields: callbacks.onMapFields,
 				onFixStructure: callbacks.onFixStructure,
+				onNormalizeFrontmatterKeys: callbacks.onNormalizeFrontmatterKeys,
 				onOpenTab: callbacks.onOpenTab,
 				onRefreshOverview: callbacks.onRefreshOverview,
 			});
@@ -85,6 +86,7 @@ export class PlotGridDetailsView extends ItemView {
 				onShowBeat: callbacks?.onShowBeat,
 				onMapFields: callbacks?.onMapFields,
 				onFixStructure: callbacks?.onFixStructure,
+				onNormalizeFrontmatterKeys: callbacks?.onNormalizeFrontmatterKeys,
 				onOpenTab: callbacks?.onOpenTab,
 				onRefreshOverview: callbacks?.onRefreshOverview,
 			});

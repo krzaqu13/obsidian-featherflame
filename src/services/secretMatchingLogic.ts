@@ -24,12 +24,60 @@ function normToken(value: string): string {
 function findBeatByToken(token: string, beats: Beat[]): Beat | undefined {
 	const needle = normToken(token);
 	if (!needle) return undefined;
+	if (/^\d+\.\d+$/.test(token.trim())) {
+		const byNumberedName = beats.find(beat => normToken(beat.name).startsWith(needle));
+		if (byNumberedName) return byNumberedName;
+	}
+	const order = Number.parseInt(token.trim().replace(/^#/, ''), 10);
+	if (Number.isFinite(order)) {
+		const byOrder = beats.find(beat => beat.order === order);
+		if (byOrder) return byOrder;
+	}
 	const exact = beats.find(b => normToken(b.name) === needle);
 	if (exact) return exact;
 	return beats.find(b => {
 		const bNorm = normToken(b.name);
 		return bNorm.includes(needle) || needle.includes(bNorm);
 	});
+}
+
+export interface SecretBeatLinkProposal {
+	beats: Beat[];
+	unmatchedTokens: string[];
+}
+
+/** Proponuje beaty z pola tekstowego Beat; nie zapisuje ani nie mutuje żadnych danych. */
+export function proposeSecretBeatLinks(secret: Secret, beats: Beat[]): SecretBeatLinkProposal {
+	const tokens = (secret.beatRef ?? '')
+		.split(/[,;]+/)
+		.map(token => token.trim())
+		.filter(Boolean);
+	const selected = new Map<string, Beat>();
+	const unmatchedTokens: string[] = [];
+
+	for (const token of tokens) {
+		const rangeParts = token.split(/\s*[–—-]\s*/).map(part => part.trim()).filter(Boolean);
+		if (rangeParts.length === 2) {
+			const startBeat = findBeatByToken(rangeParts[0]!, beats);
+			const endBeat = findBeatByToken(rangeParts[1]!, beats);
+			if (startBeat && endBeat) {
+				const low = Math.min(startBeat.order, endBeat.order);
+				const high = Math.max(startBeat.order, endBeat.order);
+				for (const beat of beats) {
+					if (beat.order >= low && beat.order <= high) selected.set(beat.filePath, beat);
+				}
+				continue;
+			}
+		}
+		const match = findBeatByToken(token, beats);
+		if (match) selected.set(match.filePath, match);
+		else unmatchedTokens.push(token);
+	}
+
+	return {
+		beats: Array.from(selected.values()).sort((a, b) => a.order - b.order),
+		unmatchedTokens,
+	};
 }
 
 /**

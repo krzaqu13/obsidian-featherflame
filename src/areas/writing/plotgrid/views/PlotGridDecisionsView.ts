@@ -4,6 +4,7 @@ import { DECISION_STATUS_LABELS } from '../../../../models/Decision';
 import {
 	computeSupersededMap,
 	findDecisionById,
+	buildDecisionGraphLayers,
 	resolveUnlockTarget,
 	unresolvedDependencies,
 } from '../../../../services/openQuestionsLogic';
@@ -17,6 +18,25 @@ export interface PlotGridDecisionsViewCallbacks {
 	onShowBeat?: (beatFilePath: string) => void;
 	onOpenTab?: (tabId: PlotGridTabId) => void;
 	onRefreshView?: () => void;
+	onMigrateUnlocks?: () => void;
+}
+for (const [mode, label] of [['graph', 'Graf'], ['table', 'Tabela']] as const) {
+	const btn = filterGroup.createEl('button', {
+		cls: `ff-pg-pill-btn${state.decisionsViewMode === mode ? ' is-active' : ''}`,
+		text: label,
+		attr: { type: 'button' },
+	});
+	btn.addEventListener('click', () => {
+		state.decisionsViewMode = mode;
+		callbacks.onRefreshView?.();
+	});
+}
+if (callbacks.onMigrateUnlocks) {
+	toolbar.createEl('button', {
+		cls: 'ff-pg-action-btn',
+		text: 'Migruj „Odblokowuje”…',
+		attr: { type: 'button' },
+	}).addEventListener('click', () => callbacks.onMigrateUnlocks?.());
 }
 
 /** Dziennik decyzji — tabela z zależnościami, historią zastąpień i statusami rozstrzygnięć. */
@@ -150,6 +170,53 @@ export function renderDecisionsView(
 		}
 	};
 
+	if (state.decisionsViewMode === 'graph') {
+		const graph = wrap.createDiv('ff-pg-decision-graph');
+		const layers = buildDecisionGraphLayers(visible);
+		for (const layer of layers) {
+			const lane = graph.createDiv('ff-pg-decision-graph-lane');
+			lane.createEl('h3', { text: layer.label });
+			const nodes = lane.createDiv('ff-pg-decision-graph-nodes');
+			for (const decision of layer.decisions) {
+				const node = nodes.createDiv(`ff-pg-decision-node is-${decision.status}`);
+				const head = node.createDiv('ff-pg-decision-node-head');
+				head.createEl('strong', { text: `#${decision.id}` });
+				head.createSpan({
+					cls: `ff-pg-decision-status is-${decision.status}`,
+					text: DECISION_STATUS_LABELS[decision.status],
+				});
+				node.createDiv({ cls: 'ff-pg-decision-node-question', text: decision.pytanie });
+				const deps = node.createDiv('ff-pg-decision-node-links');
+				deps.createSpan({ text: 'Zależy od' });
+				renderDecisionRefs(deps, decision.zalezyOd);
+				if (decision.odblokowuje.length > 0) {
+					const unlocks = node.createDiv('ff-pg-decision-node-links');
+					unlocks.createSpan({ text: 'Odblokowuje' });
+					renderUnlockRefs(unlocks, decision.odblokowuje);
+				}
+				if (decision.odblokowujeOpis) {
+					node.createDiv({ cls: 'ff-pg-decision-node-description', text: decision.odblokowujeOpis });
+				}
+				if (decision.dotyczyBeatow?.length) {
+					node.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beaty: ${decision.dotyczyBeatow.join(', ')}` });
+				}
+				const edit = node.createEl('button', {
+					cls: 'ff-pg-inline-action-btn',
+					text: 'Edytuj',
+					attr: { type: 'button' },
+				});
+				edit.addEventListener('click', () => callbacks.onEditDecision(decision.filePath));
+			}
+		}
+		if (visible.length === 0) {
+			graph.createDiv({
+				cls: 'ff-pg-decisions-empty',
+				text: 'Brak decyzji pasujących do wybranego filtra.',
+			});
+		}
+		return wrap;
+	}
+
 	const table = wrap.createEl('table', { cls: 'ff-pg-decisions-table' });
 	const thead = table.createEl('thead');
 	const headRow = thead.createEl('tr');
@@ -187,6 +254,8 @@ export function renderDecisionsView(
 				item.opcje ?? '',
 				item.rozstrzygniecie ?? '',
 				...item.odblokowuje,
+				item.odblokowujeOpis ?? '',
+				...(item.dotyczyBeatow ?? []),
 			].join(' ').toLowerCase();
 			if (!hay.includes(query)) return false;
 		}
@@ -200,7 +269,11 @@ export function renderDecisionsView(
 			cls: `ff-pg-decision-row is-${decision.status}${isSuperseded ? ' is-superseded' : ''}`,
 		});
 		row.createEl('td', { cls: 'ff-pg-decision-id', text: decision.id });
-		row.createEl('td', { cls: 'ff-pg-decision-question', text: decision.pytanie, attr: { title: decision.pytanie } });
+		const questionCell = row.createEl('td', { cls: 'ff-pg-decision-question', attr: { title: decision.pytanie } });
+		questionCell.createDiv({ text: decision.pytanie });
+		if (decision.dotyczyBeatow?.length) {
+			questionCell.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beaty: ${decision.dotyczyBeatow.join(', ')}` });
+		}
 		row.createEl('td', { text: decision.opcje ?? '', attr: { title: decision.opcje ?? '' } });
 
 		const dependsCell = row.createEl('td', { cls: 'ff-pg-decision-refs' });
@@ -208,6 +281,9 @@ export function renderDecisionsView(
 
 		const unlocksCell = row.createEl('td', { cls: 'ff-pg-decision-refs' });
 		renderUnlockRefs(unlocksCell, decision.odblokowuje);
+		if (decision.odblokowujeOpis) {
+			unlocksCell.createDiv({ cls: 'ff-pg-decision-node-description', text: decision.odblokowujeOpis });
+		}
 
 		const statusCell = row.createEl('td');
 		statusCell.createSpan({

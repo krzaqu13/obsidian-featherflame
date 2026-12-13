@@ -20,17 +20,19 @@ export class DecisionWriter {
 	private toFrontmatter(form: DecisionForm): Record<string, unknown> {
 		const fm: Record<string, unknown> = {
 			Class: 'Decision',
-			Id: form.id,
-			Pytanie: form.pytanie,
-			Status: DECISION_STATUS_LABELS[form.status],
+			id: form.id,
+			pytanie: form.pytanie,
+			status: DECISION_STATUS_LABELS[form.status],
 		};
-		if (form.opcje) fm['Opcje'] = form.opcje;
-		if (form.zalezyOd.length > 0) fm['ZalezyOd'] = form.zalezyOd;
-		if (form.odblokowuje.length > 0) fm['Odblokowuje'] = form.odblokowuje;
-		if (form.rozstrzygniecie) fm['Rozstrzygniecie'] = form.rozstrzygniecie;
-		if (form.data) fm['Data'] = form.data;
-		if (form.zastepuje.length === 1) fm['Zastępuje'] = form.zastepuje[0];
-		else if (form.zastepuje.length > 1) fm['Zastępuje'] = form.zastepuje;
+		if (form.opcje) fm['opcje'] = form.opcje;
+		if (form.zalezyOd.length > 0) fm['zalezy_od'] = form.zalezyOd;
+		if (form.odblokowuje.length > 0) fm['odblokowuje'] = form.odblokowuje;
+		if (form.odblokowujeOpis?.trim()) fm['odblokowuje_opis'] = form.odblokowujeOpis.trim();
+		if (form.dotyczyBeatow?.length) fm['dotyczy_beatow'] = form.dotyczyBeatow;
+		if (form.rozstrzygniecie) fm['rozstrzygniecie'] = form.rozstrzygniecie;
+		if (form.data) fm['data'] = form.data;
+		if (form.zastepuje.length === 1) fm['zastepuje'] = form.zastepuje[0];
+		else if (form.zastepuje.length > 1) fm['zastepuje'] = form.zastepuje;
 		return fm;
 	}
 
@@ -69,7 +71,12 @@ export class DecisionWriter {
 		if (!(file instanceof TFile)) throw new Error('Plik decyzji nie istnieje.');
 		const next = this.toFrontmatter(form);
 		await this.app.fileManager.processFrontMatter(file, fm => {
-			for (const key of ['Class', 'Id', 'Pytanie', 'Opcje', 'ZalezyOd', 'Odblokowuje', 'Status', 'Rozstrzygniecie', 'Data', 'Zastępuje']) {
+			for (const key of [
+				'Class', 'Id', 'id', 'Pytanie', 'pytanie', 'Opcje', 'opcje',
+				'ZalezyOd', 'zalezy_od', 'Odblokowuje', 'odblokowuje', 'odblokowuje_opis', 'OdblokowujeOpis',
+				'dotyczy_beatow', 'DotyczyBeatow', 'Status', 'status',
+				'Rozstrzygniecie', 'rozstrzygniecie', 'Data', 'data', 'Zastępuje', 'zastepuje',
+			]) {
 				delete fm[key];
 			}
 			Object.assign(fm, next);

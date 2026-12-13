@@ -26,6 +26,8 @@ export interface Subplot {
 	hiddenPodkolumny?: string[];
 	/** Slugi ukrytych podkolumn z pola `hidden_subcolumns`. */
 	hiddenSubcolumnSlugs?: string[];
+	/** Domyślna podkolumna dla wpisów dodawanych z poziomu całej kolumny. */
+	defaultSubcolumnSlug?: string;
 	stan: ColumnStan;
 	/** Status wątku: 'approved' | 'proposed' | 'open'. */
 	status?: string;

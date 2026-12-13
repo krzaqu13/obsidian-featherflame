@@ -9,6 +9,7 @@ import {
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
 import { addResizableTableColumns } from '../components/ColumnResizer';
 import type { SecretEventKind } from '../../../../models/Secret';
+import { ENTRY_CONFIDENCE_LABELS, parseEntryConfidence } from '../../../../models/EntryConfidence';
 import { addCtrlWheelZoom } from './PlotGridMatrixView';
 import { renderNotionTh } from '../components/NotionTableHeader';
 
@@ -190,7 +191,10 @@ export function renderPlotGridBeatsView(
 
 		// STATUS
 		const tdStatus = tr.createEl('td', { cls: 'ff-pg-td-status' });
-		const statusText = beat.status || (beat.stan === 'zatw' ? 'approved' : beat.stan === 'prop' ? 'proposed' : 'open');
+		const confidence = parseEntryConfidence(beat.status);
+		const statusText = confidence
+			? ENTRY_CONFIDENCE_LABELS[confidence]
+			: (beat.stan === 'zatw' ? 'PEWNE' : beat.stan === 'prop' ? 'ROBOCZE' : 'PUSTE');
 		tdStatus.createSpan({
 			cls: `ff-pg-status-pill ${statusPillClass(statusText)}`,
 			text: statusText,

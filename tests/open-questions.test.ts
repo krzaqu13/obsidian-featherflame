@@ -5,7 +5,11 @@ import {
 	collectOpenQuestions,
 	computeLegendSummary,
 	computeSupersededMap,
+	buildDecisionGraphLayers,
+	findDecisionDependencyCycles,
 	findDecisionById,
+	migrateUnlockValues,
+	parseDecisionIdList,
 	resolveUnlockTarget,
 } from '../src/services/openQuestionsLogic.ts';
 import type { Arc } from '../src/models/Arc.ts';
@@ -183,4 +187,55 @@ test('computeLegendSummary i collectOpenQuestions agregują dane ze wszystkich k
 	assert.equal(questions.filter(q => q.kind === 'character').length, 1);
 	assert.equal(questions.filter(q => q.kind === 'secret').length, 1);
 	assert.equal(questions.filter(q => q.kind === 'decision' && q.blocked).length, 1);
+});
+
+test('importowane zależności dzielą listy, a migracja Odblokowuje zachowuje opis', () => {
+	assert.deepEqual(parseDecisionIdList(['1, 3', 'D12; #16']), ['1', '3', 'D12', '#16']);
+	assert.deepEqual(
+		migrateUnlockValues(['Decyzja #12 odblokowuje Oś beatów', 'D13']),
+		{ ids: ['12', 'D13'], description: 'Decyzja odblokowuje Oś beatów' },
+	);
+});
+
+test('graf decyzji grupuje poziomy zależności, a cykle są wykrywane', () => {
+	const decisions: Decision[] = [
+		{
+			filePath: 'D/1.md',
+			id: '1',
+			pytanie: 'Korzeń',
+			zalezyOd: [],
+			odblokowuje: [],
+			status: 'rozstrzygniete',
+			zastepuje: [],
+		},
+		{
+			filePath: 'D/2.md',
+			id: '2',
+			pytanie: 'Następna',
+			zalezyOd: ['1'],
+			odblokowuje: [],
+			status: 'otwarte',
+			zastepuje: [],
+		},
+		{
+			filePath: 'D/3.md',
+			id: '3',
+			pytanie: 'Kolejna',
+			zalezyOd: ['2'],
+			odblokowuje: [],
+			status: 'otwarte',
+			zastepuje: [],
+		},
+	];
+	assert.deepEqual(buildDecisionGraphLayers(decisions).map(layer => layer.decisions.map(item => item.id)), [
+		['1'],
+		['2'],
+		['3'],
+	]);
+	assert.deepEqual(findDecisionDependencyCycles(decisions), []);
+
+	decisions[0]!.zalezyOd = ['3'];
+	const cycles = findDecisionDependencyCycles(decisions);
+	assert.deepEqual(cycles, [['1', '3', '2', '1']]);
+	assert.equal(buildDecisionGraphLayers(decisions).at(-1)?.label, 'Cykl lub brak zależności');
 });

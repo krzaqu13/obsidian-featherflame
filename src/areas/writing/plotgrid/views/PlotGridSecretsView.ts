@@ -16,6 +16,7 @@ export interface PlotGridSecretsViewCallbacks {
 	onSelectSecret: (secretId: string) => void;
 	onSelectBeat?: (beatFilePath: string) => void;
 	onToggleSecretEvent?: (beatFilePath: string, secretId: string, kind: SecretEventKind) => Promise<void>;
+	onRefreshView?: () => void;
 }
 
 export function renderPlotGridSecretsView(
@@ -29,6 +30,23 @@ export function renderPlotGridSecretsView(
 			cls: 'ff-pg-sidebar-empty',
 			text: 'Tajemnice są ukryte. Włącz je w menu „Widok" → „Widoczność kolumn".',
 		});
+	}
+	const viewMode = scrollWrap.createDiv('ff-pg-arc-defs-filters');
+	for (const [mode, label] of [['matrix', 'Sekrety'], ['ladder', 'Drabina odsłon']] as const) {
+		const button = viewMode.createEl('button', {
+			cls: `ff-pg-pill-btn${state.secretsViewMode === mode ? ' is-active' : ''}`,
+			text: label,
+			attr: { type: 'button' },
+		});
+		button.addEventListener('click', () => {
+			state.secretsViewMode = mode;
+			callbacks.onRefreshView?.();
+		});
+	}
+	if (state.secretsViewMode === 'ladder') {
+		renderRevealLadder(scrollWrap, state, callbacks);
+		renderValidationBoxList(scrollWrap, state.data.validation);
+		return scrollWrap;
 	}
 
 	// 1. Tabela Macierzy Sekretów
@@ -163,4 +181,58 @@ export function renderPlotGridSecretsView(
 	renderValidationBoxList(scrollWrap, state.data.validation);
 
 	return scrollWrap;
+}
+
+function renderRevealLadder(
+	container: HTMLElement,
+	state: PlotGridState,
+	callbacks: PlotGridSecretsViewCallbacks,
+): void {
+	const table = container.createEl('table', { cls: 'ff-pg-secrets-matrix-table ff-pg-secret-ladder' });
+	const head = table.createEl('thead').createEl('tr');
+	renderNotionTh(head, { cls: 'ff-pg-th-secret-title', label: 'Etap odsłony', icon: 'layers' });
+	for (const beat of state.data.beats) {
+		const th = head.createEl('th', {
+			cls: 'ff-pg-th-beat-num',
+			text: String(beat.order),
+			attr: { title: `${beat.order}. ${beat.name}` },
+		});
+		th.addEventListener('click', () => callbacks.onSelectBeat?.(beat.filePath));
+	}
+
+	const standardStages = ['1', '2', '3', '4', '5', '6', 'Zasada', 'Ramy'];
+	const knownStages = new Set(standardStages.map(stage => stage.toLowerCase()));
+	const extraStages = Array.from(new Set(state.data.secrets
+		.map(secret => secret.etap?.trim())
+		.filter((stage): stage is string => !!stage && !knownStages.has(stage.toLowerCase()))))
+		.sort((a, b) => a.localeCompare(b, 'pl'));
+	const stages = [...standardStages, ...extraStages];
+	const tbody = table.createEl('tbody');
+	for (const stage of stages) {
+		const row = tbody.createEl('tr');
+		row.createEl('th', { cls: 'ff-pg-td-secret-desc', text: stage });
+		const stageSecrets = state.hiddenSecrets
+			? []
+			: state.data.secrets.filter(secret => secret.etap?.trim().toLowerCase() === stage.toLowerCase());
+		for (const beat of state.data.beats) {
+			const cell = row.createEl('td', { cls: 'ff-pg-secret-event-cell' });
+			for (const secret of stageSecrets) {
+				const kinds: SecretEventKind[] = [];
+				if (beat.sekretZasiew.includes(secret.id)) kinds.push('zasiew');
+				if (beat.sekretCzesciowo.includes(secret.id)) kinds.push('czesciowo');
+				if (beat.sekretPelne.includes(secret.id)) kinds.push('pelne');
+				if (beat.sekretPodwazenie.includes(secret.id)) kinds.push('podwazenie');
+				for (const kind of kinds) {
+					const chip = renderSecretChip(cell, {
+						kind,
+						secretId: secret.id,
+						isTargetReveal: kind === 'pelne'
+							&& secret.revealTarget?.toLowerCase() === beat.name.toLowerCase(),
+					});
+					chip.addEventListener('click', () => callbacks.onSelectSecret(secret.id));
+				}
+			}
+			if (cell.childElementCount === 0) cell.createSpan({ cls: 'ff-pg-muted-dash', text: '—' });
+		}
+	}
 }

@@ -13,6 +13,8 @@ import { PlotGridWriter } from './services/plotGridWriter';
 import { buildSectionId, parseSectionId, type ExpectedBeatSection } from './services/beatSectionsLogic';
 import { BOOK_ROLES } from './models/BookConfig';
 import { createBeatSectionEditorExtension } from './areas/writing/beatSectionEditorExtension';
+import { FillBeatSectionsModal, type BeatSectionFillTarget } from './areas/writing/plotgrid/components/FillBeatSectionsModal';
+import { frontmatterValue } from './services/frontmatterKeys';
 import { FeatherFlameMainView } from './views/FeatherFlameMainView';
 import { FeatherFlameSidebarView } from './views/FeatherFlameSidebarView';
 import { PlotGridDetailsView } from './views/PlotGridDetailsView';
@@ -128,7 +130,7 @@ export default class FeatherFlamePlugin extends Plugin {
 				const file = view?.file;
 				if (!file || !this.isBeatFile(file)) return false;
 				if (!checking) {
-					void this.fillBeatSectionsForFile(file, true);
+					void this.previewFillBeatSectionsForProject(file);
 				}
 				return true;
 			},
@@ -278,7 +280,7 @@ export default class FeatherFlamePlugin extends Plugin {
 
 	private isBeatFile(file: TFile): boolean {
 		const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
-		const cls = fm?.['Class'] ?? fm?.['class'];
+		const cls = fm ? frontmatterValue(fm, ['Class']) : undefined;
 		return typeof cls === 'string' && cls.trim().toLowerCase() === 'beat';
 	}
 
@@ -334,6 +336,7 @@ export default class FeatherFlamePlugin extends Plugin {
 	}
 
 	private async handleBeatFileOpen(file: TFile): Promise<void> {
+		if (this.settings.fillBeatSectionsOnOpen !== true) return;
 		if (!this.isBeatFile(file)) return;
 		const fm = (this.app.metadataCache.getFileCache(file)?.frontmatter ?? {}) as Record<string, unknown>;
 		const hasLegacyKeys = Object.keys(fm).some(k => {
@@ -346,15 +349,69 @@ export default class FeatherFlamePlugin extends Plugin {
 		await new PlotGridWriter(this.app, this).fillMissingSections(file.path, expected);
 	}
 
-	async fillBeatSectionsForFile(file: TFile, notify = false): Promise<void> {
+	private async previewFillBeatSectionsForProject(file: TFile): Promise<void> {
 		const expected = await this.collectExpectedBeatSections(file);
 		if (expected.length === 0) {
-			if (notify) new Notice('Brak zdefiniowanych kolumn PlotGrid do uzupełnienia.');
+			new Notice('Brak zdefiniowanych kolumn PlotGrid do uzupełnienia.');
 			return;
 		}
-		const changed = await new PlotGridWriter(this.app, this).fillMissingSections(file.path, expected);
-		if (notify) {
-			new Notice(changed ? 'Uzupełniono brakujące sekcje beatu.' : 'Wszystkie sekcje beatu są już obecne.');
+
+		const projects = this.projectManager.getProjects();
+		const normalizedPath = file.path.toLowerCase();
+		const project = projects.find(p => {
+			const root = (p.rootFolder ?? '').replace(/\\/g, '/').replace(/\/$/, '').toLowerCase();
+			return root && normalizedPath.startsWith(`${root}/`);
+		}) ?? this.projectManager.getActiveProject();
+		if (!project?.rootFolder) {
+			new Notice('Nie znaleziono książki dla tego beatu.');
+			return;
 		}
+
+		const root = project.rootFolder.replace(/\\/g, '/').replace(/\/$/, '');
+		const bookFile = this.bookConfigService.getBookFile(project.filePath);
+		const bookConfig = bookFile ? this.bookConfigService.getConfigFromCache(bookFile) : null;
+		const folders: Partial<Record<string, string[]>> = {};
+		for (const role of BOOK_ROLES) {
+			const folder = bookConfig?.folders?.[role];
+			if (folder) folders[role] = [folder];
+		}
+		const reader = new PlotGridReader(this.app, root, {
+			folders,
+			systemFieldMap: bookConfig?.systemFieldMap,
+			fieldMappings: bookConfig?.fieldMappings ?? [],
+		});
+		const beats = await reader.readBeats();
+		const targets: BeatSectionFillTarget[] = beats.flatMap(beat => {
+			const existing = new Set(beat.bodySectionIds ?? []);
+			const missingSections = expected.filter(section => !existing.has(section.sectionId)).length;
+			return missingSections > 0
+				? [{ filePath: beat.filePath, beatName: beat.name, missingSections }]
+				: [];
+		});
+		if (targets.length === 0) {
+			new Notice('Wszystkie beaty mają już wymagane sekcje.');
+			return;
+		}
+
+		new FillBeatSectionsModal(this.app, targets, async () => {
+			const files = targets.map(target => {
+				const targetFile = this.app.vault.getAbstractFileByPath(target.filePath);
+				if (!(targetFile instanceof TFile)) {
+					throw new Error(`Nie znaleziono pliku beatu: ${target.filePath}`);
+				}
+				return targetFile;
+			});
+			const writer = new PlotGridWriter(this.app, this);
+			const backupsCreated = await writer.backup(files);
+			if (backupsCreated !== files.length) {
+				throw new Error(`Kopia zapasowa objęła ${backupsCreated} z ${files.length} beatów. Zapis został anulowany.`);
+			}
+
+			let updated = 0;
+			for (const target of targets) {
+				if (await writer.fillMissingSections(target.filePath, expected)) updated++;
+			}
+			return updated;
+		}).open();
 	}
 }

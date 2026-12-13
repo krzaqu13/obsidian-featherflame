@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PlotGridReader } from '../src/services/PlotGridReader.ts';
+import { PlotGridReader, defaultSubcolumnSlugFor } from '../src/services/PlotGridReader.ts';
 
 interface FakeFile {
 	path: string;
@@ -42,9 +42,74 @@ test('reader stosuje mapowanie pól beatu do komórek i zdarzeń sekretów', asy
 		],
 	});
 
+	test('reader wybiera jedyną podkolumnę domyślnie i honoruje jawny wybór', async () => {
+		const files: FakeFile[] = [
+			{
+				path: 'K/Arcy/Single.md',
+				basename: 'Single',
+				frontmatter: {
+					Class: 'Arc',
+					nazwa: 'Single',
+					id: 'single',
+					podkolumny: ['cel | Cel'],
+				},
+			},
+			{
+				path: 'K/Arcy/Multiple.md',
+				basename: 'Multiple',
+				frontmatter: {
+					Class: 'Arc',
+					nazwa: 'Multiple',
+					id: 'multiple',
+					podkolumny: ['a | A', 'b | B'],
+					podkolumna_domyslna: 'b',
+				},
+			},
+		];
+		const arcs = await new PlotGridReader(fakeApp(files), 'K').readArcs();
+
+		assert.equal(arcs[0]?.defaultSubcolumnSlug, 'cel');
+		assert.equal(arcs[1]?.defaultSubcolumnSlug, 'b');
+		assert.equal(defaultSubcolumnSlugFor(arcs[0]!), 'cel');
+	});
+
 	const [beat] = await reader.readBeats();
 	assert.deepEqual(beat?.cells['arc_merharin_Kłamstwo'], ['Pierwszy akapit', 'Drugi akapit']);
 	assert.deepEqual(beat?.sekretPelne, ['S4']);
+});
+
+test('reader akceptuje warianty wielkości liter i Nazwa jako tytuł beatu', async () => {
+	const files: FakeFile[] = [
+		{
+			path: 'K/Arcy/Merharin.md',
+			basename: 'Merharin',
+			frontmatter: {
+				Class: 'Arc',
+				Nazwa: 'Łuk Merharina',
+				Kolor: '#123456',
+				Stan: 'zatw',
+				ColumnOrder: 2,
+				podkolumny: [],
+			},
+		},
+		{
+			path: 'K/Beaty/01.md',
+			basename: '01',
+			frontmatter: { Class: 'Beat', Nazwa: 'The Hook', Order: 1 },
+		},
+	];
+	const reader = new PlotGridReader(fakeApp(files), 'K');
+	const [arc] = await reader.readArcs();
+	const [beat] = await reader.readBeats();
+
+	assert.equal(arc?.nazwa, 'Łuk Merharina');
+	assert.equal(arc?.kolor, '#123456');
+	assert.equal(arc?.stan, 'zatw');
+	assert.equal(arc?.columnOrder, 2);
+	assert.equal(beat?.name, 'The Hook');
+	assert.ok(reader.readFrontmatterKeyChanges().some(plan =>
+		plan.filePath === files[0]!.path && plan.changes.some(change => change.from === 'Nazwa' && change.to === 'nazwa'),
+	));
 });
 
 test('reader honoruje field_map_<Pole> z książki', async () => {

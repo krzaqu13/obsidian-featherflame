@@ -56,7 +56,6 @@ export function getEntitySpec(className: string, defaults: EntityFieldDefaults =
 					{ key: 'StoryTension', label: 'Napięcie (1–10)', type: 'number' },
 					{ key: 'StoryPacing', label: 'Tempo (1–10)', type: 'number' },
 					{ key: 'pov', label: 'POV', hint: 'Alias postaci' },
-					{ key: 'stan', label: 'Stan', default: 'otwarte', hint: 'zatw | prop | otwarte' },
 				],
 			};
 		case 'Scene':

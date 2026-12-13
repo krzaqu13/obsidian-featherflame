@@ -27,8 +27,16 @@ import {
 import {
 	DEFAULT_ENTRY_CONFIDENCE,
 	parseEntryConfidence,
+	weakestConfidence,
 	type EntryConfidence,
 } from '../models/EntryConfidence';
+import {
+	findFrontmatterKeyChanges,
+	frontmatterValue,
+	hasFrontmatterKey,
+	type FrontmatterKeyFilePlan,
+} from './frontmatterKeys';
+import { parseDecisionIdList } from './openQuestionsLogic';
 
 const beatBodyCache = new Map<string, { mtime: number; parsed: ParsedBeatBody }>();
 
@@ -47,11 +55,9 @@ function fmString(
 	fm: Record<string, unknown>,
 	keys: string[],
 ): string | undefined {
-	for (const key of keys) {
-		const v = fm[key];
-		if (typeof v === 'string' && v.trim()) return v.trim();
-		if (Array.isArray(v) && typeof v[0] === 'string' && v[0].trim()) return v[0].trim();
-	}
+	const value = frontmatterValue(fm, keys);
+	if (typeof value === 'string' && value.trim()) return value.trim();
+	if (Array.isArray(value) && typeof value[0] === 'string' && value[0].trim()) return value[0].trim();
 	return undefined;
 }
 
@@ -60,13 +66,11 @@ function fmNumber(
 	fm: Record<string, unknown>,
 	keys: string[],
 ): number | undefined {
-	for (const key of keys) {
-		const v = fm[key];
-		if (typeof v === 'number' && Number.isFinite(v)) return v;
-		if (typeof v === 'string') {
-			const n = parseFloat(v);
-			if (Number.isFinite(n)) return n;
-		}
+	const value = frontmatterValue(fm, keys);
+	if (typeof value === 'number' && Number.isFinite(value)) return value;
+	if (typeof value === 'string') {
+		const n = parseFloat(value);
+		if (Number.isFinite(n)) return n;
 	}
 	return undefined;
 }
@@ -74,13 +78,27 @@ function fmNumber(
 /** Wyciąga string[] z wartości frontmattera (lista lub pojedynczy string). */
 function fmStringList(
 	fm: Record<string, unknown>,
-	key: string,
+	keys: string | string[],
 ): string[] {
-	const v = fm[key];
+	const v = frontmatterValue(fm, Array.isArray(keys) ? keys : [keys]);
 	if (!v) return [];
 	if (Array.isArray(v)) return v.map(String).map(s => s.trim()).filter(Boolean);
 	if (typeof v === 'string' && v.trim()) return [v.trim()];
 	return [];
+}
+
+function resolveDefaultSubcolumnSlug(
+	raw: string | undefined,
+	subcolumns: SubcolumnDef[],
+): string | undefined {
+	if (raw) {
+		const normalized = raw.trim().toLowerCase();
+		const configured = subcolumns.find(sub =>
+			sub.slug.toLowerCase() === normalized || sub.label.toLowerCase() === normalized,
+		);
+		if (configured) return configured.slug;
+	}
+	return subcolumns.length === 1 ? subcolumns[0]?.slug : undefined;
 }
 
 /**
@@ -112,7 +130,7 @@ function extractSecretIds(fm: Record<string, unknown>, key: string): string[] {
 
 /** Czyta mapę klucz → tekst z frontmattera (np. `aspekty_stan`, `lustro`, `uwagi`). */
 function fmStringMap(fm: Record<string, unknown>, key: string): Record<string, string> {
-	const raw = fm[key];
+	const raw = frontmatterValue(fm, [key]);
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
 	const result: Record<string, string> = {};
 	for (const [name, value] of Object.entries(raw as Record<string, unknown>)) {
@@ -435,6 +453,22 @@ export class PlotGridReader {
 		return result.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
 	}
 
+	/** Wykrywa klucze frontmattera wymagające ujednolicenia w plikach projektu. */
+	readFrontmatterKeyChanges(): FrontmatterKeyFilePlan[] {
+		const plans: FrontmatterKeyFilePlan[] = [];
+		for (const file of this.candidateFiles([], undefined)) {
+			const fm = this.fm(file);
+			const className = fmString(fm, ['Class']);
+			if (!className) continue;
+			const effectiveClass = ['thread', 'wątek', 'watek'].includes(className.toLowerCase())
+				? fmString(fm, ['podtyp', 'subtype', 'typ', 'type']) ?? className
+				: className;
+			const changes = findFrontmatterKeyChanges(fm, effectiveClass);
+			if (changes.length > 0) plans.push({ filePath: file.path, changes });
+		}
+		return plans;
+	}
+
 	private parseDecision(file: TFile, fm: Record<string, unknown>): Decision {
 		const rawStatus = (fmString(fm, ['status', 'Status']) ?? 'otwarte').toLowerCase().replace(/\s+/g, '');
 		const status: DecisionStatus = rawStatus.startsWith('roz')
@@ -447,19 +481,15 @@ export class PlotGridReader {
 			id: fmString(fm, ['id', 'Id']) ?? file.basename,
 			pytanie: fmString(fm, ['pytanie', 'Pytanie', 'question']) ?? file.basename,
 			opcje: fmString(fm, ['opcje', 'Opcje', 'options']),
-			zalezyOd: fmStringList(fm, 'zalezy_od').length > 0
-				? fmStringList(fm, 'zalezy_od')
-				: fmStringList(fm, 'ZalezyOd'),
-			odblokowuje: fmStringList(fm, 'odblokowuje').length > 0
-				? fmStringList(fm, 'odblokowuje')
-				: fmStringList(fm, 'Odblokowuje'),
+			zalezyOd: parseDecisionIdList(fmStringList(fm, ['zalezy_od', 'ZalezyOd'])),
+			odblokowuje: fmStringList(fm, ['odblokowuje', 'Odblokowuje']),
+			odblokowujeOpis: fmString(fm, ['odblokowuje_opis', 'OdblokowujeOpis']),
+			dotyczyBeatow: fmStringList(fm, ['dotyczy_beatow', 'DotyczyBeatow']),
 			status,
 			rozstrzygniecie: fmString(fm, ['rozstrzygniecie', 'Rozstrzygniecie', 'decyzja']),
 			data: fmString(fm, ['data', 'Data', 'date']),
 			zastepuje: [
-				...fmStringList(fm, 'zastepuje'),
-				...fmStringList(fm, 'Zastępuje'),
-				...fmStringList(fm, 'zastępuje'),
+				...fmStringList(fm, ['zastepuje', 'Zastępuje', 'zastępuje']),
 			].filter((v, i, a) => a.indexOf(v) === i),
 		};
 	}
@@ -642,45 +672,42 @@ export class PlotGridReader {
 		}
 
 		for (const [key, list] of Object.entries(legacyCells)) {
-			if (!cells[key] || cells[key].length === 0) {
-				cells[key] = list;
-			}
+			cells[key] = [...(cells[key] ?? []), ...list];
 		}
 		for (const [key, stList] of Object.entries(legacyStatuses)) {
-			if (!entryStatuses[key] || entryStatuses[key].length === 0) {
-				entryStatuses[key] = stList;
-			}
+			entryStatuses[key] = [...(entryStatuses[key] ?? []), ...stList];
 		}
 
 		// Parsuj pov — wyciągnij alias z linku
 		const povRaw = this.fmBeat(fm, ['pov', 'POV']);
 		const pov = povRaw ? extractAlias(povRaw) : undefined;
 
-		// Parsuj stan (legacy)
+		// Stan jest tylko aliasem zgodności; nowy status wynika z wpisów.
 		const stanRaw = this.fmBeat(fm, ['stan'])?.toLowerCase();
-		const stan: BeatStan =
+		const legacyStan: BeatStan | undefined =
 			stanRaw === 'zatw' ? 'zatw'
 			: stanRaw === 'prop' ? 'prop'
-			: 'otwarte';
-
-		// Parsuj status (nowy) — mapujemy stan na angielski jeśli brak Status
+			: stanRaw === 'otwarte' ? 'otwarte'
+			: undefined;
 		const statusRaw = this.fmBeat(fm, ['Status', 'status']);
-		let status: string | undefined;
-		if (statusRaw) {
-			status = statusRaw.toLowerCase();
-		} else {
-			// Fallback: mapuj stary stan na angielski status
-			const stanMap: Record<BeatStan, string> = {
-				'zatw': 'approved',
-				'prop': 'proposed',
-				'otwarte': 'open',
-			};
-			status = stanMap[stan];
-		}
+		const legacyStatus: EntryConfidence | undefined = legacyStan === 'zatw'
+			? 'pewne'
+			: legacyStan === 'prop'
+				? 'robocze'
+				: legacyStan === 'otwarte'
+					? 'puste'
+					: undefined;
+		const manualStatus = (statusRaw ? parseEntryConfidence(statusRaw) : undefined)
+			?? (hasFrontmatterKey(fm, 'stan') ? legacyStatus : undefined);
+		const status = manualStatus
+			?? weakestConfidence(Object.values(entryStatuses).flat())
+			?? 'puste';
+		const stan: BeatStan = legacyStan
+			?? (status === 'pewne' ? 'zatw' : status === 'puste' ? 'otwarte' : 'prop');
 
 		return {
 			filePath: file.path,
-			name: this.fmBeat(fm, ['title', 'Title', 'name', 'Name']) ?? file.basename,
+			name: this.fmBeat(fm, ['title', 'Title', 'Nazwa', 'name', 'Name']) ?? file.basename,
 			act: this.fmBeatNumber(fm, ['Act', 'act', 'Akt', 'akt']) ?? 1,
 			order: this.fmBeatNumber(fm, ['Order', 'order', 'Sequence', 'sequence']) ?? 999,
 			range: this.fmBeat(fm, ['Range', 'range']),
@@ -713,6 +740,8 @@ export class PlotGridReader {
 			...(parsedBody.sectionOrder.length > 0 ? { bodySectionIds: parsedBody.sectionOrder } : {}),
 			...(parsedBody.issues.length > 0 ? { sectionIssues: parsedBody.issues } : {}),
 			...(legacyCellKeys.length > 0 ? { legacyCellKeys } : {}),
+			...(Object.keys(legacyCells).length > 0 ? { legacyCells } : {}),
+			...(Object.keys(legacyStatuses).length > 0 ? { legacyEntryStatuses: legacyStatuses } : {}),
 			...(Object.keys(extraFields).length > 0 ? { extraFields } : {}),
 		};
 	}
@@ -722,20 +751,29 @@ export class PlotGridReader {
 		// Definicje mogą leżeć w treści (## Definicje / ###) albo w mapie YAML
 		// `definicje:` — użytkownik wybiera formę, wtyczka czyta obie.
 		const defs: Record<string, string> = { ...parseDefinitions(content) };
-		const yamlDefs = parseDefinitionMap(fm['definicje']);
+		const yamlDefs = parseDefinitionMap(frontmatterValue(fm, ['definicje']));
 		for (const [name, def] of Object.entries(yamlDefs)) defs[name] = def.tekst;
 
 		const aspektyStan = fmStringMap(fm, 'aspekty_stan');
 		const lustro = fmStringMap(fm, 'lustro');
 		const uwagi = fmStringMap(fm, 'uwagi');
 
+		const hasExplicitSubcolumns = hasFrontmatterKey(fm, 'podkolumny')
+			|| hasFrontmatterKey(fm, 'subcolumns');
 		let rawPodkolumny = fmStringList(fm, 'podkolumny');
 		if (rawPodkolumny.length === 0) rawPodkolumny = fmStringList(fm, 'subcolumns');
-		if (rawPodkolumny.length === 0) {
+		if (rawPodkolumny.length === 0 && !hasExplicitSubcolumns) {
 			// Jeśli brak listy w YAML, użyj nazw definicji (treść + mapa YAML)
 			rawPodkolumny = Object.keys(defs);
 		}
-		const { subcolumns, hiddenSlugs } = parsePodkolumnyList(rawPodkolumny, fm['hidden_subcolumns']);
+		const { subcolumns, hiddenSlugs } = parsePodkolumnyList(
+			rawPodkolumny,
+			frontmatterValue(fm, ['hidden_subcolumns']),
+		);
+		const defaultSubcolumnSlug = resolveDefaultSubcolumnSlug(
+			fmString(fm, ['podkolumna_domyslna']),
+			subcolumns,
+		);
 		const podkolumny = subcolumns.map(s => s.label);
 		const hiddenPodkolumny = subcolumns.filter(s => hiddenSlugs.includes(s.slug)).map(s => s.label);
 
@@ -762,6 +800,7 @@ export class PlotGridReader {
 			subcolumns,
 			hiddenPodkolumny,
 			hiddenSubcolumnSlugs: hiddenSlugs,
+			defaultSubcolumnSlug,
 			stan: this.parseStan(fm),
 			definitions: defs,
 			definitionMeta,
@@ -786,7 +825,14 @@ export class PlotGridReader {
 
 		let rawPodkolumny = fmStringList(fm, 'podkolumny');
 		if (rawPodkolumny.length === 0) rawPodkolumny = fmStringList(fm, 'subcolumns');
-		const { subcolumns, hiddenSlugs } = parsePodkolumnyList(rawPodkolumny, fm['hidden_subcolumns']);
+		const { subcolumns, hiddenSlugs } = parsePodkolumnyList(
+			rawPodkolumny,
+			frontmatterValue(fm, ['hidden_subcolumns']),
+		);
+		const defaultSubcolumnSlug = resolveDefaultSubcolumnSlug(
+			fmString(fm, ['podkolumna_domyslna']),
+			subcolumns,
+		);
 
 		return {
 			filePath: file.path,
@@ -798,6 +844,7 @@ export class PlotGridReader {
 			subcolumns,
 			hiddenPodkolumny: subcolumns.filter(s => hiddenSlugs.includes(s.slug)).map(s => s.label),
 			hiddenSubcolumnSlugs: hiddenSlugs,
+			defaultSubcolumnSlug,
 			stan: this.parseStan(fm),
 			status: fmString(fm, ['Status', 'status', 'stan']),
 			description: fmString(fm, ['opis', 'description']) ?? '',
@@ -810,7 +857,14 @@ export class PlotGridReader {
 
 		let rawPodkolumny = fmStringList(fm, 'podkolumny');
 		if (rawPodkolumny.length === 0) rawPodkolumny = fmStringList(fm, 'subcolumns');
-		const { subcolumns, hiddenSlugs } = parsePodkolumnyList(rawPodkolumny, fm['hidden_subcolumns']);
+		const { subcolumns, hiddenSlugs } = parsePodkolumnyList(
+			rawPodkolumny,
+			frontmatterValue(fm, ['hidden_subcolumns']),
+		);
+		const defaultSubcolumnSlug = resolveDefaultSubcolumnSlug(
+			fmString(fm, ['podkolumna_domyslna']),
+			subcolumns,
+		);
 
 		return {
 			filePath: file.path,
@@ -822,14 +876,13 @@ export class PlotGridReader {
 			subcolumns: subcolumns.length > 0 ? subcolumns : undefined,
 			hiddenPodkolumny: subcolumns.filter(s => hiddenSlugs.includes(s.slug)).map(s => s.label),
 			hiddenSubcolumnSlugs: hiddenSlugs,
+			defaultSubcolumnSlug,
 		};
 	}
 
 	private parseSecret(file: TFile, fm: Record<string, unknown>): Secret {
-		const ktoWieRaw = fmStringList(fm, 'kto_wie').length > 0
-			? fmStringList(fm, 'kto_wie')
-			: fmStringList(fm, 'known_by');
-		const revealRaw = fmString(fm, ['reveal_target', 'revealTarget']);
+		const ktoWieRaw = fmStringList(fm, ['kto_wie', 'KtoWie', 'known_by', 'knownBy']);
+		const revealRaw = fmString(fm, ['reveal_target', 'revealTarget', 'TargetBeat']);
 		const etap = fmString(fm, ['Etap', 'etap']);
 		const pytanieCzytelnika = fmString(fm, ['PytanieCzytelnika', 'pytanie_czytelnika', 'pytanieCzytelnika']);
 		const jak = fmString(fm, ['Jak', 'jak']);
@@ -955,6 +1008,16 @@ export function columnSubcolumns(col: Arc | Subplot | Mechanic): SubcolumnDef[] 
 	return parsePodkolumnyList(col.podkolumny, col.hiddenPodkolumny).subcolumns;
 }
 
+/** Rozwiązuje jawny default po slugu/nazwie; pojedyncza podkolumna jest domyślna automatycznie. */
+export function defaultSubcolumnSlugFor(col: Arc | Subplot | Mechanic): string | null {
+	const defs = columnSubcolumns(col);
+	const configured = col.defaultSubcolumnSlug?.trim().toLowerCase();
+	const match = configured
+		? defs.find(def => def.slug.toLowerCase() === configured || def.label.toLowerCase() === configured)
+		: undefined;
+	return match?.slug ?? (defs.length === 1 ? defs[0]?.slug ?? null : null);
+}
+
 /** Zwraca widoczne definicje podkolumn w kolejności z pliku właściciela. */
 export function visibleColumnSubcolumns(col: Arc | Subplot | Mechanic): SubcolumnDef[] {
 	const defs = columnSubcolumns(col);
@@ -995,8 +1058,7 @@ export function hasUnassignedSectionEntries(
 	columnId: string,
 	columnType: PlotGridSectionKind,
 ): boolean {
-	const baseKey = buildSectionId(columnType, columnId, null);
-	return beats.some(beat => (beat.cells[baseKey]?.length ?? 0) > 0);
+	return beats.some(beat => cellValue(beat, columnId, null, columnType).length > 0);
 }
 
 /** Poziomy pewności wpisów komórki (ściśle po slugu, z fallbackiem legacy tylko przed migracją). */

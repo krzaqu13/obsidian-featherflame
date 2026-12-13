@@ -67,6 +67,46 @@ test('reader zachowuje uwagi i aspekty_stan także bez wpisu w definicje:', asyn
 	assert.equal(arc?.definitionMeta?.['Rana']?.stan, 'PEWNE');
 });
 
+test('jawna pusta lista podkolumn pozostawia definicje łuku wyłącznie aspektami', async () => {
+	const files: FakeFile[] = [{
+		path: 'K/Arcy/Luk.md',
+		basename: 'Luk',
+		frontmatter: {
+			Class: 'Arc',
+			id: 'merharin',
+			podkolumny: [],
+			definicje: {
+				Rana: 'Strata bliskiej osoby.',
+				Izolacja: 'Odsuwa się od innych.',
+			},
+		},
+	}];
+	const [arc] = await new PlotGridReader(fakeApp(files), 'K').readArcs();
+
+	assert.deepEqual(arc?.podkolumny, []);
+	assert.deepEqual(Object.keys(arc?.definitions ?? {}), ['Rana', 'Izolacja']);
+});
+
+test('jawna lista podkolumn nie rozszerza się o pozostałe aspekty', async () => {
+	const definitions = Object.fromEntries(
+		Array.from({ length: 19 }, (_, index) => [`Aspekt ${index + 1}`, `Opis ${index + 1}`]),
+	);
+	const files: FakeFile[] = [{
+		path: 'K/Arcy/Luk.md',
+		basename: 'Luk',
+		frontmatter: {
+			Class: 'Arc',
+			id: 'merharin',
+			podkolumny: ['wplyw | Wpływ na łuk'],
+			definicje: definitions,
+		},
+	}];
+	const [arc] = await new PlotGridReader(fakeApp(files), 'K').readArcs();
+
+	assert.deepEqual(arc?.podkolumny, ['Wpływ na łuk']);
+	assert.equal(Object.keys(arc?.definitions ?? {}).length, 19);
+});
+
 test('resolveArcFoundationValue dopasowuje polskie nazwy podkolumn do fundamentów', () => {
 	const arc: Arc = {
 		filePath: 'K/Arcy/Luk.md',

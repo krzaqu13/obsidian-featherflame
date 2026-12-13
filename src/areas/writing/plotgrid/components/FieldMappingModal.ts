@@ -142,6 +142,23 @@ export class FieldMappingModal extends Modal {
 			const header = row.createDiv('ff-pg-map-row-head');
 			header.createSpan({ cls: 'ff-pg-map-index', text: String(index + 1) });
 
+			// Status pola: czy klucz istnieje w plikach, czy to stare mapowanie, czy nowy wpis.
+			const statusEl = header.createSpan({ cls: 'ff-pg-map-status' });
+			const refreshStatus = (): void => {
+				const field = mapping.pole.trim();
+				const detected = this.options.detectedFields.includes(field);
+				const known = this.options.mappings.some(m => m.pole === field);
+				statusEl.textContent = detected
+					? 'Wykryte w plikach'
+					: known
+						? 'Istniejące mapowanie'
+						: field
+							? 'Nowe pole'
+							: 'Uzupełnij pole';
+				statusEl.className = `ff-pg-map-status${detected ? ' is-detected' : known ? ' is-known' : ' is-new'}`;
+			};
+			refreshStatus();
+
 			const remove = header.createEl('button', {
 				cls: 'ff-pg-map-remove',
 				text: 'Usuń',
@@ -162,6 +179,7 @@ export class FieldMappingModal extends Modal {
 			pole.value = mapping.pole;
 			pole.addEventListener('input', () => {
 				mapping.pole = pole.value.trim();
+				refreshStatus();
 				if (mapping.typ === 'attribute' && !mapping.cel) {
 					mapping.cel = mapping.pole;
 				}
@@ -190,30 +208,33 @@ export class FieldMappingModal extends Modal {
 				targetLabel.createSpan({ text: 'Kolumna / komórka' });
 				const target = targetLabel.createEl('select', { cls: 'ff-pg-create-modal-input' });
 				const current = mapping.cel;
+				const groups = new Map<string, HTMLOptGroupElement>();
+				const addTarget = (groupName: string, text: string, value: string): void => {
+					let group = groups.get(groupName);
+					if (!group) {
+						group = target.createEl('optgroup', { attr: { label: groupName } });
+						groups.set(groupName, group);
+					}
+					group.createEl('option', { text, attr: { value } });
+				};
+				const groupForKind = (kind: string): string =>
+					kind === 'arc' ? 'Łuki' : kind === 'subplot' ? 'Wątki' : 'Mechaniki';
 				for (const col of this.options.columns) {
-					target.createEl('option', {
-						text: `${col.kind}: ${col.label}`,
-						attr: { value: `${col.kind}_${col.id}` },
-					});
+					const groupName = groupForKind(col.kind);
+					addTarget(groupName, col.label, `${col.kind}_${col.id}`);
 					for (const sub of col.subs) {
-						target.createEl('option', {
-							text: `${col.label} → ${sub}`,
-							attr: { value: `${col.kind}_${col.id}_${sub}` },
-						});
+						addTarget(groupName, `${col.label} → ${sub}`, `${col.kind}_${col.id}_${sub}`);
 					}
 				}
 				if (current && !Array.from(target.options).some(option => option.value === current)) {
-					target.createEl('option', { text: current, attr: { value: current } });
+					addTarget('Inne', current, current);
 				}
 				for (const name of this.options.detectedFields) {
 					if (!name || this.options.columns.some(col => col.id === name)) continue;
 					const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pole';
 					const optionVal = `mechanic_${id}`;
 					if (!Array.from(target.options).some(option => option.value === optionVal)) {
-						target.createEl('option', {
-							text: `Nowa kolumna: ${name}`,
-							attr: { value: optionVal },
-						});
+						addTarget('Nowe kolumny', `Nowa kolumna: ${name}`, optionVal);
 					}
 				}
 				target.value = current || (target.options[0]?.value ?? '');
@@ -224,7 +245,11 @@ export class FieldMappingModal extends Modal {
 				subLabel.createSpan({ text: 'Podkolumna (opcjonalnie)' });
 				const sub = subLabel.createEl('input', {
 					cls: 'ff-pg-create-modal-input',
-					attr: { type: 'text', placeholder: 'np. Izolacja' },
+					attr: {
+						type: 'text',
+						placeholder: 'np. Izolacja',
+						title: 'Zostaw puste, jeśli cel powyżej już wskazuje „kolumna → podkolumna".',
+					},
 				});
 				sub.value = mapping.podkolumna ?? '';
 				sub.addEventListener('input', () => {

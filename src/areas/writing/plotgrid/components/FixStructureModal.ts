@@ -3,10 +3,14 @@ import type { PlotGridMigrationPlan } from '../../../../services/plotGridMigrati
 import type { PlotGridMigrationReport } from '../../../../services/plotGridMigrationService';
 
 export class FixStructureModal extends Modal {
+	private readonly aspectChoices = new Map<string, HTMLSelectElement>();
+
 	constructor(
 		app: App,
 		private readonly plan: PlotGridMigrationPlan,
-		private readonly onConfirmExecute: () => Promise<PlotGridMigrationReport>,
+		private readonly onConfirmExecute: (
+			arcAspectActions: Record<string, 'keep' | 'aspects'>,
+		) => Promise<PlotGridMigrationReport>,
 	) {
 		super(app);
 	}
@@ -51,6 +55,39 @@ export class FixStructureModal extends Modal {
 				text: `Wpisy bez podkolumny w kolumnach z podkolumnami: ${s.unassignedEntries} (widoczne w kolumnie „(bez podkolumny)”)`,
 			});
 		}
+		if (this.plan.legacyArcAspects.length > 0) {
+			stats.createEl('li', {
+				text: `Łuki z definicjami bez jawnych podkolumn: ${this.plan.legacyArcAspects.length}`,
+			});
+			const section = contentEl.createDiv('ff-pg-migration-aspects');
+			section.createEl('h3', { text: 'Aspekty łuków a podkolumny' });
+			section.createEl('p', {
+				text: 'Stare pliki traktowały definicje jako podkolumny. Wybierz, czy zachować ten układ, czy pozostawić definicje wyłącznie jako aspekty.',
+			});
+			for (const candidate of this.plan.legacyArcAspects) {
+				const row = section.createDiv('ff-pg-migration-aspect-row');
+				row.createDiv({
+					text: `${candidate.label}: dotąd ${candidate.definitionNames.length} definicji jako podkolumny`,
+				});
+				const choice = row.createEl('select');
+				choice.createEl('option', {
+					text: 'Zachowaj jako podkolumny',
+					attr: { value: 'keep' },
+				});
+				choice.createEl('option', {
+					text: 'Zostaw jako aspekty',
+					attr: { value: 'aspects' },
+				});
+				choice.value = candidate.defaultAction;
+				if (candidate.hasEntries) {
+					row.createDiv({
+						cls: 'ff-pg-create-modal-desc',
+						text: 'W beatach są wpisy w tych sekcjach. Przy wyborze „Zostaw jako aspekty” pozostaną w plikach beatów, ale nie będą widoczne jako podkolumny.',
+					});
+				}
+				this.aspectChoices.set(candidate.filePath, choice);
+			}
+		}
 		if (this.plan.mappedCellPolesToDrop.length > 0) {
 			stats.createEl('li', {
 				text: `Jednorazowy import z mapowania pól książki: ${this.plan.mappedCellPolesToDrop.join(', ')}`,
@@ -73,7 +110,13 @@ export class FixStructureModal extends Modal {
 			runBtn.disabled = true;
 			runBtn.textContent = 'Przetwarzanie…';
 			try {
-				const report = await this.onConfirmExecute();
+				const arcAspectActions = Object.fromEntries(
+					Array.from(this.aspectChoices, ([filePath, select]) => [
+						filePath,
+						select.value as 'keep' | 'aspects',
+					]),
+				);
+				const report = await this.onConfirmExecute(arcAspectActions);
 				this.renderReport(report);
 			} catch (error) {
 				new Notice(`Błąd migracji: ${error instanceof Error ? error.message : String(error)}`);

@@ -42,6 +42,8 @@ export interface Arc {
 	hiddenPodkolumny?: string[];
 	/** Slugi ukrytych podkolumn z pola `hidden_subcolumns`. */
 	hiddenSubcolumnSlugs?: string[];
+	/** Domyślna podkolumna dla wpisów dodawanych z poziomu całej kolumny. */
+	defaultSubcolumnSlug?: string;
 	stan: ColumnStan;
 	/**
 	 * Definicje podkolumn z sekcji ## Definicje pliku arcu.

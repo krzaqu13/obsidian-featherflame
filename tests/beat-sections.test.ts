@@ -218,6 +218,52 @@ test('cellValue w nowym modelu dopasowuje wyłącznie po dokładnym slugu (bez r
 	assert.equal(hasUnassignedSectionEntries(beats, arc!.id, 'arc'), true);
 });
 
+test('reader zachowuje równoległe wpisy frontmattera i treści beatu do migracji', async () => {
+	const files = [
+		{
+			path: 'K/Arcy/Merharin.md',
+			basename: 'Merharin',
+			frontmatter: {
+				Class: 'Arc',
+				id: 'merharin',
+				nazwa: 'Merharin',
+				podkolumny: ['Kłamstwo'],
+			},
+			content: '',
+		},
+		{
+			path: 'K/Beaty/01 - Hook.md',
+			basename: '01 - Hook',
+			frontmatter: {
+				Class: 'Beat',
+				Order: 1,
+				arc_merharin: ['Legacy entry'],
+				arc_merharin_stan: ['PEWNE'],
+			},
+			content: [
+				'<!-- firefly:section:arc_merharin:start -->',
+				'- (P) Body entry',
+				'<!-- firefly:section:arc_merharin:end -->',
+			].join('\n'),
+		},
+	];
+	const fakeApp = {
+		vault: {
+			getMarkdownFiles: () => files,
+			read: async (file: { content: string }) => file.content,
+		},
+		metadataCache: {
+			getFileCache: (file: { frontmatter: Record<string, unknown> }) => ({ frontmatter: file.frontmatter }),
+		},
+	};
+	const reader = new PlotGridReader(fakeApp as never, 'K');
+	const beats = await reader.readBeats();
+	const beat = beats[0]!;
+	assert.deepEqual(cellValue(beat, 'merharin', null, 'arc'), ['Body entry', 'Legacy entry']);
+	assert.deepEqual(beat.legacyCells?.arc_merharin, ['Legacy entry']);
+	assert.equal(hasUnassignedSectionEntries(beats, 'merharin', 'arc'), true);
+});
+
 test('walidator zgłasza błędy sekcji (pkt 8) i stare klucze, a Przegląd zbiera wpisy (?)', () => {
 	const arc = {
 		filePath: 'K/Arcy/Merharin.md',
@@ -334,4 +380,98 @@ test('buildPlotGridMigrationPlan jest idempotentny, usuwa osierocone *_stan i ni
 	assert.equal(secondPlan.summary.alreadyClean, true);
 	assert.equal(secondPlan.beatPlans.length, 0);
 	assert.equal(secondPlan.ownerUpdates.length, 0);
+});
+
+test('migracja rozróżnia definicje łuku od jawnych podkolumn i proponuje bezpieczny wybór', () => {
+	const plan = buildPlotGridMigrationPlan({
+		owners: [
+			{
+				filePath: 'K/Arcy/Merharin.md',
+				kind: 'arc',
+				id: 'merharin',
+				label: 'Łuk Merharina',
+				rawPodkolumny: [],
+				rawHidden: [],
+				hasExplicitSubcolumns: false,
+				aspectNames: ['Wzrost', 'Izolacja'],
+			},
+			{
+				filePath: 'K/Arcy/Vaelthar.md',
+				kind: 'arc',
+				id: 'vaelthar',
+				label: 'Łuk Vaelthara',
+				rawPodkolumny: [],
+				rawHidden: [],
+				hasExplicitSubcolumns: true,
+				aspectNames: ['Cena'],
+			},
+		],
+		beats: [{
+			filePath: 'K/Beaty/01.md',
+			name: 'Hook',
+			fm: {},
+			content: [
+				'<!-- firefly:section:arc_merharin_wzrost:start -->',
+				'- (P) Zmienia się.',
+				'<!-- firefly:section:arc_merharin_wzrost:end -->',
+			].join('\n'),
+		}],
+		fieldMappings: [],
+	});
+
+	assert.equal(plan.legacyArcAspects.length, 1);
+	assert.deepEqual(plan.legacyArcAspects[0]?.definitionNames, ['Wzrost', 'Izolacja']);
+	assert.equal(plan.legacyArcAspects[0]?.hasEntries, true);
+	assert.equal(plan.legacyArcAspects[0]?.defaultAction, 'keep');
+	assert.equal(plan.summary.alreadyClean, false);
+});
+
+test('migracja proponuje pozostawienie definicji jako aspektów, gdy beaty nie mają wpisów', () => {
+	const plan = buildPlotGridMigrationPlan({
+		owners: [{
+			filePath: 'K/Arcy/Merharin.md',
+			kind: 'arc',
+			id: 'merharin',
+			label: 'Łuk Merharina',
+			rawPodkolumny: [],
+			rawHidden: [],
+			hasExplicitSubcolumns: false,
+			aspectNames: ['Rana', 'Izolacja'],
+		}],
+		beats: [{
+			filePath: 'K/Beaty/01.md',
+			name: 'Hook',
+			fm: {},
+			content: '',
+		}],
+		fieldMappings: [],
+	});
+
+	assert.equal(plan.legacyArcAspects[0]?.hasEntries, false);
+	assert.equal(plan.legacyArcAspects[0]?.defaultAction, 'aspects');
+});
+
+test('migracja rozpoznaje wpisy frontmattera nawet przy różnej wielkości liter i polskich znakach', () => {
+	const plan = buildPlotGridMigrationPlan({
+		owners: [{
+			filePath: 'K/Arcy/Merharin.md',
+			kind: 'arc',
+			id: 'merharin',
+			label: 'Łuk Merharina',
+			rawPodkolumny: [],
+			rawHidden: [],
+			hasExplicitSubcolumns: false,
+			aspectNames: ['Wzrost'],
+		}],
+		beats: [{
+			filePath: 'K/Beaty/01.md',
+			name: 'Hook',
+			fm: { 'ARC_merharin_Wzrost': ['Wpis'] },
+			content: '',
+		}],
+		fieldMappings: [],
+	});
+
+	assert.equal(plan.legacyArcAspects[0]?.hasEntries, true);
+	assert.equal(plan.legacyArcAspects[0]?.defaultAction, 'keep');
 });

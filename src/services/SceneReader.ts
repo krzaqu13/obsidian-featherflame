@@ -155,7 +155,7 @@ export class SceneReader {
 
 		return {
 			filePath,
-			title: this.getString(fm, ['title', 'Title']) ?? basename,
+			title: this.getString(fm, ['title', 'Title', 'Nazwa', 'nazwa']) ?? basename,
 			subtitle,
 			id,
 			sceneClass: this.getString(fm, ['class', 'Class']),

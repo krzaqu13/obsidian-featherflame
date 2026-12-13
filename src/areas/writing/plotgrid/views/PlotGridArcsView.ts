@@ -5,6 +5,7 @@ import { addResizableTableColumns } from '../components/ColumnResizer';
 import {
 	cellKey,
 	cellValue,
+	columnSubcolumns,
 	getEntryStatuses,
 	hasUnassignedSectionEntries,
 	visibleColumnSubcolumns,
@@ -12,10 +13,15 @@ import {
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
 import { addCtrlWheelZoom } from './PlotGridMatrixView';
 import { renderNotionTh } from '../components/NotionTableHeader';
+import { openColumnMenuFromHeader, type ColumnMenuCallback } from '../components/ColumnHeaderMenu';
 
 export interface PlotGridArcsViewCallbacks {
 	onSelectColumn: (arcId: string, sub: string | null) => void;
 	onSelectCell: (beatFilePath: string, colId: string, sub: string | null, colType: 'arc') => void;
+	/** Podwójne kliknięcie komórki otwiera edytor w oknie. */
+	onEditCell?: (beatFilePath: string, colId: string, sub: string | null, colType: 'arc') => void;
+	/** Podwójne kliknięcie nagłówka kolumny otwiera szczegóły kolumny. */
+	onEditColumn?: (arcId: string, sub: string | null) => void;
 	/** Otwiera edytor własnej definicji podkolumny / aspektu (np. z tabeli Lustro). */
 	onEditDefinition?: (arcId: string, sub: string, mirrorPartnerId?: string) => void;
 	/** Otwiera notatkę postaci przypisanej jako owner arcu. */
@@ -24,6 +30,10 @@ export interface PlotGridArcsViewCallbacks {
 	onOpenWorldCharacters?: (arcId?: string, ownerName?: string) => void;
 	/** Odświeża widok po przełączeniu trybu lub filtra lokalnego. */
 	onRefreshView?: () => void;
+	/** Dodaje podkolumnę do aktywnego łuku — bez tworzenia nowego pliku. */
+	onAddColumn?: (ownerId: string) => void;
+	/** Menu nagłówka kolumny (prawo-klik) — odpowiednik menu z macierzy. */
+	onColumnMenu?: ColumnMenuCallback;
 }
 
 export function renderPlotGridArcsView(
@@ -78,6 +88,15 @@ export function renderPlotGridArcsView(
 	}
 
 	const rightActions = topBar.createDiv('ff-pg-arc-topbar-right');
+	if (callbacks.onAddColumn) {
+		const addBtn = rightActions.createEl('button', {
+			cls: 'ff-pg-action-btn',
+			attr: { type: 'button', title: 'Dodaj podkolumnę do tego łuku (bez nowego pliku)' },
+		});
+		setIcon(addBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'plus');
+		addBtn.createSpan({ text: '+ Kolumna' });
+		addBtn.addEventListener('click', () => callbacks.onAddColumn?.(activeArc.id));
+	}
 	if (callbacks.onOpenWorldCharacters) {
 		const worldBtn = rightActions.createEl('button', {
 			cls: 'ff-pg-action-btn ff-pg-arc-world-btn',
@@ -123,6 +142,7 @@ export function renderPlotGridArcsView(
 		renderArcMirrorTable(mainContent, visibleArcs, state, {
 			onEditDefinition: callbacks.onEditDefinition,
 			onFilterOrSelectionChange: () => callbacks.onRefreshView?.(),
+			onColumnMenu: callbacks.onColumnMenu,
 		});
 		return layout;
 	}
@@ -142,7 +162,10 @@ export function renderPlotGridArcsView(
 		&& hasUnassignedSectionEntries(state.data.beats, activeArc.id, 'arc');
 	const leaves: Array<{ slug: string | null; label: string }> = visibleDefs.length > 0
 		? [
-			...visibleDefs.map(s => ({ slug: s.slug, label: s.label })),
+			...visibleDefs.map(s => ({
+				slug: s.slug,
+				label: columnSubcolumns(activeArc).length === 1 ? activeArc.nazwa : s.label,
+			})),
 			...(hasUnassigned ? [{ slug: null, label: '(bez podkolumny)' }] : []),
 		]
 		: [{ slug: null, label: activeArc.nazwa }];
@@ -157,6 +180,14 @@ export function renderPlotGridArcsView(
 			icon: 'align-left',
 		});
 		th.addEventListener('click', () => callbacks.onSelectColumn(activeArc.id, leaf.slug));
+		th.addEventListener('dblclick', (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			callbacks.onEditColumn?.(activeArc.id, leaf.slug);
+		});
+		th.addEventListener('contextmenu', (event: MouseEvent) => {
+			openColumnMenuFromHeader(state, activeArc.id, leaf.slug, callbacks.onColumnMenu, event);
+		});
 	}
 
 	const tbody = table.createEl('tbody');
@@ -188,6 +219,11 @@ export function renderPlotGridArcsView(
 			td.addEventListener('click', (e) => {
 				e.stopPropagation();
 				callbacks.onSelectCell(beat.filePath, activeArc.id, leaf.slug, 'arc');
+			});
+			td.addEventListener('dblclick', (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				callbacks.onEditCell?.(beat.filePath, activeArc.id, leaf.slug, 'arc');
 			});
 		}
 	}

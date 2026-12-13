@@ -54,8 +54,7 @@ export function findDecisionById(decisions: Decision[], id: string): Decision | 
 	if (exact) return exact;
 	const norm = normDecisionId(trimmed);
 	if (!norm) return undefined;
-	return decisions.find(d => normDecisionId(d.id) === norm)
-		?? decisions.find(d => d.filePath.toLowerCase().includes(trimmed.toLowerCase()));
+	return decisions.find(d => normDecisionId(d.id) === norm);
 }
 
 /** Zwraca mapę `idZastapionejDecyzji -> listaIdDecyzjiZastepujacych`. */
@@ -80,6 +79,143 @@ export function unresolvedDependencies(decision: Decision, decisions: Decision[]
 		const target = findDecisionById(decisions, depId);
 		return !target || target.status !== 'rozstrzygniete';
 	});
+}
+
+/** Rozdziela importowane wartości listy zależności po separatorach używanych w arkuszach. */
+export function parseDecisionIdList(values: string[]): string[] {
+	return Array.from(new Set(values
+		.flatMap(value => value.split(/[,;\n]+/))
+		.map(value => value.trim())
+		.filter(Boolean)));
+}
+
+export interface UnlockMigration {
+	ids: string[];
+	description: string;
+}
+
+/** Rozpoznaje wyłącznie jawne wzorce #12 / D12; pozostały tekst zachowuje jako opis. */
+export function migrateUnlockValues(values: string[]): UnlockMigration {
+	const ids: string[] = [];
+	const descriptions: string[] = [];
+	const referencePattern = /#\s*\d+(?:\.\d+)?|\bD\d+\b/gi;
+	for (const value of values) {
+		const matches = value.match(referencePattern) ?? [];
+		for (const match of matches) {
+			const id = match.replace(/^#\s*/, '');
+			if (!ids.includes(id)) ids.push(id);
+		}
+		const remainder = value
+			.replace(referencePattern, ' ')
+			.replace(/[\s,;()[\]{}:|–—-]+/g, ' ')
+			.trim();
+		if (remainder && !descriptions.includes(remainder)) descriptions.push(remainder);
+	}
+	return { ids, description: descriptions.join('; ') };
+}
+
+export interface DecisionGraphLayer {
+	depth?: number;
+	label: string;
+	decisions: Decision[];
+}
+
+/** Grupuje decyzje po liczbie zależności do korzenia; cykle i brakujące ID trafiają do warstwy nierozwiązanej. */
+export function buildDecisionGraphLayers(decisions: Decision[]): DecisionGraphLayer[] {
+	const dependents = new Map<string, Decision[]>();
+	const remainingDependencies = new Map<string, number>();
+	const depths = new Map<string, number>();
+	const byId = new Map(decisions.map(decision => [normDecisionId(decision.id), decision]));
+	const unresolved = new Set<string>();
+
+	for (const decision of decisions) {
+		const key = normDecisionId(decision.id);
+		const dependencies = Array.from(new Set(decision.zalezyOd.map(id => {
+			const target = findDecisionById(decisions, id);
+			return target ? normDecisionId(target.id) : '';
+		})));
+		if (decision.zalezyOd.some(id => !findDecisionById(decisions, id))) unresolved.add(key);
+		remainingDependencies.set(key, dependencies.filter(Boolean).length);
+		for (const dependency of dependencies.filter(Boolean)) {
+			const items = dependents.get(dependency) ?? [];
+			items.push(decision);
+			dependents.set(dependency, items);
+		}
+	}
+
+	const queue = decisions
+		.filter(decision => remainingDependencies.get(normDecisionId(decision.id)) === 0)
+		.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+	while (queue.length > 0) {
+		const decision = queue.shift()!;
+		const key = normDecisionId(decision.id);
+		const depth = depths.get(key) ?? 0;
+		for (const dependent of dependents.get(key) ?? []) {
+			const dependentKey = normDecisionId(dependent.id);
+			depths.set(dependentKey, Math.max(depths.get(dependentKey) ?? 0, depth + 1));
+			const remaining = (remainingDependencies.get(dependentKey) ?? 0) - 1;
+			remainingDependencies.set(dependentKey, remaining);
+			if (remaining === 0) queue.push(dependent);
+		}
+	}
+
+	const byDepth = new Map<number, Decision[]>();
+	for (const decision of decisions) {
+		const key = normDecisionId(decision.id);
+		if (unresolved.has(key) || !depths.has(key) && remainingDependencies.get(key) !== 0) {
+			unresolved.add(key);
+			continue;
+		}
+		const depth = depths.get(key) ?? 0;
+		const layer = byDepth.get(depth) ?? [];
+		layer.push(decision);
+		byDepth.set(depth, layer);
+	}
+	const layers = Array.from(byDepth.entries())
+		.sort(([a], [b]) => a - b)
+		.map(([depth, items]) => ({
+			depth,
+			label: depth === 0 ? 'Bez zależności' : `Po ${depth} poziom${depth === 1 ? 'ie' : 'ach'} zależności`,
+			decisions: items.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })),
+		}));
+	const unresolvedItems = decisions.filter(decision => unresolved.has(normDecisionId(decision.id)));
+	if (unresolvedItems.length > 0) {
+		layers.push({ label: 'Cykl lub brak zależności', decisions: unresolvedItems });
+	}
+	return layers;
+}
+
+/** Zwraca każdy cykl zależności raz, z kolejnością ID odpowiadającą jego ścieżce. */
+export function findDecisionDependencyCycles(decisions: Decision[]): string[][] {
+	const byId = new Map(decisions.map(decision => [normDecisionId(decision.id), decision]));
+	const state = new Map<string, 'visiting' | 'done'>();
+	const stack: string[] = [];
+	const cycles: string[][] = [];
+	const seen = new Set<string>();
+	const visit = (key: string): void => {
+		if (state.get(key) === 'done') return;
+		if (state.get(key) === 'visiting') {
+			const start = stack.indexOf(key);
+			const cycle = stack.slice(start);
+			const fingerprint = [...cycle].sort().join('|');
+			if (!seen.has(fingerprint)) {
+				seen.add(fingerprint);
+				cycles.push([...cycle, key].map(id => byId.get(id)?.id ?? id));
+			}
+			return;
+		}
+		state.set(key, 'visiting');
+		stack.push(key);
+		const decision = byId.get(key);
+		for (const id of decision?.zalezyOd ?? []) {
+			const target = findDecisionById(decisions, id);
+			if (target) visit(normDecisionId(target.id));
+		}
+		stack.pop();
+		state.set(key, 'done');
+	};
+	for (const decision of decisions) visit(normDecisionId(decision.id));
+	return cycles;
 }
 
 export type UnlockTarget =

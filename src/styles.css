@@ -9092,6 +9092,41 @@ button.feather-flame-beat-stage-btn.is-active {
 	width: min(520px, 92vw);
 }
 
+/* Wyskakujący edytor szczegółów PlotGridu — ten sam drawer, ale z własną wysokością.
+   Bez jednoznacznej wysokości flex-body (`flex: 1 1 0; overflow-y:auto`) zapada się do zera. */
+.ff-pg-quick-edit-modal {
+	width: min(1100px, 96vw);
+}
+
+.ff-pg-quick-edit-modal .modal-content {
+	overflow: hidden;
+}
+
+.ff-pg-quick-edit-modal .ff-pg-create-modal {
+	min-height: 75vh;
+	max-height: 90vh;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+.ff-pg-quick-edit-modal .ff-pg-create-modal-desc {
+	flex-shrink: 0;
+}
+
+.ff-pg-quick-edit-modal .ff-pg-drawer {
+	flex: 1 1 0;
+	min-height: 400px;
+	max-height: 88vh;
+	overflow: hidden;
+}
+
+.ff-pg-quick-edit-modal .ff-pg-drawer-body {
+	overflow-y: auto;
+	min-height: 0;
+	padding: 18px;
+}
+
 .ff-pg-create-modal-desc {
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
@@ -10094,6 +10129,85 @@ button.feather-flame-beat-stage-btn.is-active {
 	text-align: center;
 	color: var(--text-muted);
 	padding: 24px 8px !important;
+}
+
+.ff-pg-decision-graph {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	overflow: auto;
+	padding: 4px 2px 12px;
+}
+
+.ff-pg-decision-graph-lane {
+	flex: 0 0 270px;
+	max-width: 320px;
+}
+
+.ff-pg-decision-graph-lane h3 {
+	margin: 0 0 8px;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.ff-pg-decision-graph-nodes {
+	display: grid;
+	gap: 8px;
+}
+
+.ff-pg-decision-node {
+	display: grid;
+	gap: 7px;
+	padding: 10px;
+	border: 1px solid var(--background-modifier-border);
+	border-left: 3px solid var(--interactive-accent);
+	border-radius: 8px;
+	background: var(--background-primary);
+}
+
+.ff-pg-decision-node.is-otwarte {
+	border-left-color: #f59e0b;
+}
+
+.ff-pg-decision-node.is-czesciowo {
+	border-left-color: #3b82f6;
+}
+
+.ff-pg-decision-node.is-rozstrzygniete {
+	border-left-color: #10b981;
+}
+
+.ff-pg-decision-node-head,
+.ff-pg-decision-node-links {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+
+.ff-pg-decision-node-question {
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+}
+
+.ff-pg-decision-node-links > span:first-child,
+.ff-pg-decision-node-description {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
+.ff-pg-decision-node-description {
+	overflow-wrap: anywhere;
+}
+
+.ff-pg-secret-ladder {
+	width: max-content;
+	min-width: 100%;
+}
+
+.ff-pg-secret-ladder th:not(:first-child),
+.ff-pg-secret-ladder td:not(:first-child) {
+	min-width: 54px;
 }
 
 /* Widok ogólny w sidebarze — gdy brak zaznaczenia w PlotGridzie. */
@@ -11802,6 +11916,24 @@ button.feather-flame-beat-stage-btn.is-active {
   color: var(--text-muted);
 }
 
+.ff-pg-map-status {
+  flex: 1;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.ff-pg-map-status.is-detected {
+  color: var(--text-success, #4caf50);
+}
+
+.ff-pg-map-status.is-known {
+  color: var(--text-accent);
+}
+
+.ff-pg-map-status.is-new {
+  color: var(--text-warning);
+}
+
 .ff-pg-map-remove {
   border: 0;
   background: transparent;
@@ -11887,6 +12019,15 @@ button.feather-flame-beat-stage-btn.is-active {
 .ff-pg-arc-defs-text.is-empty {
   color: var(--text-faint);
   font-style: italic;
+}
+
+.ff-pg-column-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
 }
 
 .ff-pg-arc-topbar {
@@ -12450,6 +12591,25 @@ button.feather-flame-beat-stage-btn.is-active {
   color: var(--text-normal);
   font-weight: 600;
   box-shadow: none;
+}
+
+.ff-pg-header-notion .ff-pg-tab-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px dashed var(--background-modifier-border);
+  color: var(--text-muted);
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.ff-pg-header-notion .ff-pg-tab-add-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
 }
 
 .ff-pg-tab-icon {
@@ -13894,4 +14054,65 @@ button.feather-flame-beat-stage-btn.is-active {
   .ff-wb-characters-detail .ff-pg-arc-foundation-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+/* ==========================================================================
+   DetailsPopupModal — ulepszone okno szczegółów PlotGrid
+   ========================================================================== */
+
+.ff-pg-details-popup-modal {
+	modal-background: rgba(0, 0, 0, 0.6);
+}
+
+.ff-pg-details-popup-modal .modal-content {
+	border-radius: 12px;
+	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+	overflow: hidden;
+}
+
+/* Stylizacja tytułu modalu z ikoną i subtitem */
+.ff-pg-details-popup-title {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.ff-pg-details-popup-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 6px;
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-size: 16px;
+}
+
+.ff-pg-details-popup-title-text {
+	font-size: 1.1rem;
+	font-weight: 600;
+	color: var(--text-normal);
+}
+
+.ff-pg-details-popup-subtitle {
+	margin-left: auto;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	font-weight: 500;
+}
+
+/* Ukrycie przełącznika Komórka/Kolumna w popupie */
+.ff-pg-drawer.ff-pg-drawer-no-toggle .ff-pg-drawer-head {
+	display: none;
+}
+
+/* Dostosowanie drawera w popupie — większa wysokość z przewijaniem */
+.ff-pg-details-popup-modal .ff-pg-drawer {
+	min-height: 70vh;
+	max-height: 85vh;
+}
+
+.ff-pg-details-popup-modal .ff-pg-drawer-body {
+	padding-bottom: 20px;
 }

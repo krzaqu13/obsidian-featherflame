@@ -1,6 +1,12 @@
 import { App } from 'obsidian';
 import type { PlotGridState, PlotGridTabId } from '../state/PlotGridState';
-import { cellKey, cellValue, getEntryStatuses, subcolumnLabelFor } from '../../../../services/PlotGridReader';
+import {
+	cellKey,
+	cellValue,
+	defaultSubcolumnSlugFor,
+	getEntryStatuses,
+	subcolumnLabelFor,
+} from '../../../../services/PlotGridReader';
 import type { EntryConfidence } from '../../../../models/EntryConfidence';
 import { renderSecretChip } from '../components/SecretChip';
 import {
@@ -13,7 +19,7 @@ import {
 	type EntryGroupSpec,
 } from '../components/EditableEntryList';
 import type { SecretEventKind } from '../../../../models/Secret';
-import { ENTRY_CONFIDENCE_LABELS } from '../../../../models/EntryConfidence';
+import { ENTRY_CONFIDENCE_LABELS, parseEntryConfidence } from '../../../../models/EntryConfidence';
 import { resolveSecretReferencedBeatPaths } from '../../../../services/secretMatchingLogic';
 
 export interface PlotGridDrawerCallbacks {
@@ -35,8 +41,17 @@ export interface PlotGridDrawerCallbacks {
 	) => Promise<void>;
 	onMapFields?: () => void;
 	onFixStructure?: () => void;
+	onNormalizeFrontmatterKeys?: (source: string) => void;
+	onMoveUnassignedEntries?: (colId: string) => void;
+	onLinkSecretBeats?: (secretId: string) => void;
+	onOpenDecision?: (decisionId: string) => void;
 	onOpenTab?: (tabId: PlotGridTabId) => void;
 	onRefreshOverview?: () => void;
+}
+
+export interface PlotGridDrawerOptions {
+	/** Ukrywa przełącznik Komórka/Kolumna — przydatne w popupach */
+	hideModeToggle?: boolean;
 }
 
 export function renderPlotGridDrawer(
@@ -44,14 +59,15 @@ export function renderPlotGridDrawer(
 	app: App,
 	state: PlotGridState,
 	callbacks: PlotGridDrawerCallbacks,
+	options?: PlotGridDrawerOptions,
 ): HTMLElement {
 	const drawer = container.createDiv({
-		cls: `ff-pg-drawer${state.drawerOpen ? ' is-open' : ''}`,
+		cls: `ff-pg-drawer${state.drawerOpen ? ' is-open' : ''}${options?.hideModeToggle ? ' ff-pg-drawer-no-toggle' : ''}`,
 	});
 
 	// --- Nagłówek Drawera: wyłącznie przełącznik Komórka / Kolumna ---
 	const sel = state.selection;
-	const showModeToggle = sel?.kind === 'cell' || sel?.kind === 'column';
+	const showModeToggle = !options?.hideModeToggle && (sel?.kind === 'cell' || sel?.kind === 'column');
 	if (showModeToggle) {
 		const head = drawer.createDiv('ff-pg-drawer-head');
 		const toggleGroup = head.createDiv('ff-pg-drawer-mode-toggle');
@@ -99,9 +115,10 @@ export function renderPlotGridDrawer(
 				colType: 'arc' | 'subplot' | 'mechanic';
 			} | null = sel.kind === 'cell' ? sel : null;
 			if (!cellSel && sel.kind === 'column') {
-				const col = state.data.cols.find(c => c.source.id.toLowerCase() === sel.colId.toLowerCase());
-				const leaves = col?.leaves.length ? col.leaves : [null];
-				const sub = sel.sub !== undefined ? sel.sub : (leaves[0] ?? null);
+				const col = state.findGridCol(sel.colId);
+				const sub = sel.sub !== undefined
+					? sel.sub
+					: (col ? defaultSubcolumnSlugFor(col.source) : null);
 				const targetBeat = (state.lastSelectedCell && state.lastSelectedCell.colId.toLowerCase() === sel.colId.toLowerCase())
 					? state.data.beats.find(b => b.filePath === state.lastSelectedCell!.beatFilePath)
 					: (state.data.beats.find(b => col ? cellValue(b, col.source.id, sub, sel.colType).length > 0 : false) ?? state.data.beats[0]);
@@ -140,7 +157,7 @@ function renderCellContent(
 	callbacks: PlotGridDrawerCallbacks,
 ): void {
 	const beat = state.data.beats.find(b => b.filePath === sel.beatFilePath);
-	const col = state.data.cols.find(c => c.source.id.toLowerCase() === sel.colId.toLowerCase());
+	const col = state.findGridCol(sel.colId);
 	if (!beat || !col) return;
 
 	const values = cellValue(beat, col.source.id, sel.sub, sel.colType);
@@ -190,7 +207,7 @@ function renderColumnContent(
 	sub: string | null | undefined,
 	callbacks: PlotGridDrawerCallbacks,
 ): void {
-	const col = state.data.cols.find(c => c.source.id.toLowerCase() === colId.toLowerCase());
+	const col = state.findGridCol(colId);
 	if (!col) return;
 
 	const source = col.source as any;
@@ -246,6 +263,11 @@ function renderColumnContent(
 				});
 			}
 		}
+		specs.push({
+			label: 'podkolumna_domyslna',
+			fmKey: 'podkolumna_domyslna',
+			value: defaultSubcolumnSlugFor(col.source) ?? '',
+		});
 		renderEditableFieldBox(defSection, source.filePath, specs, fieldCb, { className: 'is-definition' });
 	} else if (col.type === 'Subplot') {
 		renderEditableFieldBox(defSection, source.filePath, [{
@@ -254,6 +276,10 @@ function renderColumnContent(
 			value: source.description,
 			type: 'textarea',
 			readOnly: !source.filePath,
+		}, {
+			label: 'podkolumna_domyslna',
+			fmKey: 'podkolumna_domyslna',
+			value: defaultSubcolumnSlugFor(col.source) ?? '',
 		}], fieldCb, { className: 'is-definition' });
 	} else {
 		renderEditableFieldBox(defSection, source.filePath, [{
@@ -261,7 +287,24 @@ function renderColumnContent(
 			fmKey: 'id',
 			value: source.id,
 			readOnly: true,
+		}, {
+			label: 'podkolumna_domyslna',
+			fmKey: 'podkolumna_domyslna',
+			value: defaultSubcolumnSlugFor(col.source) ?? '',
 		}], fieldCb, { className: 'is-definition' });
+	}
+
+	const unassignedEntryCount = state.data.beats.reduce(
+		(total, beat) => total + cellValue(beat, col.source.id, null, colType).length,
+		0,
+	);
+	if (col.hasSubcolumns && unassignedEntryCount > 0 && callbacks.onMoveUnassignedEntries) {
+		const moveButton = body.createEl('button', {
+			cls: 'ff-pg-action-btn mod-cta',
+			text: `Przenieś wszystkie do podkolumny… (${unassignedEntryCount})`,
+			attr: { type: 'button' },
+		});
+		moveButton.addEventListener('click', () => callbacks.onMoveUnassignedEntries?.(col.source.id));
 	}
 
 	// Sekcja: WPISY W ZAKRESIE (kolumna lub podkolumna)
@@ -304,7 +347,11 @@ function renderColumnContent(
 		addTarget: firstRangeBeat
 			? {
 				filePath: firstRangeBeat.filePath,
-				key: cellKey(col.source.id, subsToCheck[0] ?? null, colType),
+				key: cellKey(
+					col.source.id,
+					sub !== undefined ? sub : defaultSubcolumnSlugFor(col.source),
+					colType,
+				),
 			}
 			: undefined,
 	});
@@ -374,7 +421,13 @@ function renderBeatContent(
 	if (!beat) return;
 
 	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: beat.name });
-	const subinfo = [`Akt ${beat.act}`, beat.range ? `Range ${beat.range}` : null, `Order ${beat.order}`].filter(Boolean).join(' · ');
+	const beatConfidence = parseEntryConfidence(beat.status);
+	const subinfo = [
+		`Akt ${beat.act}`,
+		beat.range ? `Range ${beat.range}` : null,
+		`Order ${beat.order}`,
+		beatConfidence ? ENTRY_CONFIDENCE_LABELS[beatConfidence] : null,
+	].filter(Boolean).join(' · ');
 	body.createDiv({ cls: 'ff-pg-drawer-subinfo', text: subinfo });
 
 	// ATRYBUTY — dane frontmattera w wyglądzie definicji kolumny, z edycją wartości
@@ -389,7 +442,6 @@ function renderBeatContent(
 		{ label: 'StoryPacing', fmKey: 'StoryPacing', value: beat.pacing, type: 'number' },
 		{ label: 'Purpose', fmKey: 'Purpose', value: beat.purpose, type: 'textarea' },
 		{ label: 'POV', fmKey: 'POV', value: beat.pov },
-		{ label: 'Status', fmKey: 'Status', value: beat.status },
 	];
 	for (const attr of Object.values(beat.mappedAttributes ?? {})) {
 		fields.push({
@@ -479,6 +531,23 @@ function renderBeatContent(
 				attr: { type: 'button' },
 			});
 			scItem.addEventListener('click', () => callbacks.onOpenFile(sc.filePath));
+		}
+
+		const relatedDecisions = state.data.decisions.filter(decision =>
+			decision.dotyczyBeatow?.some(name => name.trim().toLowerCase() === beat.name.toLowerCase()),
+		);
+		if (relatedDecisions.length > 0) {
+			const decisionSection = body.createDiv('ff-pg-drawer-section');
+			decisionSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'POWIĄZANE DECYZJE' });
+			const list = decisionSection.createDiv('ff-pg-related-scene-list');
+			for (const decision of relatedDecisions) {
+				const link = list.createEl('button', {
+					cls: 'ff-pg-related-scene-link',
+					text: `#${decision.id} — ${decision.pytanie}`,
+					attr: { type: 'button' },
+				});
+				link.addEventListener('click', () => callbacks.onOpenDecision?.(decision.id));
+			}
 		}
 	}
 
@@ -691,6 +760,14 @@ function renderSecretContent(
 			attr: { type: 'button' },
 		});
 		showInGridBtn.addEventListener('click', () => callbacks.onShowInPlotGrid?.(secret.id));
+	}
+	if (secret.beatRef && callbacks.onLinkSecretBeats) {
+		const linkBtn = actions.createEl('button', {
+			cls: 'ff-pg-action-btn mod-cta',
+			text: 'Powiąż z beatami',
+			attr: { type: 'button' },
+		});
+		linkBtn.addEventListener('click', () => callbacks.onLinkSecretBeats?.(secret.id));
 	}
 }
 
