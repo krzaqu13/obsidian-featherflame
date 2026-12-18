@@ -24,7 +24,7 @@ export interface FeatherFlameSettings {
 	fillBeatSectionsOnOpen?: boolean;
 	plotGrid?: Record<string, PlotGridState>;
 	customBeatModels?: SavedBeatModel[];
-	/** Stan kreatora książki: aktywny plik i niedokończony formularz. */
+	/** Book wizard state: active file and unfinished form draft. */
 	books?: BooksSettingsState;
 }
 
@@ -58,8 +58,8 @@ export class FeatherFlameSettingTab extends PluginSettingTab {
 		new BooksSettingSection(containerEl, this.plugin).render();
 		containerEl.createEl('h3', { text: 'PlotGrid' });
 		new Setting(containerEl)
-			.setName('Uzupełniaj sekcje przy otwarciu beatu')
-			.setDesc('Domyślnie wyłączone. Włączenie automatycznie dopisuje brakujące, puste sekcje do pliku beatu.')
+			.setName('Fill beat sections on open')
+			.setDesc('Disabled by default. When enabled, automatically adds missing empty sections to opened beat notes.')
 			.addToggle(toggle => toggle
 				.setValue(this.plugin.settings.fillBeatSectionsOnOpen === true)
 				.onChange(async value => {
@@ -67,10 +67,10 @@ export class FeatherFlameSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 				}));
 		new Setting(containerEl)
-			.setName('Higiena data.json')
-			.setDesc('Sprawdź spójność profili, zakładek i metadanych PlotGrid. Naprawy wymagają potwierdzenia i kopii zapasowej.')
+			.setName('Data.json hygiene')
+			.setDesc('Check consistency of profiles, tabs, and PlotGrid metadata. Repairs require confirmation and backup.')
 			.addButton(button => button
-				.setButtonText('Sprawdź dane')
+				.setButtonText('Inspect data')
 				.onClick(() => new DataJsonHygieneModal(
 					this.app,
 					this.plugin.settings,

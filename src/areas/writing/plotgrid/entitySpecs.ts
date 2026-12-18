@@ -23,20 +23,20 @@ export interface EntityFieldDefaults {
 }
 
 const color = (value: string): CreateEntityField => ({
-	key: 'kolor', label: 'Kolor', default: value,
-	hint: 'Kolumna w siatce, format #rrggbb',
+	key: 'color', label: 'Color', default: value,
+	hint: 'Grid column color, #rrggbb format',
 });
 
 const columns = (): CreateEntityField[] => [
-	{ key: 'id', label: 'Id', required: true, hint: 'Małe litery ASCII, myślniki zamiast spacji' },
-	{ key: 'nazwa', label: 'Nazwa', required: true },
+	{ key: 'id', label: 'Id', required: true, hint: 'Lowercase ASCII, hyphens instead of spaces' },
+	{ key: 'name', label: 'Name', required: true },
 	color('#6366f1'),
-	{ key: 'column_order', label: 'Kolejność kolumny', type: 'number', default: 1 },
-	{ key: 'podkolumny', label: 'Podkolumny', type: 'list', hint: 'Np. Kłamstwo, Czyn i cel' },
-	{ key: 'stan', label: 'Stan', default: 'zatw', hint: 'zatw | prop | otwarte' },
+	{ key: 'column_order', label: 'Column order', type: 'number', default: 1 },
+	{ key: 'subcolumns', label: 'Subcolumns', type: 'list', hint: 'e.g. Lie, Action & goal' },
+	{ key: 'status', label: 'Status', default: 'approved', hint: 'approved | proposed | open' },
 ];
 
-/** Specyfikacja pojedynczej klasy lub `null`, gdy klasa nie jest obsługiwana. */
+/** Single-class specification or `null` when the class is unsupported. */
 export function getEntitySpec(className: string, defaults: EntityFieldDefaults = {}): EntitySpec | null {
 	switch (className) {
 		case 'Beat':
@@ -47,15 +47,15 @@ export function getEntitySpec(className: string, defaults: EntityFieldDefaults =
 				nameKey: 'title',
 				beatPrefix: true,
 				fields: [
-					{ key: 'title', label: 'Nazwa', required: true, default: 'Nowy beat' },
-					{ key: 'Act', label: 'Akt', type: 'number', default: 1 },
+					{ key: 'title', label: 'Name', required: true, default: 'New beat' },
+					{ key: 'Act', label: 'Act', type: 'number', default: 1 },
 					{ key: 'Order', label: 'Order', type: 'number', default: defaults.order ?? 1 },
 					{ key: 'Beat Model', label: 'Beat Model', default: defaults.beatModel ?? 'Story Beat' },
-					{ key: 'Purpose', label: 'Cel beatu', type: 'textarea' },
-					{ key: 'Range', label: 'Range', hint: 'Np. 1-10' },
-					{ key: 'StoryTension', label: 'Napięcie (1–10)', type: 'number' },
-					{ key: 'StoryPacing', label: 'Tempo (1–10)', type: 'number' },
-					{ key: 'pov', label: 'POV', hint: 'Alias postaci' },
+					{ key: 'Purpose', label: 'Beat purpose', type: 'textarea' },
+					{ key: 'Range', label: 'Range', hint: 'e.g. 1-10' },
+					{ key: 'StoryTension', label: 'Tension (1–10)', type: 'number' },
+					{ key: 'StoryPacing', label: 'Pacing (1–10)', type: 'number' },
+					{ key: 'pov', label: 'POV', hint: 'Character alias' },
 				],
 			};
 		case 'Scene':
@@ -65,11 +65,11 @@ export function getEntitySpec(className: string, defaults: EntityFieldDefaults =
 				fallbackFolder: 'Scenes',
 				nameKey: 'title',
 				fields: [
-					{ key: 'title', label: 'Tytuł', required: true, default: 'Nowa scena' },
-					{ key: 'Act', label: 'Akt', type: 'number', default: 1 },
-					{ key: 'Chapter', label: 'Rozdział', type: 'number', default: 1 },
-					{ key: 'Subplot', label: 'Wątki', type: 'list', hint: 'Np. Łuk Merharina' },
-					{ key: 'Status', label: 'Status', default: 'Planowane' },
+					{ key: 'title', label: 'Title', required: true, default: 'New scene' },
+					{ key: 'Act', label: 'Act', type: 'number', default: 1 },
+					{ key: 'Chapter', label: 'Chapter', type: 'number', default: 1 },
+					{ key: 'Subplot', label: 'Subplots', type: 'list', hint: 'e.g. Hero Arc' },
+					{ key: 'Status', label: 'Status', default: 'idea' },
 				],
 			};
 		case 'Arc':
@@ -77,15 +77,15 @@ export function getEntitySpec(className: string, defaults: EntityFieldDefaults =
 				className,
 				role: 'arcs',
 				fallbackFolder: 'Arcs',
-				nameKey: 'nazwa',
+				nameKey: 'name',
 				fields: [
 					...columns(),
-					{ key: 'owner', label: 'Właściciel', hint: 'Alias postaci' },
-					{ key: 'ghost', label: 'Duch', type: 'textarea' },
-					{ key: 'lie', label: 'Kłamstwo', type: 'textarea' },
-					{ key: 'truth', label: 'Prawda', type: 'textarea' },
-					{ key: 'want', label: 'Pragnienie', type: 'textarea' },
-					{ key: 'need', label: 'Potrzeba', type: 'textarea' },
+					{ key: 'owner', label: 'Owner', hint: 'Character alias' },
+					{ key: 'ghost', label: 'Ghost', type: 'textarea' },
+					{ key: 'lie', label: 'Lie', type: 'textarea' },
+					{ key: 'truth', label: 'Truth', type: 'textarea' },
+					{ key: 'want', label: 'Want', type: 'textarea' },
+					{ key: 'need', label: 'Need', type: 'textarea' },
 				],
 			};
 		case 'Subplot':
@@ -93,10 +93,10 @@ export function getEntitySpec(className: string, defaults: EntityFieldDefaults =
 				className,
 				role: 'subplots',
 				fallbackFolder: 'Subplots',
-				nameKey: 'nazwa',
+				nameKey: 'name',
 				fields: [
 					...columns(),
-					{ key: 'opis', label: 'Opis', type: 'textarea' },
+					{ key: 'description', label: 'Description', type: 'textarea' },
 				],
 			};
 		case 'Mechanic':
@@ -104,13 +104,13 @@ export function getEntitySpec(className: string, defaults: EntityFieldDefaults =
 				className,
 				role: 'mechanics',
 				fallbackFolder: 'Mechanics',
-				nameKey: 'nazwa',
+				nameKey: 'name',
 				fields: [
 					{ key: 'id', label: 'Id', required: true },
-					{ key: 'nazwa', label: 'Nazwa', required: true },
+					{ key: 'name', label: 'Name', required: true },
 					color('#f59e0b'),
-					{ key: 'column_order', label: 'Kolejność kolumny', type: 'number', default: 1 },
-					{ key: 'podkolumny', label: 'Podkolumny', type: 'list' },
+					{ key: 'column_order', label: 'Column order', type: 'number', default: 1 },
+					{ key: 'subcolumns', label: 'Subcolumns', type: 'list' },
 				],
 			};
 		case 'Secret':
@@ -118,52 +118,52 @@ export function getEntitySpec(className: string, defaults: EntityFieldDefaults =
 				className,
 				role: 'secrets',
 				fallbackFolder: 'Secrets',
-				nameKey: 'tytul',
+				nameKey: 'title',
 				fields: [
-					{ key: 'tytul', label: 'Tytuł', required: true, default: 'Nowa tajemnica' },
-					{ key: 'Etap', label: 'Etap', hint: 'Np. 1, Zasada, Ramy' },
-					{ key: 'PytanieCzytelnika', label: 'Pytanie czytelnika', type: 'textarea' },
-					{ key: 'prawda', label: 'Prawda', type: 'textarea' },
-					{ key: 'Jak', label: 'Jak (zdarzenie / zderzenie)', type: 'textarea' },
-					{ key: 'Beat', label: 'Beaty (odwołanie)', hint: 'Np. Hook, Calling' },
-					{ key: 'WymiarIUwagi', label: 'Wymiar i uwagi', type: 'textarea' },
-					{ key: 'kto_wie', label: 'Wiedzący', type: 'list', hint: 'Aliasy postaci' },
-					{ key: 'reveal_target', label: 'Beat odsłony', hint: 'Nazwa beatu' },
-					{ key: 'twist', label: 'Zwrot', default: 'nie', hint: 'tak | nie' },
-					{ key: 'zasiew_wymagany', label: 'Zasiew wymagany', default: 'tak', hint: 'tak | nie' },
-					{ key: 'StatusZrodla', label: 'Pewność źródła', default: 'ROBOCZE', hint: 'PEWNE | CZĘŚCIOWO | ROBOCZE | PUSTE' },
-					{ key: 'stan', label: 'Stan', default: 'otwarte', hint: 'zatw | prop | otwarte' },
+					{ key: 'title', label: 'Title', required: true, default: 'New secret' },
+					{ key: 'stage', label: 'Stage', hint: 'e.g. 1, Rule, Framing' },
+					{ key: 'reader_question', label: 'Reader question', type: 'textarea' },
+					{ key: 'truth', label: 'Truth', type: 'textarea' },
+					{ key: 'how', label: 'How (event / collision)', type: 'textarea' },
+					{ key: 'beats', label: 'Beats (reference)', hint: 'e.g. Hook, Calling' },
+					{ key: 'dimension_notes', label: 'Dimension & notes', type: 'textarea' },
+					{ key: 'known_by', label: 'Known by', type: 'list', hint: 'Character aliases' },
+					{ key: 'reveal_target', label: 'Reveal beat', hint: 'Beat name' },
+					{ key: 'twist', label: 'Twist', default: 'false', hint: 'true | false' },
+					{ key: 'seed_required', label: 'Seed required', default: 'true', hint: 'true | false' },
+					{ key: 'source_confidence', label: 'Source confidence', default: 'proposed', hint: 'approved | partial | proposed | open' },
+					{ key: 'status', label: 'Status', default: 'open', hint: 'approved | proposed | open' },
 				],
 			};
 		case 'Character':
 			return {
 				className,
 				role: 'characters',
-				fallbackFolder: 'Postacie',
+				fallbackFolder: 'Characters',
 				nameKey: 'name',
 				fields: [
-					{ key: 'name', label: 'Imię / nazwa', required: true, default: 'Nowa postać' },
-					{ key: 'PewneFakty', label: 'Pewne fakty', type: 'textarea' },
-					{ key: 'StatusZrodla', label: 'Pewność źródła', default: 'ROBOCZE', hint: 'PEWNE | CZĘŚCIOWO | ROBOCZE | PUSTE' },
-					{ key: 'DoWymyslenia', label: 'Do wymyślenia [?]', type: 'textarea' },
+					{ key: 'name', label: 'Name', required: true, default: 'New character' },
+					{ key: 'approved_facts', label: 'Approved facts', type: 'textarea' },
+					{ key: 'source_confidence', label: 'Source confidence', default: 'proposed', hint: 'approved | partial | proposed | open' },
+					{ key: 'open_questions', label: 'Open questions', type: 'textarea' },
 				],
 			};
 		case 'Decision':
 			return {
 				className,
 				role: 'decisions',
-				fallbackFolder: 'Decyzje',
+				fallbackFolder: 'Decisions',
 				nameKey: 'id',
 				fields: [
-					{ key: 'id', label: 'Id', required: true, hint: 'Np. 1.0 lub D1' },
-					{ key: 'pytanie', label: 'Pytanie', type: 'textarea', required: true },
-					{ key: 'opcje', label: 'Opcje / uwagi', type: 'textarea' },
-					{ key: 'zalezy_od', label: 'Zależy od', type: 'list', hint: 'Id poprzednich decyzji' },
-					{ key: 'odblokowuje', label: 'Odblokowuje', type: 'list', hint: 'Np. Oś beatów, Obsada' },
-					{ key: 'status', label: 'Status', default: 'otwarte', hint: 'otwarte | czesciowo | rozstrzygniete' },
-					{ key: 'rozstrzygniecie', label: 'Twoja decyzja', type: 'textarea' },
-					{ key: 'data', label: 'Data', hint: 'DD-MM-RRRR' },
-					{ key: 'zastepuje', label: 'Zastępuje', hint: 'Id poprzedniej decyzji' },
+					{ key: 'id', label: 'Id', required: true, hint: 'e.g. 1.0 or D1' },
+					{ key: 'question', label: 'Question', type: 'textarea', required: true },
+					{ key: 'options', label: 'Options / notes', type: 'textarea' },
+					{ key: 'depends_on', label: 'Depends on', type: 'list', hint: 'Previous decision IDs' },
+					{ key: 'unlocks', label: 'Unlocks', type: 'list', hint: 'e.g. Beats, Cast' },
+					{ key: 'status', label: 'Status', default: 'open', hint: 'open | partial | resolved' },
+					{ key: 'resolution', label: 'Your decision', type: 'textarea' },
+					{ key: 'date', label: 'Date', hint: 'YYYY-MM-DD' },
+					{ key: 'supersedes', label: 'Supersedes', hint: 'Previous decision ID' },
 				],
 			};
 		default:

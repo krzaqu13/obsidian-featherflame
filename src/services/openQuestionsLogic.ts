@@ -1,3 +1,4 @@
+import { plural } from '../i18n';
 import type { Arc } from '../models/Arc';
 import type { Beat } from '../models/Beat';
 import type { Character } from '../models/Character';
@@ -17,9 +18,9 @@ export interface LegendSummary {
 	characters: ConfidenceSummaryCounts;
 	secrets: ConfidenceSummaryCounts;
 	decisions: {
-		otwarte: number;
-		czesciowo: number;
-		rozstrzygniete: number;
+		open: number;
+		partial: number;
+		resolved: number;
 		readyToDecide: number;
 		blocked: number;
 		superseded: number;
@@ -39,14 +40,14 @@ export interface OpenQuestionItem {
 }
 
 function emptyConfidence(): ConfidenceSummaryCounts {
-	return { pewne: 0, czesciowo: 0, robocze: 0, puste: 0 };
+	return { approved: 0, partial: 0, proposed: 0, open: 0 };
 }
 
 function normDecisionId(raw: string): string {
 	return raw.trim().replace(/^#/, '').toLowerCase().replace(/\.0+$/, '');
 }
 
-/** Wyszukuje decyzję po ID, tolerując zapis `16` vs `16.0` oraz `#16`. */
+/** Finds a decision by ID, tolerating `16` vs `16.0` and `#16`. */
 export function findDecisionById(decisions: Decision[], id: string): Decision | undefined {
 	const trimmed = id.trim();
 	if (!trimmed) return undefined;
@@ -57,11 +58,11 @@ export function findDecisionById(decisions: Decision[], id: string): Decision | 
 	return decisions.find(d => normDecisionId(d.id) === norm);
 }
 
-/** Zwraca mapę `idZastapionejDecyzji -> listaIdDecyzjiZastepujacych`. */
+/** Returns a map of `supersededDecisionId -> supersedingDecisionIds`. */
 export function computeSupersededMap(decisions: Decision[]): Map<string, string[]> {
 	const map = new Map<string, string[]>();
 	for (const d of decisions) {
-		for (const oldId of d.zastepuje) {
+		for (const oldId of d.supersedes) {
 			const target = findDecisionById(decisions, oldId);
 			const key = target ? target.id : oldId.trim();
 			if (!key) continue;
@@ -73,45 +74,20 @@ export function computeSupersededMap(decisions: Decision[]): Map<string, string[
 	return map;
 }
 
-/** Zwraca ID nierozstrzygniętych zależności wskazanych w `ZalezyOd`. */
+/** Returns IDs of unresolved dependencies listed in `depends_on`. */
 export function unresolvedDependencies(decision: Decision, decisions: Decision[]): string[] {
-	return decision.zalezyOd.filter(depId => {
+	return decision.dependsOn.filter(depId => {
 		const target = findDecisionById(decisions, depId);
-		return !target || target.status !== 'rozstrzygniete';
+		return !target || target.status !== 'resolved';
 	});
 }
 
-/** Rozdziela importowane wartości listy zależności po separatorach używanych w arkuszach. */
+/** Splits imported dependency IDs on common separators. */
 export function parseDecisionIdList(values: string[]): string[] {
 	return Array.from(new Set(values
 		.flatMap(value => value.split(/[,;\n]+/))
 		.map(value => value.trim())
 		.filter(Boolean)));
-}
-
-export interface UnlockMigration {
-	ids: string[];
-	description: string;
-}
-
-/** Rozpoznaje wyłącznie jawne wzorce #12 / D12; pozostały tekst zachowuje jako opis. */
-export function migrateUnlockValues(values: string[]): UnlockMigration {
-	const ids: string[] = [];
-	const descriptions: string[] = [];
-	const referencePattern = /#\s*\d+(?:\.\d+)?|\bD\d+\b/gi;
-	for (const value of values) {
-		const matches = value.match(referencePattern) ?? [];
-		for (const match of matches) {
-			const id = match.replace(/^#\s*/, '');
-			if (!ids.includes(id)) ids.push(id);
-		}
-		const remainder = value
-			.replace(referencePattern, ' ')
-			.replace(/[\s,;()[\]{}:|–—-]+/g, ' ')
-			.trim();
-		if (remainder && !descriptions.includes(remainder)) descriptions.push(remainder);
-	}
-	return { ids, description: descriptions.join('; ') };
 }
 
 export interface DecisionGraphLayer {
@@ -120,7 +96,7 @@ export interface DecisionGraphLayer {
 	decisions: Decision[];
 }
 
-/** Grupuje decyzje po liczbie zależności do korzenia; cykle i brakujące ID trafiają do warstwy nierozwiązanej. */
+/** Groups decisions by dependency depth; cycles and missing IDs are placed in the unresolved layer. */
 export function buildDecisionGraphLayers(decisions: Decision[]): DecisionGraphLayer[] {
 	const dependents = new Map<string, Decision[]>();
 	const remainingDependencies = new Map<string, number>();
@@ -130,11 +106,11 @@ export function buildDecisionGraphLayers(decisions: Decision[]): DecisionGraphLa
 
 	for (const decision of decisions) {
 		const key = normDecisionId(decision.id);
-		const dependencies = Array.from(new Set(decision.zalezyOd.map(id => {
+		const dependencies = Array.from(new Set(decision.dependsOn.map(id => {
 			const target = findDecisionById(decisions, id);
 			return target ? normDecisionId(target.id) : '';
 		})));
-		if (decision.zalezyOd.some(id => !findDecisionById(decisions, id))) unresolved.add(key);
+		if (decision.dependsOn.some(id => !findDecisionById(decisions, id))) unresolved.add(key);
 		remainingDependencies.set(key, dependencies.filter(Boolean).length);
 		for (const dependency of dependencies.filter(Boolean)) {
 			const items = dependents.get(dependency) ?? [];
@@ -175,17 +151,17 @@ export function buildDecisionGraphLayers(decisions: Decision[]): DecisionGraphLa
 		.sort(([a], [b]) => a - b)
 		.map(([depth, items]) => ({
 			depth,
-			label: depth === 0 ? 'Bez zależności' : `Po ${depth} poziom${depth === 1 ? 'ie' : 'ach'} zależności`,
+			label: depth === 0 ? 'No dependencies' : `After ${plural(depth, 'level')} of dependencies`,
 			decisions: items.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })),
 		}));
 	const unresolvedItems = decisions.filter(decision => unresolved.has(normDecisionId(decision.id)));
 	if (unresolvedItems.length > 0) {
-		layers.push({ depth: -1, label: 'Cykl lub brak zależności', decisions: unresolvedItems });
+		layers.push({ depth: -1, label: 'Cycle or missing dependencies', decisions: unresolvedItems });
 	}
 	return layers;
 }
 
-/** Zwraca każdy cykl zależności raz, z kolejnością ID odpowiadającą jego ścieżce. */
+/** Returns each dependency cycle once, with IDs ordered along its path. */
 export function findDecisionDependencyCycles(decisions: Decision[]): string[][] {
 	const byId = new Map(decisions.map(decision => [normDecisionId(decision.id), decision]));
 	const state = new Map<string, 'visiting' | 'done'>();
@@ -207,7 +183,7 @@ export function findDecisionDependencyCycles(decisions: Decision[]): string[][] 
 		state.set(key, 'visiting');
 		stack.push(key);
 		const decision = byId.get(key);
-		for (const id of decision?.zalezyOd ?? []) {
+		for (const id of decision?.dependsOn ?? []) {
 			const target = findDecisionById(decisions, id);
 			if (target) visit(normDecisionId(target.id));
 		}
@@ -224,7 +200,7 @@ export type UnlockTarget =
 	| { kind: 'tab'; tabId: 'beats' | 'arcs' | 'characters' | 'secrets' | 'plotgrid'; label: string }
 	| { kind: 'text'; label: string };
 
-/** Rozpoznaje cel wpisu w `Odblokowuje` (decyzja, beat, zakładka albo etykieta tekstowa). */
+/** Resolves the target of an `unlocks` entry (decision, beat, tab, or plain label). */
 export function resolveUnlockTarget(
 	token: string,
 	data: { decisions: Decision[]; beats: Beat[] },
@@ -243,23 +219,23 @@ export function resolveUnlockTarget(
 	});
 	if (matchedBeat) return { kind: 'beat', beat: matchedBeat };
 
-	if (norm.includes('obsad') || norm.includes('postac')) {
+	if (norm.includes('cast') || norm.includes('character')) {
 		return { kind: 'tab', tabId: 'characters', label: trimmed };
 	}
-	if (norm.includes('oś beat') || norm.includes('os beat') || norm.includes('beaty')) {
+	if (norm.includes('beat axis') || norm.includes('beats')) {
 		return { kind: 'tab', tabId: 'beats', label: trimmed };
 	}
-	if (norm.includes('łuk') || norm.includes('luk') || norm.includes('lustro')) {
+	if (norm.includes('arc') || norm.includes('mirror')) {
 		return { kind: 'tab', tabId: 'arcs', label: trimmed };
 	}
-	if (norm.includes('odsłon') || norm.includes('odslon') || norm.includes('sekret')) {
+	if (norm.includes('reveal') || norm.includes('secret')) {
 		return { kind: 'tab', tabId: 'secrets', label: trimmed };
 	}
 
 	return { kind: 'text', label: trimmed };
 }
 
-/** Oblicza zbiorcze podsumowanie pewności dla wszystkich klas (odpowiednik tabeli `Przegląd` z `Legenda.md`). */
+/** Computes aggregate confidence counts across all entity classes. */
 export function computeLegendSummary(data: {
 	arcs: Arc[];
 	beats: Beat[];
@@ -270,50 +246,50 @@ export function computeLegendSummary(data: {
 	const arcs = emptyConfidence();
 	for (const arc of data.arcs) {
 		for (const aspect of collectArcAspectNames(arc)) {
-			const rawStan = arc.definitionMeta?.[aspect]?.stan ?? arc.aspektyStan?.[aspect];
-			const conf = (rawStan ? parseEntryConfidence(rawStan) : undefined) ?? 'puste';
+			const rawStatus = arc.definitionMeta?.[aspect]?.status ?? arc.definitionStatus?.[aspect];
+			const conf = (rawStatus ? parseEntryConfidence(rawStatus) : undefined) ?? 'open';
 			arcs[conf]++;
 		}
 	}
 
 	const beats = emptyConfidence();
 	for (const beat of data.beats) {
-		const conf = parseEntryConfidence(beat.status ?? beat.stan) ?? 'puste';
+		const conf = parseEntryConfidence(beat.status) ?? 'open';
 		beats[conf]++;
 	}
 
 	const characters = emptyConfidence();
 	for (const ch of data.characters) {
-		const conf = ch.statusZrodla ?? 'puste';
+		const conf = ch.sourceConfidence ?? 'open';
 		characters[conf]++;
 	}
 
 	const secrets = emptyConfidence();
 	for (const s of data.secrets) {
-		const conf = s.statusZrodla ?? (s.status ? parseEntryConfidence(s.status) : undefined) ?? 'puste';
+		const conf = s.sourceConfidence ?? (s.status ? parseEntryConfidence(s.status) : undefined) ?? 'open';
 		secrets[conf]++;
 	}
 
 	const supersededMap = computeSupersededMap(data.decisions);
-	let otwarte = 0;
-	let czesciowo = 0;
-	let rozstrzygniete = 0;
+	let open = 0;
+	let partial = 0;
+	let resolved = 0;
 	let readyToDecide = 0;
 	let blocked = 0;
 	let superseded = 0;
 
 	for (const d of data.decisions) {
 		if (supersededMap.has(d.id)) superseded++;
-		if (d.status === 'otwarte') {
-			otwarte++;
+		if (d.status === 'open') {
+			open++;
 			if (!supersededMap.has(d.id)) {
 				if (unresolvedDependencies(d, data.decisions).length > 0) blocked++;
 				else readyToDecide++;
 			}
-		} else if (d.status === 'czesciowo') {
-			czesciowo++;
+		} else if (d.status === 'partial') {
+			partial++;
 		} else {
-			rozstrzygniete++;
+			resolved++;
 		}
 	}
 
@@ -323,9 +299,9 @@ export function computeLegendSummary(data: {
 		characters,
 		secrets,
 		decisions: {
-			otwarte,
-			czesciowo,
-			rozstrzygniete,
+			open,
+			partial,
+			resolved,
 			readyToDecide,
 			blocked,
 			superseded,
@@ -334,7 +310,7 @@ export function computeLegendSummary(data: {
 	};
 }
 
-/** Zbiera wszystkie otwarte pytania i braki `[?]` z całego projektu w jednej kolejce roboczej. */
+/** Collects all open questions and `[?]` markers across the entire book. */
 export function collectOpenQuestions(data: {
 	arcs: Arc[];
 	beats: Beat[];
@@ -344,13 +320,14 @@ export function collectOpenQuestions(data: {
 }): OpenQuestionItem[] {
 	const items: OpenQuestionItem[] = [];
 
-	// 1. Beaty (DoWymyslenia, pola z [?] oraz wpisy sekcji ze statusem (?) lub tekstem [?])
+	// 1. Beats (open_questions, fields with [?], and section entries with status (?) or [?])
 	for (const beat of data.beats) {
 		const seen = new Set<string>();
 		for (const attr of Object.values(beat.mappedAttributes ?? {})) {
-			const isQuestionField = attr.sourceKey.toLowerCase().includes('wymysl');
+			const lowerKey = attr.sourceKey.toLowerCase();
+			const isQuestionField = lowerKey.includes('question') || lowerKey.includes('open_questions');
 			if ((isQuestionField || attr.value.includes('[?]')) && attr.value.trim()) {
-				seen.add(attr.sourceKey.toLowerCase());
+				seen.add(lowerKey);
 				items.push({
 					kind: 'beat',
 					title: `Beat ${beat.order}: ${beat.name}`,
@@ -360,8 +337,9 @@ export function collectOpenQuestions(data: {
 			}
 		}
 		for (const [key, value] of Object.entries(beat.extraFields ?? {})) {
-			if (seen.has(key.toLowerCase())) continue;
-			const isQuestionField = key.toLowerCase().includes('wymysl');
+			const lowerKey = key.toLowerCase();
+			if (seen.has(lowerKey)) continue;
+			const isQuestionField = lowerKey.includes('question') || lowerKey.includes('open_questions');
 			if ((isQuestionField || value.includes('[?]')) && value.trim()) {
 				items.push({
 					kind: 'beat',
@@ -376,11 +354,11 @@ export function collectOpenQuestions(data: {
 			for (let idx = 0; idx < entries.length; idx++) {
 				const text = entries[idx] ?? '';
 				const status = statuses[idx];
-				if (status === 'puste' || text.includes('[?]')) {
+				if (status === 'open' || text.includes('[?]')) {
 					items.push({
 						kind: 'beat',
 						title: `Beat ${beat.order}: ${beat.name} (${sectionId})`,
-						detail: text.trim() || '(?) Wpis do wymyślenia',
+						detail: text.trim() || '(?) Entry to be invented',
 						filePath: beat.filePath,
 					});
 				}
@@ -388,16 +366,16 @@ export function collectOpenQuestions(data: {
 		}
 	}
 
-	// 2. Arcy (uwagi i [?] w definicjach)
+	// 2. Arcs (notes and [?] in definitions)
 	for (const arc of data.arcs) {
 		for (const aspect of collectArcAspectNames(arc)) {
-			const note = arc.definitionMeta?.[aspect]?.uwagi ?? arc.uwagi?.[aspect];
+			const note = arc.definitionMeta?.[aspect]?.notes ?? arc.notes?.[aspect];
 			const defText = arc.definitions?.[aspect] ?? '';
 			const detail = note || (defText.includes('[?]') ? defText : '');
 			if (detail && (detail.includes('[?]') || Boolean(note))) {
 				items.push({
 					kind: 'arc',
-					title: `${arc.nazwa} → ${aspect}`,
+					title: `${arc.name} → ${aspect}`,
 					detail: detail.trim(),
 					filePath: arc.filePath,
 					targetId: arc.id,
@@ -406,21 +384,21 @@ export function collectOpenQuestions(data: {
 		}
 	}
 
-	// 3. Obsada (Postacie: DoWymyslenia i [?] w rolach)
+	// 3. Characters (openQuestions and [?] in arc roles)
 	for (const ch of data.characters) {
-		if (ch.doWymyslenia?.trim()) {
+		if (ch.openQuestions?.trim()) {
 			items.push({
 				kind: 'character',
-				title: `Postać: ${ch.name}`,
-				detail: ch.doWymyslenia.trim(),
+				title: `Character: ${ch.name}`,
+				detail: ch.openQuestions.trim(),
 				filePath: ch.filePath,
 			});
 		}
-		for (const [roleKey, roleText] of Object.entries(ch.roleWLukach)) {
+		for (const [roleKey, roleText] of Object.entries(ch.arcRoles)) {
 			if (roleText.includes('[?]')) {
 				items.push({
 					kind: 'character',
-					title: `Postać: ${ch.name} (${roleKey})`,
+					title: `Character: ${ch.name} (${roleKey})`,
 					detail: roleText.trim(),
 					filePath: ch.filePath,
 				});
@@ -428,32 +406,32 @@ export function collectOpenQuestions(data: {
 		}
 	}
 
-	// 4. Sekrety / Odsłony (PUSTE lub zawierające [?])
+	// 4. Secrets / Reveals (Open or containing [?])
 	for (const s of data.secrets) {
-		const isEmpty = s.statusZrodla === 'puste' || !s.prawda.trim();
-		const qText = [s.pytanieCzytelnika, s.prawda, s.jak, s.wymiarIUwagi]
+		const isEmpty = s.sourceConfidence === 'open' || !s.truth.trim();
+		const qText = [s.readerQuestion, s.truth, s.how, s.dimensionNotes]
 			.filter((v): v is string => Boolean(v && v.includes('[?]')))
 			.join(' · ');
 		if (isEmpty || qText) {
 			items.push({
 				kind: 'secret',
-				title: `Sekret ${s.id}: ${s.tytul}`,
-				detail: qText || 'Brak wypełnionej treści odsłony (status: PUSTE)',
+				title: `Secret ${s.id}: ${s.title}`,
+				detail: qText || 'Reveal content is empty (status: Open)',
 				filePath: s.filePath,
 				targetId: s.id,
 			});
 		}
 	}
 
-	// 5. Decyzje otwarte (pomijając zastąpione)
+	// 5. Open decisions (excluding superseded)
 	const superseded = computeSupersededMap(data.decisions);
 	for (const d of data.decisions) {
-		if (d.status !== 'otwarte' || superseded.has(d.id)) continue;
+		if (d.status !== 'open' || superseded.has(d.id)) continue;
 		const blocked = unresolvedDependencies(d, data.decisions).length > 0;
 		items.push({
 			kind: 'decision',
-			title: `Decyzja #${d.id}: ${d.pytanie}`,
-			detail: d.opcje ?? (blocked ? 'Zablokowana wcześniejszymi decyzjami' : 'Gotowa do rozstrzygnięcia'),
+			title: `Decision #${d.id}: ${d.question}`,
+			detail: d.options ?? (blocked ? 'Blocked by earlier decisions' : 'Ready to resolve'),
 			filePath: d.filePath,
 			targetId: d.id,
 			blocked,

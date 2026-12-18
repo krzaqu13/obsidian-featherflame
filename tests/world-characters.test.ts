@@ -11,13 +11,13 @@ import {
 	statusClassSlug,
 } from '../src/services/worldCharactersLogic.ts';
 
-function makeArc(partial: Partial<Arc> & { id: string; nazwa: string }): Arc {
+function makeArc(partial: Partial<Arc> & { id: string; name: string }): Arc {
 	return {
-		filePath: `Arcy/${partial.nazwa}.md`,
-		kolor: '#c9a24a',
+		filePath: `Arcs/${partial.name}.md`,
+		color: '#c9a24a',
 		columnOrder: 1,
-		podkolumny: [],
-		stan: 'zatw',
+		subcolumnNames: [],
+		status: 'approved',
 		definitions: {},
 		...partial,
 	};
@@ -25,8 +25,8 @@ function makeArc(partial: Partial<Arc> & { id: string; nazwa: string }): Arc {
 
 function makeChar(partial: Partial<Character> & { id: string; name: string }): Character {
 	return {
-		filePath: `Postacie/${partial.name}.md`,
-		roleWLukach: {},
+		filePath: `Characters/${partial.name}.md`,
+		arcRoles: {},
 		...partial,
 	};
 }
@@ -34,8 +34,8 @@ function makeChar(partial: Partial<Character> & { id: string; name: string }): C
 test('findCharacterOwnedArcs matches arcs by owner case-insensitively', () => {
 	const merharin = makeChar({ id: 'merharin', name: 'Merharin' });
 	const arcs = [
-		makeArc({ id: 'merharin', nazwa: 'Łuk Merharina', owner: 'merharin' }),
-		makeArc({ id: 'vaelthar', nazwa: 'Łuk Vaelthara', owner: 'Vaelthar' }),
+		makeArc({ id: 'merharin', name: 'Merharin Arc', owner: 'merharin' }),
+		makeArc({ id: 'vaelthar', name: 'Vaelthar Arc', owner: 'Vaelthar' }),
 	];
 
 	assert.deepEqual(
@@ -47,9 +47,9 @@ test('findCharacterOwnedArcs matches arcs by owner case-insensitively', () => {
 test('findUnownedArcs returns arcs without matching character', () => {
 	const chars = [makeChar({ id: 'merharin', name: 'Merharin' })];
 	const arcs = [
-		makeArc({ id: 'merharin', nazwa: 'Łuk Merharina', owner: 'Merharin' }),
-		makeArc({ id: 'vaelthar', nazwa: 'Łuk Vaelthara', owner: 'Vaelthar' }),
-		makeArc({ id: 'anon', nazwa: 'Łuk bez ownera' }),
+		makeArc({ id: 'merharin', name: 'Merharin Arc', owner: 'Merharin' }),
+		makeArc({ id: 'vaelthar', name: 'Vaelthar Arc', owner: 'Vaelthar' }),
+		makeArc({ id: 'anon', name: 'Unowned Arc' }),
 	];
 
 	assert.deepEqual(
@@ -64,21 +64,21 @@ test('resolveCharactersFocus selects owner character when navigating from an own
 		makeChar({ id: 'vaelthar', name: 'Vaelthar' }),
 	];
 	const arcs = [
-		makeArc({ id: 'merharin', nazwa: 'Łuk Merharina', owner: 'Merharin' }),
-		makeArc({ id: 'vaelthar', nazwa: 'Łuk Vaelthara', owner: 'Vaelthar' }),
+		makeArc({ id: 'merharin', name: 'Merharin Arc', owner: 'Merharin' }),
+		makeArc({ id: 'vaelthar', name: 'Vaelthar Arc', owner: 'Vaelthar' }),
 	];
 
 	assert.deepEqual(
 		resolveCharactersFocus(chars, arcs, { arcId: 'vaelthar', ownerName: 'Vaelthar' }),
-		{ kind: 'character', filePath: 'Postacie/Vaelthar.md', arcId: 'vaelthar' },
+		{ kind: 'character', filePath: 'Characters/Vaelthar.md', arcId: 'vaelthar' },
 	);
 });
 
 test('resolveCharactersFocus falls back to unowned arc when no character matches', () => {
 	const chars = [makeChar({ id: 'merharin', name: 'Merharin' })];
 	const arcs = [
-		makeArc({ id: 'merharin', nazwa: 'Łuk Merharina', owner: 'Merharin' }),
-		makeArc({ id: 'vaelthar', nazwa: 'Łuk Vaelthara', owner: 'Vaelthar' }),
+		makeArc({ id: 'merharin', name: 'Merharin Arc', owner: 'Merharin' }),
+		makeArc({ id: 'vaelthar', name: 'Vaelthar Arc', owner: 'Vaelthar' }),
 	];
 
 	assert.deepEqual(
@@ -87,32 +87,32 @@ test('resolveCharactersFocus falls back to unowned arc when no character matches
 	);
 });
 
-test('statusClassSlug normalizes Polish and English statuses', () => {
-	assert.equal(statusClassSlug('PEWNE'), 'pewne');
-	assert.equal(statusClassSlug('approved'), 'pewne');
-	assert.equal(statusClassSlug('CZĘŚCIOWO'), 'czesciowo');
-	assert.equal(statusClassSlug('ROBOCZE'), 'robocze');
-	assert.equal(statusClassSlug('PUSTE'), 'puste');
+test('statusClassSlug normalizes confidence statuses', () => {
+	assert.equal(statusClassSlug('approved'), 'approved');
+	assert.equal(statusClassSlug('APPROVED'), 'approved');
+	assert.equal(statusClassSlug('partial'), 'partial');
+	assert.equal(statusClassSlug('proposed'), 'proposed');
+	assert.equal(statusClassSlug('open'), 'open');
 });
 
 test('arcHasOpenQuestions detects notes and [?] markers in definitions and foundations', () => {
 	const clean = makeArc({
 		id: 'a',
-		nazwa: 'A',
-		podkolumny: ['Rana'],
-		ghost: 'Jasne zdarzenie',
+		name: 'A',
+		subcolumnNames: ['Ghost'],
+		ghost: 'Clear event',
 	});
 	const withMarker = makeArc({
 		id: 'b',
-		nazwa: 'B',
-		podkolumny: ['Rana'],
-		definitions: { Rana: '[?] Do ustalenia' },
+		name: 'B',
+		subcolumnNames: ['Ghost'],
+		definitions: { Ghost: '[?] To be decided' },
 	});
 	const withNote = makeArc({
 		id: 'c',
-		nazwa: 'C',
-		podkolumny: ['Rana'],
-		uwagi: { Rana: 'Sprawdź motywację' },
+		name: 'C',
+		subcolumnNames: ['Ghost'],
+		notes: { Ghost: 'Check motivation' },
 	});
 
 	assert.equal(arcHasOpenQuestions(clean), false);

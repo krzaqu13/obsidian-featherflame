@@ -15,11 +15,11 @@ export type TimelineMode = 'linear' | 'parallel' | 'flashback' | 'flashforward' 
 export const TIMELINE_MODES: TimelineMode[] = ['linear', 'parallel', 'flashback', 'flashforward', 'interlude'];
 
 export const TIMELINE_MODE_LABELS: Record<TimelineMode, string> = {
-	linear: 'Liniowy',
-	parallel: 'Równoległy',
-	flashback: 'Retrospekcja (Flashback)',
-	flashforward: 'Wizja przyszłości (Flashforward)',
-	interlude: 'Interludium',
+	linear: 'Linear',
+	parallel: 'Parallel',
+	flashback: 'Flashback',
+	flashforward: 'Flashforward',
+	interlude: 'Interlude',
 };
 
 export interface Scene {
@@ -66,16 +66,15 @@ export interface Scene {
 }
 
 export const STATUS_CONFIG: Record<string, { label: string; color: string; icon: string }> = {
-	idea:     { label: 'Pomysł',       color: '#9E9E9E', icon: 'lightbulb'    },
-	outlined: { label: 'Zarys',        color: '#2196F3', icon: 'list'         },
-	draft:    { label: 'Szkic',        color: '#FF9800', icon: 'pencil'       },
-	written:  { label: 'Napisane',     color: '#4CAF50', icon: 'file-text'    },
-	revised:  { label: 'Poprawki',     color: '#9C27B0', icon: 'refresh-cw'   },
-	final:    { label: 'Finał',        color: '#F44336', icon: 'check-circle' },
-	// Radial Timeline compatibility:
-	todo:     { label: 'Do zrobienia', color: '#607D8B', icon: 'clock'        },
-	working:  { label: 'W trakcie',   color: '#FF9800', icon: 'pencil'       },
-	complete: { label: 'Ukończone',   color: '#4CAF50', icon: 'check-circle' },
+	idea:     { label: 'Idea',      color: '#9E9E9E', icon: 'lightbulb'    },
+	outlined: { label: 'Outlined',  color: '#2196F3', icon: 'list'         },
+	draft:    { label: 'Draft',     color: '#FF9800', icon: 'pencil'       },
+	written:  { label: 'Written',   color: '#4CAF50', icon: 'file-text'    },
+	revised:  { label: 'Revised',   color: '#9C27B0', icon: 'refresh-cw'   },
+	final:    { label: 'Final',     color: '#F44336', icon: 'check-circle' },
+	todo:     { label: 'To do',     color: '#607D8B', icon: 'clock'        },
+	working:  { label: 'In progress', color: '#FF9800', icon: 'pencil'     },
+	complete: { label: 'Complete',  color: '#4CAF50', icon: 'check-circle' },
 };
 
 export const STATUS_ORDER: SceneStatus[] = [

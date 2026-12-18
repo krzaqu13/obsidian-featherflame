@@ -16,6 +16,7 @@ import type { Scene, SceneStatus } from '../../models/Scene';
 import { getStatusCfg } from '../../models/Scene';
 import { buildFormattingToolbar } from './FormattingToolbar';
 import { compareActChapter, getActDisplayLabel } from './actChapter';
+import { plural } from '../../i18n';
 
 /**
  * Pamięć podręczna stanu kursora i scrolla na poziomie modułu
@@ -104,11 +105,11 @@ export class ManuscriptView {
 
 		const project = this.plugin.projectManager.getActiveProject();
 		if (!project) {
-			this.renderPlaceholder('book-open', 'Brak aktywnego projektu', 'Wybierz lub utwórz projekt, aby zobaczyć manuskrypt.');
+			this.renderPlaceholder('book-open', 'No active project', 'Select or create a project to view the manuscript.');
 			return;
 		}
 		if (!project.rootFolder) {
-			this.renderPlaceholder('folder-open', 'Brak folderu projektu', 'Skonfiguruj folder projektu w ustawieniach.');
+			this.renderPlaceholder('folder-open', 'No project folder', 'Configure the project folder in settings.');
 			return;
 		}
 
@@ -249,9 +250,9 @@ export class ManuscriptView {
 		if (scenes.length === 0) {
 			this.scrollArea.createDiv({
 				cls: 'feather-flame-manuscript-empty',
-				text: 'Brak scen pasujących do wybranych filtrów.',
+				text: 'No scenes match the selected filters.',
 			});
-			this.footerEl.setText('0 scen · 0 słów');
+			this.footerEl.setText('0 scenes · 0 words');
 			this.updateStats();
 			return;
 		}
@@ -293,30 +294,30 @@ export class ManuscriptView {
 				});
 			}
 
-			// Separator Rozdziału
+			// Chapter divider
 			if (scene.chapter !== undefined && scene.chapter !== null && scene.chapter !== lastChapter) {
 				lastChapter = scene.chapter;
 				if (prevBlock) prevBlock.classList.add('is-before-divider');
 				const chapDiv = this.scrollArea.createDiv('feather-flame-manuscript-chapter-divider');
 				chapDiv.createSpan({
 					cls: 'feather-flame-manuscript-chapter-label',
-					text: `Rozdział ${scene.chapter}`,
+					text: `Chapter ${scene.chapter}`,
 				});
 			}
 
-			// Blok sceny
+			// Scene block
 			const block = this.scrollArea.createDiv('feather-flame-manuscript-scene-block');
 			prevBlock = block;
 			block.dataset.scenePath = scene.filePath;
 			if (this.focusObserver) this.focusObserver.observe(block);
 
-			// Nagłówek sceny: tytuł + status badge
+			// Scene header: title + status badge
 			const header = block.createDiv('feather-flame-manuscript-scene-header');
 			const titleEl = header.createSpan({
 				cls: 'feather-flame-manuscript-scene-title',
 				text: scene.title,
 			});
-			titleEl.setAttribute('title', 'Otwórz scenę w nowej karcie');
+			titleEl.setAttribute('title', 'Open scene in new tab');
 			titleEl.addEventListener('click', () => {
 				const file = this.plugin.app.vault.getAbstractFileByPath(scene.filePath);
 				if (file instanceof TFile) {
@@ -342,17 +343,17 @@ export class ManuscriptView {
 			// Kontener edytora Markdown (Live Preview)
 			const editorWrap = block.createDiv('feather-flame-manuscript-editor-wrap');
 			editorWrap.dataset.scenePath = scene.filePath;
-			editorWrap.createDiv({ cls: 'feather-flame-manuscript-loading', text: 'Ładowanie sceny…' });
+			editorWrap.createDiv({ cls: 'feather-flame-manuscript-loading', text: 'Loading scene…' });
 			this.lazyObserver.observe(editorWrap);
 			editorContainers.push({ el: editorWrap, path: scene.filePath });
 
-			// Obliczenie słów
+			// Word count
 			const sceneWords = scene.wordcount ?? this.estimateSceneWords(scene);
 			totalWords += sceneWords;
 		}
 
 		this.totalWordCount = totalWords;
-		this.footerEl.setText(`${scenes.length} scen · ${totalWords.toLocaleString()} słów`);
+		this.footerEl.setText(`${scenes.length} ${plural(scenes.length, 'scene')} · ${totalWords.toLocaleString()} ${plural(totalWords, 'word')}`);
 		this.updateStats();
 
 		// Eager loading pierwszych kilku scen dla natychmiastowego renderu
@@ -503,7 +504,7 @@ export class ManuscriptView {
 			}
 		} catch (err) {
 			this.releaseMount(filePath, mountId);
-			console.warn('FeatherFlame: nie udało się osadzić edytora sceny, przejście do trybu czytania', err);
+			console.warn('FeatherFlame: failed to embed scene editor, falling back to read-only mode', err);
 			if (container.isConnected) {
 				await this.mountReadOnlyPreview(container, file);
 			}
@@ -519,10 +520,10 @@ export class ManuscriptView {
 				await MarkdownRenderer.render(this.plugin.app, cleanText, previewEl, file.path, this.plugin);
 				this.decodeNbspEntities(previewEl);
 			} else {
-				container.createDiv({ cls: 'feather-flame-manuscript-scene-empty', text: 'Pusta scena' });
+				container.createDiv({ cls: 'feather-flame-manuscript-scene-empty', text: 'Empty scene' });
 			}
 		} catch {
-			container.createDiv({ cls: 'feather-flame-manuscript-scene-empty', text: 'Błąd odczytu sceny' });
+			container.createDiv({ cls: 'feather-flame-manuscript-scene-empty', text: 'Failed to read scene' });
 		}
 	}
 
@@ -654,7 +655,7 @@ export class ManuscriptView {
 
 		const input = row.createEl('input', {
 			cls: 'feather-flame-manuscript-search-input',
-			attr: { type: 'text', placeholder: 'Szukaj w całym manuskrypcie…', 'aria-label': 'Szukaj w manuskrypcie' },
+			attr: { type: 'text', placeholder: 'Search across manuscript…', 'aria-label': 'Search manuscript' },
 		});
 		this.searchInput = input;
 
@@ -662,21 +663,21 @@ export class ManuscriptView {
 
 		const prevBtn = row.createEl('button', {
 			cls: 'feather-flame-manuscript-search-btn',
-			attr: { 'aria-label': 'Poprzednie dopasowanie', title: 'Poprzednie (Shift+Enter)' },
+			attr: { 'aria-label': 'Previous match', title: 'Previous (Shift+Enter)' },
 		});
 		setIcon(prevBtn, 'chevron-up');
 		prevBtn.addEventListener('click', () => this.searchNext(false));
 
 		const nextBtn = row.createEl('button', {
 			cls: 'feather-flame-manuscript-search-btn',
-			attr: { 'aria-label': 'Następne dopasowanie', title: 'Następne (Enter)' },
+			attr: { 'aria-label': 'Next match', title: 'Next (Enter)' },
 		});
 		setIcon(nextBtn, 'chevron-down');
 		nextBtn.addEventListener('click', () => this.searchNext(true));
 
 		const caseBtn = row.createEl('button', {
 			cls: 'feather-flame-manuscript-search-toggle',
-			attr: { 'aria-label': 'Uwzględniaj wielkość liter', title: 'Wielkość liter' },
+			attr: { 'aria-label': 'Match case', title: 'Match case' },
 		});
 		caseBtn.setText('Aa');
 		caseBtn.addEventListener('click', () => {
@@ -687,7 +688,7 @@ export class ManuscriptView {
 
 		const wordBtn = row.createEl('button', {
 			cls: 'feather-flame-manuscript-search-toggle',
-			attr: { 'aria-label': 'Całe słowa', title: 'Całe słowa' },
+			attr: { 'aria-label': 'Whole word', title: 'Whole word' },
 		});
 		setIcon(wordBtn, 'whole-word');
 		wordBtn.addEventListener('click', () => {
@@ -698,7 +699,7 @@ export class ManuscriptView {
 
 		const regexBtn = row.createEl('button', {
 			cls: 'feather-flame-manuscript-search-toggle',
-			attr: { 'aria-label': 'Wyrażenie regularne', title: 'RegEx' },
+			attr: { 'aria-label': 'Regular expression', title: 'RegEx' },
 		});
 		regexBtn.setText('.*');
 		regexBtn.addEventListener('click', () => {
@@ -709,32 +710,32 @@ export class ManuscriptView {
 
 		const closeBtn = row.createEl('button', {
 			cls: 'feather-flame-manuscript-search-btn',
-			attr: { 'aria-label': 'Zamknij wyszukiwanie', title: 'Zamknij (Esc)' },
+			attr: { 'aria-label': 'Close search', title: 'Close (Esc)' },
 		});
 		setIcon(closeBtn, 'x');
 		closeBtn.addEventListener('click', () => this.closeSearch());
 
-		// Wiersz zamiany
+		// Replace row
 		const replaceRow = panel.createDiv('feather-flame-manuscript-search-row feather-flame-manuscript-replace-row');
 		const repIcon = replaceRow.createSpan();
 		setIcon(repIcon, 'replace');
 
 		const replaceInput = replaceRow.createEl('input', {
 			cls: 'feather-flame-manuscript-search-input',
-			attr: { type: 'text', placeholder: 'Zastąp…', 'aria-label': 'Zastąp' },
+			attr: { type: 'text', placeholder: 'Replace…', 'aria-label': 'Replace' },
 		});
 		this.replaceInput = replaceInput;
 
 		const replaceBtn = replaceRow.createEl('button', {
 			cls: 'feather-flame-manuscript-search-btn',
-			attr: { 'aria-label': 'Zastąp to dopasowanie', title: 'Zastąp' },
+			attr: { 'aria-label': 'Replace current match', title: 'Replace' },
 		});
 		setIcon(replaceBtn, 'replace');
 		replaceBtn.addEventListener('click', () => this.replaceCurrent());
 
 		const replaceAllBtn = replaceRow.createEl('button', {
 			cls: 'feather-flame-manuscript-search-btn',
-			attr: { 'aria-label': 'Zastąp wszystkie wystąpienia', title: 'Zastąp wszystko' },
+			attr: { 'aria-label': 'Replace all matches', title: 'Replace all' },
 		});
 		setIcon(replaceAllBtn, 'check-check');
 		replaceAllBtn.addEventListener('click', () => this.replaceAll());
@@ -860,9 +861,9 @@ export class ManuscriptView {
 		const el = this.searchPanel?.querySelector('.feather-flame-manuscript-search-count') as HTMLElement | null;
 		if (!el) return;
 		if (this.searchMatchTotal === 0) {
-			el.setText(this.searchInput?.value ? 'Brak wyników' : '');
+			el.setText(this.searchInput?.value ? 'No results' : '');
 		} else {
-			el.setText(`${this.searchMatchIndex + 1} z ${this.searchMatchTotal}`);
+			el.setText(`${this.searchMatchIndex + 1} of ${this.searchMatchTotal}`);
 		}
 	}
 
@@ -979,7 +980,7 @@ export class ManuscriptView {
 			}
 		}
 
-		new Notice(`Zastąpiono ${totalReplaced} wystąpień`);
+		new Notice(`Replaced ${totalReplaced} ${plural(totalReplaced, 'occurrence')}`);
 		await new Promise(r => window.setTimeout(r, 300));
 		void this.runSearch();
 	}
@@ -1105,47 +1106,47 @@ export class ManuscriptView {
 	private updateStats(): void {
 		if (this.footerEl && !this.focusMode) {
 			this.footerEl.setText(
-				`${this.renderedSceneCount} scen · ${this.totalWordCount.toLocaleString()} słów`,
+				`${this.renderedSceneCount} ${plural(this.renderedSceneCount, 'scene')} · ${this.totalWordCount.toLocaleString()} ${plural(this.totalWordCount, 'word')}`,
 			);
 		}
 	}
 
-	// ── Topbar Controls (Umieszczane w feather-flame-topbar) ─────────────
+	// ── Topbar Controls (Placed in feather-flame-topbar) ─────────────────
 
 	buildTopbarControls(rightEl: HTMLElement): void {
 		rightEl.empty();
 
-		// 1. Wyszukiwanie i zamiana
+		// 1. Search and replace
 		const searchBtn = rightEl.createEl('button', {
 			cls: `feather-flame-topbar-mode-btn${this.searchOpen ? ' is-active' : ''}`,
-			attr: { 'aria-label': 'Wyszukaj i zamień w manuskrypcie' },
+			attr: { 'aria-label': 'Search and replace in manuscript' },
 		});
 		setIcon(searchBtn.createSpan(), 'search');
-		searchBtn.createSpan({ text: 'Szukaj' });
+		searchBtn.createSpan({ text: 'Search' });
 		searchBtn.addEventListener('click', () => {
 			this.toggleSearch();
 			this.onStateChange?.();
 		});
 
-		// 2. Tryb skupienia (Focus mode)
+		// 2. Focus mode
 		const focusBtn = rightEl.createEl('button', {
 			cls: `feather-flame-topbar-mode-btn${this.focusMode ? ' is-active' : ''}`,
-			attr: { 'aria-label': 'Tryb skupienia (Focus Mode)' },
+			attr: { 'aria-label': 'Focus mode' },
 		});
 		setIcon(focusBtn.createSpan(), 'glasses');
-		focusBtn.createSpan({ text: 'Skupienie' });
+		focusBtn.createSpan({ text: 'Focus' });
 		focusBtn.addEventListener('click', () => {
 			this.toggleFocusMode();
 			this.onStateChange?.();
 		});
 
-		// 3. Czysty tekst (Plain text)
+		// 3. Plain text
 		const plainBtn = rightEl.createEl('button', {
 			cls: `feather-flame-topbar-mode-btn${this.plainText ? ' is-active' : ''}`,
-			attr: { 'aria-label': 'Czysty tekst — usuwa formatowanie znaczników linków i tagów' },
+			attr: { 'aria-label': 'Plain text — hides link and tag formatting' },
 		});
 		setIcon(plainBtn.createSpan(), 'file-text');
-		plainBtn.createSpan({ text: 'Czysty tekst' });
+		plainBtn.createSpan({ text: 'Plain text' });
 		plainBtn.addEventListener('click', () => {
 			this.plainText = !this.plainText;
 			this.scrollArea?.classList.toggle('feather-flame-manuscript-plain', this.plainText);
@@ -1153,13 +1154,13 @@ export class ManuscriptView {
 			this.onStateChange?.();
 		});
 
-		// 4. Blokowanie linków (Lock links)
+		// 4. Lock links
 		const lockBtn = rightEl.createEl('button', {
 			cls: `feather-flame-topbar-mode-btn${this.lockLinks ? ' is-active' : ''}`,
-			attr: { 'aria-label': 'Zablokuj linki (kursor traktuje linki i tagi atomowo)' },
+			attr: { 'aria-label': 'Lock links (cursor treats links and tags atomically)' },
 		});
 		setIcon(lockBtn.createSpan(), this.lockLinks ? 'lock' : 'unlock');
-		lockBtn.createSpan({ text: 'Blokuj linki' });
+		lockBtn.createSpan({ text: 'Lock links' });
 		lockBtn.addEventListener('click', () => {
 			this.lockLinks = !this.lockLinks;
 			this.updateAtomicLinks();
@@ -1167,10 +1168,10 @@ export class ManuscriptView {
 			this.onStateChange?.();
 		});
 
-		// 5. Pasek formatowania
+		// 5. Formatting toolbar
 		const fmtBtn = rightEl.createEl('button', {
 			cls: `feather-flame-topbar-mode-btn${this.showFormattingToolbar ? ' is-active' : ''}`,
-			attr: { 'aria-label': 'Pokaż/ukryj pasek narzędzi formatowania tekstu' },
+			attr: { 'aria-label': 'Show/hide text formatting toolbar' },
 		});
 		setIcon(fmtBtn.createSpan(), 'type');
 		fmtBtn.createSpan({ text: 'Format' });
@@ -1185,7 +1186,7 @@ export class ManuscriptView {
 
 		rightEl.createDiv('feather-flame-topbar-separator');
 
-		// 6. Filtr Aktów
+		// 6. Act Filter
 		const allScenes = this.reader.getAllScenes(this.plugin);
 		const actsSet = new Set<string>();
 		for (const s of allScenes) {
@@ -1194,11 +1195,11 @@ export class ManuscriptView {
 		const sortedActs = Array.from(actsSet).sort(compareActChapter);
 
 		const actWrap = rightEl.createDiv('feather-flame-topbar-group');
-		actWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Akt:' });
+		actWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Act:' });
 		const actSelect = actWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 		actSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 
-		const optAllAct = actSelect.createEl('option', { text: 'Wszystkie', value: 'all' });
+		const optAllAct = actSelect.createEl('option', { text: 'All', value: 'all' });
 		if (this.filterAct === 'all') optAllAct.selected = true;
 
 		for (const act of sortedActs) {
@@ -1210,13 +1211,13 @@ export class ManuscriptView {
 			this.renderManuscriptContent();
 		});
 
-		// 7. Filtr Statusów
+		// 7. Status Filter
 		const statusWrap = rightEl.createDiv('feather-flame-topbar-group');
 		statusWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Status:' });
 		const statusSelect = statusWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 		statusSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 
-		const optAllStatus = statusSelect.createEl('option', { text: 'Wszystkie', value: 'all' });
+		const optAllStatus = statusSelect.createEl('option', { text: 'All', value: 'all' });
 		if (this.filterStatus === 'all') optAllStatus.selected = true;
 
 		for (const st of ['idea', 'outlined', 'draft', 'written', 'revised', 'final'] as SceneStatus[]) {
@@ -1231,16 +1232,16 @@ export class ManuscriptView {
 
 		rightEl.createDiv('feather-flame-topbar-separator');
 
-		// 8. Sortowanie
+		// 8. Sort
 		const sortWrap = rightEl.createDiv('feather-flame-topbar-group');
-		sortWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Kolejność:' });
+		sortWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Order:' });
 		const sortSelect = sortWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 		sortSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 
 		for (const [val, label] of [
-			['reading', 'Czytania'],
-			['chronological', 'Chronologiczna'],
-			['title', 'Tytuł'],
+			['reading', 'Reading'],
+			['chronological', 'Chronological'],
+			['title', 'Title'],
 		] as const) {
 			const opt = sortSelect.createEl('option', { text: label, value: val });
 			if (this.sortMode === val) opt.selected = true;
@@ -1252,16 +1253,16 @@ export class ManuscriptView {
 
 		rightEl.createDiv('feather-flame-topbar-separator');
 
-		// 9. Etykieta statystyk
+		// 9. Stats label
 		rightEl.createSpan({
 			cls: 'feather-flame-topbar-group-label feather-flame-manuscript-topbar-stats',
-			text: `${this.renderedSceneCount} scen · ${this.totalWordCount.toLocaleString()} słów`,
+			text: `${this.renderedSceneCount} ${plural(this.renderedSceneCount, 'scene')} · ${this.totalWordCount.toLocaleString()} ${plural(this.totalWordCount, 'word')}`,
 		});
 
-		// 10. Przycisk Odśwież
+		// 10. Refresh button
 		const refreshBtn = rightEl.createEl('button', {
 			cls: 'feather-flame-topbar-icon-btn',
-			attr: { 'aria-label': 'Odśwież manuskrypt' },
+			attr: { 'aria-label': 'Refresh manuscript' },
 		});
 		setIcon(refreshBtn, 'refresh-cw');
 		refreshBtn.addEventListener('click', () => {

@@ -8,6 +8,7 @@ import {
 	type GraphYMode,
 	type StoryBeat,
 } from '../../models/StoryGraph';
+import { plural } from '../../i18n';
 
 // ── Stałe układu SVG ─────────────────────────────────────────────────────────
 
@@ -157,16 +158,16 @@ export class StoryGraphView {
 
 	private buildChartCardHeader(card: HTMLElement): void {
 		const hdr = card.createDiv('sg-chart-card-header');
-		hdr.createDiv({ cls: 'sg-chart-card-title', text: 'Wykres fabuły' });
+		hdr.createDiv({ cls: 'sg-chart-card-title', text: 'Story Graph' });
 		const controls = hdr.createDiv('sg-chart-header-controls');
 		const modeWrap = controls.createDiv('sg-chart-mode-toggle');
 		for (const [value, label, icon] of [
-			['tension', 'Napięcie', 'flame'],
-			['pacing', 'Tempo', 'zap'],
+			['tension', 'Tension', 'flame'],
+			['pacing', 'Pacing', 'zap'],
 		] as const) {
 			const button = modeWrap.createEl('button', {
 				cls: `sg-chart-mode-btn${this.yMode === value ? ' is-active' : ''}`,
-				attr: { 'aria-label': `Wykres: ${label}` },
+				attr: { 'aria-label': `Chart: ${label}` },
 			});
 			setIcon(button.createSpan(), icon);
 			button.createSpan({ text: label });
@@ -182,7 +183,7 @@ export class StoryGraphView {
 
 		const filterBtn = controls.createEl('button', {
 			cls: 'feather-flame-topbar-btn sg-chart-filter-btn',
-			attr: { 'aria-label': 'Filtry i warstwy wykresu' },
+			attr: { 'aria-label': 'Chart filters and layers' },
 		});
 		setIcon(filterBtn.createSpan(), 'sliders-horizontal');
 		const badge = filterBtn.createSpan({ cls: 'sg-filter-badge' });
@@ -193,26 +194,26 @@ export class StoryGraphView {
 		filterBtn.addEventListener('click', () => this.toggleFilterPanel());
 	}
 
-	// ── Panel Połączenia ────────────────────────────────────────────
+	// ── Connections Panel ───────────────────────────────────────────
 
 	private async buildConnectionsPanel(panel: HTMLElement): Promise<void> {
 		panel.empty();
 		const hdr = panel.createDiv('sg-panel-header');
 		const titleGroup = hdr.createDiv('sg-panel-title-group');
-		titleGroup.createDiv({ cls: 'sg-panel-title', text: 'Połączenia' });
-		titleGroup.createDiv({ cls: 'sg-panel-subtitle', text: 'Wątki i relacje między postaciami' });
+		titleGroup.createDiv({ cls: 'sg-panel-title', text: 'Connections' });
+		titleGroup.createDiv({ cls: 'sg-panel-subtitle', text: 'Threads and character relationships' });
 
 		const connections = await this.scanConnections();
-		// Panel mógł zostać przebudowany podczas asynchronicznego odczytu plików.
+		// Panel could be rebuilt during async file reads.
 		if (!panel.isConnected) return;
 
 		const count = connections.length;
-		const badgeText = `${count} wątk${count === 1 ? 'i' : count < 5 ? 'i' : 'ów'}`;
+		const badgeText = `${count} ${plural(count, 'subplot')}`;
 		hdr.createDiv({ cls: 'sg-panel-badge', text: badgeText });
 
 		const list = panel.createDiv('sg-panel-list');
 		if (connections.length === 0) {
-			list.createDiv({ cls: 'sg-conn-empty', text: 'Brak połączeń w plikach projektu.' });
+			list.createDiv({ cls: 'sg-conn-empty', text: 'No connections in project files.' });
 			return;
 		}
 		for (const conn of connections) {
@@ -304,14 +305,14 @@ export class StoryGraphView {
 		panel.empty();
 		const hdr = panel.createDiv('sg-panel-header');
 		const titleGroup = hdr.createDiv('sg-panel-title-group');
-		titleGroup.createDiv({ cls: 'sg-panel-title', text: 'Wątki' });
-		titleGroup.createDiv({ cls: 'sg-panel-subtitle', text: 'Kliknij, aby pokazać lub ukryć na wykresie' });
+		titleGroup.createDiv({ cls: 'sg-panel-title', text: 'Subplots' });
+		titleGroup.createDiv({ cls: 'sg-panel-subtitle', text: 'Click to show or hide on the chart' });
 
 		const lines = this.data?.subplotLines ?? [];
 		hdr.createDiv({ cls: 'sg-panel-badge', text: String(lines.length) });
 		const list = panel.createDiv('sg-panel-list sg-subplot-list');
 		if (lines.length === 0) {
-			list.createDiv({ cls: 'sg-subplot-empty', text: 'Brak wątków przypisanych do scen.' });
+			list.createDiv({ cls: 'sg-subplot-empty', text: 'No subplots assigned to scenes.' });
 			return;
 		}
 
@@ -343,23 +344,23 @@ export class StoryGraphView {
 		if (!scene) {
 			const empty = this.scenePanelEl.createDiv('sg-scene-panel-empty');
 			empty.createDiv({ text: '⊙' }).style.fontSize = '24px';
-			empty.createDiv({ text: 'Wybierz scenę z wykresu' });
+			empty.createDiv({ text: 'Select a scene from the chart' });
 			return;
 		}
 
-		// Nagłówek: SCENA • ROZDZIAŁ X + badge statusu
+		// Header: SCENE • CHAPTER X + status badge
 		const hdr = this.scenePanelEl.createDiv('sg-scene-panel-header');
 		const chStr = scene.chapter !== undefined && scene.chapter !== ''
-			? ` • ROZDZIAŁ ${scene.chapter}` : '';
-		hdr.createDiv({ cls: 'sg-scene-panel-type', text: `SCENA${chStr}` });
+			? ` • CHAPTER ${scene.chapter}` : '';
+		hdr.createDiv({ cls: 'sg-scene-panel-type', text: `SCENE${chStr}` });
 		const statusText = (scene.status ?? 'WORKING').toUpperCase();
 		const statusBadge = hdr.createDiv('sg-tooltip-status-badge');
 		statusBadge.createSpan({ cls: 'sg-tooltip-status-label', text: statusText });
 
-		// Tytuł
+		// Title
 		this.scenePanelEl.createDiv({ cls: 'sg-scene-panel-title', text: scene.title });
 
-		// Tagi
+		// Tags
 		const tagsRow = this.scenePanelEl.createDiv('sg-scene-panel-tags');
 		if (scene.beat?.title) {
 			tagsRow.createDiv({ cls: 'sg-scene-panel-tag', text: scene.beat.title });
@@ -368,10 +369,10 @@ export class StoryGraphView {
 			tagsRow.createDiv({ cls: 'sg-scene-panel-tag is-subplot', text: sp });
 		}
 		const actNum = scene.act ?? scene.beat?.act ?? 1;
-		tagsRow.createDiv({ cls: 'sg-scene-panel-tag is-act', text: `Akt ${actNum}` });
+		tagsRow.createDiv({ cls: 'sg-scene-panel-tag is-act', text: `Act ${actNum}` });
 
-		// Streszczenie
-		const synopsisText = scene.synopsis || (scene.beat ? `Scena w ramach beata ${scene.beat.title}.` : 'Brak opisu sceny.');
+		// Synopsis
+		const synopsisText = scene.synopsis || (scene.beat ? `Scene under beat ${scene.beat.title}.` : 'No scene synopsis.');
 		this.scenePanelEl.createDiv({ cls: 'sg-scene-panel-synopsis', text: synopsisText });
 
 		// Metadane z pliku (Role, Created, Modified, Words)
@@ -402,7 +403,7 @@ export class StoryGraphView {
 		// Przycisk Add Property
 		const openButton = this.scenePanelEl.createEl('button', { cls: 'sg-scene-panel-open-btn' });
 		setIcon(openButton.createSpan(), 'file-text');
-		openButton.createSpan({ text: 'Otwórz scenę' });
+		openButton.createSpan({ text: 'Open scene' });
 		openButton.addEventListener('click', () => {
 			if (scene.filePath) this.openFile(scene.filePath);
 		});
@@ -424,24 +425,24 @@ export class StoryGraphView {
 
 		this.scenePanelEl.createDiv({ cls: 'sg-scene-panel-title', text: beat.title });
 		const tags = this.scenePanelEl.createDiv('sg-scene-panel-tags');
-		tags.createDiv({ cls: 'sg-scene-panel-tag is-act', text: `Akt ${beat.act}` });
-		tags.createDiv({ cls: 'sg-scene-panel-tag', text: `${sceneCount} ${sceneCount === 1 ? 'scena' : 'scen'}` });
+		tags.createDiv({ cls: 'sg-scene-panel-tag is-act', text: `Act ${beat.act}` });
+		tags.createDiv({ cls: 'sg-scene-panel-tag', text: `${sceneCount} ${plural(sceneCount, 'scene')}` });
 		if (beat.model) tags.createDiv({ cls: 'sg-scene-panel-tag is-subplot', text: beat.model });
 
 		this.scenePanelEl.createDiv({
 			cls: 'sg-scene-panel-synopsis',
-			text: beat.synopsis || 'Brak opisu beatu.',
+			text: beat.synopsis || 'No beat synopsis.',
 		});
 
 		const meta = this.scenePanelEl.createDiv('sg-scene-panel-meta');
-		this.addMetaRow(meta, 'flame', 'Napięcie', `${beat.storyTension}/10`, true);
-		this.addMetaRow(meta, 'zap', 'Tempo', `${beat.storyPacing}/10`, true);
-		this.addMetaRow(meta, 'list-ordered', 'Kolejność', String(beat.order), true);
-		if (beat.range) this.addMetaRow(meta, 'move-horizontal', 'Zakres', beat.range, true);
+		this.addMetaRow(meta, 'flame', 'Tension', `${beat.storyTension}/10`, true);
+		this.addMetaRow(meta, 'zap', 'Pacing', `${beat.storyPacing}/10`, true);
+		this.addMetaRow(meta, 'list-ordered', 'Order', String(beat.order), true);
+		if (beat.range) this.addMetaRow(meta, 'move-horizontal', 'Range', beat.range, true);
 
 		const openButton = this.scenePanelEl.createEl('button', { cls: 'sg-scene-panel-add-prop' });
 		setIcon(openButton.createSpan(), 'file-text');
-		openButton.createSpan({ text: 'Otwórz beat' });
+		openButton.createSpan({ text: 'Open beat' });
 		openButton.addEventListener('click', () => this.openFile(beat.filePath));
 
 	}
@@ -463,7 +464,7 @@ export class StoryGraphView {
 
 	private formatRelativeTime(mtime: number): string {
 		const diffSec = Math.floor((Date.now() - mtime) / 1000);
-		if (diffSec < 60) return 'przed chwilą';
+		if (diffSec < 60) return 'just now';
 		const diffMin = Math.floor(diffSec / 60);
 		if (diffMin < 60) return `${diffMin} min ago`;
 		const diffHours = Math.floor(diffMin / 60);
@@ -563,12 +564,12 @@ export class StoryGraphView {
 
 		// Status section
 		const layerHeader = panel.createDiv('sg-filter-section-header');
-		layerHeader.textContent = 'Warstwy wykresu';
+		layerHeader.textContent = 'Chart layers';
 		const layerDefs: Array<{ key: LayerFlag; label: string; icon: string }> = [
-			{ key: 'bars', label: 'Sceny', icon: 'layout-grid' },
-			{ key: 'storyLine', label: 'Fabuła', icon: 'activity' },
-			{ key: 'subplots', label: 'Subploty', icon: 'git-branch' },
-			{ key: 'nodes', label: 'Węzły', icon: 'circle-dot' },
+			{ key: 'bars', label: 'Scenes', icon: 'layout-grid' },
+			{ key: 'storyLine', label: 'Story arc', icon: 'activity' },
+			{ key: 'subplots', label: 'Subplots', icon: 'git-branch' },
+			{ key: 'nodes', label: 'Nodes', icon: 'circle-dot' },
 		];
 		for (const def of layerDefs) {
 			const option = panel.createDiv('sg-filter-option sg-filter-layer-option');
@@ -585,7 +586,7 @@ export class StoryGraphView {
 		}
 		panel.createDiv('sg-filter-section-divider');
 		const statusHeader = panel.createDiv('sg-filter-section-header');
-		statusHeader.textContent = 'Filtruj sceny';
+		statusHeader.textContent = 'Filter scenes';
 
 		const statusOptions = ['Todo', 'Working', 'Complete'];
 		for (const status of statusOptions) {
@@ -607,7 +608,7 @@ export class StoryGraphView {
 		if (this.activeFilters.size > 0) {
 			panel.createDiv('sg-filter-section-divider');
 			const clearBtn = panel.createDiv('sg-filter-clear');
-			clearBtn.textContent = 'Wyczyść filtry';
+			clearBtn.textContent = 'Clear filters';
 			clearBtn.addEventListener('click', () => {
 				this.activeFilters.clear();
 				this.updateFilterButtonBadge();
@@ -663,7 +664,7 @@ export class StoryGraphView {
 		const project = this.plugin.projectManager.getActiveProject();
 		if (!project?.rootFolder) return;
 
-		const title = await this.promptUser('Nowy Story Beat', 'Podaj nazwę beata (np. The Hook)');
+		const title = await this.promptUser('New Story Beat', 'Enter beat name (e.g. The Hook)');
 		if (!title) return;
 
 		const root = project.rootFolder.replace(/\\/g, '/').replace(/\/$/, '');
@@ -699,7 +700,7 @@ export class StoryGraphView {
 			this.render();
 			void this.plugin.app.workspace.getLeaf('tab').openFile(file);
 		} catch (err) {
-			console.error('Błąd tworzenia beata:', err);
+			console.error('Error creating beat:', err);
 		}
 	}
 
@@ -720,14 +721,14 @@ export class StoryGraphView {
 				input.focus();
 
 				const btnRow = contentEl.createDiv({ cls: 'feather-flame-modal-btn-row' });
-				const cancelBtn = btnRow.createEl('button', { text: 'Anuluj', cls: 'feather-flame-modal-btn' });
+				const cancelBtn = btnRow.createEl('button', { text: 'Cancel', cls: 'feather-flame-modal-btn' });
 				cancelBtn.addEventListener('click', () => {
 					modal.close();
 					resolve(null);
 				});
 
 				const submitBtn = btnRow.createEl('button', {
-					text: 'Utwórz',
+					text: 'Create',
 					cls: 'feather-flame-modal-btn feather-flame-modal-btn-primary',
 				});
 				const doSubmit = () => {
@@ -1081,7 +1082,7 @@ export class StoryGraphView {
 				'letter-spacing': '1px',
 				opacity: '0.9',
 			});
-			label.textContent = `AKT ${act}`;
+			label.textContent = `ACT ${act}`;
 		}
 	}
 
@@ -1366,10 +1367,10 @@ export class StoryGraphView {
 	private formatBeatSceneRange(seg: BeatSegment): string {
 		if (seg.scenes.length === 0) return '';
 		const orders = seg.scenes.map(s => s.order).filter(n => Number.isFinite(n));
-		if (orders.length === 0) return `${seg.scenes.length} scen`;
+		if (orders.length === 0) return `${seg.scenes.length} ${plural(seg.scenes.length, 'scene')}`;
 		const min = Math.min(...orders);
 		const max = Math.max(...orders);
-		return min === max ? `Scena ${min}` : `Sceny ${min}–${max}`;
+		return min === max ? `Scene ${min}` : `Scenes ${min}–${max}`;
 	}
 
 	private syncBeatLabelActiveState(): void {
@@ -1532,7 +1533,7 @@ export class StoryGraphView {
 		}
 
 		// Tytuł osi Y — pionowy, uppercase, letter-spacing
-		const yAxisTitle = this.yMode === 'tension' ? 'Napięcie' : 'Tempo';
+		const yAxisTitle = this.yMode === 'tension' ? 'Tension' : 'Pacing';
 		const midY = MARGIN.top + H / 2;
 		const yTitle = this.svgAppend(g, 'text', {
 			x: '16',
@@ -1640,7 +1641,7 @@ export class StoryGraphView {
 		stripe.style.background = subplotColor || 'var(--background-modifier-border-hover)';
 
 		const body = card.createDiv('sg-scene-card-body');
-		const beatTxt = isOrphaned ? 'Bez beata' : (scene.beat?.title ?? scene.beatTitle ?? '');
+		const beatTxt = isOrphaned ? 'No beat' : (scene.beat?.title ?? scene.beatTitle ?? '');
 		if (beatTxt) body.createDiv({ cls: 'sg-scene-card-beat', text: beatTxt });
 
 		body.createDiv({ cls: 'sg-scene-card-title', text: scene.title });
@@ -1648,7 +1649,7 @@ export class StoryGraphView {
 		const povParts: string[] = [];
 		if (scene.pov) povParts.push(scene.pov);
 		if (scene.chapter !== undefined && scene.chapter !== '') {
-			povParts.push(`Rozdz. ${scene.chapter}`);
+			povParts.push(`Ch. ${scene.chapter}`);
 		}
 		if (povParts.length > 0) {
 			body.createDiv({ cls: 'sg-scene-card-pov', text: povParts.join(' · ') });
@@ -1740,14 +1741,14 @@ export class StoryGraphView {
 		this.tooltipEl.empty();
 		this.tooltipEl.style.display = 'flex';
 
-		const chStr = scene.chapter !== undefined && scene.chapter !== '' ? `Rozdział ${scene.chapter}: ` : '';
+		const chStr = scene.chapter !== undefined && scene.chapter !== '' ? `Chapter ${scene.chapter}: ` : '';
 		this.tooltipEl.createDiv({ cls: 'sg-tooltip-title', text: `${chStr}${scene.title}` });
 
 		const subParts: string[] = [];
 		if (scene.beat?.title) subParts.push(scene.beat.title);
 		if (subplotName) subParts.push(subplotName);
-		if (scene.yInterp !== undefined) subParts.push(`Napięcie ${scene.yInterp.toFixed(1)}/10`);
-		else if (scene.subplotTension !== undefined) subParts.push(`Napięcie ${scene.subplotTension}/10`);
+		if (scene.yInterp !== undefined) subParts.push(`Tension ${scene.yInterp.toFixed(1)}/10`);
+		else if (scene.subplotTension !== undefined) subParts.push(`Tension ${scene.subplotTension}/10`);
 
 		if (subParts.length > 0) {
 			this.tooltipEl.createDiv({ cls: 'sg-tooltip-sub', text: subParts.join(' • ') });
@@ -1764,7 +1765,7 @@ export class StoryGraphView {
 		this.tooltipEl.createDiv({ cls: 'sg-tooltip-title', text: `Story Beat: ${seg.beat.title}` });
 		this.tooltipEl.createDiv({
 			cls: 'sg-tooltip-sub',
-			text: `Akt ${seg.act} • Napięcie ${seg.beat.storyTension}/10 • Tempo ${seg.beat.storyPacing}/10 (${seg.scenes.length} scen)`,
+			text: `Act ${seg.act} • Tension ${seg.beat.storyTension}/10 • Pacing ${seg.beat.storyPacing}/10 (${seg.scenes.length} ${plural(seg.scenes.length, 'scene')})`,
 		});
 
 		this.positionTooltip(e, cx, cy);
@@ -1945,15 +1946,15 @@ export class StoryGraphView {
 	private renderEmpty(wrap: HTMLElement): void {
 		const ph = wrap.createDiv('feather-flame-placeholder');
 		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'git-branch');
-		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Story Graph — brak danych' });
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Story Graph — no data' });
 		ph.createEl('p', {
 			cls: 'feather-flame-placeholder-subtitle',
-			text: 'Dodaj pliki beatów lub scen do projektu. Pliki mogą zawierać dowolne częściowe informacje frontmatteru.',
+			text: 'Add beat or scene files to the project. Files can have any partial frontmatter metadata.',
 		});
 
 		const btn = ph.createEl('button', {
 			cls: 'feather-flame-topbar-btn-primary',
-			text: '+ Dodaj pierwszy Story Beat',
+			text: '+ Add first Story Beat',
 		});
 		btn.style.marginTop = '16px';
 		btn.addEventListener('click', () => {

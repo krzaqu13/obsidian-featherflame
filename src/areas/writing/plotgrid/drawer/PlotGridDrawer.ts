@@ -26,7 +26,7 @@ export interface PlotGridDrawerCallbacks {
 	onClose: () => void;
 	onModeChange: (mode: 'cell' | 'column') => void;
 	onOpenFile: (path: string) => void;
-	/** Widoczne poza zakładką PlotGrid — tam mają realne zastosowanie. */
+	/** Visible outside the PlotGrid tab — where they have a real effect. */
 	onShowInPlotGrid?: (colId?: string, beatFilePath?: string) => void;
 	onShowBeat?: (beatFilePath: string) => void;
 	onAddEntry?: (beatFilePath: string, key: string, value: string) => Promise<void>;
@@ -40,8 +40,6 @@ export interface PlotGridDrawerCallbacks {
 		type: EditableFieldType,
 	) => Promise<void>;
 	onMapFields?: () => void;
-	onFixStructure?: () => void;
-	onNormalizeFrontmatterKeys?: (source: string) => void;
 	onMoveUnassignedEntries?: (colId: string) => void;
 	onLinkSecretBeats?: (secretId: string) => void;
 	onOpenDecision?: (decisionId: string) => void;
@@ -50,7 +48,7 @@ export interface PlotGridDrawerCallbacks {
 }
 
 export interface PlotGridDrawerOptions {
-	/** Ukrywa przełącznik Komórka/Kolumna — przydatne w popupach */
+	/** Hides the Cell/Column toggle — useful in popups. */
 	hideModeToggle?: boolean;
 }
 
@@ -65,7 +63,7 @@ export function renderPlotGridDrawer(
 		cls: `ff-pg-drawer${state.drawerOpen ? ' is-open' : ''}${options?.hideModeToggle ? ' ff-pg-drawer-no-toggle' : ''}`,
 	});
 
-	// --- Nagłówek Drawera: wyłącznie przełącznik Komórka / Kolumna ---
+	// --- Drawer header: Cell / Column switcher only ---
 	const sel = state.selection;
 	const showModeToggle = !options?.hideModeToggle && (sel?.kind === 'cell' || sel?.kind === 'column');
 	if (showModeToggle) {
@@ -73,24 +71,24 @@ export function renderPlotGridDrawer(
 		const toggleGroup = head.createDiv('ff-pg-drawer-mode-toggle');
 		const cellBtn = toggleGroup.createEl('button', {
 			cls: `ff-pg-mode-btn${state.drawerMode === 'cell' ? ' is-active' : ''}`,
-			text: 'Komórka',
+			text: 'Cell',
 			attr: { type: 'button' },
 		});
 		cellBtn.addEventListener('click', () => callbacks.onModeChange('cell'));
 
 		const colBtn = toggleGroup.createEl('button', {
 			cls: `ff-pg-mode-btn${state.drawerMode === 'column' ? ' is-active' : ''}`,
-			text: 'Kolumna',
+			text: 'Column',
 			attr: { type: 'button' },
 		});
 		colBtn.addEventListener('click', () => callbacks.onModeChange('column'));
 	}
 
-	// --- Ciało Drawera (przewijana zawartość) ---
+	// --- Drawer body (scrollable content) ---
 	const body = drawer.createDiv('ff-pg-drawer-body');
 
 	if (!sel) {
-		body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Wybierz element, aby zobaczyć szczegóły.' });
+		body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Select an item to see details.' });
 		return drawer;
 	}
 
@@ -106,7 +104,7 @@ export function renderPlotGridDrawer(
 		if (state.drawerMode === 'column') {
 			renderColumnContent(body, state, sel.colId, 'sub' in sel ? sel.sub : undefined, callbacks);
 		} else {
-			// Tryb 'cell' (Komórka)
+			// Cell mode
 			let cellSel: {
 				kind: 'cell';
 				beatFilePath: string;
@@ -138,7 +136,7 @@ export function renderPlotGridDrawer(
 			if (cellSel) {
 				renderCellContent(body, state, cellSel, callbacks);
 			} else {
-				body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Wybierz komórkę, aby zobaczyć szczegóły.' });
+				body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Select a cell to see details.' });
 			}
 		}
 	}
@@ -147,7 +145,7 @@ export function renderPlotGridDrawer(
 }
 
 // ---------------------------------------------------------------------------
-// 1. Tryb Komórka
+// 1. Cell Mode
 // ---------------------------------------------------------------------------
 
 function renderCellContent(
@@ -164,7 +162,7 @@ function renderCellContent(
 	const canonicalKey = cellKey(col.source.id, sel.sub, sel.colType);
 
 	const groups: EntryGroupSpec[] = [{
-		title: 'WPISY',
+		title: 'ENTRIES',
 		items: [{
 			filePath: beat.filePath,
 			key: canonicalKey,
@@ -173,15 +171,15 @@ function renderCellContent(
 		}],
 	}];
 	renderEntryGroups(body, groups, callbacks, {
-		emptyText: 'Brak wpisu w tej komórce',
+		emptyText: 'No entry in this cell',
 		addTarget: { filePath: beat.filePath, key: canonicalKey },
 	});
 
-	// Przyciski akcji na dole
+	// Action buttons at bottom
 	const actions = body.createDiv('ff-pg-drawer-actions');
 	const openBeatBtn = actions.createEl('button', {
 		cls: 'ff-pg-action-btn',
-		text: 'Otwórz plik beatu',
+		text: 'Open beat file',
 		attr: { type: 'button' },
 	});
 	openBeatBtn.addEventListener('click', () => callbacks.onOpenFile(beat.filePath));
@@ -189,7 +187,7 @@ function renderCellContent(
 	if (col.source.filePath) {
 		const openColBtn = actions.createEl('button', {
 			cls: 'ff-pg-action-btn',
-			text: `Otwórz plik ${col.type}`,
+			text: `Open ${col.type} file`,
 			attr: { type: 'button' },
 		});
 		openColBtn.addEventListener('click', () => callbacks.onOpenFile(col.source.filePath));
@@ -197,7 +195,7 @@ function renderCellContent(
 }
 
 // ---------------------------------------------------------------------------
-// 2. Tryb Kolumna (cała kolumna lub konkretna podkolumna)
+// 2. Column Mode (whole column or specific subcolumn)
 // ---------------------------------------------------------------------------
 
 function renderColumnContent(
@@ -211,12 +209,12 @@ function renderColumnContent(
 	if (!col) return;
 
 	const source = col.source as any;
-	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: source.nazwa });
+	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: source.name });
 	const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
 	const leaves = col.leaves.length > 0 ? col.leaves : [null];
 	const subsToCheck = sub !== undefined ? [sub] : leaves;
 
-	// Mały, jednolinijkowy licznik: beaty z wpisem / wszystkie beaty.
+	// Compact one-line counter: beats with entry / total beats.
 	const filledBeats = state.data.beats.filter(b =>
 		subsToCheck.some(s => cellValue(b, col.source.id, s, colType).length > 0),
 	).length;
@@ -225,17 +223,17 @@ function renderColumnContent(
 		text: `${filledBeats}/${state.data.beats.length}`,
 	});
 
-	// Sekcja: DEFINICJA KOLUMNY — pola edytowalne w wyglądzie ff-pg-def-kv-box
+	// Section: COLUMN DEFINITION — editable fields in ff-pg-def-kv-box style
 	const defSection = body.createDiv('ff-pg-drawer-section');
 	if (col.type === 'Arc') {
 		defSection.createDiv({
 			cls: 'ff-pg-drawer-section-title',
-			text: `DEFINICJA KOLUMNY (ARC: ${source.nazwa.toUpperCase()})`,
+			text: `COLUMN DEFINITION (ARC: ${source.name.toUpperCase()})`,
 		});
 	} else if (col.type === 'Subplot') {
-		defSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'DEFINICJA KOLUMNY (SUBPLOT)' });
+		defSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'COLUMN DEFINITION (SUBPLOT)' });
 	} else {
-		defSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'DEFINICJA KOLUMNY' });
+		defSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'COLUMN DEFINITION' });
 	}
 
 	const fieldCb = { onSaveField: callbacks.onSaveField };
@@ -264,21 +262,21 @@ function renderColumnContent(
 			}
 		}
 		specs.push({
-			label: 'podkolumna_domyslna',
-			fmKey: 'podkolumna_domyslna',
+			label: 'default_subcolumn',
+			fmKey: 'default_subcolumn',
 			value: defaultSubcolumnSlugFor(col.source) ?? '',
 		});
 		renderEditableFieldBox(defSection, source.filePath, specs, fieldCb, { className: 'is-definition' });
 	} else if (col.type === 'Subplot') {
 		renderEditableFieldBox(defSection, source.filePath, [{
-			label: 'opis',
-			fmKey: 'opis',
+			label: 'description',
+			fmKey: 'description',
 			value: source.description,
 			type: 'textarea',
 			readOnly: !source.filePath,
 		}, {
-			label: 'podkolumna_domyslna',
-			fmKey: 'podkolumna_domyslna',
+			label: 'default_subcolumn',
+			fmKey: 'default_subcolumn',
 			value: defaultSubcolumnSlugFor(col.source) ?? '',
 		}], fieldCb, { className: 'is-definition' });
 	} else {
@@ -288,8 +286,8 @@ function renderColumnContent(
 			value: source.id,
 			readOnly: true,
 		}, {
-			label: 'podkolumna_domyslna',
-			fmKey: 'podkolumna_domyslna',
+			label: 'default_subcolumn',
+			fmKey: 'default_subcolumn',
 			value: defaultSubcolumnSlugFor(col.source) ?? '',
 		}], fieldCb, { className: 'is-definition' });
 	}
@@ -301,21 +299,21 @@ function renderColumnContent(
 	if (col.hasSubcolumns && unassignedEntryCount > 0 && callbacks.onMoveUnassignedEntries) {
 		const moveButton = body.createEl('button', {
 			cls: 'ff-pg-action-btn mod-cta',
-			text: `Przenieś wszystkie do podkolumny… (${unassignedEntryCount})`,
+			text: `Move all to subcolumn… (${unassignedEntryCount})`,
 			attr: { type: 'button' },
 		});
 		moveButton.addEventListener('click', () => callbacks.onMoveUnassignedEntries?.(col.source.id));
 	}
 
-	// Sekcja: WPISY W ZAKRESIE (kolumna lub podkolumna)
+	// Section: ENTRIES IN SCOPE (column or subcolumn)
 	const subTitleLabel = sub === null
-		? (col.hasSubcolumns ? '(bez podkolumny)' : source.nazwa)
+		? (col.hasSubcolumns ? '(no subcolumn)' : source.name)
 		: sub !== undefined
 			? (subcolumnLabelFor(col.source, sub) ?? sub)
 			: undefined;
 	const rangeTitle = sub === undefined
-		? 'WPISY W ZAKRESIE (CAŁA KOLUMNA)'
-		: `WPISY W ZAKRESIE (${String(subTitleLabel).toUpperCase()})`;
+		? 'ENTRIES IN SCOPE (WHOLE COLUMN)'
+		: `ENTRIES IN SCOPE (${String(subTitleLabel).toUpperCase()})`;
 	const rangeSection = body.createDiv('ff-pg-drawer-section');
 	const rangeTitleEl = rangeSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: rangeTitle });
 	const rangeGroups: EntryGroupSpec[] = [];
@@ -325,7 +323,7 @@ function renderColumnContent(
 			const values = cellValue(beat, col.source.id, s, colType);
 			if (values.length > 0) {
 				items.push({
-					label: s ? (subcolumnLabelFor(col.source, s) ?? s) : (col.hasSubcolumns ? '(bez podkolumny)' : undefined),
+					label: s ? (subcolumnLabelFor(col.source, s) ?? s) : (col.hasSubcolumns ? '(no subcolumn)' : undefined),
 					filePath: beat.filePath,
 					key: cellKey(col.source.id, s, colType),
 					values,
@@ -343,7 +341,7 @@ function renderColumnContent(
 	const firstRangeBeat = state.data.beats[0];
 	renderEntryGroups(rangeSection, rangeGroups, callbacks, {
 		headerEl: rangeTitleEl,
-		emptyText: 'Brak wpisów w tym zakresie',
+		emptyText: 'No entries in this scope',
 		addTarget: firstRangeBeat
 			? {
 				filePath: firstRangeBeat.filePath,
@@ -356,34 +354,34 @@ function renderColumnContent(
 			: undefined,
 	});
 
-	// Sekcja: WALIDACJE
+	// Section: VALIDATIONS
 	const valSection = body.createDiv('ff-pg-drawer-section');
-	valSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'WALIDACJE' });
+	valSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'VALIDATIONS' });
 	const valBox = valSection.createDiv('ff-pg-val-box');
 	const issues = state.data.validation.issues.filter(i =>
 		i.title.toLowerCase().includes(source.id.toLowerCase()) ||
 		i.detail.toLowerCase().includes(source.id.toLowerCase()) ||
-		i.title.toLowerCase().includes(source.nazwa.toLowerCase())
+		i.title.toLowerCase().includes(source.name.toLowerCase())
 	);
 	if (issues.length > 0) {
 		for (const iss of issues) {
 			valBox.createDiv({ cls: 'ff-pg-val-item is-warn', text: `${iss.title}: ${iss.detail}` });
 		}
 	} else if (col.type === 'Arc' && !source.truth) {
-		valBox.createDiv({ cls: 'ff-pg-val-item is-warn', text: 'truth jeszcze niezdefiniowane' });
+		valBox.createDiv({ cls: 'ff-pg-val-item is-warn', text: 'truth not defined yet' });
 	} else {
-		valBox.createDiv({ cls: 'ff-pg-val-item is-ok', text: 'Wszystkie reguły spełnione' });
+		valBox.createDiv({ cls: 'ff-pg-val-item is-ok', text: 'All rules pass' });
 	}
-	valBox.createDiv({ cls: 'ff-pg-val-item is-ok', text: 'id jest unikalne w książce' });
+	valBox.createDiv({ cls: 'ff-pg-val-item is-ok', text: 'id is unique in the book' });
 
-	// Sekcja: SCENY Z TYM WĄTKIEM
+	// Section: SCENES WITH THIS SUBPLOT
 	const relatedScenes = state.data.scenes.filter(s => {
 		const subs = s.subplots ?? [];
-		return subs.some(sp => sp.toLowerCase() === source.nazwa.toLowerCase() || sp.toLowerCase() === source.id.toLowerCase());
+		return subs.some(sp => sp.toLowerCase() === source.name.toLowerCase() || sp.toLowerCase() === source.id.toLowerCase());
 	});
 	if (relatedScenes.length > 0) {
 		const scSection = body.createDiv('ff-pg-drawer-section');
-		scSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'SCENY Z TYM WĄTKIEM' });
+		scSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'SCENES WITH THIS SUBPLOT' });
 		const scList = scSection.createDiv('ff-pg-related-scene-list');
 		for (const sc of relatedScenes) {
 			const scItem = scList.createEl('button', {
@@ -395,12 +393,12 @@ function renderColumnContent(
 		}
 	}
 
-	// Przyciski akcji
+	// Action buttons
 	const actions = body.createDiv('ff-pg-drawer-actions');
 	if (source.filePath) {
 		const openFileBtn = actions.createEl('button', {
 			cls: 'ff-pg-action-btn',
-			text: `Otwórz plik ${col.type}`,
+			text: `Open ${col.type} file`,
 			attr: { type: 'button' },
 		});
 		openFileBtn.addEventListener('click', () => callbacks.onOpenFile(source.filePath));
@@ -408,7 +406,7 @@ function renderColumnContent(
 }
 
 // ---------------------------------------------------------------------------
-// 3. Inspektor Beatu
+// 3. Beat Inspector
 // ---------------------------------------------------------------------------
 
 function renderBeatContent(
@@ -423,18 +421,18 @@ function renderBeatContent(
 	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: beat.name });
 	const beatConfidence = parseEntryConfidence(beat.status);
 	const subinfo = [
-		`Akt ${beat.act}`,
+		`Act ${beat.act}`,
 		beat.range ? `Range ${beat.range}` : null,
 		`Order ${beat.order}`,
 		beatConfidence ? ENTRY_CONFIDENCE_LABELS[beatConfidence] : null,
 	].filter(Boolean).join(' · ');
 	body.createDiv({ cls: 'ff-pg-drawer-subinfo', text: subinfo });
 
-	// ATRYBUTY — dane frontmattera w wyglądzie definicji kolumny, z edycją wartości
+	// ATTRIBUTES — frontmatter data in column definition layout, editable in place
 	const fmSection = body.createDiv('ff-pg-drawer-section');
-	fmSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ATRYBUTY' });
+	fmSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ATTRIBUTES' });
 	const fieldCb = { onSaveField: callbacks.onSaveField };
-	// Class i Order są ustawiane przez aplikację — nie są wystawione do edycji.
+	// Class and Order are managed by the app — not exposed for editing.
 	const fields: EditableFieldSpec[] = [
 		{ label: 'Act', fmKey: 'Act', value: beat.act, type: 'number' },
 		{ label: 'Range', fmKey: 'Range', value: beat.range },
@@ -457,11 +455,11 @@ function renderBeatContent(
 	if (extraEntries.length > 0) {
 		const extraSection = body.createDiv('ff-pg-drawer-section');
 		const extraHead = extraSection.createDiv('ff-pg-drawer-section-head');
-		extraHead.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'POZOSTAŁE POLA PLIKU' });
+		extraHead.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'OTHER FILE FIELDS' });
 		if (callbacks.onMapFields) {
 			const mapBtn = extraHead.createEl('button', {
 				cls: 'ff-pg-action-btn',
-				text: 'Mapuj pola…',
+				text: 'Map fields…',
 				attr: { type: 'button' },
 			});
 			mapBtn.addEventListener('click', () => callbacks.onMapFields!());
@@ -475,9 +473,9 @@ function renderBeatContent(
 		renderEditableFieldBox(extraSection, beat.filePath, extraSpecs, fieldCb, { className: 'is-attributes' });
 	}
 
-	// WPISY W WIERSZU — wszystkie wpisy beatu pogrupowane wg kolumn/podkolumn
+	// ROW ENTRIES — all beat entries grouped by column/subcolumn
 	const entriesSection = body.createDiv('ff-pg-drawer-section');
-	const entriesTitleEl = entriesSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'WPISY W WIERSZU' });
+	const entriesTitleEl = entriesSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ROW ENTRIES' });
 	const beatGroups: EntryGroupSpec[] = [];
 	for (const col of state.data.cols) {
 		const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
@@ -487,7 +485,7 @@ function renderBeatContent(
 			const values = cellValue(beat, col.source.id, sub, colType);
 			if (values.length > 0) {
 				items.push({
-					label: sub ? (subcolumnLabelFor(col.source, sub) ?? sub) : (col.hasSubcolumns ? '(bez podkolumny)' : undefined),
+					label: sub ? (subcolumnLabelFor(col.source, sub) ?? sub) : (col.hasSubcolumns ? '(no subcolumn)' : undefined),
 					filePath: beat.filePath,
 					key: cellKey(col.source.id, sub, colType),
 					values,
@@ -497,7 +495,7 @@ function renderBeatContent(
 		}
 		if (items.length > 0) {
 			beatGroups.push({
-				title: `${col.type.toUpperCase()}: ${(col.source as any).nazwa}`,
+				title: `${col.type.toUpperCase()}: ${(col.source as any).name}`,
 				items,
 			});
 		}
@@ -505,7 +503,7 @@ function renderBeatContent(
 	const firstBeatCol = state.data.cols[0];
 	renderEntryGroups(entriesSection, beatGroups, callbacks, {
 		headerEl: entriesTitleEl,
-		emptyText: 'Brak wpisów w tym wierszu',
+		emptyText: 'No entries in this row',
 		addTarget: firstBeatCol
 			? {
 				filePath: beat.filePath,
@@ -518,11 +516,11 @@ function renderBeatContent(
 			: undefined,
 	});
 
-	// SCENY W BEACIE
+	// SCENES IN BEAT
 	const beatScenes = state.data.scenes.filter(s => s.beat && s.beat.toLowerCase() === beat.name.toLowerCase());
 	if (beatScenes.length > 0) {
 		const scSection = body.createDiv('ff-pg-drawer-section');
-		scSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'SCENY W BEACIE' });
+		scSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'SCENES IN BEAT' });
 		const scList = scSection.createDiv('ff-pg-related-scene-list');
 		for (const sc of beatScenes) {
 			const scItem = scList.createEl('button', {
@@ -534,16 +532,16 @@ function renderBeatContent(
 		}
 
 		const relatedDecisions = state.data.decisions.filter(decision =>
-			decision.dotyczyBeatow?.some(name => name.trim().toLowerCase() === beat.name.toLowerCase()),
+			decision.relatedBeats?.some(name => name.trim().toLowerCase() === beat.name.toLowerCase()),
 		);
 		if (relatedDecisions.length > 0) {
 			const decisionSection = body.createDiv('ff-pg-drawer-section');
-			decisionSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'POWIĄZANE DECYZJE' });
+			decisionSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'RELATED DECISIONS' });
 			const list = decisionSection.createDiv('ff-pg-related-scene-list');
 			for (const decision of relatedDecisions) {
 				const link = list.createEl('button', {
 					cls: 'ff-pg-related-scene-link',
-					text: `#${decision.id} — ${decision.pytanie}`,
+					text: `#${decision.id} — ${decision.question}`,
 					attr: { type: 'button' },
 				});
 				link.addEventListener('click', () => callbacks.onOpenDecision?.(decision.id));
@@ -551,20 +549,20 @@ function renderBeatContent(
 		}
 	}
 
-	// Przyciski akcji
+	// Action buttons
 	const actions = body.createDiv('ff-pg-drawer-actions');
 	const openBtn = actions.createEl('button', {
 		cls: 'ff-pg-action-btn',
-		text: 'Otwórz plik',
+		text: 'Open file',
 		attr: { type: 'button' },
 	});
 	openBtn.addEventListener('click', () => callbacks.onOpenFile(beat.filePath));
 
-	// Pokaż w PlotGrid ma sens tylko poza zakładką PlotGrid
+	// "Show in PlotGrid" only makes sense outside the PlotGrid tab
 	if (state.activeTab !== 'plotgrid') {
 		const showInGridBtn = actions.createEl('button', {
 			cls: 'ff-pg-action-btn mod-cta',
-			text: 'Pokaż w PlotGrid',
+			text: 'Show in PlotGrid',
 			attr: { type: 'button' },
 		});
 		showInGridBtn.addEventListener('click', () => callbacks.onShowInPlotGrid?.(undefined, beat.filePath));
@@ -572,7 +570,7 @@ function renderBeatContent(
 }
 
 // ---------------------------------------------------------------------------
-// 4. Inspektor Sceny
+// 4. Scene Inspector
 // ---------------------------------------------------------------------------
 
 function renderSceneContent(
@@ -585,18 +583,18 @@ function renderSceneContent(
 	if (!scene) return;
 
 	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: scene.title });
-	const subinfo = [scene.beat ? `Beat: ${scene.beat}` : null, `Akt ${scene.act ?? 1}`, `Order ${scene.sequence ?? 1}`].filter(Boolean).join(' · ');
+	const subinfo = [scene.beat ? `Beat: ${scene.beat}` : null, `Act ${scene.act ?? 1}`, `Order ${scene.sequence ?? 1}`].filter(Boolean).join(' · ');
 	body.createDiv({ cls: 'ff-pg-drawer-subinfo', text: subinfo });
 
-	// POWIĄZANIA
+	// LINKS
 	const relSection = body.createDiv('ff-pg-drawer-section');
-	relSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'POWIĄZANIA' });
+	relSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'LINKS' });
 	const kvBox = relSection.createDiv('ff-pg-def-kv-box');
 
 	const addRow = (label: string, val?: string) => {
 		const row = kvBox.createDiv('ff-pg-def-kv-row');
 		row.createSpan({ cls: 'ff-pg-def-k', text: label });
-		row.createSpan({ cls: `ff-pg-def-v${!val ? ' is-empty' : ''}`, text: val ?? 'nie ustawiono' });
+		row.createSpan({ cls: `ff-pg-def-v${!val ? ' is-empty' : ''}`, text: val ?? 'not set' });
 	};
 
 	addRow('Beat', scene.beat);
@@ -618,19 +616,19 @@ function renderSceneContent(
 	].filter(Boolean).join('\n');
 	fmSection.createEl('pre', { cls: 'ff-pg-yaml-snippet font-mono', text: fmSnippet });
 
-	// UWAGA
+	// NOTE
 	const noteSection = body.createDiv('ff-pg-drawer-section');
-	noteSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'UWAGA' });
+	noteSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'NOTE' });
 	noteSection.createDiv({
 		cls: 'ff-pg-drawer-note-text',
-		text: 'Pole Subplot jest dopasowywane po polu name w plikach Arc i Subplot, więc istniejące sceny działają bez zmian.',
+		text: 'The Subplot field is matched against the name field in Arc and Subplot files.',
 	});
 
-	// Przyciski akcji
+	// Action buttons
 	const actions = body.createDiv('ff-pg-drawer-actions');
 	const openBtn = actions.createEl('button', {
 		cls: 'ff-pg-action-btn',
-		text: 'Otwórz plik',
+		text: 'Open file',
 		attr: { type: 'button' },
 	});
 	openBtn.addEventListener('click', () => callbacks.onOpenFile(scene.filePath));
@@ -639,7 +637,7 @@ function renderSceneContent(
 		const beatFile = state.data.beats.find(b => b.name.toLowerCase() === scene.beat?.toLowerCase());
 		const showBeatBtn = actions.createEl('button', {
 			cls: 'ff-pg-action-btn mod-cta',
-			text: 'Pokaż beat',
+			text: 'Show beat',
 			attr: { type: 'button' },
 		});
 		showBeatBtn.addEventListener('click', () => {
@@ -649,7 +647,7 @@ function renderSceneContent(
 }
 
 // ---------------------------------------------------------------------------
-// 5. Inspektor Sekretu
+// 5. Secret Inspector
 // ---------------------------------------------------------------------------
 
 function renderSecretContent(
@@ -663,42 +661,42 @@ function renderSecretContent(
 
 	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: secret.id });
 	const subinfo = [
-		secret.etap ? `Etap ${secret.etap}` : null,
-		secret.tytul,
-		secret.revealTarget ? `cel: ${secret.revealTarget}` : null,
+		secret.stage ? `Stage ${secret.stage}` : null,
+		secret.title,
+		secret.revealTarget ? `target: ${secret.revealTarget}` : null,
 	].filter(Boolean).join(' · ');
 	body.createDiv({ cls: 'ff-pg-drawer-subinfo', text: subinfo });
 
-	// PYTANIE CZYTELNIKA / FAKT / JAK
-	if (secret.pytanieCzytelnika) {
+	// READER QUESTION / FACT / HOW
+	if (secret.readerQuestion) {
 		const qSection = body.createDiv('ff-pg-drawer-section');
-		qSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'PYTANIE CZYTELNIKA' });
-		qSection.createDiv({ cls: 'ff-pg-def-text', text: secret.pytanieCzytelnika });
+		qSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'READER QUESTION' });
+		qSection.createDiv({ cls: 'ff-pg-def-text', text: secret.readerQuestion });
 	}
-	if (secret.prawda) {
+	if (secret.truth) {
 		const factSection = body.createDiv('ff-pg-drawer-section');
-		factSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'FAKT / CO SIĘ DOWIADUJE' });
-		factSection.createDiv({ cls: 'ff-pg-def-text', text: secret.prawda });
+		factSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'FACT / WHAT IS LEARNED' });
+		factSection.createDiv({ cls: 'ff-pg-def-text', text: secret.truth });
 	}
-	if (secret.jak) {
+	if (secret.how) {
 		const howSection = body.createDiv('ff-pg-drawer-section');
-		howSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'JAK (ZDARZENIE / ZDERZENIE)' });
-		howSection.createDiv({ cls: 'ff-pg-def-text', text: secret.jak });
+		howSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'HOW (EVENT / COLLISION)' });
+		howSection.createDiv({ cls: 'ff-pg-def-text', text: secret.how });
 	}
 
-	// ZDARZENIA (Oś beatów)
+	// EVENTS (Beat axis)
 	const eventsSection = body.createDiv('ff-pg-drawer-section');
-	eventsSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ZDARZENIA' });
+	eventsSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'EVENTS' });
 	const evList = eventsSection.createDiv('ff-pg-drawer-event-timeline');
 	const referencedPaths = resolveSecretReferencedBeatPaths(secret, state.data.beats);
 	let renderedEvents = 0;
 
 	for (const beat of state.data.beats) {
 		const kinds: SecretEventKind[] = [];
-		if (beat.sekretZasiew.includes(secret.id)) kinds.push('zasiew');
-		if (beat.sekretCzesciowo.includes(secret.id)) kinds.push('czesciowo');
-		if (beat.sekretPelne.includes(secret.id)) kinds.push('pelne');
-		if (beat.sekretPodwazenie.includes(secret.id)) kinds.push('podwazenie');
+		if (beat.secretSeed.includes(secret.id)) kinds.push('seed');
+		if (beat.secretPartial.includes(secret.id)) kinds.push('partial');
+		if (beat.secretReveal.includes(secret.id)) kinds.push('reveal');
+		if (beat.secretUndermine.includes(secret.id)) kinds.push('undermine');
 
 		for (const k of kinds) {
 			const item = evList.createDiv('ff-pg-drawer-event-item');
@@ -709,32 +707,32 @@ function renderSecretContent(
 		if (kinds.length === 0 && referencedPaths.has(beat.filePath)) {
 			const item = evList.createDiv('ff-pg-drawer-event-item');
 			item.createSpan({ cls: 'ff-pg-secret-ref-dot', text: 'ref' });
-			item.createSpan({ cls: 'ff-pg-event-beat-text', text: `Beat ${beat.order} - ${beat.name} (z pola Beat/reveal_target)` });
+			item.createSpan({ cls: 'ff-pg-event-beat-text', text: `Beat ${beat.order} - ${beat.name} (from beats/reveal_target)` });
 			renderedEvents++;
 		}
 	}
 	if (renderedEvents === 0) {
-		evList.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Brak przypisanych beatów.' });
+		evList.createDiv({ cls: 'ff-pg-drawer-empty', text: 'No beats assigned.' });
 	}
 
-	// ATRYBUTY — tak samo jak w inspektorze beatu, z edycją w miejscu i autosave.
+	// ATTRIBUTES — same as beat inspector, inline editable with autosave.
 	const attrSection = body.createDiv('ff-pg-drawer-section');
-	attrSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ATRYBUTY' });
+	attrSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ATTRIBUTES' });
 	const secretFields: EditableFieldSpec[] = [
 		{ label: 'id', fmKey: 'id', value: secret.id, readOnly: true },
-		{ label: 'Etap', fmKey: 'Etap', value: secret.etap },
-		{ label: 'title', fmKey: 'tytul', value: secret.tytul },
-		{ label: 'PytanieCzytelnika', fmKey: 'PytanieCzytelnika', value: secret.pytanieCzytelnika, type: 'textarea' },
-		{ label: 'prawda', fmKey: 'prawda', value: secret.prawda, type: 'textarea' },
-		{ label: 'Jak', fmKey: 'Jak', value: secret.jak, type: 'textarea' },
-		{ label: 'Beat', fmKey: 'Beat', value: secret.beatRef },
-		{ label: 'WymiarIUwagi', fmKey: 'WymiarIUwagi', value: secret.wymiarIUwagi, type: 'textarea' },
-		{ label: 'StatusZrodla', fmKey: 'StatusZrodla', value: secret.statusZrodla ? ENTRY_CONFIDENCE_LABELS[secret.statusZrodla] : undefined },
-		{ label: 'known_by', fmKey: 'known_by', value: secret.ktoWie.join(', ') },
+		{ label: 'stage', fmKey: 'stage', value: secret.stage },
+		{ label: 'title', fmKey: 'title', value: secret.title },
+		{ label: 'reader_question', fmKey: 'reader_question', value: secret.readerQuestion, type: 'textarea' },
+		{ label: 'truth', fmKey: 'truth', value: secret.truth, type: 'textarea' },
+		{ label: 'how', fmKey: 'how', value: secret.how, type: 'textarea' },
+		{ label: 'beats', fmKey: 'beats', value: secret.beatRef },
+		{ label: 'dimension_notes', fmKey: 'dimension_notes', value: secret.dimensionNotes, type: 'textarea' },
+		{ label: 'source_confidence', fmKey: 'source_confidence', value: secret.sourceConfidence ? ENTRY_CONFIDENCE_LABELS[secret.sourceConfidence] : undefined },
+		{ label: 'known_by', fmKey: 'known_by', value: secret.knownBy.join(', ') },
 		{ label: 'reveal_target', fmKey: 'reveal_target', value: secret.revealTarget },
-		{ label: 'twist', fmKey: 'twist', value: secret.twist ? 'tak' : 'nie' },
-		{ label: 'seed_required', fmKey: 'seed_required', value: secret.zasiewWymagany ? 'tak' : 'nie' },
-		{ label: 'Status', fmKey: 'Status', value: secret.status },
+		{ label: 'twist', fmKey: 'twist', value: secret.twist ? 'true' : 'false' },
+		{ label: 'seed_required', fmKey: 'seed_required', value: secret.seedRequired ? 'true' : 'false' },
+		{ label: 'status', fmKey: 'status', value: secret.status },
 	];
 	renderEditableFieldBox(
 		attrSection,
@@ -744,11 +742,11 @@ function renderSecretContent(
 		{ className: 'is-attributes' },
 	);
 
-	// Przyciski akcji
+	// Action buttons
 	const actions = body.createDiv('ff-pg-drawer-actions');
 	const openBtn = actions.createEl('button', {
 		cls: 'ff-pg-action-btn',
-		text: 'Otwórz plik Secret',
+		text: 'Open Secret file',
 		attr: { type: 'button' },
 	});
 	openBtn.addEventListener('click', () => callbacks.onOpenFile(secret.filePath));
@@ -756,7 +754,7 @@ function renderSecretContent(
 	if (state.activeTab !== 'plotgrid') {
 		const showInGridBtn = actions.createEl('button', {
 			cls: 'ff-pg-action-btn mod-cta',
-			text: 'Pokaż w PlotGrid',
+			text: 'Show in PlotGrid',
 			attr: { type: 'button' },
 		});
 		showInGridBtn.addEventListener('click', () => callbacks.onShowInPlotGrid?.(secret.id));
@@ -764,7 +762,7 @@ function renderSecretContent(
 	if (secret.beatRef && callbacks.onLinkSecretBeats) {
 		const linkBtn = actions.createEl('button', {
 			cls: 'ff-pg-action-btn mod-cta',
-			text: 'Powiąż z beatami',
+			text: 'Link to beats',
 			attr: { type: 'button' },
 		});
 		linkBtn.addEventListener('click', () => callbacks.onLinkSecretBeats?.(secret.id));
@@ -772,7 +770,7 @@ function renderSecretContent(
 }
 
 // ---------------------------------------------------------------------------
-// 6. Inspektor Postaci (Obsada)
+// 6. Character Inspector (Cast)
 // ---------------------------------------------------------------------------
 
 function renderCharacterContent(
@@ -785,24 +783,24 @@ function renderCharacterContent(
 	if (!ch) return;
 
 	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: ch.name });
-	const statusLabel = ch.statusZrodla ? ENTRY_CONFIDENCE_LABELS[ch.statusZrodla] : 'brak statusu';
-	body.createDiv({ cls: 'ff-pg-drawer-subinfo', text: `Obsada · ${statusLabel}` });
+	const statusLabel = ch.sourceConfidence ? ENTRY_CONFIDENCE_LABELS[ch.sourceConfidence] : 'no status';
+	body.createDiv({ cls: 'ff-pg-drawer-subinfo', text: `Cast · ${statusLabel}` });
 
 	const attrSection = body.createDiv('ff-pg-drawer-section');
-	attrSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ATRYBUTY POSTACI' });
+	attrSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'CHARACTER ATTRIBUTES' });
 	const fields: EditableFieldSpec[] = [
 		{ label: 'name', fmKey: 'name', value: ch.name },
-		{ label: 'StatusZrodla', fmKey: 'StatusZrodla', value: ch.statusZrodla ? ENTRY_CONFIDENCE_LABELS[ch.statusZrodla] : undefined },
-		{ label: 'PewneFakty', fmKey: 'PewneFakty', value: ch.pewneFakty, type: 'textarea' },
-		{ label: 'DoWymyslenia', fmKey: 'DoWymyslenia', value: ch.doWymyslenia, type: 'textarea' },
+		{ label: 'source_confidence', fmKey: 'source_confidence', value: ch.sourceConfidence ? ENTRY_CONFIDENCE_LABELS[ch.sourceConfidence] : undefined },
+		{ label: 'approved_facts', fmKey: 'approved_facts', value: ch.approvedFacts, type: 'textarea' },
+		{ label: 'open_questions', fmKey: 'open_questions', value: ch.openQuestions, type: 'textarea' },
 	];
-	for (const [roleKey, roleText] of Object.entries(ch.roleWLukach)) {
+	for (const [roleKey, roleText] of Object.entries(ch.arcRoles)) {
 		fields.push({ label: roleKey, fmKey: roleKey, value: roleText, type: 'textarea' });
 	}
 	for (const arc of state.data.arcs) {
-		const hasRole = Object.keys(ch.roleWLukach).some(k => k.toLowerCase().includes(arc.id.toLowerCase()));
+		const hasRole = Object.keys(ch.arcRoles).some(k => k.toLowerCase().includes(arc.id.toLowerCase()));
 		if (!hasRole) {
-			const suggestedKey = `RolaWLuku${arc.id.charAt(0).toUpperCase()}${arc.id.slice(1)}`;
+			const suggestedKey = `arc_role_${arc.id.toLowerCase()}`;
 			fields.push({ label: suggestedKey, fmKey: suggestedKey, value: '', type: 'textarea' });
 		}
 	}
@@ -814,7 +812,7 @@ function renderCharacterContent(
 		{ className: 'is-attributes' },
 	);
 
-	// Powiązane łuki / beaty POV / sceny
+	// Linked arcs / POV beats / scenes
 	const chNorm = ch.name.trim().toLowerCase();
 	const ownedArcs = state.data.arcs.filter(a => a.owner?.trim().toLowerCase() === chNorm);
 	const povBeats = state.data.beats.filter(b => b.pov?.trim().toLowerCase() === chNorm);
@@ -825,12 +823,12 @@ function renderCharacterContent(
 
 	if (ownedArcs.length > 0 || povBeats.length > 0 || relatedScenes.length > 0) {
 		const relSection = body.createDiv('ff-pg-drawer-section');
-		relSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'POWIĄZANIA W KSIĄŻCE' });
+		relSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'LINKS IN THE BOOK' });
 		const relList = relSection.createDiv('ff-pg-related-scene-list');
 		for (const arc of ownedArcs) {
 			const btn = relList.createEl('button', {
 				cls: 'ff-pg-related-scene-link',
-				text: `Łuk: ${arc.nazwa}`,
+				text: `Arc: ${arc.name}`,
 				attr: { type: 'button' },
 			});
 			btn.addEventListener('click', () => callbacks.onOpenFile(arc.filePath));
@@ -846,7 +844,7 @@ function renderCharacterContent(
 		for (const scene of relatedScenes) {
 			const btn = relList.createEl('button', {
 				cls: 'ff-pg-related-scene-link',
-				text: `Scena: ${scene.title}`,
+				text: `Scene: ${scene.title}`,
 				attr: { type: 'button' },
 			});
 			btn.addEventListener('click', () => callbacks.onOpenFile(scene.filePath));
@@ -856,7 +854,7 @@ function renderCharacterContent(
 	const actions = body.createDiv('ff-pg-drawer-actions');
 	actions.createEl('button', {
 		cls: 'ff-pg-action-btn',
-		text: 'Otwórz plik Postaci',
+		text: 'Open character file',
 		attr: { type: 'button' },
 	}).addEventListener('click', () => callbacks.onOpenFile(ch.filePath));
 }

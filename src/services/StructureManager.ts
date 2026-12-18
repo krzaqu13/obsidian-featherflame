@@ -155,7 +155,7 @@ export class StructureManager {
 	private syncBeatFromFile(beat: StructureProfile['beats'][number], file: TFile): boolean {
 		const fm = this.getFrontmatter(file);
 		const title = this.readText(fm, ['Title', 'title', 'Name', 'name']) ?? file.basename.replace(/^\d+(?:\.\d+)?[.\s_-]*/, '').trim();
-		const act = this.readNumber(fm, ['Act', 'act', 'Akt', 'akt']);
+		const act = this.readNumber(fm, ['Act', 'act']);
 		const order = this.readNumber(fm, ['Order', 'order', 'Sequence', 'sequence']);
 		const range = this.readText(fm, ['Range', 'range']);
 		const purpose = this.readText(fm, ['Purpose', 'purpose']);
@@ -238,7 +238,7 @@ export class StructureManager {
 	createProfileFromPreset(presetId: string): StructureProfile {
 		const preset = ALL_STRUCTURE_PRESETS.find(item => item.id === presetId) ?? ALL_STRUCTURE_PRESETS[0];
 		if (!preset) {
-			throw new Error('Brak dostępnego presetów struktury.');
+			throw new Error('No structure presets available.');
 		}
 		const settings = this.plugin.settings.projectStructure ?? createDefaultStructureSettings();
 		const existing = settings.profiles.find(item => item.basedOn === preset.id && item.name === preset.name);
@@ -254,23 +254,23 @@ export class StructureManager {
 		const errors: string[] = [];
 
 		if (!profile.name.trim()) {
-			errors.push('Nazwa profilu nie może być pusta.');
+			errors.push('Profile name cannot be empty.');
 		}
 		if (!profile.id.trim()) {
-			errors.push('Id profilu jest wymagane.');
+			errors.push('Profile ID is required.');
 		}
 		if (!profile.beats.length && profile.arcElements.length > 0) {
-			errors.push('Profil z elementami arcu powinien mieć co najmniej jeden beat.');
+			errors.push('A profile with arc elements must have at least one beat.');
 		}
 		for (const beat of profile.beats) {
 			if (!beat.name.trim()) {
-				errors.push('Każdy beat musi mieć nazwę.');
+				errors.push('Every beat must have a name.');
 				break;
 			}
 		}
 		for (const arc of profile.arcElements) {
 			if (!arc.key.trim()) {
-				errors.push('Każdy element arcu musi mieć klucz.');
+				errors.push('Every arc element must have a key.');
 				break;
 			}
 		}
@@ -284,12 +284,12 @@ export class StructureManager {
 		const cleaned = characters
 			.map(name => StructureManager.normalizeName(name))
 			.filter(Boolean);
-		const roles = ['Protagonista', 'Antagonista'];
+		const roles = ['Protagonist', 'Antagonist'];
 		return cleaned.slice(0, 2).map((_, index) => roles[index] ?? cleaned[index] ?? '');
 	}
 
 	static resolveProjectRoot(projectTitle: string, rootFolder?: string): string {
-		const baseRoot = rootFolder?.trim() || projectTitle?.trim() || 'Nowa książka';
+		const baseRoot = rootFolder?.trim() || projectTitle?.trim() || 'New book';
 		return StructureManager.normalizeName(baseRoot);
 	}
 
@@ -353,7 +353,7 @@ export class StructureManager {
 		const result = { created: [] as string[], skipped: [] as string[], errors: [] as string[] };
 		const vault = this.plugin?.app?.vault;
 		if (!vault) {
-			result.skipped.push('Brak dostępu do vaultu w Obsidianie.');
+			result.skipped.push('No access to Obsidian vault.');
 			return result;
 		}
 
@@ -376,7 +376,7 @@ export class StructureManager {
 			if (entry.kind === 'folder') continue;
 			const fileExists = !!vault.getAbstractFileByPath(entry.path);
 			if (fileExists) {
-				result.skipped.push(`${entry.path} (plik już istnieje)`);
+				result.skipped.push(`${entry.path} (file already exists)`);
 				continue;
 			}
 			try {

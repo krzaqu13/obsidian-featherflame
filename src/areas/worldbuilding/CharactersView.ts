@@ -11,6 +11,7 @@ import {
 } from '../../services/arcDefinitionLogic';
 import { ArcDefinitionWriter } from '../../services/arcDefinitionWriter';
 import { saveFrontmatterField } from '../../services/frontmatterFieldWriter';
+import { plural } from '../../i18n';
 import {
 	arcHasOpenQuestions,
 	findCharacterOwnedArcs,
@@ -85,7 +86,7 @@ export class CharactersView {
 
 		const project = this.plugin.projectManager.getActiveProject();
 		if (!project?.rootFolder) {
-			this.renderSetupNotice('Wybierz aktywną książkę w ustawieniach, aby przeglądać postacie i ich łuki.');
+			this.renderSetupNotice('Select an active book in settings to browse characters and their arcs.');
 			return;
 		}
 
@@ -123,7 +124,7 @@ export class CharactersView {
 			cls: 'feather-flame-topbar-mode-btn',
 			attr: {
 				type: 'button',
-				title: 'Przejdź do tabeli Arcs w PlotGrid',
+				title: 'Go to the Arcs table in PlotGrid',
 			},
 		});
 		setIcon(plotgridBtn.createSpan(), 'trending-up');
@@ -136,13 +137,13 @@ export class CharactersView {
 			cls: 'feather-flame-topbar-icon-btn',
 			attr: {
 				type: 'button',
-				'aria-label': 'Skanuj ponownie',
-				title: 'Odśwież postacie i łuki',
+				'aria-label': 'Rescan',
+				title: 'Refresh characters and arcs',
 			},
 		});
 		setIcon(refreshBtn, 'refresh-cw');
 		refreshBtn.addEventListener('click', () => {
-			new Notice('Odświeżanie postaci i łuków...');
+			new Notice('Refreshing characters and arcs...');
 			void this.reload();
 		});
 
@@ -153,7 +154,7 @@ export class CharactersView {
 			attr: { type: 'button' },
 		});
 		setIcon(newBtn.createSpan(), 'plus');
-		newBtn.createSpan({ text: 'Nowa postać' });
+		newBtn.createSpan({ text: 'New character' });
 		newBtn.addEventListener('click', () => this.openCreateEntity('Character'));
 	}
 
@@ -244,21 +245,21 @@ export class CharactersView {
 		if (this.characters.length === 0 && unownedArcs.length === 0) {
 			const empty = this.container.createDiv('feather-flame-placeholder');
 			setIcon(empty.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'users');
-			empty.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Brak postaci i łuków' });
+			empty.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'No characters or arcs' });
 			empty.createEl('p', {
 				cls: 'feather-flame-placeholder-subtitle',
-				text: 'Dodaj pierwszą postać (Class: Character) albo łuk (Class: Arc), aby zarządzać fundamentami, definicjami i aspektami.',
+				text: 'Add your first character (Class: Character) or arc (Class: Arc) to manage foundations, definitions, and aspects.',
 			});
 			const btnRow = empty.createDiv('ff-wb-empty-actions');
 			const addCharBtn = btnRow.createEl('button', {
 				cls: 'mod-cta',
-				text: '+ Nowa postać',
+				text: '+ New character',
 				attr: { type: 'button' },
 			});
 			addCharBtn.addEventListener('click', () => this.openCreateEntity('Character'));
 			const addArcBtn = btnRow.createEl('button', {
 				cls: 'ff-pg-action-btn',
-				text: '+ Nowy łuk',
+				text: '+ New arc',
 				attr: { type: 'button' },
 			});
 			addArcBtn.addEventListener('click', () => this.openCreateEntity('Arc'));
@@ -285,7 +286,7 @@ export class CharactersView {
 		const controls = sidebar.createDiv('ff-wb-roster-controls');
 		const search = controls.createEl('input', {
 			cls: 'ff-wb-search-input',
-			attr: { type: 'search', placeholder: 'Szukaj postaci lub łuku…' },
+			attr: { type: 'search', placeholder: 'Search characters or arcs…' },
 		});
 		search.value = this.searchQuery;
 		search.addEventListener('input', () => {
@@ -296,12 +297,12 @@ export class CharactersView {
 		const filterRow = controls.createDiv('ff-wb-roster-filter-row');
 		filterRow.createSpan({
 			cls: 'ff-pg-badge',
-			text: `${this.characters.length} postaci`,
+			text: `${this.characters.length} ${plural(this.characters.length, 'character')}`,
 		});
 
 		const filterBtns = filterRow.createDiv('ff-pg-arc-defs-filters');
 		for (const [id, label] of [
-			['all', 'Wszystkie'],
+			['all', 'All'],
 			['questions', '[?]'],
 		] as const) {
 			const btn = filterBtns.createEl('button', {
@@ -325,17 +326,17 @@ export class CharactersView {
 
 		const filteredChars = this.characters.filter(ch => {
 			const owned = findCharacterOwnedArcs(ch, this.arcs);
-			const hasQ = Boolean(ch.doWymyslenia)
-				|| (ch.pewneFakty?.includes('[?]') ?? false)
-				|| Object.values(ch.roleWLukach).some(v => v.includes('[?]'))
+			const hasQ = Boolean(ch.openQuestions)
+				|| (ch.approvedFacts?.includes('[?]') ?? false)
+				|| Object.values(ch.arcRoles).some(v => (v as string).includes('[?]'))
 				|| owned.some(arcHasOpenQuestions);
 			if (this.rosterFilter === 'questions' && !hasQ) return false;
 			if (query) {
 				const hay = [
 					ch.name,
-					ch.pewneFakty ?? '',
-					ch.doWymyslenia ?? '',
-					...owned.map(a => a.nazwa),
+					ch.approvedFacts ?? '',
+					ch.openQuestions ?? '',
+					...owned.map(a => a.name),
 				].join(' ').toLowerCase();
 				if (!hay.includes(query)) return false;
 			}
@@ -351,24 +352,24 @@ export class CharactersView {
 
 			const top = item.createDiv('ff-wb-roster-item-top');
 			top.createSpan({ cls: 'ff-wb-roster-name', text: ch.name });
-			const hasQ = Boolean(ch.doWymyslenia) || owned.some(arcHasOpenQuestions);
+			const hasQ = Boolean(ch.openQuestions) || owned.some(arcHasOpenQuestions);
 			if (hasQ) {
 				top.createSpan({ cls: 'ff-pg-q-badge', text: '[?]' });
 			}
 
-			if (owned.length > 0 || ch.statusZrodla) {
+			if (owned.length > 0 || ch.sourceConfidence) {
 				const meta = item.createDiv('ff-wb-roster-item-meta');
-				if (ch.statusZrodla) {
+				if (ch.sourceConfidence) {
 					meta.createSpan({
-						cls: `ff-pg-status-pill is-${ch.statusZrodla}`,
-						text: ENTRY_CONFIDENCE_LABELS[ch.statusZrodla],
+						cls: `ff-pg-status-pill is-${ch.sourceConfidence}`,
+						text: ENTRY_CONFIDENCE_LABELS[ch.sourceConfidence],
 					});
 				}
 				for (const arc of owned) {
 					const chip = meta.createSpan({ cls: 'ff-wb-arc-chip' });
 					const dot = chip.createSpan({ cls: 'ff-pg-col-dot' });
-					dot.style.background = arc.kolor;
-					chip.createSpan({ text: arc.nazwa });
+					dot.style.background = arc.color;
+					chip.createSpan({ text: arc.name });
 				}
 			}
 
@@ -381,7 +382,7 @@ export class CharactersView {
 		const filteredUnowned = unownedArcs.filter(arc => {
 			if (this.rosterFilter === 'questions' && !arcHasOpenQuestions(arc)) return false;
 			if (query) {
-				const hay = `${arc.nazwa} ${arc.owner ?? ''}`.toLowerCase();
+				const hay = `${arc.name} ${arc.owner ?? ''}`.toLowerCase();
 				if (!hay.includes(query)) return false;
 			}
 			return true;
@@ -390,7 +391,7 @@ export class CharactersView {
 		if (filteredUnowned.length > 0) {
 			listWrap.createDiv({
 				cls: 'ff-wb-roster-section-title',
-				text: 'Łuki bez przypisanej postaci',
+				text: 'Unassigned arcs',
 			});
 			for (const arc of filteredUnowned) {
 				const isSelected = this.selection?.kind === 'arc' && this.selection.arcId === arc.id;
@@ -400,14 +401,14 @@ export class CharactersView {
 				const top = item.createDiv('ff-wb-roster-item-top');
 				const nameRow = top.createDiv('ff-wb-roster-arc-title');
 				const dot = nameRow.createSpan({ cls: 'ff-pg-col-dot' });
-				dot.style.background = arc.kolor;
-				nameRow.createSpan({ cls: 'ff-wb-roster-name', text: arc.nazwa });
+				dot.style.background = arc.color;
+				nameRow.createSpan({ cls: 'ff-wb-roster-name', text: arc.name });
 				if (arcHasOpenQuestions(arc)) {
 					top.createSpan({ cls: 'ff-pg-q-badge', text: '[?]' });
 				}
 				item.createDiv({
 					cls: 'ff-wb-roster-item-sub',
-					text: arc.owner ? `owner: ${arc.owner}` : 'brak właściciela',
+					text: arc.owner ? `owner: ${arc.owner}` : 'no owner',
 				});
 				item.addEventListener('click', () => {
 					this.selection = { kind: 'arc', arcId: arc.id };
@@ -419,7 +420,7 @@ export class CharactersView {
 		if (filteredChars.length === 0 && filteredUnowned.length === 0) {
 			listWrap.createDiv({
 				cls: 'ff-pg-arc-defs-empty',
-				text: 'Brak wyników pasujących do filtra.',
+				text: 'No results match the filter.',
 			});
 		}
 	}
@@ -428,7 +429,7 @@ export class CharactersView {
 		if (!this.selection) {
 			detail.createDiv({
 				cls: 'ff-pg-empty-panel',
-				text: 'Wybierz postać lub łuk z listy po lewej.',
+				text: 'Select a character or arc from the list on the left.',
 			});
 			return;
 		}
@@ -440,21 +441,21 @@ export class CharactersView {
 			const head = detail.createDiv('ff-wb-detail-header');
 			const titleSide = head.createDiv('ff-wb-detail-title-group');
 			const dot = titleSide.createSpan({ cls: 'ff-pg-col-dot ff-wb-dot-lg' });
-			dot.style.background = arc.kolor;
+			dot.style.background = arc.color;
 			const titleText = titleSide.createDiv();
-			titleText.createEl('h2', { cls: 'ff-wb-detail-title', text: arc.nazwa });
+			titleText.createEl('h2', { cls: 'ff-wb-detail-title', text: arc.name });
 			titleText.createDiv({
 				cls: 'ff-wb-detail-subtitle',
 				text: arc.owner
-					? `Właściciel „${arc.owner}” nie ma jeszcze pliku Character`
-					: 'Łuk bez przypisanej postaci (pole owner)',
+					? `Owner “${arc.owner}” does not have a Character file yet`
+					: 'Arc without an assigned character (owner field)',
 			});
 
 			const actions = head.createDiv('ff-wb-detail-actions');
 			if (arc.filePath) {
 				const openArcBtn = actions.createEl('button', {
 					cls: 'ff-pg-action-btn',
-					text: 'Otwórz plik łuku',
+					text: 'Open arc file',
 					attr: { type: 'button' },
 				});
 				openArcBtn.addEventListener('click', () => {
@@ -463,10 +464,10 @@ export class CharactersView {
 			}
 			const gridBtn = actions.createEl('button', {
 				cls: 'ff-pg-action-btn mod-cta',
-				attr: { type: 'button', title: 'Pokaż tabelę tego łuku w PlotGrid → Arcs' },
+				attr: { type: 'button', title: 'Show this arc’s table in PlotGrid → Arcs' },
 			});
 			setIcon(gridBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'trending-up');
-			gridBtn.createSpan({ text: 'Pokaż tabelę w Arcs' });
+			gridBtn.createSpan({ text: 'Show table in Arcs' });
 			gridBtn.addEventListener('click', () => {
 				void this.plugin.openPlotGridArc(arc.id);
 			});
@@ -481,44 +482,44 @@ export class CharactersView {
 		const head = detail.createDiv('ff-wb-detail-header');
 		const titleSide = head.createDiv('ff-wb-detail-title-group');
 		titleSide.createEl('h2', { cls: 'ff-wb-detail-title', text: ch.name });
-		if (ch.statusZrodla) {
+		if (ch.sourceConfidence) {
 			titleSide.createSpan({
-				cls: `ff-pg-status-pill is-${ch.statusZrodla}`,
-				text: ENTRY_CONFIDENCE_LABELS[ch.statusZrodla],
+				cls: `ff-pg-status-pill is-${ch.sourceConfidence}`,
+				text: ENTRY_CONFIDENCE_LABELS[ch.sourceConfidence],
 			});
 		}
 
 		const actions = head.createDiv('ff-wb-detail-actions');
 		const openCharBtn = actions.createEl('button', {
 			cls: 'ff-pg-action-btn',
-			text: 'Otwórz plik postaci',
+			text: 'Open character file',
 			attr: { type: 'button' },
 		});
 		openCharBtn.addEventListener('click', () => {
 			void this.plugin.app.workspace.openLinkText(ch.filePath, '', false);
 		});
 
-		// Sekcja 1: Profil i atrybuty postaci
+		// Section 1: Character profile & attributes
 		const profileSection = detail.createDiv('ff-wb-section');
-		profileSection.createDiv({ cls: 'ff-wb-section-title', text: 'Profil postaci i role w łukach' });
+		profileSection.createDiv({ cls: 'ff-wb-section-title', text: 'Character profile & arc roles' });
 		const fields: EditableFieldSpec[] = [
-			{ label: 'Imię / nazwa', fmKey: 'name', value: ch.name },
+			{ label: 'Name', fmKey: 'name', value: ch.name },
 			{
-				label: 'Status źródła',
-				fmKey: 'StatusZrodla',
-				value: ch.statusZrodla ? ENTRY_CONFIDENCE_LABELS[ch.statusZrodla] : undefined,
-				hint: 'PEWNE | CZĘŚCIOWO | ROBOCZE | PUSTE',
+				label: 'Source confidence',
+				fmKey: 'source_confidence',
+				value: ch.sourceConfidence ? ENTRY_CONFIDENCE_LABELS[ch.sourceConfidence] : undefined,
+				hint: 'Approved | Partial | Proposed | Open',
 			},
-			{ label: 'Pewne fakty', fmKey: 'PewneFakty', value: ch.pewneFakty, type: 'textarea' },
-			{ label: 'Do wymyślenia [?]', fmKey: 'DoWymyslenia', value: ch.doWymyslenia, type: 'textarea' },
+			{ label: 'Approved facts', fmKey: 'approved_facts', value: ch.approvedFacts, type: 'textarea' },
+			{ label: 'Open questions [?]', fmKey: 'open_questions', value: ch.openQuestions, type: 'textarea' },
 		];
-		for (const [roleKey, roleText] of Object.entries(ch.roleWLukach)) {
-			fields.push({ label: roleKey, fmKey: roleKey, value: roleText, type: 'textarea' });
+		for (const [roleKey, roleText] of Object.entries(ch.arcRoles)) {
+			fields.push({ label: roleKey, fmKey: roleKey, value: roleText as string, type: 'textarea' });
 		}
 		for (const arc of this.arcs) {
-			const hasRole = Object.keys(ch.roleWLukach).some(k => k.toLowerCase().includes(arc.id.toLowerCase()));
+			const hasRole = Object.keys(ch.arcRoles).some(k => k.toLowerCase().includes(arc.id.toLowerCase()));
 			if (!hasRole) {
-				const suggestedKey = `RolaWLuku${arc.id.charAt(0).toUpperCase()}${arc.id.slice(1)}`;
+				const suggestedKey = `arc_role_${arc.id}`;
 				fields.push({ label: suggestedKey, fmKey: suggestedKey, value: '', type: 'textarea' });
 			}
 		}
@@ -538,22 +539,22 @@ export class CharactersView {
 		});
 
 		if (ownedArcs.length === 0) {
-			arcSection.createDiv({ cls: 'ff-wb-section-title', text: 'Łuk postaci — fundamenty, definicje i aspekty' });
+			arcSection.createDiv({ cls: 'ff-wb-section-title', text: 'Character arc — foundations, definitions & aspects' });
 			const emptyArcBox = arcSection.createDiv('ff-wb-empty-arc-box');
 			emptyArcBox.createDiv({
 				cls: 'ff-pg-arc-defs-empty',
-				text: `Postać „${ch.name}” nie ma jeszcze przypisanego łuku (pole owner w pliku Class: Arc).`,
+				text: `Character “${ch.name}” does not have an assigned arc yet (owner field in a Class: Arc file).`,
 			});
 			const emptyActions = emptyArcBox.createDiv('ff-wb-empty-actions');
 			const createArcBtn = emptyActions.createEl('button', {
 				cls: 'ff-pg-action-btn mod-cta',
-				text: '+ Utwórz łuk dla postaci',
+				text: '+ Create arc for character',
 				attr: { type: 'button' },
 			});
 			createArcBtn.addEventListener('click', () => this.openCreateEntity('Arc', ch.name));
 			const goPlotGridBtn = emptyActions.createEl('button', {
 				cls: 'ff-pg-action-btn',
-				text: 'Otwórz PlotGrid → Arcs',
+				text: 'Open PlotGrid → Arcs',
 				attr: { type: 'button' },
 			});
 			goPlotGridBtn.addEventListener('click', () => void this.plugin.openPlotGridArc());
@@ -569,7 +570,7 @@ export class CharactersView {
 			for (const arc of ownedArcs) {
 				const btn = switcher.createEl('button', {
 					cls: `ff-pg-pill-btn${arc.id === activeArc.id ? ' is-active' : ''}`,
-					text: arc.nazwa,
+					text: arc.name,
 					attr: { type: 'button' },
 				});
 				btn.addEventListener('click', () => {
@@ -587,14 +588,14 @@ export class CharactersView {
 			const subBar = parent.createDiv('ff-wb-arc-subbar');
 			const left = subBar.createDiv('ff-wb-arc-subbar-left');
 			const dot = left.createSpan({ cls: 'ff-pg-col-dot' });
-			dot.style.background = arc.kolor;
-			left.createSpan({ cls: 'ff-wb-section-title', text: `Łuk: ${arc.nazwa}` });
+			dot.style.background = arc.color;
+			left.createSpan({ cls: 'ff-wb-section-title', text: `Arc: ${arc.name}` });
 
 			const right = subBar.createDiv('ff-wb-detail-actions');
 			if (arc.filePath) {
 				const openBtn = right.createEl('button', {
 					cls: 'ff-pg-action-btn',
-					text: 'Otwórz plik łuku',
+					text: 'Open arc file',
 					attr: { type: 'button' },
 				});
 				openBtn.addEventListener('click', () => {
@@ -603,37 +604,37 @@ export class CharactersView {
 			}
 			const gridBtn = right.createEl('button', {
 				cls: 'ff-pg-action-btn',
-				attr: { type: 'button', title: 'Przejdź do tabeli tego łuku w PlotGrid → Arcs' },
+				attr: { type: 'button', title: 'Go to this arc’s table in PlotGrid → Arcs' },
 			});
 			setIcon(gridBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'trending-up');
-			gridBtn.createSpan({ text: 'Pokaż tabelę w Arcs' });
+			gridBtn.createSpan({ text: 'Show table in Arcs' });
 			gridBtn.addEventListener('click', () => {
 				void this.plugin.openPlotGridArc(arc.id);
 			});
 		}
 
-		// Fundamenty łuku (8 edytowalnych kart: ghost, lie, truth, want, need, flaws, handicaps, limitations)
+		// Arc foundations (8 editable cards)
 		const foundationWrap = parent.createDiv('ff-wb-subsection');
-		foundationWrap.createDiv({ cls: 'ff-wb-subsection-label', text: 'Fundamenty łuku' });
+		foundationWrap.createDiv({ cls: 'ff-wb-subsection-label', text: 'Arc foundations' });
 		renderArcFoundationCards(
 			foundationWrap,
 			arc,
 			(path, key, val, type) => this.handleSaveField(path, key, val, type),
 		);
 
-		// Definicje i aspekty
+		// Definitions & aspects
 		const defSection = parent.createDiv({
 			cls: 'ff-pg-arc-defs-section ff-wb-defs-section',
 			attr: showHeader ? {} : { id: 'ff-wb-arc-defs-section' },
 		});
 		const head = defSection.createDiv('ff-pg-arc-defs-head');
-		head.createSpan({ cls: 'ff-pg-arc-defs-title', text: 'Definicje i aspekty' });
+		head.createSpan({ cls: 'ff-pg-arc-defs-title', text: 'Definitions & aspects' });
 
 		const filters = head.createDiv('ff-pg-arc-defs-filters');
 		for (const [id, label] of [
-			['all', 'Wszystkie'],
-			['questions', 'Uwagi / [?]'],
-			['uncertain', 'Niepewne'],
+			['all', 'All'],
+			['questions', 'Notes / [?]'],
+			['uncertain', 'Uncertain'],
 		] as const) {
 			const fBtn = filters.createEl('button', {
 				cls: `ff-pg-pill-btn${this.defsFilter === id ? ' is-active' : ''}`,
@@ -648,26 +649,26 @@ export class CharactersView {
 
 		const addBtn = head.createEl('button', {
 			cls: 'ff-pg-action-btn ff-pg-arc-add-def-btn',
-			text: '+ Dodaj definicję',
+			text: '+ Add definition',
 			attr: { type: 'button' },
 		});
 		addBtn.addEventListener('click', () => this.openArcDefinitionModal(arc));
 
 		const list = defSection.createDiv('ff-pg-arc-defs-list');
 		const allAspects = collectArcAspectNames(arc);
-		const subSet = new Set(arc.podkolumny);
-		const hiddenSet = new Set(arc.hiddenPodkolumny ?? []);
+		const subSet = new Set(arc.subcolumnNames);
+		const hiddenSet = new Set(arc.hiddenSubcolumns ?? []);
 
 		const visibleAspects = allAspects.filter(sub => {
 			const meta = arc.definitionMeta?.[sub];
-			const stan = meta?.stan ?? arc.aspektyStan?.[sub];
-			const note = meta?.uwagi ?? arc.uwagi?.[sub];
+			const status = meta?.status ?? arc.definitionStatus?.[sub];
+			const note = meta?.notes ?? arc.notes?.[sub];
 			const text = arc.definitions?.[sub] ?? resolveArcFoundationValue(arc, sub)?.value ?? '';
 			if (this.defsFilter === 'questions') {
 				return Boolean(note) || text.includes('[?]');
 			}
 			if (this.defsFilter === 'uncertain') {
-				return !stan || statusClassSlug(stan) !== 'pewne';
+				return !status || statusClassSlug(status) !== 'approved';
 			}
 			return true;
 		});
@@ -676,8 +677,8 @@ export class CharactersView {
 			list.createDiv({
 				cls: 'ff-pg-arc-defs-empty',
 				text: allAspects.length === 0
-					? 'Brak definicji. Użyj „+ Dodaj definicję”, aby zdefiniować własny aspekt łuku.'
-					: 'Brak definicji pasujących do wybranego filtra.',
+					? 'No definitions yet. Use “+ Add definition” to define a custom arc aspect.'
+					: 'No definitions match the selected filter.',
 			});
 		}
 
@@ -689,16 +690,16 @@ export class CharactersView {
 			if (!subSet.has(sub)) {
 				info.createSpan({
 					cls: 'ff-pg-arc-defs-badge',
-					text: hiddenSet.has(sub) ? 'ukryta' : 'tylko definicja',
+					text: hiddenSet.has(sub) ? 'hidden' : 'definition only',
 				});
 			}
 
 			const meta = arc.definitionMeta?.[sub];
-			const stan = meta?.stan ?? arc.aspektyStan?.[sub];
-			if (stan) {
+			const status = meta?.status ?? arc.definitionStatus?.[sub];
+			if (status) {
 				info.createSpan({
-					cls: `ff-pg-arc-defs-stan is-${statusClassSlug(stan)}`,
-					text: stan,
+					cls: `ff-pg-arc-defs-stan is-${statusClassSlug(status)}`,
+					text: status,
 				});
 			}
 
@@ -708,24 +709,24 @@ export class CharactersView {
 			if (foundation) {
 				info.createSpan({
 					cls: 'ff-pg-arc-defs-badge',
-					text: `fundament: ${foundation.key}`,
+					text: `foundation: ${foundation.key}`,
 				});
 			}
 			info.createSpan({
 				cls: `ff-pg-arc-defs-text${displayText ? '' : ' is-empty'}`,
-				text: displayText || 'Brak definicji',
+				text: displayText || 'No definitions',
 			});
 
-			const note = meta?.uwagi ?? arc.uwagi?.[sub];
+			const note = meta?.notes ?? arc.notes?.[sub];
 			if (note) info.createSpan({ cls: 'ff-pg-arc-defs-note', text: note });
-			if (arc.lustro?.[sub]) {
-				info.createSpan({ cls: 'ff-pg-arc-defs-mirror', text: `Lustro: ${arc.lustro[sub]}` });
+			if (arc.mirror?.[sub]) {
+				info.createSpan({ cls: 'ff-pg-arc-defs-mirror', text: `Mirror: ${arc.mirror[sub]}` });
 			}
 
 			const edit = row.createEl('button', {
 				cls: 'ff-pg-action-btn',
-				text: 'Edytuj',
-				attr: { type: 'button', 'aria-label': `Edytuj definicję ${sub}` },
+				text: 'Edit',
+				attr: { type: 'button', 'aria-label': `Edit definition ${sub}` },
 			});
 			edit.addEventListener('click', (event) => {
 				event.stopPropagation();
@@ -748,7 +749,7 @@ export class CharactersView {
 
 	private openArcDefinitionModal(arc: Arc, sub?: string): void {
 		if (!arc.filePath) {
-			new Notice('Nie znaleziono pliku łuku.');
+			new Notice('Arc file not found.');
 			return;
 		}
 		const isCreate = !sub;
@@ -756,35 +757,35 @@ export class CharactersView {
 		const existingNames = collectArcAspectNames(arc);
 
 		new ArcDefinitionModal(this.plugin.app, {
-			arcName: arc.nazwa,
+			arcName: arc.name,
 			mode: isCreate ? 'create' : 'edit',
 			sub: sub ?? '',
-			tekst: sub ? (arc.definitions?.[sub] ?? '') : '',
-			stan: sub ? (meta?.stan ?? arc.aspektyStan?.[sub] ?? '') : '',
-			uwagi: sub ? (meta?.uwagi ?? arc.uwagi?.[sub] ?? '') : '',
-			lustro: sub ? (arc.lustro?.[sub] ?? '') : '',
-			isSubcolumn: sub ? arc.podkolumny.includes(sub) : true,
+			text: sub ? (arc.definitions?.[sub] ?? '') : '',
+			status: sub ? (meta?.status ?? arc.definitionStatus?.[sub] ?? '') : '',
+			notes: sub ? (meta?.notes ?? arc.notes?.[sub] ?? '') : '',
+			mirror: sub ? (arc.mirror?.[sub] ?? '') : '',
+			isSubcolumn: sub ? arc.subcolumnNames.includes(sub) : true,
 			existingNames,
 			onSubmit: async (payload) => {
 				await this.arcDefinitionWriter.setDefinition(arc.filePath, payload.name, {
-					tekst: payload.tekst,
-					stan: payload.stan,
-					uwagi: payload.uwagi,
-					lustro: payload.lustro,
+					text: payload.text,
+					status: payload.status,
+					notes: payload.notes,
+					mirror: payload.mirror,
 					addAsSubcolumn: payload.addAsSubcolumn,
 				});
 				this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_DATA_CHANGED as any);
 				await this.reload();
 				new Notice(isCreate
-					? `Dodano definicję „${payload.name}".`
-					: `Zapisano definicję „${payload.name}".`);
+					? `Added definition “${payload.name}”.`
+					: `Saved definition “${payload.name}”.`);
 			},
 			onDelete: !isCreate && sub
 				? async () => {
 					await this.arcDefinitionWriter.removeDefinition(arc.filePath, sub);
 					this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_DATA_CHANGED as any);
 					await this.reload();
-					new Notice(`Usunięto definicję „${sub}".`);
+					new Notice(`Removed definition “${sub}”.`);
 				}
 				: undefined,
 		}).open();
@@ -812,8 +813,8 @@ export class CharactersView {
 			fields,
 			prepare: async () => { await this.plugin.bookService.ensureFolder(folder); },
 			buildFilePath: (values) => {
-				const raw = values[spec.nameKey] || `Nowy ${className}`;
-				const name = raw.replace(/[\\/:*?"<>|]/g, '-').trim() || `Nowy ${className}`;
+				const raw = values[spec.nameKey] || `New ${className}`;
+				const name = raw.replace(/[\\/:*?"<>|]/g, '-').trim() || `New ${className}`;
 				return `${folder}/${name}.md`;
 			},
 			onCreated: (path) => {
@@ -829,12 +830,12 @@ export class CharactersView {
 	private renderSetupNotice(message: string): void {
 		const box = this.container.createDiv('feather-flame-placeholder');
 		setIcon(box.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'users');
-		box.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Świat — Postacie' });
+		box.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Worldbuilding — Characters' });
 		box.createEl('p', { cls: 'feather-flame-placeholder-subtitle', text: message });
 
 		const btn = box.createEl('button', {
 			cls: 'mod-cta',
-			text: 'Przejdź do Ustawień Książek',
+			text: 'Go to book settings',
 			attr: { type: 'button' },
 		});
 		btn.addEventListener('click', () => {

@@ -1,46 +1,46 @@
-/** Status rozstrzygnięcia decyzji — odpowiednik kolumny Status w arkuszu Decyzje. */
-export type DecisionStatus = 'otwarte' | 'czesciowo' | 'rozstrzygniete';
+/** Decision resolution status — Status column in the Decisions sheet. */
+export type DecisionStatus = 'open' | 'partial' | 'resolved';
 
 export const DECISION_STATUS_LABELS: Record<DecisionStatus, string> = {
-	otwarte: 'OTWARTE',
-	czesciowo: 'CZĘŚCIOWO',
-	rozstrzygniete: 'ROZSTRZYGNIĘTE',
+	open: 'Open',
+	partial: 'Partial',
+	resolved: 'Resolved',
 };
 
-export const DECISION_STATUS_ORDER: DecisionStatus[] = ['otwarte', 'czesciowo', 'rozstrzygniete'];
+export const DECISION_STATUS_ORDER: DecisionStatus[] = ['open', 'partial', 'resolved'];
 
-/** Pojedyncza decyzja fabularna zapisana jako plik `Class: Decision`. */
+/** A plot decision stored as a `Class: Decision` file. */
 export interface Decision {
 	filePath: string;
 	id: string;
-	pytanie: string;
-	opcje?: string;
-	/** Id decyzji, od których ta zależy. */
-	zalezyOd: string[];
-	/** Id elementów/beatów/obszarów, które ta decyzja odblokowuje. */
-	odblokowuje: string[];
-	/** Opisowe cele odblokowane przez decyzję, niezawierające identyfikatorów decyzji. */
-	odblokowujeOpis?: string;
-	/** Nazwy beatów, których dotyczy decyzja. */
-	dotyczyBeatow?: string[];
+	question: string;
+	options?: string;
+	/** Ids of decisions this one depends on. */
+	dependsOn: string[];
+	/** Ids of items/beats/areas this decision unlocks. */
+	unlocks: string[];
+	/** Descriptive unlock targets that are not decision ids. */
+	unlocksNote?: string;
+	/** Beat names this decision relates to. */
+	relatedBeats?: string[];
 	status: DecisionStatus;
-	rozstrzygniecie?: string;
-	data?: string;
-	/** Id poprzednich decyzji, które ta zastępuje. */
-	zastepuje: string[];
+	resolution?: string;
+	date?: string;
+	/** Ids of earlier decisions this one supersedes. */
+	supersedes: string[];
 }
 
-/** Dane formularza kreatora/edycji decyzji. */
+/** Form data for creating or editing a decision. */
 export interface DecisionForm {
 	id: string;
-	pytanie: string;
-	opcje?: string;
-	zalezyOd: string[];
-	odblokowuje: string[];
-	odblokowujeOpis?: string;
-	dotyczyBeatow?: string[];
+	question: string;
+	options?: string;
+	dependsOn: string[];
+	unlocks: string[];
+	unlocksNote?: string;
+	relatedBeats?: string[];
 	status: DecisionStatus;
-	rozstrzygniecie?: string;
-	data?: string;
-	zastepuje: string[];
+	resolution?: string;
+	date?: string;
+	supersedes: string[];
 }

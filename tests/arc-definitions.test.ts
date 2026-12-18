@@ -31,186 +31,186 @@ function fakeApp(files: FakeFile[]): any {
 	};
 }
 
-test('reader zachowuje uwagi i aspekty_stan także bez wpisu w definicje:', async () => {
+test('reader keeps notes and definition_status even without entries in definitions:', async () => {
 	const files: FakeFile[] = [{
-		path: 'K/Arcy/Luk Merharina.md',
-		basename: 'Luk Merharina',
+		path: 'K/Arcs/Merharin Arc.md',
+		basename: 'Merharin Arc',
 		frontmatter: {
 			Class: 'Arc',
 			id: 'merharin',
-			nazwa: 'Łuk Merharina',
-			podkolumny: ['Rana', 'Wiedza Vaelthara o kręgu', 'Granica'],
-			ghost: 'Rodzice giną przy awarii bariery.',
-			definicje: {
-				Granica: 'Nie poświęca ludzi.',
+			name: 'Merharin Arc',
+			subcolumns: ['Ghost', 'Vaelthar Knowledge of Circle', 'Boundary'],
+			ghost: 'Parents die during barrier failure.',
+			definitions: {
+				Boundary: 'Never sacrifices people.',
 			},
-			aspekty_stan: {
-				Rana: 'PEWNE',
-				'Wiedza Vaelthara o kręgu': 'PEWNE',
-				Granica: 'CZĘŚCIOWO',
+			definition_status: {
+				Ghost: 'approved',
+				'Vaelthar Knowledge of Circle': 'approved',
+				Boundary: 'partial',
 			},
-			uwagi: {
-				'Wiedza Vaelthara o kręgu': '[?] Co dokładnie zna i czego nie.',
+			notes: {
+				'Vaelthar Knowledge of Circle': '[?] What exactly he knows and does not.',
 			},
 		},
-		content: '# Łuk Merharina\n',
+		content: '# Merharin Arc\n',
 	}];
 
 	const reader = new PlotGridReader(fakeApp(files), 'K');
 	const [arc] = await reader.readArcs();
 
-	assert.equal(arc?.definitionMeta?.['Wiedza Vaelthara o kręgu']?.stan, 'PEWNE');
+	assert.equal(arc?.definitionMeta?.['Vaelthar Knowledge of Circle']?.status, 'approved');
 	assert.equal(
-		arc?.definitionMeta?.['Wiedza Vaelthara o kręgu']?.uwagi,
-		'[?] Co dokładnie zna i czego nie.',
+		arc?.definitionMeta?.['Vaelthar Knowledge of Circle']?.notes,
+		'[?] What exactly he knows and does not.',
 	);
-	assert.equal(arc?.definitionMeta?.['Rana']?.stan, 'PEWNE');
+	assert.equal(arc?.definitionMeta?.['Ghost']?.status, 'approved');
 });
 
-test('jawna pusta lista podkolumn pozostawia definicje łuku wyłącznie aspektami', async () => {
+test('explicit empty subcolumns list leaves arc definitions as aspects only', async () => {
 	const files: FakeFile[] = [{
-		path: 'K/Arcy/Luk.md',
-		basename: 'Luk',
+		path: 'K/Arcs/Arc.md',
+		basename: 'Arc',
 		frontmatter: {
 			Class: 'Arc',
 			id: 'merharin',
-			podkolumny: [],
-			definicje: {
-				Rana: 'Strata bliskiej osoby.',
-				Izolacja: 'Odsuwa się od innych.',
+			subcolumns: [],
+			definitions: {
+				Ghost: 'Loss of a loved one.',
+				Isolation: 'Pulls away from others.',
 			},
 		},
 	}];
 	const [arc] = await new PlotGridReader(fakeApp(files), 'K').readArcs();
 
-	assert.deepEqual(arc?.podkolumny, []);
-	assert.deepEqual(Object.keys(arc?.definitions ?? {}), ['Rana', 'Izolacja']);
+	assert.deepEqual(arc?.subcolumnNames, []);
+	assert.deepEqual(Object.keys(arc?.definitions ?? {}), ['Ghost', 'Isolation']);
 });
 
-test('jawna lista podkolumn nie rozszerza się o pozostałe aspekty', async () => {
+test('explicit subcolumns list does not auto-expand with remaining aspects', async () => {
 	const definitions = Object.fromEntries(
-		Array.from({ length: 19 }, (_, index) => [`Aspekt ${index + 1}`, `Opis ${index + 1}`]),
+		Array.from({ length: 19 }, (_, index) => [`Aspect ${index + 1}`, `Description ${index + 1}`]),
 	);
 	const files: FakeFile[] = [{
-		path: 'K/Arcy/Luk.md',
-		basename: 'Luk',
+		path: 'K/Arcs/Arc.md',
+		basename: 'Arc',
 		frontmatter: {
 			Class: 'Arc',
 			id: 'merharin',
-			podkolumny: ['wplyw | Wpływ na łuk'],
-			definicje: definitions,
+			subcolumns: ['impact | Impact on arc'],
+			definitions,
 		},
 	}];
 	const [arc] = await new PlotGridReader(fakeApp(files), 'K').readArcs();
 
-	assert.deepEqual(arc?.podkolumny, ['Wpływ na łuk']);
+	assert.deepEqual(arc?.subcolumnNames, ['Impact on arc']);
 	assert.equal(Object.keys(arc?.definitions ?? {}).length, 19);
 });
 
-test('resolveArcFoundationValue dopasowuje polskie nazwy podkolumn do fundamentów', () => {
+test('resolveArcFoundationValue matches English subcolumn names to foundations', () => {
 	const arc: Arc = {
-		filePath: 'K/Arcy/Luk.md',
+		filePath: 'K/Arcs/Arc.md',
 		id: 'merharin',
-		nazwa: 'Łuk Merharina',
-		kolor: '#c9a24a',
+		name: 'Merharin Arc',
+		color: '#c9a24a',
 		columnOrder: 1,
-		podkolumny: ['Rana', 'Kłamstwo', 'Prawda', 'Want (postawa)', 'Need'],
-		stan: 'zatw',
+		subcolumnNames: ['Ghost', 'Lie', 'Truth', 'Want', 'Need'],
+		status: 'approved',
 		definitions: {},
-		ghost: 'Duch przeszłości',
-		lie: 'Kłamstwo bohatera',
-		truth: 'Prawda bohatera',
-		want: 'Cel postawy',
-		need: 'Potrzeba wewnętrzna',
+		ghost: 'Ghost of the past',
+		lie: 'Character lie',
+		truth: 'Character truth',
+		want: 'Attitude goal',
+		need: 'Internal need',
 	};
 
-	assert.deepEqual(resolveArcFoundationValue(arc, 'Rana'), { key: 'ghost', value: 'Duch przeszłości' });
-	assert.deepEqual(resolveArcFoundationValue(arc, 'Kłamstwo'), { key: 'lie', value: 'Kłamstwo bohatera' });
-	assert.deepEqual(resolveArcFoundationValue(arc, 'Prawda'), { key: 'truth', value: 'Prawda bohatera' });
-	assert.deepEqual(resolveArcFoundationValue(arc, 'Want (postawa)'), { key: 'want', value: 'Cel postawy' });
-	assert.deepEqual(resolveArcFoundationValue(arc, 'Need'), { key: 'need', value: 'Potrzeba wewnętrzna' });
-	assert.equal(resolveArcFoundationValue(arc, 'Izolacja'), null);
+	assert.deepEqual(resolveArcFoundationValue(arc, 'Ghost'), { key: 'ghost', value: 'Ghost of the past' });
+	assert.deepEqual(resolveArcFoundationValue(arc, 'Lie'), { key: 'lie', value: 'Character lie' });
+	assert.deepEqual(resolveArcFoundationValue(arc, 'Truth'), { key: 'truth', value: 'Character truth' });
+	assert.deepEqual(resolveArcFoundationValue(arc, 'Want'), { key: 'want', value: 'Attitude goal' });
+	assert.deepEqual(resolveArcFoundationValue(arc, 'Need'), { key: 'need', value: 'Internal need' });
+	assert.equal(resolveArcFoundationValue(arc, 'Isolation'), null);
 });
 
-test('buildArcMirrorRows zestawia dwa łuki, fundamenty, lustro i pytania [?]', () => {
+test('buildArcMirrorRows compares two arcs, foundations, mirror notes, and [?] questions', () => {
 	const arcA: Arc = {
-		filePath: 'K/Arcy/Merharin.md',
+		filePath: 'K/Arcs/Merharin.md',
 		id: 'merharin',
-		nazwa: 'Łuk Merharina',
-		kolor: '#c9a24a',
+		name: 'Merharin Arc',
+		color: '#c9a24a',
 		columnOrder: 1,
-		podkolumny: ['Rana', 'Izolacja'],
-		stan: 'zatw',
-		ghost: 'Strata Starego Łowcy',
-		definitions: { Izolacja: 'Odwrócona' },
-		aspektyStan: { Rana: 'PEWNE', Izolacja: 'CZĘŚCIOWO' },
-		lustro: { Rana: 'Oboje tracą bliskich.' },
-		uwagi: { Izolacja: '[?] Skąd startowa izolacja?' },
+		subcolumnNames: ['Ghost', 'Isolation'],
+		status: 'approved',
+		ghost: 'Loss of the Old Hunter',
+		definitions: { Isolation: 'Inverted' },
+		definitionStatus: { Ghost: 'approved', Isolation: 'partial' },
+		mirror: { Ghost: 'Both lose loved ones.' },
+		notes: { Isolation: '[?] Where does initial isolation come from?' },
 	};
 	const arcB: Arc = {
-		filePath: 'K/Arcy/Vaelthar.md',
+		filePath: 'K/Arcs/Vaelthar.md',
 		id: 'vaelthar',
-		nazwa: 'Łuk Vaelthara',
-		kolor: '#c9a24a',
+		name: 'Vaelthar Arc',
+		color: '#c9a24a',
 		columnOrder: 2,
-		podkolumny: ['Rana', 'Warstwy'],
-		stan: 'zatw',
-		ghost: 'Śmierć ukochanej',
-		definitions: { Warstwy: 'Pomocnik → ofiara' },
-		aspektyStan: { Rana: 'PEWNE', Warstwy: 'ROBOCZE' },
+		subcolumnNames: ['Ghost', 'Layers'],
+		status: 'approved',
+		ghost: 'Death of beloved',
+		definitions: { Layers: 'Helper -> victim' },
+		definitionStatus: { Ghost: 'approved', Layers: 'proposed' },
 	};
 
 	const rows = buildArcMirrorRows(arcA, arcB);
-	assert.deepEqual(rows.map(r => r.aspect), ['Rana', 'Izolacja', 'Warstwy']);
-	assert.equal(rows[0]?.arcAText, 'Strata Starego Łowcy');
+	assert.deepEqual(rows.map(r => r.aspect), ['Ghost', 'Isolation', 'Layers']);
+	assert.equal(rows[0]?.arcAText, 'Loss of the Old Hunter');
 	assert.equal(rows[0]?.arcASource, 'ghost');
-	assert.equal(rows[0]?.arcBText, 'Śmierć ukochanej');
-	assert.equal(rows[0]?.lustro, 'Oboje tracą bliskich.');
+	assert.equal(rows[0]?.arcBText, 'Death of beloved');
+	assert.equal(rows[0]?.mirror, 'Both lose loved ones.');
 	assert.equal(rows[0]?.hasOpenQuestion, false);
 	assert.equal(rows[1]?.hasOpenQuestion, true);
 });
 
-test('collectArcAspectNames zbiera także definicje niebędące podkolumnami', () => {
+test('collectArcAspectNames collects definitions that are not subcolumns', () => {
 	const arc: Arc = {
-		filePath: 'K/Arcy/Luk.md',
+		filePath: 'K/Arcs/Arc.md',
 		id: 'merharin',
-		nazwa: 'Łuk',
-		kolor: '#c9a24a',
+		name: 'Arc',
+		color: '#c9a24a',
 		columnOrder: 1,
-		podkolumny: ['Rana'],
-		hiddenPodkolumny: ['Ukryta'],
-		stan: 'zatw',
-		definitions: { Wlasna: 'Opis własny' },
-		uwagi: { Notatka: '[?] Pytanie' },
+		subcolumnNames: ['Ghost'],
+		hiddenSubcolumns: ['Hidden'],
+		status: 'approved',
+		definitions: { Custom: 'Custom description' },
+		notes: { Note: '[?] Question' },
 	};
 
-	assert.deepEqual(collectArcAspectNames(arc), ['Rana', 'Ukryta', 'Wlasna', 'Notatka']);
+	assert.deepEqual(collectArcAspectNames(arc), ['Ghost', 'Hidden', 'Custom', 'Note']);
 });
 
-test('renameRecordKey i removeRecordKey aktualizują mapy YAML przy zmianie nazwy/usunięciu', () => {
-	const renamed = renameRecordKey({ Stara: 'Tekst', Inna: 'B' }, 'Stara', 'Nowa');
-	assert.deepEqual(renamed, { Inna: 'B', Nowa: 'Tekst' });
+test('renameRecordKey and removeRecordKey update YAML maps cleanly', () => {
+	const renamed = renameRecordKey({ Old: 'Text', Other: 'B' }, 'Old', 'New');
+	assert.deepEqual(renamed, { Other: 'B', New: 'Text' });
 
-	const removed = removeRecordKey({ Jedyna: 'Tekst' }, 'Jedyna');
+	const removed = removeRecordKey({ Only: 'Text' }, 'Only');
 	assert.equal(removed, undefined);
 });
 
-test('walidator V13 uznaje pola fundamentu za definicję podkolumny', () => {
+test('V13 validator recognizes foundation fields as valid subcolumn definitions', () => {
 	const arc: Arc = {
-		filePath: 'K/Arcy/Luk.md',
+		filePath: 'K/Arcs/Arc.md',
 		id: 'merharin',
-		nazwa: 'Łuk Merharina',
-		kolor: '#c9a24a',
+		name: 'Merharin Arc',
+		color: '#c9a24a',
 		columnOrder: 1,
-		podkolumny: ['Rana', 'PustaKolumna'],
-		stan: 'zatw',
-		ghost: 'Duch',
+		subcolumnNames: ['Ghost', 'EmptyColumn'],
+		status: 'approved',
+		ghost: 'Ghost story',
 		definitions: {},
 	};
 
 	const result = validatePlotGrid([], [arc], [], [], [], []);
-	const missing = result.issues.filter(i => i.title.startsWith('Brak definicji'));
+	const missing = result.issues.filter(i => i.title.startsWith('Missing definition'));
 	assert.equal(missing.length, 1);
-	assert.match(missing[0]!.detail, /PustaKolumna/);
-	assert.doesNotMatch(missing[0]!.detail, /Rana/);
+	assert.match(missing[0]!.detail, /EmptyColumn/);
+	assert.doesNotMatch(missing[0]!.detail, /Ghost/);
 });

@@ -1,0 +1,29 @@
+{
+  "communities": {
+    "0": [
+      "plotgridarea",
+      "plotgridarea_plotgridarea",
+      "plotgridarea_plotgridarea_buildtopbarcontrols",
+      "plotgridarea_plotgridarea_constructor",
+      "plotgridarea_plotgridarea_destroy",
+      "plotgridarea_plotgridarea_invalidate",
+      "plotgridarea_plotgridarea_reload",
+      "plotgridarea_plotgridarea_rendermain"
+    ]
+  },
+  "cohesion": {
+    "0": 0.25
+  },
+  "gods": [
+    {
+      "id": "plotgridarea_plotgridarea",
+      "label": "PlotGridArea",
+      "degree": 7
+    }
+  ],
+  "surprises": [],
+  "tokens": {
+    "input": 0,
+    "output": 0
+  }
+}

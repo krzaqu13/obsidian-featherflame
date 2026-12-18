@@ -35,11 +35,11 @@ export function toActChapterNumber(value: ActChapterValue): number {
 }
 
 export function getActDisplayLabel(act: ActChapterValue): string {
-	if (isPrologueAct(act)) return 'Prolog';
-	if (isEpilogueAct(act)) return 'Epilog';
+	if (isPrologueAct(act)) return 'Prologue';
+	if (isEpilogueAct(act)) return 'Epilogue';
 	if (act === undefined || act === null || act === '') return '';
 	const n = toActChapterNumber(act);
-	if (!isNaN(n) && n >= 1 && n <= 98) return `Akt ${n}`;
+	if (!isNaN(n) && n >= 1 && n <= 98) return `Act ${n}`;
 	return String(act);
 }
 

@@ -199,9 +199,9 @@ export class FeatherFlameMainView extends ItemView {
 
 	private buildBoardControls(rightEl: HTMLElement): void {
 		const groupWrap = rightEl.createDiv('feather-flame-topbar-group');
-		groupWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Grupuj:' });
+		groupWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Group:' });
 		const groupSelect = groupWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
-		for (const [value, label] of [['act','Akt'],['chapter','Rozdział'],['status','Status']] as const) {
+		for (const [value, label] of [['act','Act'],['chapter','Chapter'],['status','Status']] as const) {
 			const opt = groupSelect.createEl('option', { text: label, value });
 			if (value === (this.activeBoard?.groupBy ?? 'act')) opt.selected = true;
 		}
@@ -214,7 +214,7 @@ export class FeatherFlameMainView extends ItemView {
 		rightEl.createDiv('feather-flame-topbar-separator');
 
 		const modeWrap = rightEl.createDiv('feather-flame-topbar-mode-toggle');
-		for (const [value, label, icon] of [['kanban','Kanban','columns-2'],['corkboard','Korkboard','layout-grid']] as const) {
+		for (const [value, label, icon] of [['kanban','Kanban','columns-2'],['corkboard','Corkboard','layout-grid']] as const) {
 			const isActive = (this.activeBoard?.boardMode ?? 'kanban') === value;
 			const btn = modeWrap.createEl('button', {
 				cls:  `feather-flame-topbar-mode-btn${isActive ? ' is-active' : ''}`,
@@ -235,7 +235,7 @@ export class FeatherFlameMainView extends ItemView {
 
 		const newBtn = rightEl.createEl('button', { cls: 'feather-flame-topbar-btn-primary' });
 		setIcon(newBtn.createSpan(), 'plus');
-		newBtn.createSpan({ text: 'Nowa scena' });
+		newBtn.createSpan({ text: 'New scene' });
 		newBtn.addEventListener('click', () => { /* TODO */ });
 	}
 
@@ -254,7 +254,7 @@ export class FeatherFlameMainView extends ItemView {
 
 		const activeTab = this.getActiveTab(areaId);
 		if (!activeTab) {
-			this.renderPlaceholder(this.mainEl, 'inbox', 'Brak zakładek', '');
+			this.renderPlaceholder(this.mainEl, 'inbox', 'No tabs', '');
 			return;
 		}
 
@@ -291,7 +291,7 @@ export class FeatherFlameMainView extends ItemView {
 
 		this.renderPlaceholder(
 			this.mainEl, activeTab.icon, activeTab.label,
-			`Zakładka "${activeTab.label}" do zaimplementowania.`,
+			`"${activeTab.label}" tab is not implemented yet.`,
 		);
 	}
 

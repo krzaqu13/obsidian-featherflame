@@ -21,9 +21,9 @@ export function renderPlotGridScenesView(
 	const thead = table.createEl('thead');
 	const trHead = thead.createEl('tr');
 	renderNotionTh(trHead, { cls: 'ff-pg-th-num', label: '#', icon: 'hash' });
-	renderNotionTh(trHead, { cls: 'ff-pg-th-scene', label: 'Scena', icon: 'type' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-scene', label: 'Scene', icon: 'type' });
 	renderNotionTh(trHead, { cls: 'ff-pg-th-beat', label: 'Beat', icon: 'milestone' });
-	renderNotionTh(trHead, { cls: 'ff-pg-th-akt', label: 'Akt', icon: 'layers' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-akt', label: 'Act', icon: 'layers' });
 	renderNotionTh(trHead, { cls: 'ff-pg-th-subplot', label: 'Subplot', icon: 'git-branch' });
 	renderNotionTh(trHead, { cls: 'ff-pg-th-pov', label: 'POV', icon: 'user' });
 	renderNotionTh(trHead, { cls: 'ff-pg-th-status', label: 'Status', icon: 'lock' });
@@ -47,8 +47,8 @@ export function renderPlotGridScenesView(
 		// BEAT
 		tr.createEl('td', { cls: 'ff-pg-td-beat', text: scene.beat || '—' });
 
-		// AKT
-		tr.createEl('td', { cls: 'ff-pg-td-akt', text: scene.act ? `Akt ${scene.act}` : 'Akt 1' });
+		// ACT
+		tr.createEl('td', { cls: 'ff-pg-td-akt', text: scene.act ? `Act ${scene.act}` : 'Act 1' });
 
 		// SUBPLOT
 		const subText = scene.subplots?.join(', ') || '—';

@@ -6,12 +6,12 @@ import { AREA_ORDER, FEATHER_FLAME_EVENT_AREA_CHANGED, FEATHER_FLAME_EVENT_TAB_C
 const NAV_STATE_KEY = 'feather-flame-nav-state';
 
 const DEFAULT_AREA_CONFIGS: AreaConfig[] = [
-	{ id: 'home',          label: 'Strona główna', icon: 'home',             rootFolder: '', allowedFileTypes: [], allowedTags: [] },
-	{ id: 'writing',       label: 'Pisanie',       icon: 'pen-line',         rootFolder: '', allowedFileTypes: [], allowedTags: [] },
-	{ id: 'worldbuilding', label: 'Świat',          icon: 'globe-2',          rootFolder: '', allowedFileTypes: [], allowedTags: [] },
-	{ id: 'plotgrid',      label: 'PlotGrid',      icon: 'grid-3x3',         rootFolder: '', allowedFileTypes: [], allowedTags: [] },
-	{ id: 'connections',   label: 'Połączenia',    icon: 'share-2',          rootFolder: '', allowedFileTypes: [], allowedTags: [] },
-	{ id: 'dashboard',     label: 'Dashboard',     icon: 'layout-dashboard', rootFolder: '', allowedFileTypes: [], allowedTags: [] },
+	{ id: 'home',          label: 'Home',        icon: 'home',             rootFolder: '', allowedFileTypes: [], allowedTags: [] },
+	{ id: 'writing',       label: 'Writing',     icon: 'pen-line',         rootFolder: '', allowedFileTypes: [], allowedTags: [] },
+	{ id: 'worldbuilding', label: 'Worldbuilding', icon: 'globe-2',        rootFolder: '', allowedFileTypes: [], allowedTags: [] },
+	{ id: 'plotgrid',      label: 'PlotGrid',    icon: 'grid-3x3',         rootFolder: '', allowedFileTypes: [], allowedTags: [] },
+	{ id: 'connections',   label: 'Connections', icon: 'share-2',          rootFolder: '', allowedFileTypes: [], allowedTags: [] },
+	{ id: 'dashboard',     label: 'Dashboard',   icon: 'layout-dashboard', rootFolder: '', allowedFileTypes: [], allowedTags: [] },
 ];
 
 export class AreaManager {

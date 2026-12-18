@@ -44,8 +44,8 @@ export function renderPlotGridSubplotsView(
 		mainContent.createDiv({
 			cls: 'ff-pg-empty-panel',
 			text: state.data.subplots.length === 0
-				? 'Brak zdefiniowanych wątków (Class: Subplot).'
-				: 'Wszystkie wątki są ukryte. Włącz je w menu „Widok" → „Widoczność kolumn".',
+				? 'No subplots defined (Class: Subplot).'
+				: 'All subplots are hidden. Turn them on in “View” → “Column visibility”.',
 		});
 		return layout;
 	}
@@ -55,14 +55,14 @@ export function renderPlotGridSubplotsView(
 	}
 
 	const toolbar = mainContent.createDiv('ff-pg-column-toolbar');
-	toolbar.createSpan({ cls: 'ff-pg-arc-topbar-title', text: activeSub.nazwa });
+	toolbar.createSpan({ cls: 'ff-pg-arc-topbar-title', text: activeSub.name });
 	if (callbacks.onAddColumn) {
 		const addBtn = toolbar.createEl('button', {
 			cls: 'ff-pg-action-btn',
-			attr: { type: 'button', title: 'Dodaj podkolumnę do tego wątku (bez nowego pliku)' },
+			attr: { type: 'button', title: 'Add a subcolumn to this subplot (no new file)' },
 		});
 		setIcon(addBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'plus');
-		addBtn.createSpan({ text: '+ Kolumna' });
+		addBtn.createSpan({ text: '+ Column' });
 		addBtn.addEventListener('click', () => callbacks.onAddColumn?.(activeSub.id));
 	}
 
@@ -90,11 +90,11 @@ export function renderPlotGridSubplotsView(
 		? [
 			...visibleDefs.map(s => ({
 				slug: s.slug,
-				label: columnSubcolumns(activeSub).length === 1 ? activeSub.nazwa : s.label,
+				label: columnSubcolumns(activeSub).length === 1 ? activeSub.name : s.label,
 			})),
-			...(hasUnassigned ? [{ slug: null, label: '(bez podkolumny)' }] : []),
+			...(hasUnassigned ? [{ slug: null, label: '(no subcolumn)' }] : []),
 		]
-		: [{ slug: null, label: activeSub.nazwa }];
+		: [{ slug: null, label: activeSub.name }];
 	const selectedColumn = state.selection?.kind === 'column' && state.selection.colId === activeSub.id
 		? state.selection
 		: null;

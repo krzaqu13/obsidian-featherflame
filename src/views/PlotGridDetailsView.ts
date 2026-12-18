@@ -6,7 +6,7 @@ import { renderPlotGridDrawer, type PlotGridDrawerCallbacks } from '../areas/wri
 import { renderPlotGridOverview } from '../areas/writing/plotgrid/components/PlotGridOverview';
 
 /**
- * Prawy sidebar Obsidiana wyświetlający szczegóły zaznaczenia w PlotGrid (komórka, kolumna, beat, scena, sekret).
+ * Right Obsidian sidebar showing details of the current PlotGrid selection (cell, column, beat, scene, secret).
  */
 export class PlotGridDetailsView extends ItemView {
 	private plugin: FeatherFlamePlugin;
@@ -24,7 +24,7 @@ export class PlotGridDetailsView extends ItemView {
 	}
 
 	getDisplayText(): string {
-		return 'Szczegóły PlotGrid';
+		return 'PlotGrid details';
 	}
 
 	getIcon(): string {
@@ -49,7 +49,7 @@ export class PlotGridDetailsView extends ItemView {
 	}
 
 	/**
-	 * Aktualizuje zawartość sidebara na podstawie aktualnego stanu PlotGrid.
+	 * Updates sidebar contents based on the current PlotGrid state.
 	 */
 	updateContent(state: PlotGridState, callbacks: PlotGridDrawerCallbacks): void {
 		if (!this.bodyEl) return;
@@ -62,8 +62,6 @@ export class PlotGridDetailsView extends ItemView {
 				onOpenSource: source => callbacks.onOpenFile(source),
 				onShowBeat: callbacks.onShowBeat,
 				onMapFields: callbacks.onMapFields,
-				onFixStructure: callbacks.onFixStructure,
-				onNormalizeFrontmatterKeys: callbacks.onNormalizeFrontmatterKeys,
 				onOpenTab: callbacks.onOpenTab,
 				onRefreshOverview: callbacks.onRefreshOverview,
 			});
@@ -74,7 +72,7 @@ export class PlotGridDetailsView extends ItemView {
 	}
 
 	/**
-	 * Czyści zaznaczenie i pokazuje widok ogólny PlotGridu.
+	 * Clears selection and shows the PlotGrid overview.
 	 */
 	clearContent(): void {
 		if (!this.bodyEl) return;
@@ -85,8 +83,6 @@ export class PlotGridDetailsView extends ItemView {
 				onOpenSource: source => callbacks?.onOpenFile(source),
 				onShowBeat: callbacks?.onShowBeat,
 				onMapFields: callbacks?.onMapFields,
-				onFixStructure: callbacks?.onFixStructure,
-				onNormalizeFrontmatterKeys: callbacks?.onNormalizeFrontmatterKeys,
 				onOpenTab: callbacks?.onOpenTab,
 				onRefreshOverview: callbacks?.onRefreshOverview,
 			});
@@ -100,7 +96,7 @@ export class PlotGridDetailsView extends ItemView {
 		const empty = this.bodyEl.createDiv('ff-pg-details-empty');
 		const iconWrap = empty.createDiv('ff-pg-details-empty-icon');
 		setIcon(iconWrap, 'panel-right');
-		empty.createEl('h3', { text: 'Szczegóły PlotGrid' });
-		empty.createEl('p', { text: 'Kliknij na komórkę, kolumnę, beat, scenę lub sekret w PlotGrid, aby wyświetlić szczegóły w tym panelu.' });
+		empty.createEl('h3', { text: 'PlotGrid details' });
+		empty.createEl('p', { text: 'Click a cell, column, beat, scene or secret in PlotGrid to see details in this panel.' });
 	}
 }

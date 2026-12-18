@@ -1,58 +1,57 @@
 import type { SecretEventKind } from './Secret';
 
 /**
- * Mapowanie dowolnego pola frontmattera beatu na element PlotGridu.
+ * Maps an arbitrary beat frontmatter field onto a PlotGrid element.
  *
- * Źródłem prawdy są pliki użytkownika — nie narzucamy nazw kluczy. Użytkownik
- * wskazuje pole (`pole`) i mówi, gdzie ma trafić jego wartość (`cel`).
+ * User files are the source of truth — field names are not imposed.
+ * The user points at a field (`source`) and says where its value goes (`target`).
  */
 export type PlotGridMappingType = 'cell' | 'secret' | 'attribute' | 'ignore';
 
-/** Typ kolumny, gdy `cel` nie ma jeszcze prefiksu. */
+/** Column type when `target` has no prefix yet. */
 export type PlotGridColumnType = 'arc' | 'subplot' | 'mechanic';
 
-/** Sposób interpretacji wielolinijkowego tekstu przy mapowaniu na komórkę. */
+/** How to interpret multiline text when mapping onto a cell. */
 export type PlotGridTextMode = 'lines' | 'block';
 
 export interface PlotGridFieldMapping {
-	/** Klucz frontmattera w plikach Beat (źródło danych). */
-	pole: string;
-	/** Co robimy z wartością: komórka, zdarzenie sekretu, atrybut beatu albo pomijamy. */
-	typ: PlotGridMappingType;
+	/** Frontmatter key in Beat files (data source). */
+	source: string;
+	/** What to do with the value: cell, secret event, beat attribute, or ignore. */
+	type: PlotGridMappingType;
 	/**
-	 * Cel. Dla `cell`: pełny klucz komórki (`arc_merharin`, `mechanic_izolacja`)
-	 * albo sam id kolumny — wtedy używany jest `kolumna`. Dla `secret`: id sekretu.
-	 * Dla `attribute`: identyfikator/etykieta atrybutu (domyślnie jak `pole`).
+	 * Target. For `cell`: full cell key (`arc_merharin`, `mechanic_isolation`)
+	 * or just the column id — then `columnType` is used. For `secret`: secret id.
+	 * For `attribute`: attribute id/label (defaults to `source`).
 	 */
-	cel: string;
-	/** Opcjonalna podkolumna — doklejana do klucza komórki jako `_<nazwa>`. */
-	podkolumna?: string;
-	/** Prefiks kolumny, gdy `cel` nie zawiera prefiksu. Domyślnie `mechanic`. */
-	kolumna?: PlotGridColumnType;
-	/** Rodzaj zdarzenia sekretu — wymagany, gdy `typ: 'secret'`. */
-	zdarzenie?: SecretEventKind;
-	/** Etykieta wyświetlana w edytorze mapowań, tabeli Beats i inspektorze. */
-	etykieta?: string;
-	/** `'lines'` rozbija po nowej linii na osobne wpisy; `'block'` zachowuje jeden wpis. */
-	trybTekstu?: PlotGridTextMode;
-	/** Dla `typ: 'attribute'`: czy pokazywać jako kolumnę w tabeli `Beats` (domyślnie true). */
-	pokazWTabeli?: boolean;
+	target: string;
+	/** Optional subcolumn — appended to the cell key as `_<name>`. */
+	subcolumn?: string;
+	/** Column prefix when `target` has none. Default `mechanic`. */
+	columnType?: PlotGridColumnType;
+	/** Secret event kind — required when `type: 'secret'`. */
+	event?: SecretEventKind;
+	/** Label shown in the mapping editor, Beats table and inspector. */
+	label?: string;
+	/** `'lines'` splits on newlines into separate entries; `'block'` keeps one entry. */
+	textMode?: PlotGridTextMode;
+	/** For `type: 'attribute'`: show as a column in the Beats table (default true). */
+	showInTable?: boolean;
 }
 
-/** Konfiguracja odczytu przekazywana do `PlotGridReader`. */
+/** Read options passed to `PlotGridReader`. */
 export interface PlotGridReaderOptions {
-	/** Foldery ról z pliku książki (`folder_<rola>`) jako ścieżki względne roota. */
+	/** Role folders from the book file (`folder_<role>`) as paths relative to the root. */
 	folders?: Partial<Record<string, string[]>>;
-	/** Mapowanie pól systemowych (z `field_map_<Pole>`) na klucze użytkownika. */
+	/** System field mapping (from `field_map_<Field>`) onto user keys. */
 	systemFieldMap?: Record<string, string>;
-	/** Mapowania pól beatu na komórki, atrybuty i sekrety. */
+	/** Beat field mappings onto cells, attributes and secrets. */
 	fieldMappings?: PlotGridFieldMapping[];
 }
 
-/** Klucze frontmattera beatu, których nie proponujemy do mapowania. */
+/** Beat frontmatter keys we do not suggest for mapping. */
 export const BEAT_STRUCTURAL_KEYS = new Set([
 	'class', 'title', 'name', 'order', 'act', 'range', 'purpose',
-	'storytension', 'storypacing', 'pov', 'stawka', 'stan', 'status',
+	'storytension', 'storypacing', 'pov', 'stakes', 'status',
 	'secret_seed', 'secret_partial', 'secret_reveal', 'secret_undermine',
-	'sekret_zasiew', 'sekret_czesciowo', 'sekret_pelne', 'sekret_podwazenie',
 ]);

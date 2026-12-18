@@ -2,9 +2,9 @@ import { setIcon } from 'obsidian';
 import type { BeatDefinition } from '../../models/StoryBeats';
 
 /**
- * Kreator i edytor własnych beatów dla trybu Custom.
- * Startuje pusty (bez przypisanych plików beatów) — użytkownik sam dodaje beaty,
- * ustawia ich nazwy, akty, opisy oraz kolejność (drag & drop lub przyciski góra/dół).
+ * Custom beats builder & editor for Custom mode.
+ * Starts empty (no assigned beat files) — the user adds beats,
+ * sets their names, acts, purposes, and order (drag & drop or up/down buttons).
  */
 export class CustomBeatsEditor {
 	private beats: BeatDefinition[];
@@ -52,38 +52,38 @@ export class CustomBeatsEditor {
 		container.empty();
 		container.addClass('feather-flame-custom-beats-editor');
 
-		// 1. Nazwa modelu Beatów
+		// 1. Beat Model name
 		const nameSection = container.createDiv('feather-flame-custom-model-name-row');
 		const nameLabel = nameSection.createEl('label', { cls: 'feather-flame-model-name-label' });
 		setIcon(nameLabel.createSpan('feather-flame-icon-span'), 'tag');
-		nameLabel.createSpan({ text: 'Nazwa Beat Modelu:' });
+		nameLabel.createSpan({ text: 'Beat Model name:' });
 
 		const nameInput = nameSection.createEl('input', {
 			type: 'text',
 			cls: 'feather-flame-model-name-input',
 			value: this.modelName,
-			placeholder: 'Wpisz nazwę Beat Modelu (np. Moja struktura)...',
+			placeholder: 'Enter Beat Model name (e.g. My structure)...',
 		});
 		nameInput.oninput = () => {
 			this.modelName = nameInput.value.trim() || 'Custom';
 			this.emitChange();
 		};
 
-		// 2. Header listy z przyciskami
+		// 2. List header with actions
 		const header = container.createDiv('feather-flame-custom-beats-header');
 		const headerLeft = header.createDiv('feather-flame-custom-beats-title-wrap');
 		setIcon(headerLeft.createSpan('feather-flame-custom-beats-icon'), 'list-ordered');
-		headerLeft.createEl('strong', { text: `Własne beaty (${this.beats.length})` });
+		headerLeft.createEl('strong', { text: `Custom beats (${this.beats.length})` });
 
 		const headerActions = header.createDiv('feather-flame-custom-beats-header-actions');
 
 		if (this.onSaveGlobal) {
 			const saveGlobalBtn = headerActions.createEl('button', {
 				cls: 'feather-flame-btn-save-global',
-				text: 'Zapisz Beat Model w wtyczce',
+				text: 'Save Beat Model to plugin',
 				attr: {
 					type: 'button',
-					title: 'Zapisuje ten model do ustawień wtyczki — będzie dostępny we wszystkich książkach',
+					title: 'Saves this model to plugin settings — it will be available across all books',
 				},
 			});
 			saveGlobalBtn.disabled = this.beats.length === 0;
@@ -101,13 +101,13 @@ export class CustomBeatsEditor {
 
 		const addBtn = headerActions.createEl('button', {
 			cls: 'mod-cta feather-flame-btn-add-beat',
-			text: '+ Dodaj beat',
+			text: '+ Add beat',
 			attr: { type: 'button' },
 		});
 		addBtn.onclick = () => {
 			const lastAct = this.beats.length > 0 ? this.beats[this.beats.length - 1]!.act : 1;
 			this.beats.push({
-				name: `Nowy beat ${this.beats.length + 1}`,
+				name: `New beat ${this.beats.length + 1}`,
 				act: lastAct,
 				purpose: '',
 			});
@@ -118,12 +118,12 @@ export class CustomBeatsEditor {
 		if (this.beats.length === 0) {
 			const empty = container.createDiv('feather-flame-empty-state');
 			empty.createEl('p', {
-				text: 'Brak zdefiniowanych beatów — opcja Custom nie narzuca żadnych plików. Kliknij „+ Dodaj beat”, aby utworzyć własną strukturę (lub zostaw pustą i dodaj pliki później).',
+				text: 'No beats defined — Custom option enforces no default files. Click "+ Add beat" to build your own structure (or leave empty and add files later).',
 			});
 			return;
 		}
 
-		// 3. Lista beatów z Drag & Drop oraz przyciskami góra/dół
+		// 3. Beat list with Drag & Drop and up/down buttons
 		const list = container.createDiv('feather-flame-custom-beats-list');
 
 		this.beats.forEach((beat, index) => {
@@ -169,14 +169,14 @@ export class CustomBeatsEditor {
 			const leftControls = itemEl.createDiv('feather-flame-beat-left-controls');
 			const dragHandle = leftControls.createSpan('feather-flame-drag-handle');
 			setIcon(dragHandle, 'grip-vertical');
-			dragHandle.setAttribute('title', 'Przeciągnij, aby zmienić kolejność');
+			dragHandle.setAttribute('title', 'Drag to reorder');
 
 			leftControls.createSpan({ cls: 'feather-flame-beat-num-badge', text: `#${index + 1}` });
 
 			const actSelect = leftControls.createEl('select', { cls: 'feather-flame-beat-act-select' });
 			const maxAct = Math.max(5, beat.act || 1);
 			for (let a = 1; a <= maxAct; a++) {
-				const opt = actSelect.createEl('option', { value: String(a), text: `Akt ${a}` });
+				const opt = actSelect.createEl('option', { value: String(a), text: `Act ${a}` });
 				if (beat.act === a) opt.selected = true;
 			}
 			actSelect.onchange = () => {
@@ -189,7 +189,7 @@ export class CustomBeatsEditor {
 				type: 'text',
 				cls: 'feather-flame-beat-name-input',
 				value: beat.name,
-				placeholder: 'Nazwa beatu...',
+				placeholder: 'Beat name...',
 			});
 			nameInput.oninput = () => {
 				beat.name = nameInput.value;
@@ -200,7 +200,7 @@ export class CustomBeatsEditor {
 				type: 'text',
 				cls: 'feather-flame-beat-purpose-input',
 				value: beat.purpose || '',
-				placeholder: 'Cel / funkcja beatu w fabule (opcjonalnie)...',
+				placeholder: 'Beat purpose / story function (optional)...',
 			});
 			purposeInput.oninput = () => {
 				beat.purpose = purposeInput.value;
@@ -211,7 +211,7 @@ export class CustomBeatsEditor {
 
 			const upBtn = rightActions.createEl('button', {
 				cls: 'feather-flame-icon-btn',
-				attr: { type: 'button', title: 'Przesuń wyżej' },
+				attr: { type: 'button', title: 'Move up' },
 			});
 			upBtn.disabled = index === 0;
 			setIcon(upBtn, 'arrow-up');
@@ -219,7 +219,7 @@ export class CustomBeatsEditor {
 
 			const downBtn = rightActions.createEl('button', {
 				cls: 'feather-flame-icon-btn',
-				attr: { type: 'button', title: 'Przesuń niżej' },
+				attr: { type: 'button', title: 'Move down' },
 			});
 			downBtn.disabled = index === this.beats.length - 1;
 			setIcon(downBtn, 'arrow-down');
@@ -227,7 +227,7 @@ export class CustomBeatsEditor {
 
 			const deleteBtn = rightActions.createEl('button', {
 				cls: 'mod-warning feather-flame-icon-btn',
-				attr: { type: 'button', title: 'Usuń beat' },
+				attr: { type: 'button', title: 'Delete beat' },
 			});
 			setIcon(deleteBtn, 'trash-2');
 			deleteBtn.onclick = () => {

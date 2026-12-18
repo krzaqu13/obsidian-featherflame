@@ -18,34 +18,34 @@ export class LinkSecretBeatsModal extends Modal {
 		const shell = buildModalShell(this, {
 			width: 'min(620px, 94vw)',
 			icon: 'link',
-			contextLabel: `Powiąż sekret ${this.secretId}`,
-			subLabel: `${this.beats.length} beatów`,
-			footerStatus: 'Propozycja przed zapisem kopii zapasowej',
+			contextLabel: `Link secret ${this.secretId}`,
+			subLabel: `${this.beats.length} ${this.beats.length === 1 ? 'beat' : 'beats'}`,
+			footerStatus: 'Proposal before creating a backup',
 			onPrimaryShortcut: () => { void confirmFn(); },
 		});
 
 		const { bodyEl, footerActionsEl } = shell;
 		bodyEl.createDiv({
 			cls: 'ff-modal-hint-box',
-			text: 'To jest tylko propozycja. Dopiero zatwierdzenie zapisze reveal_target i zdarzenia sekretu; odrzucenie nie zmieni plików.',
+			text: 'This is only a proposal. Only confirming writes reveal_target and secret events; dismissing leaves files unchanged.',
 		});
 
 		if (this.beats.length === 0) {
 			bodyEl.createDiv({
 				cls: 'ff-pg-val-item is-warn',
-				text: 'Nie znaleziono beatów pasujących do pola Beat.',
+				text: 'No beats matched the beats field.',
 			});
 		} else {
-			const sec = createModalSection(bodyEl, 'PROPONOWANA OŚ ODSŁON', { counter: this.beats.length });
+			const sec = createModalSection(bodyEl, 'PROPOSED REVEAL TIMELINE', { counter: this.beats.length });
 			const list = sec.sectionEl.createDiv('ff-mgr-card-list');
 			for (const [index, beat] of this.beats.entries()) {
 				const stage = this.beats.length === 1
-					? 'zasiew i odsłona pełna'
+					? 'seed & full reveal'
 					: index === 0
-						? 'zasiew'
+						? 'seed'
 						: index === this.beats.length - 1
-							? 'odsłona pełna'
-							: 'częściowo';
+							? 'full reveal'
+							: 'partial';
 				const row = list.createDiv('ff-mgr-compact-row');
 				row.createSpan({ cls: 'ff-mgr-compact-k', text: `${beat.order}. ${beat.name}` });
 				row.createSpan({ cls: 'ff-mgr-compact-v', text: stage });
@@ -55,14 +55,14 @@ export class LinkSecretBeatsModal extends Modal {
 		if (this.unmatchedTokens.length > 0) {
 			bodyEl.createDiv({
 				cls: 'ff-pg-val-item is-warn',
-				text: `Nierozpoznane fragmenty pozostaną bez zmian: ${this.unmatchedTokens.join(', ')}`,
+				text: `Unrecognized tokens will remain unchanged: ${this.unmatchedTokens.join(', ')}`,
 			});
 		}
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Odrzuć', attr: { type: 'button' } })
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Dismiss', attr: { type: 'button' } })
 			.addEventListener('click', () => this.close());
 		const confirm = footerActionsEl.createEl('button', {
-			text: 'Utwórz kopię i zatwierdź (Shift+Enter)',
+			text: 'Backup & confirm (Shift+Enter)',
 			cls: 'ff-modal-btn mod-cta',
 			attr: { type: 'button' },
 		});
@@ -70,15 +70,15 @@ export class LinkSecretBeatsModal extends Modal {
 		confirmFn = async () => {
 			if (confirm.disabled) return;
 			confirm.disabled = true;
-			confirm.textContent = 'Przetwarzanie…';
+			confirm.textContent = 'Processing…';
 			try {
 				await this.onConfirm();
 				this.close();
-				new Notice(`Sekret ${this.secretId} powiązano z ${this.beats.length} beatami.`);
+				new Notice(`Linked secret ${this.secretId} to ${this.beats.length} ${this.beats.length === 1 ? 'beat' : 'beats'}.`);
 			} catch (error) {
-				new Notice(`Nie udało się powiązać sekretu: ${error instanceof Error ? error.message : String(error)}`);
+				new Notice(`Failed to link secret: ${error instanceof Error ? error.message : String(error)}`);
 				confirm.disabled = false;
-				confirm.textContent = 'Utwórz kopię i zatwierdź (Shift+Enter)';
+				confirm.textContent = 'Backup & confirm (Shift+Enter)';
 			}
 		};
 		confirm.addEventListener('click', () => { void confirmFn(); });

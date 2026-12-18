@@ -139,8 +139,7 @@ export class StoryGraphReader {
 			classVal === 'story beat' ||
 			classVal === 'story-beat' ||
 			classVal === 'story_beat' ||
-			classVal === 'beat' ||
-			classVal === 'beaty'
+			classVal === 'beat'
 		) {
 			return true;
 		}
@@ -158,8 +157,7 @@ export class StoryGraphReader {
 		if (
 			lowerPath.includes('/beats/') ||
 			lowerPath.includes('/storybeats/') ||
-			lowerPath.includes('/story beats/') ||
-			lowerPath.includes('/beaty/')
+			lowerPath.includes('/story beats/')
 		) {
 			return true;
 		}
@@ -191,18 +189,15 @@ export class StoryGraphReader {
 		const classVal = this.getStr(fm, ['Class', 'class', 'Type', 'type'])?.toLowerCase() ?? '';
 		if (
 			classVal === 'scene' ||
-			classVal === 'scena' ||
 			classVal === 'draft' ||
-			classVal === 'chapter' ||
-			classVal === 'rozdział' ||
-			classVal === 'rozdzial'
+			classVal === 'chapter'
 		) {
 			return true;
 		}
 
 		const rawClass = fm['Class'] ?? fm['class'] ?? fm['Type'] ?? fm['type'];
 		if (Array.isArray(rawClass)) {
-			if (rawClass.some(c => typeof c === 'string' && /^(scene|scena|draft)$/i.test(c.trim()))) {
+			if (rawClass.some(c => typeof c === 'string' && /^(scene|draft)$/i.test(c.trim()))) {
 				return true;
 			}
 		}
@@ -233,11 +228,8 @@ export class StoryGraphReader {
 		const lowerPath = file.path.toLowerCase();
 		if (
 			lowerPath.includes('/scenes/') ||
-			lowerPath.includes('/sceny/') ||
 			lowerPath.includes('/manuscript/') ||
-			lowerPath.includes('/manuskrypt/') ||
-			lowerPath.includes('/chapters/') ||
-			lowerPath.includes('/rozdzialy/')
+			lowerPath.includes('/chapters/')
 		) {
 			return true;
 		}
@@ -261,8 +253,8 @@ export class StoryGraphReader {
 		const title = this.getStr(fm, ['Title', 'title', 'Name', 'name']) ?? file.basename;
 		const act = this.parseAct(fm) ?? this.extractActFromPath(file.path) ?? 1;
 		const order = this.getNum(fm, ['Order', 'order', 'Sequence', 'sequence']) ?? this.extractOrderFromBasename(file.basename);
-		const storyTension = this.getNum(fm, ['StoryTension', 'storytension', 'Story Tension', 'tension', 'Tension', 'Napięcie', 'napięcie']) ?? 5;
-		const storyPacing = this.getNum(fm, ['StoryPacing', 'storypacing', 'Story Pacing', 'pacing', 'Pacing', 'Tempo', 'tempo']) ?? 5;
+		const storyTension = this.getNum(fm, ['StoryTension', 'storytension', 'Story Tension', 'tension', 'Tension']) ?? 5;
+		const storyPacing = this.getNum(fm, ['StoryPacing', 'storypacing', 'Story Pacing', 'pacing', 'Pacing']) ?? 5;
 
 		return {
 			filePath: file.path,
@@ -271,9 +263,9 @@ export class StoryGraphReader {
 			order,
 			storyTension: Math.min(10, Math.max(1, storyTension)),
 			storyPacing: Math.min(10, Math.max(1, storyPacing)),
-			range: this.getStr(fm, ['Range', 'range', 'Zakres', 'zakres']),
+			range: this.getStr(fm, ['Range', 'range']),
 			model: this.getStr(fm, ['Model', 'model']),
-			synopsis: this.getStr(fm, ['Synopsis', 'synopsis', 'Summary', 'summary', 'Opis', 'opis']),
+			synopsis: this.getStr(fm, ['Synopsis', 'synopsis', 'Summary', 'summary', 'Purpose', 'purpose']),
 			status: this.getStr(fm, ['Status', 'status']),
 		};
 	}
@@ -320,15 +312,15 @@ export class StoryGraphReader {
 		beatIndex: BeatIndex,
 	): GraphScene {
 		const title = this.getStr(fm, ['Title', 'title', 'Name', 'name']) ?? file.basename;
-		const order = this.getNum(fm, ['Order', 'order', 'sequence', 'Sequence', 'Numer', 'numer']) ?? this.extractOrderFromBasename(file.basename);
+		const order = this.getNum(fm, ['Order', 'order', 'sequence', 'Sequence']) ?? this.extractOrderFromBasename(file.basename);
 
-		// Linkowanie beata
+		// Link beat
 		const { beat, beatTitle } = this.resolveBeat(file, fm, beatIndex);
 
 		const subplot = this.extractSubplots(fm);
 		const actVal = this.parseAct(fm) ?? beat?.act;
-		const chapter = this.getStr(fm, ['Chapter', 'chapter', 'Rozdział', 'rozdział', 'Rozdzial', 'rozdzial']) ??
-			this.getNum(fm, ['Chapter', 'chapter', 'Rozdział', 'rozdział']);
+		const chapter = this.getStr(fm, ['Chapter', 'chapter']) ??
+			this.getNum(fm, ['Chapter', 'chapter']);
 
 		const subplotTension = this.getNum(fm, ['SubplotTension', 'subplottension', 'Subplot Tension']);
 		const subplotPacing = this.getNum(fm, ['SubplotPacing', 'subplotpacing', 'Subplot Pacing']);
@@ -348,8 +340,8 @@ export class StoryGraphReader {
 			subplotTension: subplotTension !== undefined ? Math.min(10, Math.max(1, subplotTension)) : undefined,
 			subplotPacing: subplotPacing !== undefined ? Math.min(10, Math.max(1, subplotPacing)) : undefined,
 			scenePacing: scenePacing !== undefined ? Math.min(10, Math.max(1, scenePacing)) : undefined,
-			synopsis: this.getStr(fm, ['Synopsis', 'synopsis', 'Summary', 'summary', 'Opis', 'opis']),
-			words: this.getNum(fm, ['Words', 'words', 'wordcount', 'Wordcount', 'Słowa', 'słowa']),
+			synopsis: this.getStr(fm, ['Synopsis', 'synopsis', 'Summary', 'summary']),
+			words: this.getNum(fm, ['Words', 'words', 'wordcount', 'Wordcount']),
 		};
 	}
 
@@ -465,7 +457,7 @@ export class StoryGraphReader {
 			for (const [actNum, actOrphaned] of orphanedByAct) {
 				const virtualBeat: StoryBeat = {
 					filePath: `__orphaned_act_${actNum}`,
-					title: 'Bez beata',
+					title: 'No beat',
 					act: actNum,
 					order: 99999,
 					storyTension: 5,
@@ -509,7 +501,7 @@ export class StoryGraphReader {
 			const actScenes = scenes.filter(s => (s.act ?? 1) === actNum);
 			const virtualBeat: StoryBeat = {
 				filePath: `__virtual_act_${actNum}`,
-				title: `Akt ${actNum}`,
+				title: `Act ${actNum}`,
 				act: actNum,
 				order: 1,
 				storyTension: 5,
@@ -714,13 +706,13 @@ export class StoryGraphReader {
 	}
 
 	private extractSubplots(fm: Record<string, unknown>): string[] {
-		const raw = fm['Subplot'] ?? fm['subplot'] ?? fm['Subplots'] ?? fm['subplots'] ?? fm['Wątek'] ?? fm['wątek'] ?? fm['Wątki'] ?? fm['wątki'];
+		const raw = fm['Subplot'] ?? fm['subplot'] ?? fm['Subplots'] ?? fm['subplots'];
 		if (!raw) return [];
 
 		const items = this.extractLinkStrings(raw);
 		const result: string[] = [];
 		for (const it of items) {
-			// Może być rozdzielone przecinkami np. "Romans, Kryminał"
+			// May be comma-separated, e.g. "Romance, Mystery"
 			const parts = it.split(',').map(s => s.trim()).filter(Boolean);
 			for (const p of parts) {
 				if (!result.includes(p)) result.push(p);
@@ -730,7 +722,7 @@ export class StoryGraphReader {
 	}
 
 	private parseAct(fm: Record<string, unknown>): number | undefined {
-		const val = fm['Act'] ?? fm['act'] ?? fm['Akt'] ?? fm['akt'];
+		const val = fm['Act'] ?? fm['act'];
 		if (typeof val === 'number' && !isNaN(val)) return val;
 		if (typeof val === 'string') {
 			const trimmed = val.trim();
@@ -743,7 +735,7 @@ export class StoryGraphReader {
 	}
 
 	private extractActFromPath(path: string): number | undefined {
-		const m = path.match(/(?:act|akt)[-_ ]?(\d+)/i);
+		const m = path.match(/act[-_ ]?(\d+)/i);
 		if (m) return parseInt(m[1]!, 10);
 		return undefined;
 	}

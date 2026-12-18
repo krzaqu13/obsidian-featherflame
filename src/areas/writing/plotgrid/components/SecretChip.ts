@@ -10,9 +10,8 @@ export interface SecretChipOptions {
 }
 
 /**
- * Renderuje pojedynczy chip zdarzenia sekretu:
- * S (zasiew - niebieski), P (częściowo - zarys zielonkawy),
- * R (pełna - pełny zielony), U (podważenie - pomarańcz/glina).
+ * Renders a single secret event chip:
+ * S (seed), P (partial), R (reveal), U (undermine).
  */
 export function renderSecretChip(container: HTMLElement, options: SecretChipOptions): HTMLElement {
 	const code: SecretEventCode = SECRET_EVENT_CODES[options.kind] ?? 'S';
@@ -43,14 +42,13 @@ export function renderSecretChip(container: HTMLElement, options: SecretChipOpti
 }
 
 /**
- * Renderuje legendę zdarzeń sekretów:
- * ZDARZENIA SEKRETÓW: [S] zasiew  [P] częściowo  [R] pełna  [U] podważenie
+ * Renders the secret event legend.
  */
 export function renderSecretLegend(container: HTMLElement): HTMLElement {
 	const legend = container.createDiv('ff-pg-secret-legend');
-	legend.createSpan({ cls: 'ff-pg-legend-title', text: 'ZDARZENIA SEKRETÓW' });
+	legend.createSpan({ cls: 'ff-pg-legend-title', text: 'SECRET EVENTS' });
 
-	const items: SecretEventKind[] = ['zasiew', 'czesciowo', 'pelne', 'podwazenie'];
+	const items: SecretEventKind[] = ['seed', 'partial', 'reveal', 'undermine'];
 	for (const kind of items) {
 		const item = legend.createDiv('ff-pg-legend-item');
 		renderSecretChip(item, { kind });

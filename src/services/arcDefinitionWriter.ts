@@ -1,26 +1,26 @@
 /**
- * Zapis definicji podkolumn Arc. Definicje mogą leżeć w mapie YAML `definicje:`
- * albo w treści pod `## Definicje` / `### Nazwa` — wybieramy miejsce, w którym
- * definicja już jest, żeby nie duplikować danych użytkownika.
+ * Writes arc subcolumn definitions. Definitions may live in the YAML map
+ * `definitions:` or in the body under `## Definitions` / `### Name` — the
+ * existing location is used so the user's data is not duplicated.
  */
 import { App, TFile } from 'obsidian';
 import type FeatherFlamePlugin from '../main';
 import { removeRecordKey, renameRecordKey } from './arcDefinitionLogic';
 import {
-	formatPodkolumnaEntry,
+	formatSubcolumnEntry,
 	normalizeSubcolumnName,
-	parsePodkolumnyList,
+	parseSubcolumnList,
 	uniqueSubcolumnSlug,
 } from './beatSectionsLogic';
 
 const BACKUP_ROOT = '.feather-flame/backups';
 
 export interface ArcDefinitionUpdate {
-	tekst?: string;
-	stan?: string;
-	uwagi?: string;
-	lustro?: string;
-	/** Gdy true, dopisuje nazwę definicji do `podkolumny:` (i zdejmuje z `hidden_subcolumns`). */
+	text?: string;
+	status?: string;
+	notes?: string;
+	mirror?: string;
+	/** When true, adds the definition name to `subcolumns:` (and removes from `hidden_subcolumns`). */
 	addAsSubcolumn?: boolean;
 }
 
@@ -42,13 +42,13 @@ export class ArcDefinitionWriter {
 			await this.plugin.bookService.ensureFolder(folder);
 			await this.app.vault.copy(file, `${folder}/${file.path.replace(/\//g, '__')}`);
 		} catch {
-			// Kopia zapasowa nie może zablokować samej edycji.
+			// Backup failure must not block editing.
 		}
 	}
 
-	/** Znajduje sekcję `### nazwa` w bloku `## Definicje`. */
+	/** Finds the `### name` section under `## Definitions`. */
 	private bodySection(content: string, name: string): { start: number; end: number } | null {
-		const defs = content.match(/^##\s+Definicje\s*$/im);
+		const defs = content.match(/^##\s+Definitions?\s*$/im);
 		if (!defs || defs.index === undefined) return null;
 		const after = content.slice(defs.index + defs[0].length);
 		const heading = new RegExp(`^###\\s+${this.escape(name)}\\s*$`, 'im');
@@ -65,15 +65,15 @@ export class ArcDefinitionWriter {
 		return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 	}
 
-	/** Zapisuje (lub tworzy) definicję podkolumny / aspektu arcu. */
+	/** Saves (or creates) a subcolumn definition / aspect of an arc. */
 	async setDefinition(filePath: string, name: string, update: ArcDefinitionUpdate): Promise<void> {
 		const file = this.getFile(filePath);
-		if (!file) throw new Error('Nie znaleziono pliku łuku.');
+		if (!file) throw new Error('Arc file not found.');
 		const trimmed = name.trim();
-		if (!trimmed) throw new Error('Nazwa definicji nie może być pusta.');
+		if (!trimmed) throw new Error('Definition name cannot be empty.');
 
-		if (update.tekst !== undefined) {
-			const trimmedText = update.tekst.trim();
+		if (update.text !== undefined) {
+			const trimmedText = update.text.trim();
 			const content = await this.app.vault.read(file);
 			const section = this.bodySection(content, trimmed);
 			if (section) {
@@ -93,16 +93,16 @@ export class ArcDefinitionWriter {
 				}
 			} else {
 				await this.app.fileManager.processFrontMatter(file, fm => {
-					const defs = fm['definicje'] && typeof fm['definicje'] === 'object' && !Array.isArray(fm['definicje'])
-						? { ...(fm['definicje'] as Record<string, unknown>) }
+					const defs = fm['definitions'] && typeof fm['definitions'] === 'object' && !Array.isArray(fm['definitions'])
+						? { ...(fm['definitions'] as Record<string, unknown>) }
 						: {};
 					if (trimmedText) {
 						defs[trimmed] = trimmedText;
 					} else {
 						delete defs[trimmed];
 					}
-					if (Object.keys(defs).length > 0) fm['definicje'] = defs;
-					else delete fm['definicje'];
+					if (Object.keys(defs).length > 0) fm['definitions'] = defs;
+					else delete fm['definitions'];
 				});
 			}
 		}
@@ -117,12 +117,12 @@ export class ArcDefinitionWriter {
 				if (Object.keys(map).length > 0) fm[key] = map;
 				else delete fm[key];
 			};
-			if (update.stan !== undefined) writeMap('aspekty_stan', update.stan);
-			if (update.uwagi !== undefined) writeMap('uwagi', update.uwagi);
-			if (update.lustro !== undefined) writeMap('lustro', update.lustro);
+			if (update.status !== undefined) writeMap('definition_status', update.status);
+			if (update.notes !== undefined) writeMap('notes', update.notes);
+			if (update.mirror !== undefined) writeMap('mirror', update.mirror);
 
 			if (update.addAsSubcolumn) {
-				const parsed = parsePodkolumnyList(fm['podkolumny'], fm['hidden_subcolumns']);
+				const parsed = parseSubcolumnList(fm['subcolumns'], fm['hidden_subcolumns']);
 				const targetNorm = normalizeSubcolumnName(trimmed);
 				const existing = parsed.subcolumns.find(
 					s => normalizeSubcolumnName(s.label) === targetNorm || s.slug === trimmed,
@@ -132,7 +132,7 @@ export class ArcDefinitionWriter {
 					label: trimmed,
 				};
 				const nextList = existing ? parsed.subcolumns : [...parsed.subcolumns, sub];
-				fm['podkolumny'] = nextList.map(formatPodkolumnaEntry);
+				fm['subcolumns'] = nextList.map(formatSubcolumnEntry);
 				const filteredHidden = parsed.hiddenSlugs.filter(slug => slug !== sub.slug);
 				if (filteredHidden.length > 0) fm['hidden_subcolumns'] = filteredHidden;
 				else delete fm['hidden_subcolumns'];
@@ -140,7 +140,7 @@ export class ArcDefinitionWriter {
 		});
 	}
 
-	/** Zmienia nazwę definicji i powiązanych metadanych (używane przy renameSubcolumn). */
+	/** Renames a definition and all related metadata. */
 	async renameDefinition(filePath: string, from: string, to: string): Promise<void> {
 		const file = this.getFile(filePath);
 		if (!file) return;
@@ -162,17 +162,17 @@ export class ArcDefinitionWriter {
 		}
 
 		await this.app.fileManager.processFrontMatter(file, fm => {
-			for (const key of ['definicje', 'aspekty_stan', 'uwagi', 'lustro']) {
+			for (const key of ['definitions', 'definition_status', 'notes', 'mirror']) {
 				const next = renameRecordKey(fm[key], from, trimmedTo);
 				if (next) fm[key] = next;
 			}
 		});
 	}
 
-	/** Usuwa definicję — robi kopię zapasową pliku łuku. */
+	/** Deletes a definition — backs up the arc file first. */
 	async removeDefinition(filePath: string, name: string, createBackup = true): Promise<void> {
 		const file = this.getFile(filePath);
-		if (!file) throw new Error('Nie znaleziono pliku łuku.');
+		if (!file) throw new Error('Arc file not found.');
 		if (createBackup) await this.backup(file);
 
 		const content = await this.app.vault.read(file);
@@ -185,7 +185,7 @@ export class ArcDefinitionWriter {
 		}
 
 		await this.app.fileManager.processFrontMatter(file, fm => {
-			for (const key of ['definicje', 'aspekty_stan', 'uwagi', 'lustro']) {
+			for (const key of ['definitions', 'definition_status', 'notes', 'mirror']) {
 				const next = removeRecordKey(fm[key], name);
 				if (next) fm[key] = next;
 				else delete fm[key];

@@ -11,10 +11,10 @@ import {
 function profile(id: string): StructureProfile {
 	return {
 		id,
-		name: 'Profil testowy',
+		name: 'Test Profile',
 		version: 1,
 		basedOn: 'template',
-		acts: [{ id: 1, name: 'Akt 1' }],
+		acts: [{ id: 1, name: 'Act 1' }],
 		beats: [{ key: 'hook', name: 'Hook', act: 1, order: 1 }],
 		arcElements: [],
 		fieldMap: {},
@@ -23,14 +23,14 @@ function profile(id: string): StructureProfile {
 	};
 }
 
-test('higiena data.json wykrywa alfabet mieszany i naprawia NFC oraz duplikaty dopiero po zatwierdzeniu', () => {
+test('data.json hygiene detects mixed alphabets and repairs NFC and duplicates only after confirmation', () => {
 	const duplicateA = profile('profile-a');
 	const duplicateB = profile('profile-b');
 	const settings: FeatherFlameSettings = {
 		plotGrid: {
 			book: {
 				columns: [
-					{ id: 'A\u030A', name: 'Kolumna', sourceKey: 'Arc_а' },
+					{ id: 'A\u030A', name: 'Column', sourceKey: 'Arc_а' },
 				],
 				cells: {},
 			},
@@ -42,7 +42,7 @@ test('higiena data.json wykrywa alfabet mieszany i naprawia NFC oraz duplikaty d
 	};
 
 	const plan = buildDataJsonHygienePlan(settings);
-	assert.ok(plan.issues.some(issue => issue.detail.includes('miesza alfabety')));
+	assert.ok(plan.issues.some(issue => issue.detail.toLowerCase().includes('mixes alphabets')));
 	assert.equal(plan.repairCount, 2);
 
 	const repaired = applySafeDataJsonRepairs(settings);

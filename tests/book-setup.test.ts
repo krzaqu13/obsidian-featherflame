@@ -205,20 +205,20 @@ test('generateBookFileContent emits Class: Book and role folders', () => {
 	assert.match(content, /# Ksiazka/);
 });
 
-test('folder and class inference is diacritics-insensitive', () => {
-	assert.equal(inferRoleFromFolderName('Wątki Postaci'), 'arcs');
-	assert.equal(inferRoleFromFolderName('BEATY'), 'beats');
+test('folder and class inference uses English names and case-insensitive matching', () => {
+	assert.equal(inferRoleFromFolderName('Arcs'), 'arcs');
+	assert.equal(inferRoleFromFolderName('BEATS'), 'beats');
 	assert.equal(inferRoleFromClass('beat'), 'beats');
-	assert.equal(inferRoleFromClass('Thread', { podtyp: 'Mechanic' }), 'mechanics');
+	assert.equal(inferRoleFromClass('Mechanic'), 'mechanics');
 	assert.equal(inferRoleFromClass('Unknown'), null);
 });
 
 test('inferRoleAssignments uses both folder names and Class votes', () => {
 	const folders = [
 		{
-			path: 'Book/Beaty',
-			name: 'Beaty',
-			files: [{ path: 'Book/Beaty/01.md', frontmatter: { Class: 'Beat', Order: 1 } }],
+			path: 'Book/Beats',
+			name: 'Beats',
+			files: [{ path: 'Book/Beats/01.md', frontmatter: { Class: 'Beat', Order: 1 } }],
 		},
 		{
 			path: 'Book/Loose',
@@ -232,7 +232,7 @@ test('inferRoleAssignments uses both folder names and Class votes', () => {
 	];
 
 	const suggestions = inferRoleAssignments(folders);
-	assert.equal(suggestions.find(item => item.role === 'beats')?.folderPath, 'Book/Beaty');
+	assert.equal(suggestions.find(item => item.role === 'beats')?.folderPath, 'Book/Beats');
 	assert.equal(suggestions.find(item => item.role === 'beats')?.reason, 'name');
 	assert.equal(suggestions.find(item => item.role === 'scenes')?.folderPath, 'Book/Loose');
 	assert.equal(suggestions.find(item => item.role === 'scenes')?.reason, 'class');
@@ -265,8 +265,8 @@ test('scan folder overwrites assigned roles when folder name matches', () => {
 });
 
 const beatFiles: FileEntry[] = [
-	{ path: 'Book/Beats/01 - Inciting.md', frontmatter: { Class: 'Beat', Order: 1, 'Beat Model': 'Save the Cat', 'Nazwa': 'Inciting', 'Napięcie': 'high' } },
-	{ path: 'Book/Beats/02 - Broken.md', frontmatter: { Class: 'Beat', Order: 2, 'Nazwa': 'Broken' } },
+	{ path: 'Book/Beats/01 - Inciting.md', frontmatter: { Class: 'Beat', Order: 1, 'Beat Model': 'Save the Cat', name: 'Inciting', Tension: 'high' } },
+	{ path: 'Book/Beats/02 - Broken.md', frontmatter: { Class: 'Beat', Order: 2, name: 'Broken' } },
 	{ path: 'Book/Beats/03 - Wrong.md', frontmatter: { Class: 'Scene', Order: 3 } },
 	{ path: 'Book/Beats/04 - Plain.md', frontmatter: { Order: 4 } },
 ];
@@ -285,15 +285,15 @@ test('scanBook classifies ready, needs-update and decision', () => {
 
 test('analyzeSystemFields resolves exact, saved and alias keys', () => {
 	const list = [
-		{ 'Napięcie': 'high', 'StoryPacing': 'fast', 'Act': '1' },
-		{ 'napiecie': 'low', 'Zakres': 'act-1' },
+		{ CustomTension: 'high', StoryPacing: 'fast', Act: '1' },
+		{ tension: 'low', range: 'act-1' },
 	];
-	const analysis = analyzeSystemFields(list, { StoryTension: 'Napięcie' }, 'beats');
+	const analysis = analyzeSystemFields(list, { StoryTension: 'CustomTension' }, 'beats');
 	const byField = Object.fromEntries(analysis.map(item => [item.field, item.detectedKey]));
 
-	assert.equal(byField['StoryTension'], 'Napięcie');
+	assert.equal(byField['StoryTension'], 'CustomTension');
 	assert.equal(byField['StoryPacing'], 'StoryPacing');
-	assert.equal(byField['Range'], 'Zakres');
+	assert.equal(byField['Range'], 'range');
 	assert.equal(byField['Beat Model'], null);
 });
 
@@ -329,8 +329,8 @@ test('buildFrontmatterDiff marks removed, added, used and unused fields', () => 
 });
 
 test('hasFieldKey recognizes aliases and ignores position', () => {
-	assert.equal(hasFieldKey(['Napięcie'], 'StoryTension'), true);
-	assert.equal(hasFieldKey(['napiecie'], 'StoryTension'), true);
+	assert.equal(hasFieldKey(['Tension'], 'StoryTension'), true);
+	assert.equal(hasFieldKey(['story tension'], 'StoryTension'), true);
 	assert.equal(hasFieldKey(['position'], 'StoryTension'), false);
 });
 
@@ -342,7 +342,7 @@ test('buildFieldCreationPlan adds unmapped system fields to role files', () => {
 
 	assert.equal(plans.length, 1);
 	assert.equal(plans[0]!.role, 'beats');
-	// Pliki z aliasem Napięcie są pomijane, pliki z inną klasą nie są ruszane.
+	// Files with alias Tension are skipped; files of another class are untouched.
 	assert.deepEqual(plans[0]!.files.map(file => file.path.split('/').pop()), ['02 - Broken.md', '04 - Plain.md']);
 	for (const file of plans[0]!.files) {
 		assert.ok(file.fixes.some(fix => fix.kind === 'add-field' && fix.key === 'StoryTension'));
@@ -355,8 +355,8 @@ test('buildFieldCreationPlan uses mapped key and honors ignore decisions', () =>
 	const scan = scanBook(filesByRole as never);
 	const key = fieldDecisionKey('beats', 'StoryTension');
 
-	const mapped = buildFieldCreationPlan(scan, { [key]: 'create' }, { StoryTension: 'Napięcie' });
-	assert.ok(mapped[0]!.files.every(file => file.fixes.every(fix => fix.key === 'Napięcie')));
+	const mapped = buildFieldCreationPlan(scan, { [key]: 'create' }, { StoryTension: 'CustomTension' });
+	assert.ok(mapped[0]!.files.every(file => file.fixes.every(fix => fix.key === 'CustomTension')));
 
 	const ignored = buildFieldCreationPlan(scan, { [key]: 'ignore' }, {});
 	assert.equal(ignored.length, 0);

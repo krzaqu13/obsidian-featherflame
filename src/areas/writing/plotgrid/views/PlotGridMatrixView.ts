@@ -131,7 +131,7 @@ export function renderPlotGridMatrixView(
 		const groupInner = thGroup.createDiv('ff-pg-group-inner');
 		const dot = groupInner.createSpan({ cls: 'ff-pg-col-dot' });
 		dot.style.background = col.color;
-		groupInner.createSpan({ cls: 'ff-pg-group-title', text: col.source.nazwa });
+		groupInner.createSpan({ cls: 'ff-pg-group-title', text: col.source.name });
 		groupInner.createSpan({ cls: 'ff-pg-group-type-tag', text: col.type });
 		addColumnResizeHandle(thGroup, groupBindings, state);
 
@@ -157,12 +157,12 @@ export function renderPlotGridMatrixView(
 		});
 		const secHeaderInner = secretGroup.createDiv('ff-pg-group-inner');
 		setIcon(secHeaderInner.createSpan({ cls: 'ff-pg-th-prop-icon' }), 'lock');
-		secHeaderInner.createSpan({ cls: 'ff-pg-group-title', text: 'Sekrety' });
+		secHeaderInner.createSpan({ cls: 'ff-pg-group-title', text: 'Secrets' });
 		const secretBindings = state.data.secrets.flatMap(secret => resizeBinding(`secret:${secret.id}`));
 		addColumnResizeHandle(secretGroup, secretBindings, state);
 	}
 
-	// Przyciski „+" oraz „..." po ostatniej kolumnie (styl Notion)
+	// "+" and "..." buttons after the last column (Notion-style)
 	if (callbacks.onCreateFile || callbacks.onFilterColumns) {
 		const thAdd = trGroup.createEl('th', {
 			cls: 'ff-pg-th-add-file',
@@ -172,7 +172,7 @@ export function renderPlotGridMatrixView(
 		if (callbacks.onCreateFile) {
 			const addFileBtn = headerActions.createEl('button', {
 				cls: 'ff-pg-th-icon-btn',
-				attr: { type: 'button', 'aria-label': 'Utwórz plik nowej klasy', title: 'Utwórz plik nowej klasy' },
+				attr: { type: 'button', 'aria-label': 'Create a file of a new class', title: 'Create a file of a new class' },
 			});
 			setIcon(addFileBtn, 'plus');
 			addFileBtn.addEventListener('click', (e: MouseEvent) => {
@@ -180,12 +180,12 @@ export function renderPlotGridMatrixView(
 				const menu = new Menu();
 				for (const [className, label] of [
 					['Beat', 'Beat'],
-					['Scene', 'Scena'],
+					['Scene', 'Scene'],
 					['Arc', 'Arc'],
 					['Subplot', 'Subplot'],
-					['Mechanic', 'Mechanik'],
-					['Secret', 'Sekret'],
-					['Character', 'Postać'],
+					['Mechanic', 'Mechanic'],
+					['Secret', 'Secret'],
+					['Character', 'Character'],
 				] as const) {
 					menu.addItem(item => item
 						.setTitle(label)
@@ -198,7 +198,7 @@ export function renderPlotGridMatrixView(
 		if (callbacks.onFilterColumns) {
 			const colsBtn = headerActions.createEl('button', {
 				cls: 'ff-pg-th-icon-btn',
-				attr: { type: 'button', 'aria-label': 'Widoczność kolumn', title: 'Widoczność kolumn' },
+				attr: { type: 'button', 'aria-label': 'Column visibility', title: 'Column visibility' },
 			});
 			setIcon(colsBtn, 'more-horizontal');
 			colsBtn.addEventListener('click', (e: MouseEvent) => {
@@ -220,7 +220,7 @@ export function renderPlotGridMatrixView(
 				&& (selectedColumn.sub === sub || selectedColumn.sub === undefined);
 			const leafLabel = sub
 				? (col.leafLabels?.get(sub) ?? sub)
-				: (col.hasSubcolumns ? '(bez podkolumny)' : col.source.nazwa);
+				: (col.hasSubcolumns ? '(no subcolumn)' : col.source.name);
 			const thLeaf = trSub.createEl('th', {
 				cls: `ff-pg-th-leaf${isLeafSelected ? ' is-selected' : ''}`,
 				text: leafLabel,
@@ -247,7 +247,7 @@ export function renderPlotGridMatrixView(
 			const thSec = trSub.createEl('th', {
 				cls: 'ff-pg-th-secret-leaf',
 				text: secret.id,
-				attr: { title: `${secret.id}: ${secret.tytul}` },
+				attr: { title: `${secret.id}: ${secret.title}` },
 			});
 			addColumnResizeHandle(thSec, resizeBinding(`secret:${secret.id}`), state);
 			thSec.addEventListener('click', () => {
@@ -275,23 +275,23 @@ export function renderPlotGridMatrixView(
 		});
 		tdEmpty.createDiv({
 			cls: 'ff-pg-empty-beats-title',
-			text: 'Pusta siatka narracyjna',
+			text: 'Empty story grid',
 		});
 		tdEmpty.createDiv({
 			cls: 'ff-pg-empty-beats-hint',
-			text: 'Dodaj pierwszy beat poniżej. Kolumny można dodać w menu „Widok" lub przyciskiem „+" w nagłówku.',
+			text: 'Add the first beat below. Add columns from the “View” menu or with the “+” button in the header.',
 		});
 	}
 
 	for (const beat of state.data.beats) {
-		// Separator Aktu
+		// Act separator
 		if (beat.act !== currentAct) {
 			currentAct = beat.act;
 			const trAct = tbody.createEl('tr', { cls: 'ff-pg-tr-act-sep' });
 			trAct.createEl('td', {
 				cls: 'ff-pg-td-act-sep',
 				attr: { colspan: String(totalColsCount) },
-				text: `AKT ${currentAct}`,
+				text: `ACT ${currentAct}`,
 			});
 		}
 
@@ -395,14 +395,14 @@ export function renderPlotGridMatrixView(
 			}
 		}
 
-		// Kolumny sekretów
+		// Secret columns
 		if (showSecrets) {
 			for (const secret of state.data.secrets) {
 				const kinds: SecretEventKind[] = [];
-				if (beat.sekretZasiew.includes(secret.id)) kinds.push('zasiew');
-				if (beat.sekretCzesciowo.includes(secret.id)) kinds.push('czesciowo');
-				if (beat.sekretPelne.includes(secret.id)) kinds.push('pelne');
-				if (beat.sekretPodwazenie.includes(secret.id)) kinds.push('podwazenie');
+				if (beat.secretSeed.includes(secret.id)) kinds.push('seed');
+				if (beat.secretPartial.includes(secret.id)) kinds.push('partial');
+				if (beat.secretReveal.includes(secret.id)) kinds.push('reveal');
+				if (beat.secretUndermine.includes(secret.id)) kinds.push('undermine');
 
 				const tdSec = trBeat.createEl('td', {
 					cls: `ff-pg-secret-cell${isBeatSelected ? ' is-beat-active' : ''}`,
@@ -425,7 +425,7 @@ export function renderPlotGridMatrixView(
 		}
 	}
 
-	// „+ Nowy beat" pod ostatnim beatem — w stylu Notion „+ New page".
+	// "+ New beat" under the last beat (Notion-style "+ New page")
 	if (callbacks.onAddBeat) {
 		const trAdd = tbody.createEl('tr', { cls: 'ff-pg-tr-add-beat' });
 		const tdAdd = trAdd.createEl('td', {
@@ -434,10 +434,10 @@ export function renderPlotGridMatrixView(
 		});
 		const addBeatBtn = tdAdd.createEl('button', {
 			cls: 'ff-pg-btn-add-beat-row',
-			attr: { type: 'button', 'aria-label': 'Dodaj nowy beat', title: 'Dodaj nowy beat' },
+			attr: { type: 'button', 'aria-label': 'Add new beat', title: 'Add new beat' },
 		});
 		setIcon(addBeatBtn.createSpan({ cls: 'ff-pg-btn-add-beat-icon' }), 'plus');
-		addBeatBtn.createSpan({ text: 'Nowy beat' });
+		addBeatBtn.createSpan({ text: 'New beat' });
 		addBeatBtn.addEventListener('click', () => callbacks.onAddBeat?.());
 	}
 

@@ -29,11 +29,11 @@ export function renderPlotGridSecretsView(
 	if (state.hiddenSecrets) {
 		scrollWrap.createDiv({
 			cls: 'ff-pg-sidebar-empty',
-			text: 'Tajemnice są ukryte. Włącz je w menu „Widok" → „Widoczność kolumn".',
+			text: 'Secrets are hidden. Turn them on in “View” → “Column visibility”.',
 		});
 	}
 	const viewMode = scrollWrap.createDiv('ff-pg-arc-defs-filters');
-	for (const [mode, label] of [['matrix', 'Sekrety'], ['ladder', 'Drabina odsłon']] as const) {
+	for (const [mode, label] of [['matrix', 'Secrets'], ['ladder', 'Reveal ladder']] as const) {
 		const button = viewMode.createEl('button', {
 			cls: `ff-pg-pill-btn${state.secretsViewMode === mode ? ' is-active' : ''}`,
 			text: label,
@@ -50,14 +50,14 @@ export function renderPlotGridSecretsView(
 		return scrollWrap;
 	}
 
-	// 1. Tabela Macierzy Sekretów
+	// 1. Secrets Matrix Table
 	const table = scrollWrap.createEl('table', { cls: 'ff-pg-secrets-matrix-table' });
 
-	// THEAD: ID, SEKRET, 1, 2, 3 ... N
+	// THEAD: ID, SECRET, 1, 2, 3 ... N
 	const thead = table.createEl('thead');
 	const trHead = thead.createEl('tr');
 	renderNotionTh(trHead, { cls: 'ff-pg-th-secret-id', label: 'ID', icon: 'hash' });
-	renderNotionTh(trHead, { cls: 'ff-pg-th-secret-title', label: 'Sekret / Odsłona', icon: 'key' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-secret-title', label: 'Secret / Reveal', icon: 'key' });
 
 	for (const beat of state.data.beats) {
 		const thBeat = trHead.createEl('th', {
@@ -81,24 +81,24 @@ export function renderPlotGridSecretsView(
 		// ID
 		const tdId = tr.createEl('td', { cls: 'ff-pg-td-secret-id' });
 		tdId.createDiv({ text: secret.id });
-		if (secret.etap) {
-			tdId.createSpan({ cls: 'ff-pg-secret-etap-pill', text: `Etap ${secret.etap}` });
+		if (secret.stage) {
+			tdId.createSpan({ cls: 'ff-pg-secret-etap-pill', text: `Stage ${secret.stage}` });
 		}
 
-		// SEKRET (Tytuł + status + wymiar + cel odsłony)
+		// SECRET (Title + status + dimension + reveal target)
 		const tdTitle = tr.createEl('td', { cls: 'ff-pg-td-secret-desc' });
 		const titleRow = tdTitle.createDiv('ff-pg-secret-row-head');
-		titleRow.createSpan({ cls: 'ff-pg-secret-row-title', text: secret.tytul });
-		if (secret.statusZrodla) {
+		titleRow.createSpan({ cls: 'ff-pg-secret-row-title', text: secret.title });
+		if (secret.sourceConfidence) {
 			titleRow.createSpan({
-				cls: `ff-pg-status-pill is-${secret.statusZrodla}`,
-				text: ENTRY_CONFIDENCE_LABELS[secret.statusZrodla],
+				cls: `ff-pg-status-pill is-${secret.sourceConfidence}`,
+				text: ENTRY_CONFIDENCE_LABELS[secret.sourceConfidence],
 			});
 		}
 
 		const metaParts = [
-			secret.wymiarIUwagi,
-			secret.beatRef ? `Beaty: ${secret.beatRef}` : null,
+			secret.dimensionNotes,
+			secret.beatRef ? `Beats: ${secret.beatRef}` : null,
 		].filter(Boolean);
 		if (metaParts.length > 0) {
 			tdTitle.createDiv({ cls: 'ff-pg-secret-row-meta', text: metaParts.join(' · ') });
@@ -106,27 +106,27 @@ export function renderPlotGridSecretsView(
 		if (secret.revealTarget) {
 			const targetBeat = state.data.beats.find(b => b.name.toLowerCase() === secret.revealTarget?.toLowerCase());
 			const targetOrderText = targetBeat ? `beat ${targetBeat.order}` : secret.revealTarget;
-			tdTitle.createDiv({ cls: 'ff-pg-secret-row-target', text: `cel odsłony: ${targetOrderText}` });
+			tdTitle.createDiv({ cls: 'ff-pg-secret-row-target', text: `reveal target: ${targetOrderText}` });
 		}
 
 		const referencedPaths = resolveSecretReferencedBeatPaths(secret, state.data.beats);
 
-		// Kolumny beatów 1..N
+		// Beat columns 1..N
 		for (const beat of state.data.beats) {
 			const isTargetBeat = secret.revealTarget?.toLowerCase() === beat.name.toLowerCase();
 			const isReferenced = referencedPaths.has(beat.filePath);
 
 			const kinds: SecretEventKind[] = [];
-			if (beat.sekretZasiew.includes(secret.id)) kinds.push('zasiew');
-			if (beat.sekretCzesciowo.includes(secret.id)) kinds.push('czesciowo');
-			if (beat.sekretPelne.includes(secret.id)) kinds.push('pelne');
-			if (beat.sekretPodwazenie.includes(secret.id)) kinds.push('podwazenie');
+			if (beat.secretSeed.includes(secret.id)) kinds.push('seed');
+			if (beat.secretPartial.includes(secret.id)) kinds.push('partial');
+			if (beat.secretReveal.includes(secret.id)) kinds.push('reveal');
+			if (beat.secretUndermine.includes(secret.id)) kinds.push('undermine');
 
 			const tdCell = tr.createEl('td', {
 				cls: `ff-pg-secret-event-cell${isTargetBeat ? ' is-reveal-target-cell' : ''}${isReferenced && kinds.length === 0 ? ' is-referenced-cell' : ''}`,
 				attr: {
 					title: callbacks.onToggleSecretEvent
-						? `Kliknij, aby przypisać zdarzenie S/P/R/U w beacie „${beat.name}”`
+						? `Click to assign an S/P/R/U event in beat “${beat.name}”`
 						: beat.name,
 				},
 			});
@@ -135,14 +135,14 @@ export function renderPlotGridSecretsView(
 				for (const k of kinds) {
 					renderSecretChip(tdCell, {
 						kind: k,
-						isTargetReveal: isTargetBeat && k === 'pelne',
+						isTargetReveal: isTargetBeat && k === 'reveal',
 					});
 				}
 			} else if (isReferenced) {
 				tdCell.createSpan({
 					cls: 'ff-pg-secret-ref-dot',
-					text: isTargetBeat ? 'cel' : 'ref',
-					attr: { title: secret.jak || `Wskazane z pola Beat/reveal_target sekretu (${beat.name})` },
+					text: isTargetBeat ? 'target' : 'ref',
+					attr: { title: secret.how || `Taken from the secret's beats/reveal_target field (${beat.name})` },
 				});
 			}
 
@@ -163,7 +163,7 @@ export function renderPlotGridSecretsView(
 				}
 				menu.addSeparator();
 				menu.addItem(item => item
-					.setTitle('Pokaż szczegóły sekretu')
+					.setTitle('Show secret details')
 					.onClick(() => callbacks.onSelectSecret(secret.id)));
 				menu.showAtMouseEvent(e);
 			});
@@ -179,11 +179,11 @@ export function renderPlotGridSecretsView(
 		});
 	}
 
-	// 2. Podpis pod tabelą
+	// 2. Table footnote
 	const footnote = scrollWrap.createDiv('ff-pg-table-footnote');
-	footnote.setText('Kliknij komórkę beatu, aby przypisać S (Zasiew), P (Częściowo), R (Pełna) lub U (Podważenie). „ref”/„cel” oznacza powiązanie z pól Beat / reveal_target w pliku sekretu.');
+	footnote.setText('Click a beat cell to assign S (Seed), P (Partial), R (Reveal) or U (Undermine). “ref”/“target” marks a link from the beats / reveal_target fields in the secret file.');
 
-	// 3. Sekcja Walidacji
+	// 3. Validation section
 	renderValidationBoxList(scrollWrap, state.data.validation);
 
 	return scrollWrap;
@@ -196,7 +196,7 @@ function renderRevealLadder(
 ): void {
 	const table = container.createEl('table', { cls: 'ff-pg-secrets-matrix-table ff-pg-secret-ladder' });
 	const head = table.createEl('thead').createEl('tr');
-	renderNotionTh(head, { cls: 'ff-pg-th-secret-title', label: 'Etap odsłony', icon: 'layers' });
+	renderNotionTh(head, { cls: 'ff-pg-th-secret-title', label: 'Reveal stage', icon: 'layers' });
 	for (const beat of state.data.beats) {
 		const th = head.createEl('th', {
 			cls: 'ff-pg-th-beat-num',
@@ -206,12 +206,12 @@ function renderRevealLadder(
 		th.addEventListener('click', () => callbacks.onSelectBeat?.(beat.filePath));
 	}
 
-	const standardStages = ['1', '2', '3', '4', '5', '6', 'Zasada', 'Ramy'];
+	const standardStages = ['1', '2', '3', '4', '5', '6', 'Rule', 'Frame'];
 	const knownStages = new Set(standardStages.map(stage => stage.toLowerCase()));
 	const extraStages = Array.from(new Set(state.data.secrets
-		.map(secret => secret.etap?.trim())
+		.map(secret => secret.stage?.trim())
 		.filter((stage): stage is string => !!stage && !knownStages.has(stage.toLowerCase()))))
-		.sort((a, b) => a.localeCompare(b, 'pl'));
+		.sort((a, b) => a.localeCompare(b));
 	const stages = [...standardStages, ...extraStages];
 	const tbody = table.createEl('tbody');
 	for (const stage of stages) {
@@ -219,20 +219,20 @@ function renderRevealLadder(
 		row.createEl('th', { cls: 'ff-pg-td-secret-desc', text: stage });
 		const stageSecrets = state.hiddenSecrets
 			? []
-			: state.data.secrets.filter(secret => secret.etap?.trim().toLowerCase() === stage.toLowerCase());
+			: state.data.secrets.filter(secret => secret.stage?.trim().toLowerCase() === stage.toLowerCase());
 		for (const beat of state.data.beats) {
 			const cell = row.createEl('td', { cls: 'ff-pg-secret-event-cell' });
 			for (const secret of stageSecrets) {
 				const kinds: SecretEventKind[] = [];
-				if (beat.sekretZasiew.includes(secret.id)) kinds.push('zasiew');
-				if (beat.sekretCzesciowo.includes(secret.id)) kinds.push('czesciowo');
-				if (beat.sekretPelne.includes(secret.id)) kinds.push('pelne');
-				if (beat.sekretPodwazenie.includes(secret.id)) kinds.push('podwazenie');
+				if (beat.secretSeed.includes(secret.id)) kinds.push('seed');
+				if (beat.secretPartial.includes(secret.id)) kinds.push('partial');
+				if (beat.secretReveal.includes(secret.id)) kinds.push('reveal');
+				if (beat.secretUndermine.includes(secret.id)) kinds.push('undermine');
 				for (const kind of kinds) {
 					const chip = renderSecretChip(cell, {
 						kind,
 						secretId: secret.id,
-						isTargetReveal: kind === 'pelne'
+						isTargetReveal: kind === 'reveal'
 							&& secret.revealTarget?.toLowerCase() === beat.name.toLowerCase(),
 					});
 					chip.addEventListener('click', () => callbacks.onSelectSecret(secret.id));

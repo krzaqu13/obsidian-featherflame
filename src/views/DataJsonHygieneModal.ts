@@ -1,4 +1,5 @@
 import { App, Modal, Notice, TFolder } from 'obsidian';
+import { plural } from '../i18n';
 import type { FeatherFlameSettings } from '../settings';
 import {
 	applySafeDataJsonRepairs,
@@ -17,43 +18,43 @@ export class DataJsonHygieneModal extends Modal {
 	onOpen(): void {
 		const { contentEl } = this;
 		contentEl.empty();
-		contentEl.createEl('h2', { text: 'Sprawdź dane wtyczki' });
+		contentEl.createEl('h2', { text: 'Inspect plugin data' });
 		const plan = buildDataJsonHygienePlan(this.settings);
 		if (plan.issues.length === 0) {
-			contentEl.createEl('p', { text: 'Nie znaleziono problemów w danych PlotGrid.' });
+			contentEl.createEl('p', { text: 'No issues found in PlotGrid data.' });
 		} else {
 			contentEl.createEl('p', {
-				text: `Wykryto ${plan.issues.length} uwag. Naprawy bezpieczne do automatycznego zastosowania: ${plan.repairCount}.`,
+				text: `Found ${plan.issues.length} ${plural(plan.issues.length, 'issue')}. Safe automatic repairs available: ${plan.repairCount}.`,
 			});
 			const list = contentEl.createEl('ul');
 			for (const issue of plan.issues) {
 				list.createEl('li', {
-					text: `${issue.severity === 'warn' ? 'Ostrzeżenie' : 'Informacja'} · ${issue.path}: ${issue.detail}`,
+					text: `${issue.severity === 'warn' ? 'Warning' : 'Info'} · ${issue.path}: ${issue.detail}`,
 				});
 			}
 		}
 
 		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		actions.createEl('button', { text: 'Zamknij' })
+		actions.createEl('button', { text: 'Close' })
 			.addEventListener('click', () => this.close());
 		if (plan.repairCount === 0) return;
 
 		const repairButton = actions.createEl('button', {
-			text: 'Utwórz kopię i zastosuj bezpieczne naprawy',
+			text: 'Backup & apply safe repairs',
 			cls: 'mod-cta',
 		});
 		repairButton.addEventListener('click', async () => {
 			repairButton.disabled = true;
-			repairButton.textContent = 'Tworzenie kopii…';
+			repairButton.textContent = 'Creating backup…';
 			try {
 				await this.createBackup();
 				await this.onApply(applySafeDataJsonRepairs(this.settings));
 				this.close();
-				new Notice('Dane wtyczki zostały sprawdzone i bezpieczne naprawy zastosowano.');
+				new Notice('Plugin data checked and safe repairs applied.');
 			} catch (error) {
-				new Notice(`Nie udało się naprawić danych: ${error instanceof Error ? error.message : String(error)}`);
+				new Notice(`Failed to repair data: ${error instanceof Error ? error.message : String(error)}`);
 				repairButton.disabled = false;
-				repairButton.textContent = 'Utwórz kopię i zastosuj bezpieczne naprawy';
+				repairButton.textContent = 'Backup & apply safe repairs';
 			}
 		});
 	}
@@ -63,7 +64,7 @@ export class DataJsonHygieneModal extends Modal {
 		for (const folderPath of folders) {
 			const existing = this.app.vault.getAbstractFileByPath(folderPath);
 			if (existing instanceof TFolder) continue;
-			if (existing) throw new Error(`Ścieżka kopii nie jest folderem: ${folderPath}`);
+			if (existing) throw new Error(`Backup path is not a folder: ${folderPath}`);
 			await this.app.vault.createFolder(folderPath);
 		}
 
@@ -75,7 +76,7 @@ export class DataJsonHygieneModal extends Modal {
 		}
 		await this.app.vault.create(filePath, JSON.stringify(this.settings, null, 2));
 		if (!this.app.vault.getAbstractFileByPath(filePath)) {
-			throw new Error('Nie udało się potwierdzić utworzenia kopii data.json.');
+			throw new Error('Could not verify creation of data.json backup.');
 		}
 	}
 

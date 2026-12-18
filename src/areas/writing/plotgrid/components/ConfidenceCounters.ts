@@ -6,12 +6,13 @@ import {
 	ENTRY_CONFIDENCE_ORDER,
 	type EntryConfidence,
 } from '../../../../models/EntryConfidence';
+import { renderConfidenceIcon } from '../../../../ui/confidenceIcon';
 
 export type ConfidenceCounts = Record<EntryConfidence, number>;
 
-/** Liczy wpisy według poziomu pewności — odpowiednik arkusza „Legenda". */
+/** Counts cell entries by confidence level. */
 export function computeConfidenceCounts(state: PlotGridState): ConfidenceCounts {
-	const counts: ConfidenceCounts = { pewne: 0, czesciowo: 0, robocze: 0, puste: 0 };
+	const counts: ConfidenceCounts = { approved: 0, partial: 0, proposed: 0, open: 0 };
 	for (const beat of state.data.beats) {
 		for (const col of state.data.cols) {
 			const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
@@ -19,7 +20,7 @@ export function computeConfidenceCounts(state: PlotGridState): ConfidenceCounts 
 			for (const sub of leaves) {
 				const values = cellValue(beat, col.source.id, sub, colType);
 				if (values.length === 0) {
-					counts.puste++;
+					counts.open++;
 					continue;
 				}
 				const statuses = getEntryStatuses(beat, cellKey(col.source.id, sub, colType)) ?? [];
@@ -35,11 +36,10 @@ export function computeConfidenceCounts(state: PlotGridState): ConfidenceCounts 
 export function renderConfidenceCounters(container: HTMLElement, counts: ConfidenceCounts): HTMLElement {
 	const wrap = container.createDiv('ff-pg-confidence-counters');
 	for (const level of ENTRY_CONFIDENCE_ORDER) {
-		const badge = wrap.createSpan({
-			cls: `ff-pg-confidence-badge is-${level}`,
-			text: `${ENTRY_CONFIDENCE_LABELS[level]} ${counts[level]}`,
-		});
-		badge.setAttribute('title', `Wpisy: ${ENTRY_CONFIDENCE_LABELS[level]} — ${counts[level]}`);
+		const badge = wrap.createSpan({ cls: `ff-pg-confidence-badge is-${level}` });
+		renderConfidenceIcon(badge.createSpan(), level);
+		badge.createSpan({ text: String(counts[level]) });
+		badge.setAttribute('title', `Entries: ${ENTRY_CONFIDENCE_LABELS[level]} — ${counts[level]}`);
 	}
 	return wrap;
 }

@@ -47,7 +47,7 @@ export class WorldbuildingArea {
 		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: label });
 		ph.createEl('p', {
 			cls: 'feather-flame-placeholder-subtitle',
-			text: `Zakładka "${label}" do zaimplementowania.`,
+			text: `"${label}" tab is not implemented yet.`,
 		});
 	}
 

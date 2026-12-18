@@ -22,14 +22,12 @@ export interface PlotGridHeaderCallbacks {
 	onNewCharacter?: () => void;
 	onAddColumn?: () => void;
 	onNewDecision?: () => void;
-	/** Kreator własnej zakładki (Etap 8.6). */
+	/** Custom tab wizard. */
 	onCreateArea?: () => void;
-	/** Nowy właściciel w folderze własnej zakładki. */
+	/** New owner in the custom tab folder. */
 	onCreateOwner?: (areaId: string) => void;
-	/** Edytor mapowania pól książki na siatkę. */
+	/** Book field mapping editor. */
 	onMapFields?: () => void;
-	/** Narzędzie migracji „Napraw strukturę". */
-	onFixStructure?: () => void;
 	onZoomIn?: () => void;
 	onZoomOut?: () => void;
 	onResetZoom?: () => void;
@@ -44,7 +42,7 @@ function showOptionsMenu(
 	const menu = new Menu();
 
 	menu.addItem(item => {
-		item.setTitle('+ Zakładka...')
+		item.setTitle('+ Tab…')
 			.setIcon('plus-square')
 			.onClick(() => callbacks.onCreateArea?.());
 	});
@@ -52,37 +50,29 @@ function showOptionsMenu(
 
 	if (state.activeTab === 'plotgrid') {
 		menu.addItem(item => {
-			item.setTitle('+ Kolumna...')
+			item.setTitle('+ Column…')
 				.setIcon('plus')
 				.onClick(() => callbacks.onAddColumn?.());
 		});
 	}
 
-	// Widoczność kolumn musi być dostępna także w Arcs/Subplots/Mechanics —
-	// tamte widoki odsyłają do tego menu, gdy wszystkie kolumny są ukryte.
+	// Column visibility must also be accessible in Arcs/Subplots/Mechanics —
+	// those views point here when all columns are hidden.
 	menu.addItem(item => {
-		item.setTitle('Widoczność kolumn...')
+		item.setTitle('Column visibility…')
 			.setIcon('columns')
 			.onClick(() => callbacks.onFilterColumns(anchorEl));
 	});
 
-	// Mapowanie dotyczy także sekretów i atrybutów — musi być dostępne ze wszystkich zakładek.
+	// Field mapping also affects secrets and attributes — available from every tab.
 	menu.addItem(item => {
-		item.setTitle('Mapowanie pól...')
+		item.setTitle('Field mapping…')
 			.setIcon('waypoints')
 			.onClick(() => callbacks.onMapFields?.());
 	});
 
-	if (callbacks.onFixStructure) {
-		menu.addItem(item => {
-			item.setTitle('Napraw strukturę...')
-				.setIcon('wrench')
-				.onClick(() => callbacks.onFixStructure?.());
-		});
-	}
-
 	menu.addItem(item => {
-		item.setTitle('Skanuj ponownie')
+		item.setTitle('Rescan')
 			.setIcon('refresh-cw')
 			.onClick(() => callbacks.onRescan());
 	});
@@ -92,21 +82,21 @@ function showOptionsMenu(
 		menu.addSeparator();
 		if (callbacks.onZoomIn) {
 			menu.addItem(item => {
-				item.setTitle('Powiększ siatkę')
+				item.setTitle('Zoom in grid')
 					.setIcon('zoom-in')
 					.onClick(() => callbacks.onZoomIn?.());
 			});
 		}
 		if (callbacks.onZoomOut) {
 			menu.addItem(item => {
-				item.setTitle('Pomniejsz siatkę')
+				item.setTitle('Zoom out grid')
 					.setIcon('zoom-out')
 					.onClick(() => callbacks.onZoomOut?.());
 			});
 		}
 		if (callbacks.onResetZoom && zoomPct !== 100) {
 			menu.addItem(item => {
-				item.setTitle(`Resetuj zoom (${zoomPct}%)`)
+				item.setTitle(`Reset zoom (${zoomPct}%)`)
 					.setIcon('maximize-2')
 					.onClick(() => callbacks.onResetZoom?.());
 			});
@@ -119,20 +109,20 @@ function showOptionsMenu(
 function showCreateMenu(event: MouseEvent, callbacks: PlotGridHeaderCallbacks): void {
 	const menu = new Menu();
 	menu.addItem(item => {
-		item.setTitle('Nowa kolumna...')
+		item.setTitle('New column…')
 			.setIcon('columns')
 			.onClick(() => callbacks.onAddColumn?.());
 	});
 	menu.addSeparator();
 	const entities: Array<{ title: string; icon: string; run: () => void }> = [
-		{ title: 'Nowy Beat',     icon: 'milestone',          run: () => callbacks.onNewBeat?.() },
-		{ title: 'Nowa Scena',    icon: 'clapperboard',       run: () => callbacks.onNewScene?.() },
-		{ title: 'Nowy Arc',      icon: 'trending-up',        run: () => callbacks.onNewArc?.() },
-		{ title: 'Nowy Subplot',  icon: 'git-branch',         run: () => callbacks.onNewSubplot?.() },
-		{ title: 'Nowy Mechanic', icon: 'sliders-horizontal', run: () => callbacks.onNewMechanic?.() },
-		{ title: 'Nowy Secret',   icon: 'key',                run: () => callbacks.onNewSecret?.() },
-		{ title: 'Nowa Postać',   icon: 'users',              run: () => callbacks.onNewCharacter?.() },
-		{ title: 'Nowa Decyzja',  icon: 'list',               run: () => callbacks.onNewDecision?.() },
+		{ title: 'New beat',      icon: 'milestone',          run: () => callbacks.onNewBeat?.() },
+		{ title: 'New scene',     icon: 'clapperboard',       run: () => callbacks.onNewScene?.() },
+		{ title: 'New arc',       icon: 'trending-up',        run: () => callbacks.onNewArc?.() },
+		{ title: 'New subplot',   icon: 'git-branch',         run: () => callbacks.onNewSubplot?.() },
+		{ title: 'New mechanic',  icon: 'sliders-horizontal', run: () => callbacks.onNewMechanic?.() },
+		{ title: 'New secret',    icon: 'key',                run: () => callbacks.onNewSecret?.() },
+		{ title: 'New character', icon: 'users',              run: () => callbacks.onNewCharacter?.() },
+		{ title: 'New decision',  icon: 'list',               run: () => callbacks.onNewDecision?.() },
 	];
 	for (const entry of entities) {
 		menu.addItem(item => {
@@ -145,7 +135,7 @@ function showCreateMenu(event: MouseEvent, callbacks: PlotGridHeaderCallbacks): 
 }
 
 /**
- * Buduje kontrolki akcji i dropdown menu po prawej stronie nad tabelą (styl Notion).
+ * Builds topbar action controls and dropdown menus above the table.
  */
 export function renderPlotGridTopbarControls(
 	rightCol: HTMLElement,
@@ -157,7 +147,7 @@ export function renderPlotGridTopbarControls(
 		const beatModelName = project.beatModelName ?? 'Hero\'s Journey';
 		rightCol.createDiv({
 			cls: 'ff-pg-pill-btn is-static ff-pg-header-meta-pill',
-			text: `Szablon: ${beatModelName}`,
+			text: `Template: ${beatModelName}`,
 		});
 	}
 
@@ -168,8 +158,8 @@ export function renderPlotGridTopbarControls(
 		cls: `ff-pg-icon-btn${hasHidden ? ' is-active' : ''}`,
 		attr: {
 			type: 'button',
-			'aria-label': 'Widoczność kolumn',
-			title: 'Widoczność kolumn',
+			'aria-label': 'Column visibility',
+			title: 'Column visibility',
 		},
 	});
 	setIcon(filterBtn, 'list-filter');
@@ -179,8 +169,8 @@ export function renderPlotGridTopbarControls(
 		cls: 'ff-pg-icon-btn',
 		attr: {
 			type: 'button',
-			'aria-label': 'Mapowanie pól',
-			title: 'Mapowanie pól książki',
+			'aria-label': 'Field mapping',
+			title: 'Book field mapping',
 		},
 	});
 	setIcon(mapBtn, 'waypoints');
@@ -190,8 +180,8 @@ export function renderPlotGridTopbarControls(
 		cls: 'ff-pg-icon-btn',
 		attr: {
 			type: 'button',
-			'aria-label': 'Skanuj ponownie',
-			title: 'Skanuj ponownie pliki książki',
+			'aria-label': 'Rescan',
+			title: 'Rescan book files',
 		},
 	});
 	setIcon(rescanBtn, 'refresh-cw');
@@ -201,8 +191,8 @@ export function renderPlotGridTopbarControls(
 		cls: 'ff-pg-icon-btn',
 		attr: {
 			type: 'button',
-			'aria-label': 'Opcje widoku',
-			title: 'Opcje widoku (dropdown)',
+			'aria-label': 'View options',
+			title: 'View options (dropdown)',
 		},
 	});
 	setIcon(optionsBtn, 'sliders-horizontal');
@@ -210,16 +200,16 @@ export function renderPlotGridTopbarControls(
 		showOptionsMenu(e, optionsBtn, state, callbacks);
 	});
 
-	// Niebieski przycisk split z dropdownem (styl Notion „New ▾")
+	// Blue split button with dropdown (Notion-style "New ▾")
 	const primarySpec = isCustomTabId(state.activeTab)
 		? {
-			label: '+ Właściciel',
+			label: '+ Owner',
 			run: (c: import('../tabRegistry').PrimaryActionCallbacks & { onCreateOwner?: (id: string) => void }) =>
 				c.onCreateOwner?.(fromCustomTabId(state.activeTab) ?? ''),
 		}
 		: PRIMARY_ACTIONS[state.activeTab as CorePlotGridTabId]
 			?? PRIMARY_ACTIONS.plotgrid
-			?? { label: 'Nowy', run: (c: import('../tabRegistry').PrimaryActionCallbacks) => c.onNewBeat?.() };
+			?? { label: 'New', run: (c: import('../tabRegistry').PrimaryActionCallbacks) => c.onNewBeat?.() };
 	const splitWrap = rightCol.createDiv('ff-pg-new-split-btn');
 	const primaryBtn = splitWrap.createEl('button', {
 		cls: 'ff-pg-new-primary-btn',
@@ -232,8 +222,8 @@ export function renderPlotGridTopbarControls(
 		cls: 'ff-pg-new-caret-btn',
 		attr: {
 			type: 'button',
-			'aria-label': 'Więcej opcji tworzenia',
-			title: 'Utwórz nowy element lub kolumnę',
+			'aria-label': 'More create options',
+			title: 'Create a new item or column',
 		},
 	});
 	setIcon(caretBtn, 'chevron-down');
@@ -244,7 +234,7 @@ export function renderPlotGridTopbarControls(
 }
 
 /**
- * Nagłówek PlotGridu nad tabelą: zakładki w stylu pigułek po lewej oraz kontrolki i dropdown po prawej.
+ * PlotGrid header above the table: pill-style tabs on the left and controls/dropdown on the right.
  */
 export function renderPlotGridHeader(
 	container: HTMLElement,
@@ -254,7 +244,7 @@ export function renderPlotGridHeader(
 ): HTMLElement {
 	const header = container.createDiv('ff-pg-header ff-pg-header-compact ff-pg-header-notion');
 
-	// 1. Lewa strona: Pasek Zakładek z ikonami (jak w Notion)
+	// 1. Left: tab bar with icons
 	const nav = header.createEl('nav', { cls: 'ff-pg-tabs-bar', attr: { role: 'tablist' } });
 	for (const tab of buildPlotGridTabs(state.customAreas)) {
 		const isActive = tab.id === state.activeTab;
@@ -280,15 +270,15 @@ export function renderPlotGridHeader(
 			cls: 'ff-pg-tab-add-btn',
 			attr: {
 				type: 'button',
-				'aria-label': 'Nowa zakładka',
-				title: 'Dodaj własną zakładkę (nowy folder w książce)',
+				'aria-label': 'New tab',
+				title: 'Add your own tab (a new folder in the book)',
 			},
 		});
 		setIcon(addTabBtn, 'plus');
 		addTabBtn.addEventListener('click', () => callbacks.onCreateArea?.());
 	}
 
-	// 2. Prawa strona: Przyciski funkcyjne, dropdown opcji i przycisk Nowy ▾
+	// 2. Right: action buttons, view options and New ▾ button
 	const rightCol = header.createDiv('ff-pg-header-right-actions');
 	renderPlotGridTopbarControls(rightCol, state, project, callbacks);
 

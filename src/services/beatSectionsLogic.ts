@@ -47,11 +47,11 @@ export interface ParsedSectionId {
 const MARKER_LINE_RE = /^<!--\s*firefly:section:([^\s:]+):(start|end)\s*-->$/;
 const BULLET_LINE_RE = /^[-*]\s+(.*)$/;
 const BARE_BULLET_RE = /^[-*]\s*$/;
-const KNOWN_PREFIX_RE = /^\((P|CZ|R|\?)\)(?:\s+(.*)|$)/;
+const KNOWN_PREFIX_RE = /^\((A|PT|PR|\?)\)(?:\s+(.*)|$)/;
 const ATTEMPTED_PREFIX_RE = /^(?:\(([A-Z?!]{1,3})\)|\[([A-Za-z?! ]{1,3})\])(?:\s+|$)/;
 
 /**
- * Zamienia polskie znaki (w tym `ł` -> `l`) na ASCII bez znaków diakrytycznych.
+ * Replaces Polish characters (including `ł` -> `l`) with ASCII equivalents without diacritics.
  */
 export function foldPolishAscii(value: string): string {
 	return value
@@ -62,7 +62,7 @@ export function foldPolishAscii(value: string): string {
 }
 
 /**
- * Normalizuje segment identyfikatora właściciela (bez `_`, małe litery ASCII).
+ * Normalizes an owner ID segment (no `_`, lowercase ASCII).
  */
 export function normalizeOwnerId(id: string): string {
 	return foldPolishAscii(id)
@@ -70,18 +70,18 @@ export function normalizeOwnerId(id: string): string {
 		.replace(/[_\s]+/g, '-')
 		.replace(/[^a-z0-9-]+/g, '-')
 		.replace(/-+/g, '-')
-		.replace(/^-|-$/g, '') || 'kolumna';
+		.replace(/^-|-$/g, '') || 'column';
 }
 
 /**
- * Generuje slug podkolumny z nazwy wyświetlanej: bez diakrytyków,
- * małe litery, myślniki zamiast spacji i znaków specjalnych (nigdy `_`).
+ * Generates a subcolumn slug from its display name: no diacritics,
+ * lowercase, hyphens instead of spaces and special characters (never `_`).
  */
 export function toSubcolumnSlug(label: string): string {
 	return foldPolishAscii(label)
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-|-$/g, '') || 'podkolumna';
+		.replace(/^-|-$/g, '') || 'subcolumn';
 }
 
 /**
@@ -107,16 +107,16 @@ export function normalizeSubcolumnName(label: string): string {
 }
 
 /**
- * Parsuje listę `podkolumny` (`"slug | Nazwa"` lub legacy `"Nazwa"`)
- * oraz `hidden_subcolumns` (slugi lub legacy nazwy).
+ * Parses a `subcolumns` list (`"slug | Name"` or bare `"Name"`)
+ * and `hidden_subcolumns` (slugs or names).
  */
-export function parsePodkolumnyList(
-	rawPodkolumny: unknown,
+export function parseSubcolumnList(
+	rawSubcolumns: unknown,
 	rawHidden?: unknown,
 ): { subcolumns: SubcolumnDef[]; hiddenSlugs: string[] } {
-	const rawItems = Array.isArray(rawPodkolumny)
-		? rawPodkolumny.map(v => String(v).trim()).filter(Boolean)
-		: (typeof rawPodkolumny === 'string' && rawPodkolumny.trim() ? [rawPodkolumny.trim()] : []);
+	const rawItems = Array.isArray(rawSubcolumns)
+		? rawSubcolumns.map(v => String(v).trim()).filter(Boolean)
+		: (typeof rawSubcolumns === 'string' && rawSubcolumns.trim() ? [rawSubcolumns.trim()] : []);
 
 	const subcolumns: SubcolumnDef[] = [];
 	const usedSlugs = new Set<string>();
@@ -162,8 +162,8 @@ export function parsePodkolumnyList(
 	return { subcolumns, hiddenSlugs };
 }
 
-/** Formatuje definicję podkolumny do zapisu w YAML: `"slug | Nazwa"`. */
-export function formatPodkolumnaEntry(sub: SubcolumnDef): string {
+/** Formats a subcolumn definition for YAML output: `"slug | Name"`. */
+export function formatSubcolumnEntry(sub: SubcolumnDef): string {
 	return `${sub.slug} | ${sub.label}`;
 }
 
@@ -253,7 +253,7 @@ export function parseBeatSections(content: string): ParsedBeatBody {
 					kind: 'unclosed-start',
 					sectionId: openSection.id,
 					line: fmLineOffset + openSection.startIdx + 1,
-					detail: `Sekcja „${openSection.id}" ma marker start bez dopasowanego end.`,
+					detail: `Section “${openSection.id}” has a start marker without a matching end.`,
 				});
 			}
 			openSection = { id, startIdx: i };
@@ -266,7 +266,7 @@ export function parseBeatSections(content: string): ParsedBeatBody {
 				kind: 'orphan-end',
 				sectionId: id,
 				line: lineNumber,
-				detail: `Znaleziono marker end dla „${id}" bez wcześniejszego start.`,
+				detail: `Found an end marker for “${id}” with no start before it.`,
 			});
 			continue;
 		}
@@ -276,13 +276,13 @@ export function parseBeatSections(content: string): ParsedBeatBody {
 				kind: 'unclosed-start',
 				sectionId: openSection.id,
 				line: fmLineOffset + openSection.startIdx + 1,
-				detail: `Sekcja „${openSection.id}" nie została zamknięta przed end dla „${id}".`,
+				detail: `Section “${openSection.id}” was not closed before the end of “${id}”.`,
 			});
 			issues.push({
 				kind: 'orphan-end',
 				sectionId: id,
 				line: lineNumber,
-				detail: `Marker end dla „${id}" nie pasuje do otwartego start „${openSection.id}".`,
+				detail: `End marker for “${id}” does not match the open start “${openSection.id}”.`,
 			});
 			openSection = null;
 			continue;
@@ -297,7 +297,7 @@ export function parseBeatSections(content: string): ParsedBeatBody {
 				kind: 'duplicate-section',
 				sectionId: id,
 				line: fmLineOffset + openSection.startIdx + 1,
-				detail: `Sekcja „${id}" występuje w tym beacie więcej niż raz.`,
+				detail: `Section “${id}” appears more than once in this beat.`,
 			});
 			sections[id] = [...(sections[id] ?? []), ...parsed.entries];
 		} else {
@@ -317,7 +317,7 @@ export function parseBeatSections(content: string): ParsedBeatBody {
 			kind: 'unclosed-start',
 			sectionId: openSection.id,
 			line: fmLineOffset + openSection.startIdx + 1,
-			detail: `Sekcja „${openSection.id}" ma marker start bez kończącego end.`,
+			detail: `Section “${openSection.id}” has a start marker without a closing end.`,
 		});
 	}
 
@@ -338,7 +338,7 @@ function parseSectionLines(
 	const flush = (): void => {
 		if (!current) return;
 		const text = current.textLines.join('\n').trim();
-		if (text || current.status === 'puste') {
+		if (text || current.status === 'open') {
 			entries.push({ text, status: current.status });
 		}
 		current = null;
@@ -365,7 +365,7 @@ function parseSectionLines(
 						kind: 'unknown-status-prefix',
 						sectionId,
 						line: firstLineNum + idx,
-						detail: `Nierozpoznany prefiks statusu „${badge}" w sekcji „${sectionId}" — potraktowano jako ROBOCZE.`,
+						detail: `Unknown status prefix “${badge}” in section “${sectionId}” — treated as Proposed.`,
 					});
 				}
 				current = { status: DEFAULT_ENTRY_CONFIDENCE, textLines: rawContent ? [rawContent] : [] };

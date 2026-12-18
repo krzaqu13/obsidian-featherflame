@@ -1,4 +1,5 @@
 import { setIcon, Menu, Modal, Notice } from 'obsidian';
+import { plural } from '../../i18n';
 import type FeatherFlamePlugin from '../../main';
 import { Scene, getStatusCfg } from '../../models/Scene';
 
@@ -46,17 +47,17 @@ export class PlotlinesView {
 	buildTopbarControls(rightEl: HTMLElement): void {
 		rightEl.empty();
 
-		// 1. Filtr subplotów (menu wyboru widocznych wątków)
+		// 1. Subplot filter menu
 		const filterBtn = rightEl.createEl('button', {
 			cls: `feather-flame-topbar-mode-btn${this.hiddenSubplots.size > 0 ? ' is-active' : ''}`,
-			attr: { 'aria-label': 'Filtruj wątki (subploty)' },
+			attr: { 'aria-label': 'Filter subplots' },
 		});
 		setIcon(filterBtn.createSpan(), 'filter');
 		const visibleCount = this.allSubplots.length - this.hiddenSubplots.size;
 		const filterLabel = filterBtn.createSpan({
 			text: this.hiddenSubplots.size > 0
-				? `Wątki (${visibleCount}/${this.allSubplots.length})`
-				: `Wątki (${this.allSubplots.length})`,
+				? `Subplots (${visibleCount}/${this.allSubplots.length})`
+				: `Subplots (${this.allSubplots.length})`,
 		});
 
 		filterBtn.addEventListener('click', (e: MouseEvent) => {
@@ -64,7 +65,7 @@ export class PlotlinesView {
 			const menu = new Menu();
 
 			menu.addItem(item => {
-				item.setTitle('Pokaż wszystkie')
+				item.setTitle('Show all')
 					.setIcon('eye')
 					.onClick(() => {
 						this.hiddenSubplots.clear();
@@ -74,7 +75,7 @@ export class PlotlinesView {
 			});
 
 			menu.addItem(item => {
-				item.setTitle('Ukryj wszystkie')
+				item.setTitle('Hide all')
 					.setIcon('eye-off')
 					.onClick(() => {
 						for (const sp of this.allSubplots) this.hiddenSubplots.add(sp);
@@ -106,15 +107,15 @@ export class PlotlinesView {
 
 		rightEl.createDiv('feather-flame-topbar-separator');
 
-		// 2. Sortowanie
+		// 2. Sorting
 		const orderWrap = rightEl.createDiv('feather-flame-topbar-group');
-		orderWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Kolejność:' });
+		orderWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Order:' });
 		const orderSelect = orderWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 		orderSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 		for (const [value, label] of [
-			['chronological', 'Chronologiczna'],
-			['reading', 'Czytania'],
-			['title', 'Tytuł'],
+			['chronological', 'Chronological'],
+			['reading', 'Reading'],
+			['title', 'Title'],
 		] as const) {
 			const opt = orderSelect.createEl('option', { text: label, value });
 			if (value === this.sortMode) opt.selected = true;
@@ -126,13 +127,13 @@ export class PlotlinesView {
 
 		rightEl.createDiv('feather-flame-topbar-separator');
 
-		// 3. Przełącznik opisu sceny
+		// 3. Synopsis toggle
 		const synBtn = rightEl.createEl('button', {
 			cls: `feather-flame-topbar-mode-btn${this.showSynopsis ? ' is-active' : ''}`,
-			attr: { 'aria-label': this.showSynopsis ? 'Ukryj opisy' : 'Pokaż opisy' },
+			attr: { 'aria-label': this.showSynopsis ? 'Hide synopsis' : 'Show synopsis' },
 		});
 		setIcon(synBtn.createSpan(), 'align-left');
-		synBtn.createSpan({ text: 'Opis' });
+		synBtn.createSpan({ text: 'Synopsis' });
 		synBtn.addEventListener('click', () => {
 			this.showSynopsis = !this.showSynopsis;
 			synBtn.classList.toggle('is-active', this.showSynopsis);
@@ -141,10 +142,10 @@ export class PlotlinesView {
 
 		rightEl.createDiv('feather-flame-topbar-separator');
 
-		// 4. Odśwież
+		// 4. Refresh
 		const refreshBtn = rightEl.createEl('button', {
 			cls: 'feather-flame-topbar-icon-btn',
-			attr: { 'aria-label': 'Odśwież' },
+			attr: { 'aria-label': 'Refresh' },
 		});
 		setIcon(refreshBtn, 'refresh-cw');
 		refreshBtn.addEventListener('click', () => {
@@ -153,10 +154,10 @@ export class PlotlinesView {
 
 		rightEl.createDiv('feather-flame-topbar-separator');
 
-		// 5. Nowa scena
+		// 5. New scene
 		const newBtn = rightEl.createEl('button', { cls: 'feather-flame-topbar-btn-primary' });
 		setIcon(newBtn.createSpan(), 'plus');
-		newBtn.createSpan({ text: 'Nowa scena' });
+		newBtn.createSpan({ text: 'New scene' });
 		newBtn.addEventListener('click', () => this.openNewSceneModal());
 	}
 
@@ -247,12 +248,12 @@ export class PlotlinesView {
 		setIcon(cornerIcon, 'film');
 		const cornerText = corner.createDiv('ff-plotlines-corner-text');
 		cornerText.createDiv({ cls: 'ff-plotlines-corner-title', text: 'SCENY' });
-		cornerText.createDiv({ cls: 'ff-plotlines-corner-subtitle', text: `${scenes.length} scen` });
+		cornerText.createDiv({ cls: 'ff-plotlines-corner-subtitle', text: `${scenes.length} ${plural(scenes.length, 'scene')}` });
 
-		// Kolumny dla widocznych subplotów
+		// Columns for visible subplots
 		if (visibleSubplots.length === 0) {
 			const emptyCol = headerRow.createDiv('ff-plotlines-empty-header-notice');
-			emptyCol.setText('Wszystkie wątki ukryte. Włącz je w menu "Wątki" na górnym pasku.');
+			emptyCol.setText('All subplots hidden. Enable them in the “Subplots” menu on the top bar.');
 		} else {
 			visibleSubplots.forEach(sp => {
 				const colorIdx = allSubplots.indexOf(sp);
@@ -301,12 +302,12 @@ export class PlotlinesView {
 			badge.createSpan({ text: `${actStr}-${seqStr}` });
 
 			const info = sceneCell.createDiv('ff-plotlines-scene-info');
-			info.createDiv({ cls: 'ff-plotlines-scene-title', text: scene.title || 'Bez tytułu' });
+			info.createDiv({ cls: 'ff-plotlines-scene-title', text: scene.title || 'Untitled' });
 			if (this.showSynopsis && scene.synopsis) {
 				info.createDiv({ cls: 'ff-plotlines-scene-synopsis', text: scene.synopsis });
 			}
 
-			sceneCell.title = `Kliknij, aby otworzyć: ${scene.title || scene.filePath}`;
+			sceneCell.title = `Click to open: ${scene.title || scene.filePath}`;
 			sceneCell.addEventListener('click', () => {
 				this.plugin.sceneReader.openScene(scene.filePath);
 			});
@@ -348,7 +349,7 @@ export class PlotlinesView {
 				if (isStation) {
 					const node = trackCell.createDiv('ff-plotlines-station-node');
 					node.style.borderColor = color;
-					node.title = `${scene.title} • Wątek: ${sp}`;
+					node.title = `${scene.title} • Subplot: ${sp}`;
 					node.addEventListener('click', (e: MouseEvent) => {
 						e.stopPropagation();
 						this.plugin.sceneReader.openScene(scene.filePath);
@@ -381,29 +382,29 @@ export class PlotlinesView {
 	private renderEmpty(): void {
 		const ph = this.container.createDiv('feather-flame-placeholder');
 		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'git-branch');
-		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Brak scen' });
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'No scenes' });
 		ph.createEl('p', {
 			cls: 'feather-flame-placeholder-subtitle',
-			text: 'Wybierz projekt i utwórz sceny, aby zobaczyć widok Plotlines.',
+			text: 'Select a project and create scenes to see the Plotlines view.',
 		});
 	}
 
 	private renderNoSubplots(scenes: Scene[]): void {
 		const wrap = this.container.createDiv('ff-plotlines-no-subplots');
-		wrap.createEl('h3', { text: 'Brak zdefiniowanych wątków (subplots)' });
+		wrap.createEl('h3', { text: 'No subplots defined' });
 		wrap.createEl('p', {
 			cls: 'ff-plotlines-hint',
-			text: `Znaleziono ${scenes.length} scen(y), ale żadna nie ma pola "subplots" w pliku frontmatter.`,
+			text: `Found ${scenes.length} ${plural(scenes.length, 'scene')}, but none has a “subplots” field in frontmatter.`,
 		});
 		wrap.createEl('p', {
 			cls: 'ff-plotlines-hint',
-			text: 'Dodaj pole "subplots" w pliku sceny, na przykład:',
+			text: 'Add a “subplots” field to a scene file, for example:',
 		});
 		const pre = wrap.createEl('pre', { cls: 'ff-plotlines-hint-code' });
-		pre.createEl('code', { text: '---\ntype: scene\ntitle: Tytuł sceny\nact: 1\nsequence: 1\nsubplots:\n  - Bractwo\n  - Organizacja\n---' });
+		pre.createEl('code', { text: '---\ntype: scene\ntitle: Scene title\nact: 1\nsequence: 1\nsubplots:\n  - Brotherhood\n  - Guild\n---' });
 	}
 
-	// ── Modal Nowa Scena ──────────────────────────────────────────────────────
+	// ── New Scene Modal ───────────────────────────────────────────────────────
 
 	private openNewSceneModal(): void {
 		const plugin = this.plugin;
@@ -416,19 +417,19 @@ export class PlotlinesView {
 			onOpen() {
 				const { contentEl } = this;
 				contentEl.empty();
-				contentEl.createEl('h2', { text: 'Nowa scena' });
+				contentEl.createEl('h2', { text: 'New scene' });
 
 				const titleWrap = contentEl.createDiv({ cls: 'feather-flame-modal-field' });
-				titleWrap.createEl('label', { text: 'Tytuł sceny' });
+				titleWrap.createEl('label', { text: 'Scene title' });
 				const titleInput = titleWrap.createEl('input', {
 					type: 'text',
-					placeholder: 'np. Tajne spotkanie w archiwum',
+					placeholder: 'e.g. Secret meeting in the archive',
 					cls: 'feather-flame-modal-input',
 				});
 				titleInput.focus();
 
 				const actWrap = contentEl.createDiv({ cls: 'feather-flame-modal-field' });
-				actWrap.createEl('label', { text: 'Akt' });
+				actWrap.createEl('label', { text: 'Act' });
 				const actInput = actWrap.createEl('input', {
 					type: 'number',
 					value: '1',
@@ -436,7 +437,7 @@ export class PlotlinesView {
 				});
 
 				const seqWrap = contentEl.createDiv({ cls: 'feather-flame-modal-field' });
-				seqWrap.createEl('label', { text: 'Sekwencja' });
+				seqWrap.createEl('label', { text: 'Sequence' });
 				const seqInput = seqWrap.createEl('input', {
 					type: 'number',
 					value: String(nextSeq),
@@ -444,19 +445,19 @@ export class PlotlinesView {
 				});
 
 				const subplotsWrap = contentEl.createDiv({ cls: 'feather-flame-modal-field' });
-				subplotsWrap.createEl('label', { text: 'Subploty (oddzielone przecinkami)' });
+				subplotsWrap.createEl('label', { text: 'Subplots (comma-separated)' });
 				const subplotsInput = subplotsWrap.createEl('input', {
 					type: 'text',
-					placeholder: allSubplots.slice(0, 3).join(', ') || 'np. Bractwo, Śledztwo',
+					placeholder: allSubplots.slice(0, 3).join(', ') || 'e.g. Brotherhood, Investigation',
 					cls: 'feather-flame-modal-input',
 				});
 
 				const btnRow = contentEl.createDiv({ cls: 'feather-flame-modal-btn-row' });
-				const cancelBtn = btnRow.createEl('button', { text: 'Anuluj', cls: 'feather-flame-modal-btn' });
+				const cancelBtn = btnRow.createEl('button', { text: 'Cancel', cls: 'feather-flame-modal-btn' });
 				cancelBtn.addEventListener('click', () => this.close());
 
 				const createBtn = btnRow.createEl('button', {
-					text: 'Utwórz',
+					text: 'Create',
 					cls: 'feather-flame-modal-btn feather-flame-modal-btn-primary',
 				});
 
@@ -469,7 +470,7 @@ export class PlotlinesView {
 
 					const project = plugin.projectManager.getActiveProject();
 					if (!project?.rootFolder) {
-						new Notice('Wybierz najpierw projekt z ustawionym folderem.');
+						new Notice('Select a project with a configured folder first.');
 						return;
 					}
 
@@ -502,12 +503,12 @@ export class PlotlinesView {
 
 					try {
 						const file = await plugin.app.vault.create(filePath, frontmatter.join('\n'));
-						new Notice(`Utworzono scenę: ${title}`);
+						new Notice(`Created scene: ${title}`);
 						this.close();
 						refreshCallback();
 						await plugin.app.workspace.openLinkText(file.path, '', false);
 					} catch (e: any) {
-						new Notice(`Błąd podczas tworzenia sceny: ${e.message || e}`);
+						new Notice(`Error creating scene: ${e.message || e}`);
 					}
 				});
 

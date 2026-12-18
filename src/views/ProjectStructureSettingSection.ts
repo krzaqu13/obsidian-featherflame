@@ -1,4 +1,5 @@
 import { Notice, setIcon } from 'obsidian';
+import { plural } from '../i18n';
 import type FeatherFlamePlugin from '../main';
 import { ALL_STRUCTURE_PRESETS, createDefaultStructureSettings } from '../models/StructurePresets';
 import type { StructureProfile } from '../models/StructureProfile';
@@ -16,7 +17,7 @@ export class ProjectStructureSettingSection {
 		}
 	}
 
-	/** Edycja profilu trafia do pliku książki; settings trzyma tylko kopię. */
+	/** Profile edits are written to the book file; settings keep only a copy. */
 	private async persistProfile(profile: StructureProfile): Promise<void> {
 		this.plugin.structureManager.saveActiveProfile(profile);
 		await this.plugin.saveSettings();
@@ -28,27 +29,27 @@ export class ProjectStructureSettingSection {
 		const header = sectionEl.createDiv({ cls: 'feather-flame-project-structure-header' });
 		const icon = header.createSpan({ cls: 'feather-flame-project-structure-icon' });
 		setIcon(icon, 'folder-tree');
-		header.createSpan({ cls: 'feather-flame-project-structure-title', text: 'Struktura projektu' });
+		header.createSpan({ cls: 'feather-flame-project-structure-title', text: 'Project structure' });
 
 		const content = sectionEl.createDiv({ cls: 'feather-flame-project-structure-content' });
 		const activeProject = this.plugin.projectManager.getActiveProject();
 		const activeProfile = this.plugin.structureManager.getActiveProfile();
 		if (!activeProfile) {
-			content.setText('Brak aktywnego profilu struktury.');
+			content.setText('No active structure profile.');
 			return;
 		}
 
 		const summary = content.createDiv({
 			cls: 'feather-flame-project-structure-summary',
-			text: `${activeProfile.name} · ${activeProfile.beats.length} beatów · ${activeProfile.arcElements.length} elementów arcu`,
+			text: `${activeProfile.name} · ${activeProfile.beats.length} ${plural(activeProfile.beats.length, 'beat')} · ${activeProfile.arcElements.length} arc elements`,
 		});
 		summary.style.marginBottom = '12px';
 
 		const tabBar = content.createDiv({ cls: 'feather-flame-project-structure-tabs' });
 		const tabs = [
 			{ id: 'preset', label: 'Preset' },
-			{ id: 'beats', label: 'Beaty' },
-			{ id: 'preview', label: 'Podgląd' },
+			{ id: 'beats', label: 'Beats' },
+			{ id: 'preview', label: 'Preview' },
 		] as const;
 
 		const tabPanels: Record<string, HTMLElement> = {};
@@ -71,7 +72,7 @@ export class ProjectStructureSettingSection {
 				cls: `feather-flame-project-structure-card${preset.id === activeProfile.basedOn || preset.id === activeProfile.id ? ' is-active' : ''}`,
 			});
 			card.createDiv({ cls: 'feather-flame-project-structure-card-name', text: preset.name });
-			card.createDiv({ cls: 'feather-flame-project-structure-card-desc', text: preset.description ?? 'Brak opisu.' });
+			card.createDiv({ cls: 'feather-flame-project-structure-card-desc', text: preset.description ?? 'No description.' });
 			card.addEventListener('click', async () => {
 				const profile = this.plugin.structureManager.createProfileFromPreset(preset.id);
 				this.plugin.structureManager.setActiveProfile(profile.id);
@@ -84,7 +85,7 @@ export class ProjectStructureSettingSection {
 		tabPanels.beats = formPanel;
 		const form = formPanel.createDiv({ cls: 'feather-flame-project-structure-form' });
 		const nameRow = form.createDiv({ cls: 'feather-flame-project-structure-row' });
-		nameRow.createSpan({ text: 'Nazwa profilu' });
+		nameRow.createSpan({ text: 'Profile name' });
 		const nameInput = nameRow.createEl('input', { type: 'text', value: activeProfile.name });
 		nameInput.addEventListener('change', async () => {
 			activeProfile.name = nameInput.value.trim() || activeProfile.name;
@@ -93,8 +94,8 @@ export class ProjectStructureSettingSection {
 		});
 
 		const projectTitleRow = form.createDiv({ cls: 'feather-flame-project-structure-row' });
-		projectTitleRow.createSpan({ text: 'Tytuł książki' });
-		const defaultProjectTitle = activeProject?.title || 'Nowa książka';
+		projectTitleRow.createSpan({ text: 'Book title' });
+		const defaultProjectTitle = activeProject?.title || 'New book';
 		const defaultProjectRoot = activeProject?.rootFolder || activeProject?.filePath || defaultProjectTitle;
 		const projectTitleInput = projectTitleRow.createEl('input', { type: 'text', value: defaultProjectTitle });
 		projectTitleInput.addEventListener('change', async () => {
@@ -105,28 +106,28 @@ export class ProjectStructureSettingSection {
 
 		const beatsBox = form.createDiv({ cls: 'feather-flame-project-structure-beats' });
 		const beatsHeader = beatsBox.createDiv({ cls: 'feather-flame-project-structure-beats-header' });
-		beatsHeader.createDiv({ cls: 'feather-flame-project-structure-section-label', text: 'Beaty' });
+		beatsHeader.createDiv({ cls: 'feather-flame-project-structure-section-label', text: 'Beats' });
 		const mapBeatsButton = beatsHeader.createEl('button', {
 			cls: 'mod-cta feather-flame-project-structure-map-beats',
 			attr: { type: 'button' },
-			text: 'Mapuj istniejące beaty',
+			text: 'Map existing beats',
 		});
 		mapBeatsButton.addEventListener('click', async () => {
 			if (!activeProject?.rootFolder) {
-				new Notice('Najpierw ustaw folder aktywnego projektu.');
+				new Notice('Set the active project folder first.');
 				return;
 			}
 			const mapped = this.plugin.structureManager.mapExistingBeatFiles(activeProfile);
 			if (mapped === 0) {
-				new Notice(`Nie znaleziono plików beatów w folderze „${activeProject.rootFolder}/${activeProfile.folders.beats}”.`);
+				new Notice(`No beat files found in folder “${activeProject.rootFolder}/${activeProfile.folders.beats}”.`);
 				return;
 			}
 			await this.persistProfile(activeProfile);
-			new Notice(`Zmapowano ${mapped} plików beatów do profilu „${activeProfile.name}”. Zmiany nazw i pól będą synchronizowane automatycznie.`);
+			new Notice(`Mapped ${mapped} ${plural(mapped, 'file')} to profile “${activeProfile.name}”. Name and field changes will sync automatically.`);
 			this.render();
 		});
 		if (activeProfile.beats.length === 0) {
-			beatsBox.createDiv({ cls: 'feather-flame-project-structure-empty', text: 'Brak beatów. Wybierz preset lub dodaj pierwszy beat.' });
+			beatsBox.createDiv({ cls: 'feather-flame-project-structure-empty', text: 'No beats. Choose a preset or add your first beat.' });
 		} else {
 			activeProfile.beats.forEach((beat, index) => {
 				const row = beatsBox.createDiv({ cls: 'feather-flame-project-structure-beat-row' });
@@ -140,7 +141,7 @@ export class ProjectStructureSettingSection {
 				});
 
 				const name = row.createEl('input', { type: 'text', value: beat.name });
-				name.placeholder = 'Nazwa beata';
+				name.placeholder = 'Beat name';
 				name.addEventListener('change', async () => {
 					beat.name = name.value.trim() || beat.name;
 					await this.persistProfile(activeProfile);
@@ -161,7 +162,7 @@ export class ProjectStructureSettingSection {
 					await this.persistProfile(activeProfile);
 				});
 
-				const removeBtn = row.createEl('button', { text: 'Usuń' });
+				const removeBtn = row.createEl('button', { text: 'Remove' });
 				removeBtn.addEventListener('click', async () => {
 					activeProfile.beats.splice(index, 1);
 					await this.persistProfile(activeProfile);
@@ -170,10 +171,10 @@ export class ProjectStructureSettingSection {
 			});
 		}
 
-		const addBeatButton = form.createEl('button', { cls: 'mod-cta', text: 'Dodaj beat' });
+		const addBeatButton = form.createEl('button', { cls: 'mod-cta', text: 'Add beat' });
 		addBeatButton.addEventListener('click', async () => {
 			activeProfile.beats.push({
-				name: `Nowy beat ${activeProfile.beats.length + 1}`,
+				name: `New beat ${activeProfile.beats.length + 1}`,
 				act: 1,
 				range: '',
 				enabled: true,
@@ -188,11 +189,11 @@ export class ProjectStructureSettingSection {
 		const plan = this.plugin.structureManager.buildPlan(
 			activeProfile,
 			projectTitleInput.value || defaultProjectTitle,
-			['Protagonista', 'Antagonista'],
+			['Protagonist', 'Antagonist'],
 			defaultProjectRoot,
 		);
 		const preview = previewPanel.createDiv({ cls: 'feather-flame-project-structure-preview' });
-		preview.createDiv({ cls: 'feather-flame-project-structure-section-label', text: 'Podgląd wygenerowania' });
+		preview.createDiv({ cls: 'feather-flame-project-structure-section-label', text: 'Generation preview' });
 		plan.slice(0, 8).forEach(entry => {
 			preview.createDiv({ cls: 'feather-flame-project-structure-entry', text: entry.path });
 		});
@@ -202,7 +203,7 @@ export class ProjectStructureSettingSection {
 		});
 
 		const actions = content.createDiv({ cls: 'feather-flame-project-structure-actions' });
-		const saveButton = actions.createEl('button', { cls: 'mod-cta', text: 'Zapisz profil' });
+		const saveButton = actions.createEl('button', { cls: 'mod-cta', text: 'Save profile' });
 		saveButton.addEventListener('click', async () => {
 			const validation = this.plugin.structureManager.validateProfile(activeProfile);
 			if (!validation.valid) {
@@ -210,10 +211,10 @@ export class ProjectStructureSettingSection {
 				return;
 			}
 			await this.persistProfile(activeProfile);
-			new Notice(`Profil „${activeProfile.name}” zapisany.`);
+			new Notice(`Profile “${activeProfile.name}” saved.`);
 		});
 
-		const createButton = actions.createEl('button', { cls: 'mod-cta', text: 'Utwórz strukturę' });
+		const createButton = actions.createEl('button', { cls: 'mod-cta', text: 'Create structure' });
 		createButton.addEventListener('click', async () => {
 			const validation = this.plugin.structureManager.validateProfile(activeProfile);
 			if (!validation.valid) {
@@ -223,14 +224,14 @@ export class ProjectStructureSettingSection {
 			const result = await this.plugin.structureManager.generateProjectFiles(
 				activeProfile,
 				projectTitleInput.value || defaultProjectTitle,
-				['Protagonista', 'Antagonista'],
+				['Protagonist', 'Antagonist'],
 				defaultProjectRoot,
 			);
 			const total = result.created.length + result.skipped.length + result.errors.length;
 			new Notice(
 				result.created.length > 0
-					? `Utworzono ${result.created.length} elementów. Pominięto: ${result.skipped.length}. Błędy: ${result.errors.length}.`
-					: `Brak utworzonych elementów. Pominięto: ${result.skipped.length}. Błędy: ${result.errors.length}.`,
+					? `Created ${result.created.length} items. Skipped: ${result.skipped.length}. Errors: ${result.errors.length}.`
+					: `No items created. Skipped: ${result.skipped.length}. Errors: ${result.errors.length}.`,
 			);
 			if (total > 0) {
 				this.render();

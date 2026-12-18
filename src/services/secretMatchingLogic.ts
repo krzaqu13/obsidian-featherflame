@@ -1,14 +1,14 @@
 import type { Beat } from '../models/Beat';
 import type { Secret, SecretEventKind } from '../models/Secret';
 
-const EVENT_FM_KEYS: Record<SecretEventKind, { primary: string; legacy: string }> = {
-	zasiew: { primary: 'secret_seed', legacy: 'sekret_zasiew' },
-	czesciowo: { primary: 'secret_partial', legacy: 'sekret_czesciowo' },
-	pelne: { primary: 'secret_reveal', legacy: 'sekret_pelne' },
-	podwazenie: { primary: 'secret_undermine', legacy: 'sekret_podwazenie' },
+const EVENT_FM_KEYS: Record<SecretEventKind, string> = {
+	seed: 'secret_seed',
+	partial: 'secret_partial',
+	reveal: 'secret_reveal',
+	undermine: 'secret_undermine',
 };
 
-export function secretEventKeys(kind: SecretEventKind): { primary: string; legacy: string } {
+export function secretEventKey(kind: SecretEventKind): string {
 	return EVENT_FM_KEYS[kind];
 }
 

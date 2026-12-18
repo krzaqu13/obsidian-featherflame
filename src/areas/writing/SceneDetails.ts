@@ -6,6 +6,7 @@ import {
 	TFile,
 	setIcon,
 } from 'obsidian';
+import { plural } from '../../i18n';
 import { buildModalShell } from './plotgrid/components/ModalShell';
 import type FeatherFlamePlugin from '../../main';
 import {
@@ -47,7 +48,7 @@ export class ConfirmModal extends Modal {
 		super(app);
 		this.titleText = options.title;
 		this.messageText = options.message;
-		this.confirmLabel = options.confirmLabel ?? 'Potwierdź';
+		this.confirmLabel = options.confirmLabel ?? 'Confirm';
 		this.onConfirm = options.onConfirm;
 	}
 
@@ -66,7 +67,7 @@ export class ConfirmModal extends Modal {
 		shell.bodyEl.createDiv({ cls: 'ff-modal-hint-box', text: this.messageText });
 
 		const cancelBtn = shell.footerActionsEl.createEl('button', {
-			text: 'Anuluj',
+			text: 'Cancel',
 			cls: 'ff-modal-btn',
 			attr: { type: 'button' },
 		});
@@ -132,7 +133,7 @@ export function renderTagPillInput(opts: {
 		const inputWrapper = listEl.createDiv('feather-flame-tag-pill-input-wrap');
 		const input = inputWrapper.createEl('input', {
 			cls: 'feather-flame-tag-pill-input',
-			attr: { type: 'text', placeholder: currentValues.length === 0 ? (placeholder || 'Dodaj…') : '+' },
+			attr: { type: 'text', placeholder: currentValues.length === 0 ? (placeholder || 'Add…') : '+' },
 		});
 
 		const dropdown = inputWrapper.createDiv('feather-flame-suggest-dropdown');
@@ -222,7 +223,7 @@ export function renderAutocompleteInput(opts: {
 
 	const input = wrap.createEl('input', {
 		cls: 'feather-flame-autocomplete-input',
-		attr: { type: 'text', placeholder: placeholder || 'Wyszukaj…' },
+		attr: { type: 'text', placeholder: placeholder || 'Search…' },
 	});
 	input.value = value || '';
 
@@ -337,21 +338,21 @@ export class SceneDetails {
 
 		// ── 1. Header ───────────────────────────────────────────────
 		const header = inspector.createDiv('feather-flame-inspector-header');
-		header.createEl('h3', { text: 'Szczegóły sceny', cls: 'feather-flame-inspector-title' });
+		header.createEl('h3', { text: 'Scene details', cls: 'feather-flame-inspector-title' });
 
 		const closeBtn = header.createEl('button', {
 			cls: 'feather-flame-inspector-close clickable-icon',
-			attr: { 'aria-label': 'Zamknij panel szczegółów' },
+			attr: { 'aria-label': 'Close details panel' },
 		});
 		setIcon(closeBtn, 'x');
 		closeBtn.addEventListener('click', () => this.hide());
 
-		// ── 2. Tytuł & Podtytuł ─────────────────────────────────────
+		// ── 2. Title & Subtitle ─────────────────────────────────────
 		const titleSection = inspector.createDiv('feather-flame-inspector-title-section');
 
 		const titleInput = titleSection.createEl('input', {
 			cls: 'feather-flame-inspector-title-input',
-			attr: { type: 'text', placeholder: 'Tytuł sceny…' },
+			attr: { type: 'text', placeholder: 'Scene title…' },
 		});
 		titleInput.value = scene.title || '';
 		titleInput.addEventListener('change', async () => {
@@ -365,7 +366,7 @@ export class SceneDetails {
 
 		const subtitleInput = titleSection.createEl('input', {
 			cls: 'feather-flame-inspector-subtitle-input',
-			attr: { type: 'text', placeholder: 'Podtytuł (opcjonalny)…' },
+			attr: { type: 'text', placeholder: 'Subtitle (optional)…' },
 		});
 		subtitleInput.value = scene.subtitle || '';
 		subtitleInput.addEventListener('change', async () => {
@@ -374,15 +375,15 @@ export class SceneDetails {
 			await this.plugin.sceneReader.updateScene(scene.filePath, { subtitle: val });
 		});
 
-		// ── 3. Akt / Rozdział / Sekwencja ────────────────────────────
+		// ── 3. Act / Chapter / Sequence ─────────────────────────────
 		const acRow = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-grid-3');
 
-		// Akt
+		// Act
 		const actGroup = acRow.createDiv('feather-flame-inspector-field');
-		actGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Akt' });
+		actGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Act' });
 		const actInput = actGroup.createEl('input', {
 			cls: 'feather-flame-inspector-input',
-			attr: { type: 'text', placeholder: 'np. 1' },
+			attr: { type: 'text', placeholder: 'e.g. 1' },
 		});
 		actInput.value = scene.act !== undefined ? String(scene.act) : '';
 		actInput.addEventListener('change', async () => {
@@ -397,11 +398,11 @@ export class SceneDetails {
 		const actQuick = actGroup.createDiv('feather-flame-inspector-act-quick');
 		const proBtn = actQuick.createEl('button', {
 			cls: `feather-flame-inspector-quick-btn${String(scene.act).toLowerCase() === 'prologue' || String(scene.act).toLowerCase() === 'prolog' ? ' is-active' : ''}`,
-			text: 'Prolog',
+			text: 'Prologue',
 		});
 		proBtn.addEventListener('click', async () => {
-			const isPro = String(scene.act).toLowerCase() === 'prolog';
-			const newVal = isPro ? undefined : 'Prolog';
+			const isPro = String(scene.act).toLowerCase() === 'prologue' || String(scene.act).toLowerCase() === 'prolog';
+			const newVal = isPro ? undefined : 'Prologue';
 			actInput.value = newVal || '';
 			scene.act = newVal;
 			await this.plugin.sceneReader.updateScene(scene.filePath, { act: newVal });
@@ -411,11 +412,11 @@ export class SceneDetails {
 
 		const epiBtn = actQuick.createEl('button', {
 			cls: `feather-flame-inspector-quick-btn${String(scene.act).toLowerCase() === 'epilogue' || String(scene.act).toLowerCase() === 'epilog' ? ' is-active' : ''}`,
-			text: 'Epilog',
+			text: 'Epilogue',
 		});
 		epiBtn.addEventListener('click', async () => {
-			const isEpi = String(scene.act).toLowerCase() === 'epilog';
-			const newVal = isEpi ? undefined : 'Epilog';
+			const isEpi = String(scene.act).toLowerCase() === 'epilogue' || String(scene.act).toLowerCase() === 'epilog';
+			const newVal = isEpi ? undefined : 'Epilogue';
 			actInput.value = newVal || '';
 			scene.act = newVal;
 			await this.plugin.sceneReader.updateScene(scene.filePath, { act: newVal });
@@ -423,12 +424,12 @@ export class SceneDetails {
 			this.show(scene);
 		});
 
-		// Rozdział
+		// Chapter
 		const chGroup = acRow.createDiv('feather-flame-inspector-field');
-		chGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Rozdział' });
+		chGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Chapter' });
 		const chInput = chGroup.createEl('input', {
 			cls: 'feather-flame-inspector-input',
-			attr: { type: 'text', placeholder: 'np. 1' },
+			attr: { type: 'text', placeholder: 'e.g. 1' },
 		});
 		chInput.value = scene.chapter !== undefined ? String(scene.chapter) : '';
 		chInput.addEventListener('change', async () => {
@@ -439,9 +440,9 @@ export class SceneDetails {
 			this.callbacks.onRefresh();
 		});
 
-		// Sekwencja
+		// Sequence
 		const seqGroup = acRow.createDiv('feather-flame-inspector-field');
-		seqGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Sekwencja' });
+		seqGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Sequence' });
 		const seqInput = seqGroup.createEl('input', {
 			cls: 'feather-flame-inspector-input',
 			attr: { type: 'number', placeholder: '#' },
@@ -456,10 +457,10 @@ export class SceneDetails {
 
 		// ── 4. Chronological Order ──────────────────────────────────
 		const chronoSection = inspector.createDiv('feather-flame-inspector-section');
-		chronoSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Kolejność chronologiczna: ' });
+		chronoSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Chronological order: ' });
 		const chronoInput = chronoSection.createEl('input', {
 			cls: 'feather-flame-inspector-input',
-			attr: { type: 'text', placeholder: 'Taka sama jak sekwencja jeśli puste' },
+			attr: { type: 'text', placeholder: 'Same as sequence if empty' },
 		});
 		chronoInput.value = scene.chronologicalOrder !== undefined ? String(scene.chronologicalOrder) : '';
 		chronoInput.addEventListener('change', async () => {
@@ -528,15 +529,15 @@ export class SceneDetails {
 			window.setTimeout(() => activeDocument.addEventListener('click', closeStatusMenu), 0);
 		});
 
-		// ── 6. Nieaktywna scena (Checkbox) ──────────────────────────
+		// ── 6. Inactive Scene (Checkbox) ────────────────────────────
 		const inactiveSection = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-inactive');
 		const inactiveLabel = inactiveSection.createEl('label', { cls: 'feather-flame-inspector-checkbox-row' });
 		const inactiveCheckbox = inactiveLabel.createEl('input', { type: 'checkbox' });
 		inactiveCheckbox.checked = !!scene.inactive;
-		inactiveLabel.createSpan({ text: 'Nieaktywna scena' });
+		inactiveLabel.createSpan({ text: 'Inactive scene' });
 		inactiveSection.createDiv({
 			cls: 'feather-flame-inspector-help-text',
-			text: 'Nieaktywne sceny pozostają w projekcie, ale są ukrywane w manuskrypcie i eksporcie.',
+			text: 'Inactive scenes stay in the project but are hidden in the manuscript and exports.',
 		});
 		inactiveCheckbox.addEventListener('change', async () => {
 			scene.inactive = inactiveCheckbox.checked;
@@ -546,7 +547,7 @@ export class SceneDetails {
 
 		// ── 7. POV (Autocomplete) ───────────────────────────────────
 		const povSection = inspector.createDiv('feather-flame-inspector-section');
-		povSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'POV (Punkt widzenia):' });
+		povSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'POV (Point of View):' });
 		const povContainer = povSection.createDiv('feather-flame-inspector-field-wrap');
 		renderAutocompleteInput({
 			container: povContainer,
@@ -557,13 +558,13 @@ export class SceneDetails {
 				await this.plugin.sceneReader.updateScene(scene.filePath, { pov: scene.pov });
 				this.callbacks.onRefresh();
 			},
-			placeholder: 'Wybierz postać POV…',
+			placeholder: 'Select POV character…',
 			icon: 'user',
 		});
 
-		// ── 8. Postacie (Tag-pill / chip list) ──────────────────────
+		// ── 8. Characters (Tag-pill / chip list) ────────────────────
 		const charSection = inspector.createDiv('feather-flame-inspector-section');
-		charSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Postacie w scenie:' });
+		charSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Characters in scene:' });
 		const charPillContainer = charSection.createDiv('feather-flame-inspector-field-wrap');
 		renderTagPillInput({
 			container: charPillContainer,
@@ -574,14 +575,14 @@ export class SceneDetails {
 				await this.plugin.sceneReader.updateScene(scene.filePath, { characters: values });
 				this.callbacks.onRefresh();
 			},
-			placeholder: 'Dodaj postać…',
+			placeholder: 'Add character…',
 			highlightValue: scene.pov,
 			highlightLabel: '(POV)',
 		});
 
-		// ── 9. Lokacja (Autocomplete) ───────────────────────────────
+		// ── 9. Location (Autocomplete) ──────────────────────────────
 		const locSection = inspector.createDiv('feather-flame-inspector-section');
-		locSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Lokacja / Miejsce:' });
+		locSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Location / Place:' });
 		const locContainer = locSection.createDiv('feather-flame-inspector-field-wrap');
 		renderAutocompleteInput({
 			container: locContainer,
@@ -592,7 +593,7 @@ export class SceneDetails {
 				await this.plugin.sceneReader.updateScene(scene.filePath, { location: scene.location });
 				this.callbacks.onRefresh();
 			},
-			placeholder: 'Wyszukaj lokację…',
+			placeholder: 'Search location…',
 			icon: 'map-pin',
 		});
 
@@ -600,7 +601,7 @@ export class SceneDetails {
 		const tmRow = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-grid-2');
 
 		const tmGroup = tmRow.createDiv('feather-flame-inspector-field');
-		tmGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Tryb osi czasu' });
+		tmGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Timeline mode' });
 		const tmSelect = tmGroup.createEl('select', { cls: 'feather-flame-inspector-select' });
 		for (const m of TIMELINE_MODES) {
 			const opt = tmSelect.createEl('option', { text: TIMELINE_MODE_LABELS[m], value: m });
@@ -613,10 +614,10 @@ export class SceneDetails {
 		});
 
 		const strandGroup = tmRow.createDiv('feather-flame-inspector-field');
-		strandGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Pasmo (Strand)' });
+		strandGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Strand' });
 		const strandInput = strandGroup.createEl('input', {
 			cls: 'feather-flame-inspector-input',
-			attr: { type: 'text', placeholder: 'np. "1943", "wątek główny"' },
+			attr: { type: 'text', placeholder: 'e.g. "1943", "main plot"' },
 		});
 		strandInput.value = scene.timeline_strand || '';
 		strandInput.addEventListener('change', async () => {
@@ -625,7 +626,7 @@ export class SceneDetails {
 			await this.plugin.sceneReader.updateScene(scene.filePath, { timeline_strand: val });
 		});
 
-		// ── 11. Punkt łuku (Arc Point toggle) ───────────────────────
+		// ── 11. Arc Point toggle ────────────────────────────────────
 		const arcRow = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-arc-row');
 		const arcCheckbox = arcRow.createEl('input', {
 			attr: { type: 'checkbox', id: 'feather-flame-arc-toggle' },
@@ -633,7 +634,7 @@ export class SceneDetails {
 		arcCheckbox.checked = !!scene.arcAnchor;
 		const arcLabel = arcRow.createEl('label', {
 			attr: { for: 'feather-flame-arc-toggle' },
-			text: 'Kluczowy punkt łuku narracyjnego (Arc point)',
+			text: 'Key arc point',
 			cls: 'feather-flame-inspector-checkbox-row',
 		});
 		arcCheckbox.addEventListener('change', async () => {
@@ -641,14 +642,14 @@ export class SceneDetails {
 			await this.plugin.sceneReader.updateScene(scene.filePath, { arcAnchor: scene.arcAnchor });
 		});
 
-		// ── 12. Data fabularna & Godzina ────────────────────────────
+		// ── 12. Story Date & Time ───────────────────────────────────
 		const dtRow = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-grid-2');
 
 		const dateGroup = dtRow.createDiv('feather-flame-inspector-field');
-		dateGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Data fabularna' });
+		dateGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Story date' });
 		const dateInput = dateGroup.createEl('input', {
 			cls: 'feather-flame-inspector-input',
-			attr: { type: 'text', placeholder: 'np. 2026-02-17, Dzień 3' },
+			attr: { type: 'text', placeholder: 'e.g. 2026-02-17, Day 3' },
 		});
 		dateInput.value = scene.storyDate || scene.when || '';
 		dateInput.addEventListener('change', async () => {
@@ -660,10 +661,10 @@ export class SceneDetails {
 		});
 
 		const timeGroup = dtRow.createDiv('feather-flame-inspector-field');
-		timeGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Pora / Godzina' });
+		timeGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Time of day' });
 		const timeInput = timeGroup.createEl('input', {
 			cls: 'feather-flame-inspector-input',
-			attr: { type: 'text', placeholder: 'np. Poranek, 14:00' },
+			attr: { type: 'text', placeholder: 'e.g. Morning, 14:00' },
 		});
 		timeInput.value = scene.storyTime || '';
 		timeInput.addEventListener('change', async () => {
@@ -672,19 +673,19 @@ export class SceneDetails {
 			await this.plugin.sceneReader.updateScene(scene.filePath, { storyTime: val });
 		});
 
-		// ── 13. Liczba słów + Cel ───────────────────────────────────
+		// ── 13. Word Count + Target ─────────────────────────────────
 		const wcRow = inspector.createDiv('feather-flame-inspector-section feather-flame-inspector-grid-2');
 
 		const wcGroup = wcRow.createDiv('feather-flame-inspector-field');
-		wcGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Słowa' });
+		wcGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Words' });
 		const wcDisplay = wcGroup.createDiv('feather-flame-inspector-badge-display');
-		wcDisplay.textContent = `${scene.wordcount || 0} słów`;
+		wcDisplay.textContent = `${scene.wordcount || 0} ${plural(scene.wordcount || 0, 'word')}`;
 
 		const targetGroup = wcRow.createDiv('feather-flame-inspector-field');
-		targetGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Cel (słów)' });
+		targetGroup.createSpan({ cls: 'feather-flame-inspector-label', text: 'Target (words)' });
 		const targetInput = targetGroup.createEl('input', {
 			cls: 'feather-flame-inspector-input',
-			attr: { type: 'number', placeholder: 'np. 1500' },
+			attr: { type: 'number', placeholder: 'e.g. 1500' },
 		});
 		targetInput.value = scene.target_wordcount ? String(scene.target_wordcount) : '';
 		targetInput.addEventListener('change', async () => {
@@ -693,9 +694,9 @@ export class SceneDetails {
 			await this.plugin.sceneReader.updateScene(scene.filePath, { target_wordcount: val });
 		});
 
-		// ── 14. Wątki / Tagi ────────────────────────────────────────
+		// ── 14. Subplots / Tags ─────────────────────────────────────
 		const tagSection = inspector.createDiv('feather-flame-inspector-section');
-		tagSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Wątki / Tagi (Plotlines):' });
+		tagSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Plotlines / Tags:' });
 		const tagPillContainer = tagSection.createDiv('feather-flame-inspector-field-wrap');
 		renderTagPillInput({
 			container: tagPillContainer,
@@ -706,15 +707,15 @@ export class SceneDetails {
 				await this.plugin.sceneReader.updateScene(scene.filePath, { tags: values });
 				this.callbacks.onRefresh();
 			},
-			placeholder: 'Dodaj wątek / tag…',
+			placeholder: 'Add plotline / tag…',
 		});
 
-		// ── 15. Synopsis / Streszczenie ─────────────────────────────
+		// ── 15. Synopsis ────────────────────────────────────────────
 		const synSection = inspector.createDiv('feather-flame-inspector-section');
-		synSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Streszczenie (Synopsis):' });
+		synSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Synopsis:' });
 		const synInput = synSection.createEl('textarea', {
 			cls: 'feather-flame-inspector-textarea',
-			attr: { placeholder: 'Krótkie podsumowanie sceny (1-2 zdania)…', rows: '4' },
+			attr: { placeholder: 'Brief scene summary (1–2 sentences)…', rows: '4' },
 		});
 		synInput.value = scene.synopsis || '';
 		synInput.addEventListener('change', async () => {
@@ -724,12 +725,12 @@ export class SceneDetails {
 			this.callbacks.onRefresh();
 		});
 
-		// ── 16. Treść sceny (Scene draft / markdown body) ───────────
+		// ── 16. Scene draft / markdown body ─────────────────────────
 		const bodySection = inspector.createDiv('feather-flame-inspector-section');
-		bodySection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Szkic / Treść sceny:' });
+		bodySection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Draft / Scene body:' });
 		const bodyInput = bodySection.createEl('textarea', {
 			cls: 'feather-flame-inspector-textarea feather-flame-inspector-body-textarea',
-			attr: { placeholder: 'Napisz szkic lub treść sceny…', rows: '8' },
+			attr: { placeholder: 'Write the draft or body of the scene…', rows: '8' },
 		});
 		void this.plugin.sceneReader.readSceneBody(scene.filePath).then((bodyText) => {
 			bodyInput.value = bodyText || scene.body || '';
@@ -740,12 +741,12 @@ export class SceneDetails {
 			await this.plugin.sceneReader.writeSceneBody(scene.filePath, val);
 		});
 
-		// ── 17. Konflikt (Conflict) ─────────────────────────────────
+		// ── 17. Conflict ────────────────────────────────────────────
 		const conflictSection = inspector.createDiv('feather-flame-inspector-section');
-		conflictSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Główny konflikt:' });
+		conflictSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Main conflict:' });
 		const conflictInput = conflictSection.createEl('textarea', {
 			cls: 'feather-flame-inspector-textarea',
-			attr: { placeholder: 'Jaki konflikt zachodzi w tej scenie?', rows: '3' },
+			attr: { placeholder: 'What conflict happens in this scene?', rows: '3' },
 		});
 		conflictInput.value = scene.conflict || '';
 		conflictInput.addEventListener('change', async () => {
@@ -754,12 +755,12 @@ export class SceneDetails {
 			await this.plugin.sceneReader.updateScene(scene.filePath, { conflict: val });
 		});
 
-		// ── 18. Emocje & Intensywność ───────────────────────────────
+		// ── 18. Emotions & Intensity ────────────────────────────────
 		const emotionSection = inspector.createDiv('feather-flame-inspector-section');
-		emotionSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Emocja czytelnika: ' });
+		emotionSection.createSpan({ cls: 'feather-flame-inspector-label', text: 'Reader emotion: ' });
 		const emotionInput = emotionSection.createEl('input', {
 			cls: 'feather-flame-inspector-input',
-			attr: { type: 'text', placeholder: 'np. Napięcie, nadzieja, groza' },
+			attr: { type: 'text', placeholder: 'e.g. Tension, hope, dread' },
 		});
 		emotionInput.value = scene.emotion || '';
 		emotionInput.addEventListener('change', async () => {
@@ -768,9 +769,9 @@ export class SceneDetails {
 			await this.plugin.sceneReader.updateScene(scene.filePath, { emotion: val });
 		});
 
-		// Suwak intensywności
+		// Intensity slider
 		const intensityRow = emotionSection.createDiv('feather-flame-inspector-intensity-row');
-		intensityRow.createSpan({ cls: 'feather-flame-inspector-label', text: 'Intensywność:' });
+		intensityRow.createSpan({ cls: 'feather-flame-inspector-label', text: 'Intensity:' });
 
 		const intensitySlider = intensityRow.createEl('input', {
 			cls: 'feather-flame-inspector-intensity-slider',
@@ -817,21 +818,21 @@ export class SceneDetails {
 
 		const editBtn = actions.createEl('button', {
 			cls: 'feather-flame-btn-primary mod-cta',
-			text: 'Otwórz scenę',
+			text: 'Open scene',
 		});
 		setIcon(editBtn.createSpan({ cls: 'feather-flame-btn-icon' }), 'external-link');
 		editBtn.addEventListener('click', () => this.callbacks.onEdit(scene));
 
 		const deleteBtn = actions.createEl('button', {
 			cls: 'feather-flame-btn-warning mod-warning',
-			text: 'Usuń scenę',
+			text: 'Delete scene',
 		});
 		setIcon(deleteBtn.createSpan({ cls: 'feather-flame-btn-icon' }), 'trash-2');
 		deleteBtn.addEventListener('click', () => {
 			new ConfirmModal(this.plugin.app, {
-				title: 'Usuń scenę',
-				message: `Czy na pewno chcesz usunąć scenę "${scene.title || 'Bez tytułu'}"? Plik zostanie przeniesiony do kosza.`,
-				confirmLabel: 'Usuń',
+				title: 'Delete scene',
+				message: `Are you sure you want to delete scene "${scene.title || 'Untitled'}"? The file will be moved to Trash.`,
+				confirmLabel: 'Delete',
 				onConfirm: () => {
 					this.callbacks.onDelete(scene);
 					this.hide();
@@ -841,11 +842,11 @@ export class SceneDetails {
 	}
 
 	/**
-	 * Setup / Payoff dwukierunkowe powiązania scen
+	 * Bidirectional Setup / Payoff scene links
 	 */
 	private renderSetupPayoff(parent: HTMLElement, scene: Scene): void {
 		const section = parent.createDiv('feather-flame-inspector-section feather-flame-inspector-setup-payoff');
-		section.createSpan({ cls: 'feather-flame-inspector-label', text: 'Powiązania wątkowe (Setup / Payoff):' });
+		section.createSpan({ cls: 'feather-flame-inspector-label', text: 'Thread links (Setup / Payoff):' });
 
 		const allScenes = this.plugin.sceneReader.getAllScenes(this.plugin);
 		const otherSceneTitles = allScenes
@@ -853,11 +854,11 @@ export class SceneDetails {
 			.map((s) => s.title)
 			.filter(Boolean);
 
-		// "Sets up" (Buduje / Przygotowuje sceny)
+		// "Sets up" (Payoff scenes)
 		const payoffRow = section.createDiv('feather-flame-inspector-sp-row');
 		const payoffIcon = payoffRow.createSpan();
 		setIcon(payoffIcon, 'arrow-right');
-		payoffRow.createSpan({ text: ' Buduje sceny (Payoff):', cls: 'feather-flame-inspector-sp-label' });
+		payoffRow.createSpan({ text: ' Sets up scenes (Payoff):', cls: 'feather-flame-inspector-sp-label' });
 
 		const payoffContainer = section.createDiv('feather-flame-inspector-field-wrap');
 		renderTagPillInput({
@@ -869,7 +870,7 @@ export class SceneDetails {
 				scene.payoff_scenes = values;
 				await this.plugin.sceneReader.updateScene(scene.filePath, { payoff_scenes: values });
 
-				// Dodaj link zwrotny w scenach docelowych
+				// Add reverse link in target scenes
 				for (const targetTitle of values) {
 					if (!oldValues.includes(targetTitle)) {
 						const target = allScenes.find((s) => s.title === targetTitle);
@@ -883,7 +884,7 @@ export class SceneDetails {
 						}
 					}
 				}
-				// Usuń link zwrotny
+				// Remove reverse link
 				for (const targetTitle of oldValues) {
 					if (!values.includes(targetTitle)) {
 						const target = allScenes.find((s) => s.title === targetTitle);
@@ -895,14 +896,14 @@ export class SceneDetails {
 					}
 				}
 			},
-			placeholder: 'Wyszukaj scenę payoff…',
+			placeholder: 'Search payoff scene…',
 		});
 
-		// "Set up by" (Przygotowana przez sceny)
+		// "Set up by" (Setup scenes)
 		const setupRow = section.createDiv('feather-flame-inspector-sp-row');
 		const setupIcon = setupRow.createSpan();
 		setIcon(setupIcon, 'arrow-left');
-		setupRow.createSpan({ text: ' Przygotowana przez (Setup):', cls: 'feather-flame-inspector-sp-label' });
+		setupRow.createSpan({ text: ' Set up by (Setup):', cls: 'feather-flame-inspector-sp-label' });
 
 		const setupContainer = section.createDiv('feather-flame-inspector-field-wrap');
 		renderTagPillInput({
@@ -914,7 +915,7 @@ export class SceneDetails {
 				scene.setup_scenes = values;
 				await this.plugin.sceneReader.updateScene(scene.filePath, { setup_scenes: values });
 
-				// Dodaj link zwrotny
+				// Add reverse link
 				for (const sourceTitle of values) {
 					if (!oldValues.includes(sourceTitle)) {
 						const source = allScenes.find((s) => s.title === sourceTitle);
@@ -928,7 +929,7 @@ export class SceneDetails {
 						}
 					}
 				}
-				// Usuń link zwrotny
+				// Remove reverse link
 				for (const sourceTitle of oldValues) {
 					if (!values.includes(sourceTitle)) {
 						const source = allScenes.find((s) => s.title === sourceTitle);
@@ -940,19 +941,19 @@ export class SceneDetails {
 					}
 				}
 			},
-			placeholder: 'Wyszukaj scenę setup…',
+			placeholder: 'Search setup scene…',
 		});
 	}
 
 	/**
-	 * Notatki / Komentarze redaktorskie z Live Markdown Preview
+	 * Editorial Notes / Comments with Live Markdown Preview
 	 */
 	private renderNotesSection(parent: HTMLElement, scene: Scene): void {
 		const section = parent.createDiv('feather-flame-inspector-section feather-flame-inspector-notes');
 		const header = section.createDiv('feather-flame-inspector-notes-header');
 		const icon = header.createSpan();
 		setIcon(icon, 'message-square');
-		header.createSpan({ cls: 'feather-flame-inspector-label', text: ' Notatki i komentarze:' });
+		header.createSpan({ cls: 'feather-flame-inspector-label', text: ' Notes & comments:' });
 
 		const container = section.createDiv('feather-flame-inspector-notes-container');
 		this.renderNotesLive(container, scene);
@@ -964,7 +965,7 @@ export class SceneDetails {
 
 		if (!notesText) {
 			const placeholder = container.createDiv('feather-flame-inspector-notes-empty');
-			placeholder.createSpan({ text: 'Kliknij, aby dodać notatki markdown…' });
+			placeholder.createSpan({ text: 'Click to add markdown notes…' });
 			placeholder.addEventListener('click', () => {
 				this.renderNotesEditor(container, scene, '');
 			});
@@ -1023,7 +1024,7 @@ export class SceneDetails {
 		const wrap = container.createDiv('feather-flame-inspector-notes-editor-wrap');
 		const textarea = wrap.createEl('textarea', {
 			cls: 'feather-flame-inspector-textarea feather-flame-inspector-notes-textarea',
-			attr: { placeholder: 'Wpisz notatki w markdownie (np. - [ ] zadanie, **ważne**)…', rows: '6' },
+			attr: { placeholder: 'Enter markdown notes (e.g. - [ ] task, **important**)…', rows: '6' },
 		});
 		textarea.value = currentText;
 

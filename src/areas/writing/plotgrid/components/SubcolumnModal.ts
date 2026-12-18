@@ -3,6 +3,7 @@ import {
 	buildModalShell,
 	createPropertyGrid,
 	createPropertyRow,
+	renderStyledSelect,
 } from './ModalShell';
 
 export interface SubcolumnModalChoice {
@@ -22,7 +23,7 @@ export interface SubcolumnModalOptions {
 	onSubmit: (value: string, choice?: string) => void;
 }
 
-/** Okno do nadania nazwy podkolumny (dodanie lub zmiana nazwy). */
+/** Modal for naming a subcolumn (adding or renaming). */
 export class SubcolumnModal extends Modal {
 	private readonly options: SubcolumnModalOptions;
 
@@ -37,7 +38,7 @@ export class SubcolumnModal extends Modal {
 			width: 'min(540px, 92vw)',
 			icon: 'columns',
 			contextLabel: this.options.title,
-			subLabel: 'Podkolumna',
+			subLabel: 'Subcolumn',
 			onPrimaryShortcut: () => submitFn(),
 		});
 
@@ -46,7 +47,7 @@ export class SubcolumnModal extends Modal {
 		const hero = bodyEl.createDiv('ff-qe-hero');
 		const input = hero.createEl('input', {
 			cls: 'ff-qe-hero-title-input is-create-hero',
-			attr: { type: 'text', placeholder: 'Nazwa podkolumny…', 'aria-label': this.options.label },
+			attr: { type: 'text', placeholder: 'Subcolumn name…', 'aria-label': this.options.label },
 		});
 		input.value = this.options.initialValue ?? '';
 
@@ -55,24 +56,25 @@ export class SubcolumnModal extends Modal {
 			const grid = createPropertyGrid(bodyEl);
 			const slot = createPropertyRow(grid, {
 				icon: 'folder-tree',
-				label: this.options.choiceLabel ?? 'Właściciel',
+				label: this.options.choiceLabel ?? 'Owner',
 			});
-			const select = slot.createEl('select', { cls: 'ff-prop-select' });
-			for (const choice of this.options.choices) {
-				select.createEl('option', { text: choice.label, value: choice.value });
-			}
-			chosen = select.value;
-			select.addEventListener('change', () => { chosen = select.value; });
+			chosen = this.options.choices[0]?.value;
+			renderStyledSelect(slot, {
+				value: chosen ?? '',
+				fullWidth: true,
+				choices: this.options.choices.map(c => ({ value: c.value, label: c.label })),
+				onChange: (next) => { chosen = next; },
+			});
 		}
 
 		if (this.options.hint) {
 			bodyEl.createDiv({ cls: 'ff-modal-hint-box', text: this.options.hint });
 		}
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Cancel', attr: { type: 'button' } })
 			.addEventListener('click', () => this.close());
 		const createBtn = footerActionsEl.createEl('button', {
-			text: `${this.options.submitLabel ?? 'Zapisz'} (Shift+Enter)`,
+			text: `${this.options.submitLabel ?? 'Save'} (Shift+Enter)`,
 			cls: 'ff-modal-btn mod-cta',
 			attr: { type: 'button' },
 		});
@@ -80,11 +82,11 @@ export class SubcolumnModal extends Modal {
 		submitFn = (): void => {
 			const value = input.value.trim();
 			if (!value) {
-				new Notice('Nazwa podkolumny nie może być pusta.');
+				new Notice('Subcolumn name cannot be empty.');
 				return;
 			}
 			if (/[|:\n\r]/.test(value) || value.length > 80) {
-				new Notice('Nazwa nie może zawierać „|", „:" ani nowej linii (max 80 znaków).');
+				new Notice('Name cannot contain "|", ":" or line breaks (max 80 characters).');
 				return;
 			}
 			this.options.onSubmit(value, chosen);
@@ -113,7 +115,7 @@ export interface SubcolumnActionChoice {
 	onSelect: () => void;
 }
 
-/** Okno wyboru docelowej podkolumny (np. scalanie podkolumn). */
+/** Modal for selecting a target subcolumn (e.g. merging subcolumns). */
 export class SubcolumnPickerModal extends Modal {
 	constructor(
 		app: App,
@@ -135,7 +137,7 @@ export class SubcolumnPickerModal extends Modal {
 			width: 'min(540px, 92vw)',
 			icon: 'merge',
 			contextLabel: this.options.title,
-			subLabel: 'Wybór celu',
+			subLabel: 'Choose target',
 			onPrimaryShortcut: () => submitFn(),
 		});
 
@@ -144,12 +146,13 @@ export class SubcolumnPickerModal extends Modal {
 
 		const grid = createPropertyGrid(bodyEl);
 		const slot = createPropertyRow(grid, { icon: 'columns', label: this.options.label });
-		const select = slot.createEl('select', { cls: 'ff-prop-select' });
-		for (const choice of this.options.choices) {
-			select.createEl('option', { text: choice.label, value: choice.value });
-		}
+		const select = renderStyledSelect(slot, {
+			value: this.options.choices[0]?.value ?? '',
+			fullWidth: true,
+			choices: this.options.choices.map(c => ({ value: c.value, label: c.label })),
+		});
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Cancel', attr: { type: 'button' } })
 			.addEventListener('click', () => this.close());
 		const submitBtn = footerActionsEl.createEl('button', {
 			text: `${this.options.submitLabel} (Shift+Enter)`,
@@ -157,7 +160,7 @@ export class SubcolumnPickerModal extends Modal {
 			attr: { type: 'button' },
 		});
 		submitFn = (): void => {
-			const val = select.value;
+			const val = select.getValue();
 			this.close();
 			if (val) this.options.onSubmit(val);
 		};
@@ -169,7 +172,7 @@ export class SubcolumnPickerModal extends Modal {
 	}
 }
 
-/** Okno wyboru jednej z kilku akcji (np. przy dodaniu pierwszej podkolumny). */
+/** Modal for choosing one of several actions (e.g. when adding the first subcolumn). */
 export class SubcolumnChoiceModal extends Modal {
 	constructor(
 		app: App,
@@ -187,7 +190,7 @@ export class SubcolumnChoiceModal extends Modal {
 			width: 'min(560px, 92vw)',
 			icon: 'git-fork',
 			contextLabel: this.options.title,
-			subLabel: 'Wybierz akcję',
+			subLabel: 'Choose action',
 		});
 
 		shell.bodyEl.createDiv({ cls: 'ff-modal-hint-box', text: this.options.message });

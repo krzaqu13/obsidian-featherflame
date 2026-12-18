@@ -48,12 +48,12 @@ export class BookConfigService {
 
 	// ── Pliki książki ───────────────────────────────────────────────────────
 
-	/** Wszystkie pliki `Class: Book` (oraz legacy `Class: Project`) w vaulcie. */
+	/** All `Class: Book` (and legacy `Class: Project`) files in vault. */
 	getBookFiles(): TFile[] {
 		return this.app.vault.getMarkdownFiles().filter(file => {
 			const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
 			const value = fm?.['Class'] ?? fm?.['class'];
-			return typeof value === 'string' && ['book', 'project', 'książka', 'ksiazka'].includes(value.toLowerCase().trim());
+			return typeof value === 'string' && ['book', 'project'].includes(value.toLowerCase().trim());
 		});
 	}
 
@@ -73,10 +73,10 @@ export class BookConfigService {
 		return this.getBookFile(this.plugin.settings.books?.activeBookPath ?? null);
 	}
 
-	/** Ustawia znacznik aktywności w pliku i zdejmuje go z pozostałych książek. */
+	/** Sets active flag in target file and clears it on other books. */
 	async setActiveBook(path: string): Promise<void> {
 		const target = this.getBookFile(path);
-		if (!target) throw new Error('Plik książki nie istnieje w vaulcie.');
+		if (!target) throw new Error('Book file does not exist in vault.');
 		this.activePathOverride = target.path;
 		for (const file of this.getBookFiles()) {
 			if (file.path !== target.path && this.getConfigFromCache(file)?.active) {
@@ -300,13 +300,13 @@ export class BookConfigService {
 			const fm = entry.frontmatter;
 			const nameValue =
 				readMappedValue(fm, 'name', systemFieldMap) ??
-				fm['Nazwa'] ?? fm['nazwa'] ?? fm['Name'] ?? fm['name'] ?? fm['Title'] ?? fm['title'] ??
+				fm['Name'] ?? fm['name'] ?? fm['Title'] ?? fm['title'] ??
 				pathBasename(entry.path).replace(/^\d+[.\s_-]*/, '');
 
-			const actValue = Number(readMappedValue(fm, 'Act', systemFieldMap) ?? fm['Act'] ?? fm['act'] ?? fm['Akt'] ?? 1);
+			const actValue = Number(readMappedValue(fm, 'Act', systemFieldMap) ?? fm['Act'] ?? fm['act'] ?? 1);
 			const orderValue = Number(readMappedValue(fm, 'Order', systemFieldMap) ?? fm['Order'] ?? fm['order'] ?? 1);
 			const purpose = String(
-				readMappedValue(fm, 'Opis', systemFieldMap) ?? fm['Opis'] ?? fm['opis'] ?? fm['Purpose'] ?? fm['purpose'] ?? '',
+				readMappedValue(fm, 'Purpose', systemFieldMap) ?? fm['Purpose'] ?? fm['purpose'] ?? '',
 			);
 			const tensionValue = readMappedValue(fm, 'StoryTension', systemFieldMap);
 
@@ -361,21 +361,21 @@ export class BookConfigService {
 		return ROLE_DEFS[role].label;
 	}
 
-	/** Służy do walidacji zapisanego pliku przed aktywacją książki. */
+	/** Validates a saved book file before activating it. */
 	async isValidBookFile(path: string): Promise<boolean> {
 		const file = this.getBookFile(path);
 		return !!file && (await this.readConfig(file)) !== null;
 	}
 
 	/**
-	 * Ustawia książkę aktywną po ponownym odczycie i walidacji pliku.
-	 * Jedynym źródłem prawdy jest plik książki — nie ma już wpisów projektów.
+	 * Sets the active book after re-reading and validating the file.
+	 * The book file is the single source of truth — project entries are no longer used.
 	 */
 	async activateBookFile(path: string, fallbackName?: string): Promise<BookFileConfig> {
 		const file = this.getBookFile(path);
-		if (!file) throw new Error('Plik książki nie istnieje w vaulcie.');
+		if (!file) throw new Error('Book file does not exist in the vault.');
 		const config = await this.readConfig(file);
-		if (!config) throw new Error('Plik książki jest niepoprawny.');
+		if (!config) throw new Error('Book file is invalid.');
 
 		if (fallbackName && !config.title) {
 			await this.patchConfig(file, { title: fallbackName });

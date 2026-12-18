@@ -93,21 +93,21 @@ export class BookCustomizeInlineView {
 		const inlineHeader = container.createDiv('feather-flame-inline-customize-header');
 		const headerLeft = inlineHeader.createDiv('feather-flame-inline-header-left');
 		setIcon(headerLeft.createSpan('feather-flame-inline-header-icon'), 'sliders');
-		headerLeft.createEl('h3', { text: `Dostosowywanie: ${this.project.title}` });
+		headerLeft.createEl('h3', { text: `Customizing: ${this.project.title}` });
 
 		if (this.beatModelName) {
 			inlineHeader.createSpan({
 				cls: 'feather-flame-active-badge',
-				text: `Model Beatów: ${this.beatModelName}`,
+				text: `Beat Model: ${this.beatModelName}`,
 			});
 		}
 
-		// SEKCJA A: System Beatów
+		// SECTION A: Beat System
 		const beatSection = container.createDiv('feather-flame-customize-section');
-		beatSection.createEl('h4', { text: 'A. System Beatów' });
+		beatSection.createEl('h4', { text: 'A. Beat System' });
 		beatSection.createEl('p', {
 			cls: 'feather-flame-section-desc',
-			text: 'Zarządzaj modelem struktury rytmu fabularnego. Wybór „Custom” pozwala nazwać model, tworzyć własne beaty i zapisać go globalnie do wtyczki.',
+			text: 'Manage the story beat structure model. Selecting "Custom" lets you name the model, create your own beats, and save it globally to the plugin.',
 		});
 
 		const beatPresetWrap = beatSection.createDiv('feather-flame-beat-preset-wrap');
@@ -129,7 +129,7 @@ export class BookCustomizeInlineView {
 					},
 					async (modelName, beats) => {
 						await this.plugin.bookService.saveGlobalBeatModel(modelName, beats);
-						new Notice(`Zapisano model beatów „${modelName}” w ustawieniach wtyczki! Jest teraz dostępny dla wszystkich książek.`);
+						new Notice(`Saved beat model "${modelName}" to plugin settings! It is now available across all books.`);
 						if (this.containerEl) this.render(this.containerEl);
 					},
 				);
@@ -146,8 +146,8 @@ export class BookCustomizeInlineView {
 		const availablePresets = this.plugin.bookService.getAvailableBeatPresets();
 
 		new Setting(beatPresetWrap)
-			.setName('Wybór schematu struktury Beatów')
-			.setDesc('Wybierz gotowy profil, własny model lub tryb Custom.')
+			.setName('Beat structure preset')
+			.setDesc('Select a built-in profile, a saved custom model, or Custom mode.')
 			.addDropdown(drop => {
 				for (const item of availablePresets) {
 					drop.addOption(item.id, item.name);
@@ -157,24 +157,24 @@ export class BookCustomizeInlineView {
 					this.selectedBeatPresetId = val;
 					if (isCustomBeatPresetId(val)) {
 						if (!this.beatModelName || this.beatModelName === 'Blank Custom' || this.beatModelName === 'Custom') {
-							this.beatModelName = `${this.project.title} - Własny Model`;
+							this.beatModelName = `${this.project.title} - Custom Model`;
 						}
 					} else {
 						const selectedItem = availablePresets.find(i => i.id === val);
 						if (selectedItem) {
-							this.beatModelName = selectedItem.name.replace(' (Własny)', '');
+							this.beatModelName = selectedItem.name.replace(' (Custom)', '');
 						}
 					}
 					renderBeatsArea();
 				});
 			})
 			.addButton(btn => {
-				btn.setButtonText('Zastosuj system Beatów do książki')
+				btn.setButtonText('Apply beat system to book')
 					.setWarning()
-					.setTooltip('Tworzy pliki beatów w folderze Beats/ tej książki i aktualizuje referencje')
+					.setTooltip('Creates beat files in this book\'s Beats/ folder and updates references')
 					.onClick(() => {
 						if (!this.project.rootFolder) {
-							new Notice('Książka nie ma przypisanego folderu!');
+							new Notice('This book has no assigned folder.');
 							return;
 						}
 						const isCustom = isCustomBeatPresetId(this.selectedBeatPresetId);
@@ -197,25 +197,25 @@ export class BookCustomizeInlineView {
 									customBeats: isCustom ? this.customBeats : undefined,
 								});
 								new Notice(
-									`Zaktualizowano system beatów: usunięto ${res.deleted} starych plików, wyczyszczono ${res.referencesCleared} referencji, utworzono ${res.created} nowych beatów.`,
+									`Updated beat system: removed ${res.deleted} old files, cleared ${res.referencesCleared} references, created ${res.created} new beats.`,
 								);
 								if (this.containerEl) this.render(this.containerEl);
 							} catch (e: any) {
-								new Notice(`Błąd podczas zmiany beatów: ${e.message || e}`);
+								new Notice(`Error updating beat system: ${e.message || e}`);
 							}
 						}).open();
 					});
 			});
 
-		// Wyświetlenie obszaru beatów (edytor lub podgląd)
+		// Render beats area (editor or preview)
 		renderBeatsArea();
 
-		// SEKCJA B: Edycja poszczególnych Class w plikach
+		// SECTION B: Edit individual Class files
 		const classSection = container.createDiv('feather-flame-customize-section');
-		classSection.createEl('h4', { text: 'B. Edycja poszczególnych Class w plikach' });
+		classSection.createEl('h4', { text: 'B. Edit Class files' });
 		classSection.createEl('p', {
 			cls: 'feather-flame-section-desc',
-			text: 'Przeglądaj elementy fabularne (zwinięte karty), edytuj ich frontmatter oraz zmieniaj nazwy atrybutów bez utraty wartości.',
+			text: 'Browse story elements (collapsed cards), edit their frontmatter, and rename attributes without losing values.',
 		});
 
 		const classTabs = classSection.createDiv('feather-flame-class-tabs');
@@ -245,7 +245,7 @@ export class BookCustomizeInlineView {
 		const attrRenameBox = editorWrap.createDiv('feather-flame-attr-rename-box');
 		const renameHeader = attrRenameBox.createDiv('feather-flame-attr-rename-header');
 		setIcon(renameHeader.createSpan('feather-flame-icon-span'), 'edit-3');
-		renameHeader.createEl('strong', { text: `Zmień nazwę atrybutu dla wszystkich plików Class: ${this.activeClass}` });
+		renameHeader.createEl('strong', { text: `Rename attribute across all Class: ${this.activeClass} files` });
 
 		const renameControls = attrRenameBox.createDiv('feather-flame-attr-rename-controls');
 
@@ -266,7 +266,7 @@ export class BookCustomizeInlineView {
 
 			const newAttrInput = renameControls.createEl('input', {
 				type: 'text',
-				placeholder: 'Nowa nazwa atrybutu (np. postać)',
+				placeholder: 'New attribute name (e.g. character)',
 				cls: 'feather-flame-attr-new-input',
 			});
 			newAttrInput.oninput = () => {
@@ -274,7 +274,7 @@ export class BookCustomizeInlineView {
 			};
 
 			const renameBtn = renameControls.createEl('button', {
-				text: 'Zmień nazwę atrybutu',
+				text: 'Rename attribute',
 				cls: 'mod-cta',
 			});
 
@@ -282,16 +282,16 @@ export class BookCustomizeInlineView {
 				const from = selectedAttr.trim();
 				const to = newAttrName.trim();
 				if (!from || !to) {
-					new Notice('Wybierz atrybut i wpisz nową nazwę!');
+					new Notice('Select an attribute and enter a new name.');
 					return;
 				}
 				if (from.toLowerCase() === to.toLowerCase()) {
-					new Notice('Nowa nazwa musi różnić się od obecnej!');
+					new Notice('New name must differ from the current name.');
 					return;
 				}
 
 				renameBtn.disabled = true;
-				renameBtn.setText('Przepisywanie...');
+				renameBtn.setText('Renaming...');
 
 				try {
 					const result = await this.plugin.bookService.renameAttribute(
@@ -301,71 +301,71 @@ export class BookCustomizeInlineView {
 						to,
 					);
 					if (result.success) {
-						new Notice(`Pomyślnie zmieniono atrybut "${from}" na "${to}" w ${result.filesModified} plikach!`);
+						new Notice(`Renamed attribute "${from}" to "${to}" in ${result.filesModified} files.`);
 						if (this.containerEl) this.render(this.containerEl);
 					} else {
-						new Notice('Nie udało się zmienić nazwy atrybutu.');
+						new Notice('Failed to rename attribute.');
 					}
 				} catch (e: any) {
-					new Notice(`Błąd podczas zmiany atrybutu: ${e.message || e}`);
+					new Notice(`Error renaming attribute: ${e.message || e}`);
 				} finally {
 					renameBtn.disabled = false;
-					renameBtn.setText('Zmień nazwę atrybutu');
+					renameBtn.setText('Rename attribute');
 				}
 			};
 		} else {
 			attrRenameBox.createEl('p', {
 				cls: 'feather-flame-muted-text',
-				text: `Brak plików lub atrybutów dla Class: ${this.activeClass}. Utwórz pierwszy plik poniżej.`,
+				text: `No files or attributes for Class: ${this.activeClass}. Create the first file below.`,
 			});
 		}
 
 		const addBar = editorWrap.createDiv('feather-flame-class-add-bar');
 		const addInput = addBar.createEl('input', {
 			type: 'text',
-			placeholder: `Nazwa nowego ${this.activeClass}...`,
+			placeholder: `Name of new ${this.activeClass}...`,
 			cls: 'feather-flame-new-item-input',
 		});
 		const addBtn = addBar.createEl('button', {
-			text: `+ Dodaj ${this.activeClass}`,
+			text: `+ Add ${this.activeClass}`,
 			cls: 'mod-cta',
 		});
 
 		addBtn.onclick = async () => {
 			const name = addInput.value.trim();
 			if (!name) {
-				new Notice(`Podaj nazwę dla nowego ${this.activeClass}!`);
+				new Notice(`Enter a name for the new ${this.activeClass}.`);
 				return;
 			}
 			addBtn.disabled = true;
 			try {
 				const initialFm: Record<string, any> = {
-					Nazwa: name,
+					name,
 				};
 				if (this.activeClass === 'Arc') {
-					initialFm['Owner'] = '';
-					initialFm['Kolor'] = '#6366f1';
-					initialFm['Stan'] = 'zatw';
+					initialFm['owner'] = '';
+					initialFm['color'] = '#6366f1';
+					initialFm['status'] = 'approved';
 				} else if (this.activeClass === 'Subplot') {
-					initialFm['Kolor'] = '#ec4899';
-					initialFm['Stan'] = 'prop';
+					initialFm['color'] = '#ec4899';
+					initialFm['status'] = 'proposed';
 				} else if (this.activeClass === 'Mechanic') {
-					initialFm['Kolor'] = '#f59e0b';
+					initialFm['color'] = '#f59e0b';
 				} else if (this.activeClass === 'Secret') {
-					initialFm['Tytul'] = name;
-					initialFm['Prawda'] = '';
-					initialFm['KtoWie'] = [];
+					initialFm['title'] = name;
+					initialFm['truth'] = '';
+					initialFm['known_by'] = [];
 				} else if (this.activeClass === 'Beat') {
 					initialFm['Act'] = 1;
 					initialFm['Order'] = files.length + 1;
-					initialFm['Stan'] = 'otwarte';
+					initialFm['status'] = 'open';
 				}
 
 				await this.plugin.bookService.createClassFile(rootFolder, this.activeClass, name, initialFm);
-				new Notice(`Utworzono plik dla ${name}!`);
+				new Notice(`Created file for ${name}.`);
 				if (this.containerEl) this.render(this.containerEl);
 			} catch (e: any) {
-				new Notice(`Błąd tworzenia pliku: ${e.message || e}`);
+				new Notice(`Error creating file: ${e.message || e}`);
 			} finally {
 				addBtn.disabled = false;
 			}
@@ -373,13 +373,13 @@ export class BookCustomizeInlineView {
 
 		const listContainer = editorWrap.createDiv('feather-flame-class-files-list');
 		listContainer.createEl('h5', {
-			text: `Pliki Class: ${this.activeClass} (${files.length}) — kliknij plik, aby rozwinąć edycję atrybutów`,
+			text: `Class: ${this.activeClass} files (${files.length}) — click a file to edit attributes`,
 		});
 
 		if (files.length === 0) {
 			listContainer.createEl('div', {
 				cls: 'feather-flame-empty-state',
-				text: `Brak plików oznaczonych Class: ${this.activeClass} w tej książce.`,
+				text: `No files tagged Class: ${this.activeClass} in this book.`,
 			});
 			return;
 		}
@@ -413,7 +413,7 @@ export class BookCustomizeInlineView {
 
 		fileInfo.createSpan({
 			cls: 'feather-flame-file-attr-count',
-			text: `${attrKeys.length} atrybutów`,
+			text: `${attrKeys.length} attributes`,
 		});
 
 		leftWrap.onclick = () => {
@@ -435,7 +435,7 @@ export class BookCustomizeInlineView {
 		const headerActions = cardHeader.createDiv('feather-flame-file-header-actions');
 
 		const openBtn = headerActions.createEl('button', {
-			text: 'Otwórz',
+			text: 'Open',
 			cls: 'mod-muted',
 		});
 		openBtn.onclick = (e) => {
@@ -445,15 +445,15 @@ export class BookCustomizeInlineView {
 
 		const deleteBtn = headerActions.createEl('button', {
 			cls: 'mod-warning feather-flame-icon-btn',
-			attr: { title: 'Usuń plik' },
+			attr: { title: 'Delete file' },
 		});
 		setIcon(deleteBtn, 'trash-2');
 		deleteBtn.onclick = async (e) => {
 			e.stopPropagation();
-			if (confirm(`Czy na pewno usunąć plik "${file.basename}"?`)) {
+			if (confirm(`Are you sure you want to delete file "${file.basename}"?`)) {
 				await this.app.vault.trash(file, true);
 				this.expandedFiles.delete(file.path);
-				new Notice(`Plik ${file.basename} został usunięty.`);
+				new Notice(`File "${file.basename}" deleted.`);
 				if (this.containerEl) this.render(this.containerEl);
 			}
 		};
@@ -468,7 +468,7 @@ export class BookCustomizeInlineView {
 		if (attrKeys.length === 0) {
 			fmGrid.createEl('span', {
 				cls: 'feather-flame-muted-text',
-				text: 'Brak dodatkowych atrybutów w tym pliku.',
+				text: 'No additional attributes in this file.',
 			});
 		} else {
 			for (const key of attrKeys) {
@@ -494,7 +494,7 @@ export class BookCustomizeInlineView {
 
 					if (parsedVal !== val) {
 						await this.plugin.bookService.updateFrontmatter(file, { [key]: parsedVal });
-						new Notice(`Zaktualizowano ${key} w ${file.basename}`);
+						new Notice(`Updated ${key} in ${file.basename}`);
 					}
 				};
 			}

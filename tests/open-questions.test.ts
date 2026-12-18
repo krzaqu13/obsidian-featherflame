@@ -8,7 +8,6 @@ import {
 	buildDecisionGraphLayers,
 	findDecisionDependencyCycles,
 	findDecisionById,
-	migrateUnlockValues,
 	parseDecisionIdList,
 	resolveUnlockTarget,
 } from '../src/services/openQuestionsLogic.ts';
@@ -18,52 +17,52 @@ import type { Character } from '../src/models/Character.ts';
 import type { Decision } from '../src/models/Decision.ts';
 import type { Secret } from '../src/models/Secret.ts';
 
-test('findDecisionById oraz computeSupersededMap obsługują 16 vs 16.0 i listę Zastępuje', () => {
+test('findDecisionById and computeSupersededMap handle 16 vs 16.0 and supersedes list', () => {
 	const decisions: Decision[] = [
 		{
 			filePath: 'D/16.0.md',
 			id: '16.0',
-			pytanie: 'Stara',
-			zalezyOd: [],
-			odblokowuje: [],
-			status: 'rozstrzygniete',
-			zastepuje: [],
+			question: 'Old',
+			dependsOn: [],
+			unlocks: [],
+			status: 'resolved',
+			supersedes: [],
 		},
 		{
 			filePath: 'D/18.0.md',
 			id: '18.0',
-			pytanie: 'Nowa',
-			zalezyOd: [],
-			odblokowuje: [],
-			status: 'rozstrzygniete',
-			zastepuje: ['16'],
+			question: 'New',
+			dependsOn: [],
+			unlocks: [],
+			status: 'resolved',
+			supersedes: ['16'],
 		},
 		{
 			filePath: 'D/34.md',
 			id: '34',
-			pytanie: 'Stara 34',
-			zalezyOd: [],
-			odblokowuje: [],
-			status: 'rozstrzygniete',
-			zastepuje: [],
+			question: 'Old 34',
+			dependsOn: [],
+			unlocks: [],
+			status: 'resolved',
+			supersedes: [],
 		},
 		{
 			filePath: 'D/35.md',
 			id: '35',
-			pytanie: 'Stara 35',
-			zalezyOd: [],
-			odblokowuje: [],
-			status: 'rozstrzygniete',
-			zastepuje: [],
+			question: 'Old 35',
+			dependsOn: [],
+			unlocks: [],
+			status: 'resolved',
+			supersedes: [],
 		},
 		{
 			filePath: 'D/42.md',
 			id: '42',
-			pytanie: 'Nowa 42',
-			zalezyOd: [],
-			odblokowuje: [],
-			status: 'rozstrzygniete',
-			zastepuje: ['34', '35'],
+			question: 'New 42',
+			dependsOn: [],
+			unlocks: [],
+			status: 'resolved',
+			supersedes: ['34', '35'],
 		},
 	];
 
@@ -74,109 +73,108 @@ test('findDecisionById oraz computeSupersededMap obsługują 16 vs 16.0 i listę
 	assert.deepEqual(sup.get('35'), ['42']);
 });
 
-test('resolveUnlockTarget odróżnia ID decyzji, beaty, zakładki i etykiety', () => {
+test('resolveUnlockTarget distinguishes decision IDs, beats, tabs, and plain labels', () => {
 	const decisions: Decision[] = [{
 		filePath: 'D/1.0.md',
 		id: '1.0',
-		pytanie: 'Kim jest Vaelthar?',
-		zalezyOd: [],
-		odblokowuje: [],
-		status: 'rozstrzygniete',
-		zastepuje: [],
+		question: 'Who is Vaelthar?',
+		dependsOn: [],
+		unlocks: [],
+		status: 'resolved',
+		supersedes: [],
 	}];
 	const beats: Beat[] = [{
 		filePath: 'B/04.md',
 		name: '0.01 The Hook',
 		act: 1,
 		order: 4,
-		stan: 'prop',
-		sekretZasiew: [],
-		sekretCzesciowo: [],
-		sekretPelne: [],
-		sekretPodwazenie: [],
+		status: 'proposed',
+		secretSeed: [],
+		secretPartial: [],
+		secretReveal: [],
+		secretUndermine: [],
 		cells: {},
 		entryStatuses: {},
 	}];
 
 	assert.equal(resolveUnlockTarget('1.0', { decisions, beats }).kind, 'decision');
 	assert.equal(resolveUnlockTarget('Hook', { decisions, beats }).kind, 'beat');
-	assert.equal(resolveUnlockTarget('Obsada', { decisions, beats }).kind, 'tab');
-	assert.equal(resolveUnlockTarget('świat', { decisions, beats }).kind, 'text');
+	assert.equal(resolveUnlockTarget('Cast', { decisions, beats }).kind, 'tab');
+	assert.equal(resolveUnlockTarget('world', { decisions, beats }).kind, 'text');
 });
 
-test('computeLegendSummary i collectOpenQuestions agregują dane ze wszystkich klas', () => {
+test('computeLegendSummary and collectOpenQuestions aggregate data across all classes', () => {
 	const arcs: Arc[] = [{
 		filePath: 'A/Merharin.md',
 		id: 'merharin',
-		nazwa: 'Łuk Merharina',
-		kolor: '#c9a24a',
+		name: 'Merharin Arc',
+		color: '#c9a24a',
 		columnOrder: 1,
-		podkolumny: ['Rana', 'Izolacja'],
-		stan: 'zatw',
+		subcolumnNames: ['Ghost', 'Isolation'],
+		status: 'approved',
 		definitions: {},
-		aspektyStan: { Rana: 'PEWNE', Izolacja: 'ROBOCZE' },
-		uwagi: { Izolacja: '[?] Skąd izolacja?' },
+		definitionStatus: { Ghost: 'approved', Isolation: 'proposed' },
+		notes: { Isolation: '[?] Where does isolation come from?' },
 	}];
 	const beats: Beat[] = [{
 		filePath: 'B/04.md',
 		name: '0.01 The Hook',
 		act: 1,
 		order: 4,
-		stan: 'prop',
-		status: 'CZĘŚCIOWO',
-		sekretZasiew: [],
-		sekretCzesciowo: [],
-		sekretPelne: [],
-		sekretPodwazenie: [],
+		status: 'partial',
+		secretSeed: [],
+		secretPartial: [],
+		secretReveal: [],
+		secretUndermine: [],
 		cells: {},
 		entryStatuses: {},
-		extraFields: { DoWymyslenia: '[?] Imię kapitana' },
+		extraFields: { ToDecide: '[?] Captain name' },
 	}];
 	const characters: Character[] = [{
 		filePath: 'P/Torven.md',
 		id: 'torven',
 		name: 'Torven',
-		statusZrodla: 'czesciowo',
-		doWymyslenia: '[?] Kiedy go poznajemy?',
-		roleWLukach: {},
+		sourceConfidence: 'partial',
+		openQuestions: '[?] When do we meet him?',
+		arcRoles: {},
 	}];
 	const secrets: Secret[] = [{
 		filePath: 'S/S8.md',
 		id: 'S8',
-		tytul: 'Odsłona 5',
-		prawda: '',
-		ktoWie: [],
+		title: 'Reveal 5',
+		truth: '',
+		knownBy: [],
 		twist: false,
-		zasiewWymagany: true,
-		statusZrodla: 'puste',
+		seedRequired: true,
+		sourceConfidence: 'open',
 	}];
 	const decisions: Decision[] = [
 		{
 			filePath: 'D/1.md',
 			id: '1',
-			pytanie: 'Otwarta gotowa',
-			zalezyOd: [],
-			odblokowuje: [],
-			status: 'otwarte',
-			zastepuje: [],
+			question: 'Open ready',
+			dependsOn: [],
+			unlocks: [],
+			status: 'open',
+			supersedes: [],
 		},
 		{
 			filePath: 'D/2.md',
 			id: '2',
-			pytanie: 'Otwarta zablokowana',
-			zalezyOd: ['1'],
-			odblokowuje: [],
-			status: 'otwarte',
-			zastepuje: [],
+			question: 'Open blocked',
+			dependsOn: ['1'],
+			unlocks: [],
+			status: 'open',
+			supersedes: [],
 		},
 	];
 
 	const summary = computeLegendSummary({ arcs, beats, characters, secrets, decisions });
-	assert.equal(summary.arcs.pewne, 1);
-	assert.equal(summary.arcs.robocze, 1);
-	assert.equal(summary.beats.czesciowo, 1);
-	assert.equal(summary.characters.czesciowo, 1);
-	assert.equal(summary.secrets.puste, 1);
+	assert.equal(summary.arcs.approved, 1);
+	assert.equal(summary.arcs.proposed, 1);
+	assert.equal(summary.beats.partial, 1);
+	assert.equal(summary.characters.partial, 1);
+	assert.equal(summary.secrets.open, 1);
 	assert.equal(summary.decisions.readyToDecide, 1);
 	assert.equal(summary.decisions.blocked, 1);
 
@@ -189,42 +187,38 @@ test('computeLegendSummary i collectOpenQuestions agregują dane ze wszystkich k
 	assert.equal(questions.filter(q => q.kind === 'decision' && q.blocked).length, 1);
 });
 
-test('importowane zależności dzielą listy, a migracja Odblokowuje zachowuje opis', () => {
+test('parseDecisionIdList splits comma/semicolon-separated dependency lists', () => {
 	assert.deepEqual(parseDecisionIdList(['1, 3', 'D12; #16']), ['1', '3', 'D12', '#16']);
-	assert.deepEqual(
-		migrateUnlockValues(['Decyzja #12 odblokowuje Oś beatów', 'D13']),
-		{ ids: ['12', 'D13'], description: 'Decyzja odblokowuje Oś beatów' },
-	);
 });
 
-test('graf decyzji grupuje poziomy zależności, a cykle są wykrywane', () => {
+test('decision graph groups dependency layers and detects cycles', () => {
 	const decisions: Decision[] = [
 		{
 			filePath: 'D/1.md',
 			id: '1',
-			pytanie: 'Korzeń',
-			zalezyOd: [],
-			odblokowuje: [],
-			status: 'rozstrzygniete',
-			zastepuje: [],
+			question: 'Root',
+			dependsOn: [],
+			unlocks: [],
+			status: 'resolved',
+			supersedes: [],
 		},
 		{
 			filePath: 'D/2.md',
 			id: '2',
-			pytanie: 'Następna',
-			zalezyOd: ['1'],
-			odblokowuje: [],
-			status: 'otwarte',
-			zastepuje: [],
+			question: 'Next',
+			dependsOn: ['1'],
+			unlocks: [],
+			status: 'open',
+			supersedes: [],
 		},
 		{
 			filePath: 'D/3.md',
 			id: '3',
-			pytanie: 'Kolejna',
-			zalezyOd: ['2'],
-			odblokowuje: [],
-			status: 'otwarte',
-			zastepuje: [],
+			question: 'Further',
+			dependsOn: ['2'],
+			unlocks: [],
+			status: 'open',
+			supersedes: [],
 		},
 	];
 	assert.deepEqual(buildDecisionGraphLayers(decisions).map(layer => layer.decisions.map(item => item.id)), [
@@ -234,8 +228,8 @@ test('graf decyzji grupuje poziomy zależności, a cykle są wykrywane', () => {
 	]);
 	assert.deepEqual(findDecisionDependencyCycles(decisions), []);
 
-	decisions[0]!.zalezyOd = ['3'];
+	decisions[0]!.dependsOn = ['3'];
 	const cycles = findDecisionDependencyCycles(decisions);
 	assert.deepEqual(cycles, [['1', '3', '2', '1']]);
-	assert.equal(buildDecisionGraphLayers(decisions).at(-1)?.label, 'Cykl lub brak zależności');
+	assert.equal(buildDecisionGraphLayers(decisions).at(-1)?.label, 'Cycle or missing dependencies');
 });

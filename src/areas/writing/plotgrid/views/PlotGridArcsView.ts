@@ -53,19 +53,19 @@ export function renderPlotGridArcsView(
 		const emptyPanel = mainContent.createDiv({ cls: 'ff-pg-empty-panel' });
 		emptyPanel.createDiv({
 			text: state.data.arcs.length === 0
-				? 'Brak zdefiniowanych łuków (Class: Arc).'
-				: 'Wszystkie łuki są ukryte. Włącz je w menu „Widok" → „Widoczność kolumn".',
+				? 'No arcs defined (Class: Arc).'
+				: 'All arcs are hidden. Turn them on in “View” → “Column visibility”.',
 		});
 		if (callbacks.onOpenWorldCharacters) {
 			const worldBtn = emptyPanel.createEl('button', {
 				cls: 'ff-pg-action-btn ff-pg-arc-world-btn',
 				attr: {
 					type: 'button',
-					title: 'Przejdź do Świat → Postacie (fundamenty, definicje i aspekty)',
+					title: 'Go to Worldbuilding → Characters (foundations, definitions and aspects)',
 				},
 			});
 			setIcon(worldBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'users');
-			worldBtn.createSpan({ text: 'Świat: Postacie — Definicje i aspekty' });
+			worldBtn.createSpan({ text: 'Worldbuilding: Characters — Definitions and aspects' });
 			worldBtn.addEventListener('click', () => callbacks.onOpenWorldCharacters?.());
 		}
 		return layout;
@@ -75,14 +75,14 @@ export function renderPlotGridArcsView(
 		state.selectedArcId = activeArc.id;
 	}
 
-	// Pasek tytułowy łuku z linkiem do właściciela, przyciskiem do Świat → Postacie i przełącznikiem Lustra
+	// Arc title bar with owner link, button to Worldbuilding → Characters, and Mirror toggle
 	const topBar = mainContent.createDiv('ff-pg-arc-topbar');
 	const titleGroup = topBar.createDiv('ff-pg-arc-topbar-left');
-	titleGroup.createSpan({ cls: 'ff-pg-arc-topbar-title', text: activeArc.nazwa });
+	titleGroup.createSpan({ cls: 'ff-pg-arc-topbar-title', text: activeArc.name });
 	if (activeArc.owner) {
 		const ownerBtn = titleGroup.createEl('button', {
 			cls: 'ff-pg-arc-owner-btn',
-			attr: { type: 'button', title: `Otwórz notatkę postaci „${activeArc.owner}"` },
+			attr: { type: 'button', title: `Open character note “${activeArc.owner}”` },
 		});
 		setIcon(ownerBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'user');
 		ownerBtn.createSpan({ text: activeArc.owner });
@@ -93,10 +93,10 @@ export function renderPlotGridArcsView(
 	if (callbacks.onAddColumn) {
 		const addBtn = rightActions.createEl('button', {
 			cls: 'ff-pg-action-btn',
-			attr: { type: 'button', title: 'Dodaj podkolumnę do tego łuku (bez nowego pliku)' },
+			attr: { type: 'button', title: 'Add a subcolumn to this arc (no new file)' },
 		});
 		setIcon(addBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'plus');
-		addBtn.createSpan({ text: '+ Kolumna' });
+		addBtn.createSpan({ text: '+ Column' });
 		addBtn.addEventListener('click', () => callbacks.onAddColumn?.(activeArc.id));
 	}
 	if (callbacks.onOpenWorldCharacters) {
@@ -104,11 +104,11 @@ export function renderPlotGridArcsView(
 			cls: 'ff-pg-action-btn ff-pg-arc-world-btn',
 			attr: {
 				type: 'button',
-				title: 'Przejdź do Świat → Postacie (fundamenty, definicje i aspekty)',
+				title: 'Go to Worldbuilding → Characters (foundations, definitions and aspects)',
 			},
 		});
 		setIcon(worldBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'users');
-		worldBtn.createSpan({ text: 'Definicje i aspekty' });
+		worldBtn.createSpan({ text: 'Definitions and aspects' });
 		setIcon(worldBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'arrow-up-right');
 		worldBtn.addEventListener('click', () => {
 			callbacks.onOpenWorldCharacters?.(activeArc.id, activeArc.owner);
@@ -119,7 +119,7 @@ export function renderPlotGridArcsView(
 		const modeToggle = rightActions.createDiv('ff-pg-arc-mode-toggle');
 		const singleBtn = modeToggle.createEl('button', {
 			cls: `ff-pg-pill-btn${state.arcsViewMode === 'single' ? ' is-active' : ''}`,
-			text: 'Pojedynczy łuk',
+			text: 'Single arc',
 			attr: { type: 'button' },
 		});
 		singleBtn.addEventListener('click', () => {
@@ -130,7 +130,7 @@ export function renderPlotGridArcsView(
 
 		const mirrorBtn = modeToggle.createEl('button', {
 			cls: `ff-pg-pill-btn${state.arcsViewMode === 'mirror' ? ' is-active' : ''}`,
-			text: 'Porównanie (Lustro)',
+			text: 'Comparison (Mirror)',
 			attr: { type: 'button' },
 		});
 		mirrorBtn.addEventListener('click', () => {
@@ -166,11 +166,11 @@ export function renderPlotGridArcsView(
 		? [
 			...visibleDefs.map(s => ({
 				slug: s.slug,
-				label: columnSubcolumns(activeArc).length === 1 ? activeArc.nazwa : s.label,
+				label: columnSubcolumns(activeArc).length === 1 ? activeArc.name : s.label,
 			})),
-			...(hasUnassigned ? [{ slug: null, label: '(bez podkolumny)' }] : []),
+			...(hasUnassigned ? [{ slug: null, label: '(no subcolumn)' }] : []),
 		]
-		: [{ slug: null, label: activeArc.nazwa }];
+		: [{ slug: null, label: activeArc.name }];
 	const selectedColumn = state.selection?.kind === 'column' && state.selection.colId === activeArc.id
 		? state.selection
 		: null;

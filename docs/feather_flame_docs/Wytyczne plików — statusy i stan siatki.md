@@ -1,31 +1,35 @@
 ---
 file_type: Doc
 obszar: docs
-tags: [wytyczne, statusy, pewność, decyzje, plotgrid]
-last_updated: 2026-12-08
+tags: [wytyczne, statusy, pewność, decyzje, plotgrid, featherflame]
+last_updated: 2026-12-18
 ---
 
-# Wytyczne plików — statusy i stan siatki
+# Wytyczne plików — statusy i stan siatki (FeatherFlame)
+
+> **UWAGA:** Szkielet — dostosuj do modelu danych FeatherFlame.
 
 Wtyczka używa trzech niezależnych osi statusowych. Nie myl ich.
 
 ## 1. Stan pliku (`stan` / `Status`)
 
-Dla `Beat`, `Arc`, `Subplot` i `Secret`:
+Dla `Beat`, `Arc`, `Subplot`, `Mechanic`, `Secret`:
 
 | Wartość | Znaczenie |
 |---|---|
-| `zatw` | Zatwierdzone ustalenie |
-| `prop` | Propozycja |
-| `otwarte` | Do doprecyzowania |
+| `zatw` / `approved` | Zatwierdzone ustalenie |
+| `prop` / `proposed` | Propozycja |
+| `otwarte` / `open` | Do doprecyzowania |
 
-Reader akceptuje też `Status: approved|proposed|open`. Jeśli ustawiony jest `Status`, ma pierwszeństwo przed `stan`.
+Reader akceptuje oba zapisy (polskie/angielskie). Jeśli ustawiony jest `Status`, ma pierwszeństwo przed `stan`.
 
-Dla `Scene` status jest etapem pisania: `idea`, `outlined`, `draft`, `written`, `revised`, `final`, `todo`, `working`, `complete`. **To nie jest poziom pewności ustalenia.**
+Dla `Scene` status to etap pisania: `idea`, `outlined`, `draft`, `written`, `revised`, `final`, `todo`, `working`, `complete`. **To nie jest poziom pewności ustalenia.**
+
+Dla `Decision`: `OTWARTE`, `CZĘŚCIOWO`, `ROZSTRZYGNIĘTE`.
 
 ## 2. Pewność wpisu (4 stany)
 
-Odpowiednik kolorów z arkusza „Legenda". Dotyczy **pojedynczego wpisu w komórce**, nie całego pliku.
+Dotyczy **pojedynczego wpisu w komórce**, nie całego pliku. Odpowiednik kolorów z Legenda.
 
 | Wartość | Etykieta | Kolor |
 |---|---|---|
@@ -34,7 +38,7 @@ Odpowiednik kolorów z arkusza „Legenda". Dotyczy **pojedynczego wpisu w komó
 | `robocze` | ROBOCZE | żółty |
 | `puste` | PUSTE | szary |
 
-Zapis w pliku beatu to lista równoległa do listy wpisów:
+Zapis w pliku beatu — lista równoległa do listy wpisów:
 
 ```yaml
 arc_merharin:
@@ -46,29 +50,27 @@ arc_merharin_stan:
 ```
 
 - Indeks `arc_merharin_stan[1]` dotyczy `arc_merharin[1]`.
-- Reader akceptuje aliasy: `zatw`, `approved` → `pewne`; `partial` → `czesciowo`; `prop` → `robocze`; `otwarte`, `open` → `puste`.
-- Wpis bez listy `_stan` dostaje domyślnie **`robocze`**.
-- Pusta komórka (beat × podkolumna) liczy się jako **`puste`**, ale nie jest zapisywana w pliku.
-- Reguła z wytycznych v2: **najsłabszy stan wygrywa** – komórka przyjmuje kolor najmniej pewnego wpisu.
+- Aliasy: `zatw`/`approved` → `pewne`; `partial` → `czesciowo`; `prop` → `robocze`; `otwarte`/`open` → `puste`.
+- Wpis bez listy `_stan` = domyślnie **`robocze`**.
+- Pusta komórka = **`puste`** (nie zapisywana w pliku).
+- **Najsłabszy stan wygrywa** — komórka przyjmuje kolor najmniej pewnego wpisu.
 - Kliknięcie etykiety `P / CZ / R / ?` w drawerze cyklicznie zmienia poziom i zapisuje listę `_stan`.
 
-Liczniki czterech stanów pokazuje widok ogólny w prawym sidebarze (gdy nie ma zaznaczenia). Tekst wpisów w komórkach pozostaje w kolorze motywu – kolor niesie tło komórki i etykieta w szczegółach.
+Liczniki czterech stanów w widoku ogólnym sidebara (gdy brak zaznaczenia).
 
 ## 3. Widoczność kolumn
 
-Trzy mechanizmy, trzy różne miejsca zapisu:
+Trzy mechanizmy, trzy miejsca zapisu:
 
 | Co ukrywasz | Gdzie zapis | Efekt |
 |---|---|---|
-| Cała kolumna (Arc/Subplot/Mechanic) | `plotgrid_hidden_columns` w pliku książki | znika ze wszystkich zakładek i z listy w „Widoczność kolumn" |
-| Tajemnice | `plotgrid_hidden_secrets: true` w pliku książki | znika kolumna sekretów w macierzy i zakładka Secrets pokazuje komunikat |
-| Jedna podkolumna | `hidden_subcolumns` w pliku właściciela (Arc/Subplot/Mechanic) | znika z siatki, wartości w beatach zostają; przywrócenie dostępne z menu nagłówka kolumny |
+| Cała kolumna (Arc/Subplot/Mechanic) | `plotgrid_hidden_columns` w Book | znika ze wszystkich zakładek i z listy „Widoczność kolumn” |
+| Tajemnice | `plotgrid_hidden_secrets: true` w Book | znika kolumna sekretów w macierzy |
+| Jedna podkolumna | `hidden_subcolumns` w pliku właściciela (Arc/Subplot/Mechanic) | znika z siatki, wartości w beatach zostają |
 
-Nie trzymamy tego w pamięci ani w `localStorage` – po restarcie Obsidiana widoczność się zachowuje.
+Nie trzymamy w pamięci ani `localStorage` — po restarcie widoczność się zachowuje.
 
 ## 4. Decyzje
-
-Dziennik decyzji (`Class: Decision`) ma własny status:
 
 | Status w pliku | Etykieta w widoku |
 |---|---|
@@ -77,27 +79,25 @@ Dziennik decyzji (`Class: Decision`) ma własny status:
 | `ROZSTRZYGNIĘTE` | ROZSTRZYGNIĘTE |
 
 Zależności:
-
-- `ZalezyOd` – lista **id decyzji**; chip jest klikalny i otwiera formularz tej decyzji,
-- `Odblokowuje` – tekst opisujący beaty, obszary albo elementy, które odblokowuje,
-- decyzja jest oznaczona jako **zablokowana**, jeśli choć jedna z jej zależności nie jest `ROZSTRZYGNIĘTE`,
-- `Zastępuje` przechowuje id poprzedniej decyzji; pełna historia z datami zostaje w `Rozstrzygniecie`.
+- `ZalezyOd` — lista **id decyzji**; chip klikalny.
+- `Odblokowuje` — tekst opisujący beaty/obszary.
+- Decyzja **zablokowana**, jeśli choć jedna zależność nie jest `ROZSTRZYGNIĘTE`.
+- `Zastępuje` — id poprzedniej decyzji; historia w `Rozstrzygniecie`.
 
 ## 5. Walidacja siatki
 
 `PlotGridValidator` sprawdza m.in.:
+- sekret w beacie bez pliku `Class: Secret`
+- `reveal_target` nie wskazujący na istniejący beat
+- sekret bez odsłony pełnej, odsłonę pełną bez wcześniejszego zasiewu, wiele odsłon pełnych w jednym beacie
+- pustą kolumnę/podkolumnę, nieznany klucz komórki, niezgodne `Subplot` w scenie
+- beaty bez `StoryTension`
 
-- sekret wskazany w beacie, ale bez pliku `Class: Secret`,
-- `reveal_target` nie wskazujący na istniejący beat,
-- sekret bez odsłony pełnej, odsłonę pełną bez wcześniejszego zasiewu, wiele odsłon pełnych w jednym beacie,
-- pustą kolumnę/podkolumnę, nieznany klucz komórki, niezgodne pole `Subplot` w scenie,
-- beaty bez `StoryTension`.
-
-Wynik jest w widoku ogólnym sidebara. Reguła „Class: Test jest pomijany" jest realizowana na poziomie readera i **nie jest raportowana jako zielony test**.
+Wynik w widoku ogólnym sidebara. `Class: Test` pomijany (nie raportowany jako zielony test).
 
 ## 6. Czego nie próbować
 
-- Nie wpisuj poziomu pewności do treści wpisu (np. `[PEWNE] ...`) – użyj listy `_stan`.
-- Nie zmieniaj nazwy podkolumny bezpośrednio w pliku, jeśli w beatach są już wpisy – użyj menu wtyczki, które przepisze klucze i zrobi kopie zapasowe.
-- Nie ustawiaj `active: true` w kilku plikach książek – aktywacja jednej zdejmuje znacznik z pozostałych.
-- Nie twórz własnych pól `Class: Book` bez wpisu w `BOOK_CONFIG_KEYS` w `bookSetupLogic.ts` – populate/edit książki usunie nieznane klucze konfiguracji.
+- Nie wpisuj poziomu pewności do treści wpisu (np. `[PEWNE] ...`) — użyj listy `_stan`.
+- Nie zmieniaj nazwy podkolumny bezpośrednio w pliku, jeśli w beatach są wpisy — użyj menu wtyczki (przepisze klucze, zrobi kopie zapasowe).
+- Nie ustawiaj `active: true` w kilku Bookach — aktywacja jednej zdejmuje znacznik z pozostałych.
+- Nie twórz własnych pól `Class: Book` bez wpisu w `BOOK_CONFIG_KEYS` w `bookSetupLogic.ts` — populate/edit usunie nieznane klucze.

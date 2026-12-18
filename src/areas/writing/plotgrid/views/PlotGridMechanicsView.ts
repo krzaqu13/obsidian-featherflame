@@ -17,15 +17,15 @@ import { openColumnMenuFromHeader, type ColumnMenuCallback } from '../components
 export interface PlotGridMechanicsViewCallbacks {
 	onSelectColumn: (mechanicId: string, sub: string | null) => void;
 	onSelectCell: (beatFilePath: string, colId: string, sub: string | null, colType: 'mechanic') => void;
-	/** Podwójne kliknięcie komórki otwiera edytor w oknie. */
+	/** Double-clicking a cell opens the editor in a window. */
 	onEditCell?: (beatFilePath: string, colId: string, sub: string | null, colType: 'mechanic') => void;
-	/** Podwójne kliknięcie nagłówka kolumny otwiera szczegóły kolumny. */
+	/** Double-clicking a column header opens the column details. */
 	onEditColumn?: (mechanicId: string, sub: string | null) => void;
-	/** Podwójne kliknięcie wiersza beatu otwiera edytor beatu. */
+	/** Double-clicking a beat row opens the beat editor. */
 	onEditBeat?: (beatFilePath: string) => void;
-	/** Dodaje podkolumnę do aktywnej mechaniki — bez tworzenia nowego pliku. */
+	/** Adds a subcolumn to the active mechanic — without creating a new file. */
 	onAddColumn?: (ownerId: string) => void;
-	/** Menu nagłówka kolumny (prawo-klik) — odpowiednik menu z macierzy. */
+	/** Column header menu (right-click) — equivalent to the matrix menu. */
 	onColumnMenu?: ColumnMenuCallback;
 }
 
@@ -44,8 +44,8 @@ export function renderPlotGridMechanicsView(
 		mainContent.createDiv({
 			cls: 'ff-pg-empty-panel',
 			text: state.data.mechanics.length === 0
-				? 'Brak zdefiniowanych mechanik (Class: Mechanic).'
-				: 'Wszystkie mechaniki są ukryte. Włącz je w menu „Widok" → „Widoczność kolumn".',
+				? 'No mechanics defined (Class: Mechanic).'
+				: 'All mechanics are hidden. Turn them on in “View” → “Column visibility”.',
 		});
 		return layout;
 	}
@@ -55,39 +55,38 @@ export function renderPlotGridMechanicsView(
 	}
 
 	const toolbar = mainContent.createDiv('ff-pg-column-toolbar');
-	toolbar.createSpan({ cls: 'ff-pg-arc-topbar-title', text: activeMech.nazwa });
+	toolbar.createSpan({ cls: 'ff-pg-arc-topbar-title', text: activeMech.name });
 	if (callbacks.onAddColumn) {
 		const addBtn = toolbar.createEl('button', {
 			cls: 'ff-pg-action-btn',
-			attr: { type: 'button', title: 'Dodaj podkolumnę do tej mechaniki (bez nowego pliku)' },
+			attr: { type: 'button', title: 'Add a subcolumn to this mechanic (no new file)' },
 		});
 		setIcon(addBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'plus');
-		addBtn.createSpan({ text: '+ Kolumna' });
+		addBtn.createSpan({ text: '+ Column' });
 		addBtn.addEventListener('click', () => callbacks.onAddColumn?.(activeMech.id));
 	}
 
-	// Tabela mechaniki
+	// Mechanic table
 	const scrollWrap = mainContent.createDiv('ff-pg-scroll-wrap');
 	const table = scrollWrap.createEl('table', { cls: 'ff-pg-arc-table' });
 	addCtrlWheelZoom(scrollWrap, table, state);
 
-	// Ustal liście (podkolumny): jeśli brak, a to dosing/dawkowanie, domyślne to Wolno, Nie wolno, Notatka
 	const visibleDefs = visibleColumnSubcolumns(activeMech);
 	let leaves: Array<{ slug: string | null; label: string }> = visibleDefs.map(s => ({
 		slug: s.slug,
-		label: columnSubcolumns(activeMech).length === 1 ? activeMech.nazwa : s.label,
+		label: columnSubcolumns(activeMech).length === 1 ? activeMech.name : s.label,
 	}));
-	if (leaves.length === 0 && (activeMech.id === 'dosing' || activeMech.id === 'dawkowanie')) {
+	if (leaves.length === 0 && activeMech.id === 'dosing') {
 		leaves = [
-			{ slug: 'wolno', label: 'Wolno' },
-			{ slug: 'nie-wolno', label: 'Nie wolno' },
-			{ slug: 'notatka', label: 'Notatka' },
+			{ slug: 'allowed', label: 'Allowed' },
+			{ slug: 'not-allowed', label: 'Not allowed' },
+			{ slug: 'note', label: 'Note' },
 		];
 	} else if (leaves.length > 0 && hasUnassignedSectionEntries(state.data.beats, activeMech.id, 'mechanic')) {
-		leaves.push({ slug: null, label: '(bez podkolumny)' });
+		leaves.push({ slug: null, label: '(no subcolumn)' });
 	}
 	if (leaves.length === 0) {
-		leaves = [{ slug: null, label: activeMech.nazwa }];
+		leaves = [{ slug: null, label: activeMech.name }];
 	}
 
 	// THEAD
@@ -140,11 +139,11 @@ export function renderPlotGridMechanicsView(
 			const isColumnActive = !!selectedColumn
 				&& (selectedColumn.sub === undefined || selectedColumn.sub === leaf.slug);
 
-			const isWolno = leaf.label.toLowerCase() === 'wolno';
-			const isNieWolno = leaf.label.toLowerCase() === 'nie wolno';
+			const isAllowed = leaf.label.toLowerCase() === 'allowed';
+			const isForbidden = leaf.label.toLowerCase() === 'not allowed';
 
 			const td = tr.createEl('td', {
-				cls: `ff-pg-arc-cell${isCellSelected ? ' is-selected' : ''}${isColumnActive ? ' is-column-active' : ''}${values.length === 0 ? ' is-empty' : ''}${isWolno ? ' is-wolno' : ''}${isNieWolno ? ' is-nie-wolno' : ''}`,
+				cls: `ff-pg-arc-cell${isCellSelected ? ' is-selected' : ''}${isColumnActive ? ' is-column-active' : ''}${values.length === 0 ? ' is-empty' : ''}${isAllowed ? ' is-allowed' : ''}${isForbidden ? ' is-forbidden' : ''}`,
 			});
 
 			renderCellEntriesInteractive(

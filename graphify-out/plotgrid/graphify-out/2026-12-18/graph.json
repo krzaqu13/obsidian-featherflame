@@ -1,0 +1,176 @@
+{
+  "directed": false,
+  "multigraph": false,
+  "graph": {},
+  "nodes": [
+    {
+      "label": "PlotGridArea",
+      "file_type": "code",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L5",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "plotgridarea_plotgridarea",
+      "community": 0,
+      "norm_label": "plotgridarea"
+    },
+    {
+      "label": ".buildTopbarControls()",
+      "file_type": "code",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L31",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "plotgridarea_plotgridarea_buildtopbarcontrols",
+      "community": 0,
+      "norm_label": ".buildtopbarcontrols()"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L10",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "plotgridarea_plotgridarea_constructor",
+      "community": 0,
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": ".destroy()",
+      "file_type": "code",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L15",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "plotgridarea_plotgridarea_destroy",
+      "community": 0,
+      "norm_label": ".destroy()"
+    },
+    {
+      "label": ".invalidate()",
+      "file_type": "code",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L39",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "plotgridarea_plotgridarea_invalidate",
+      "community": 0,
+      "norm_label": ".invalidate()"
+    },
+    {
+      "label": ".reload()",
+      "file_type": "code",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L35",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "plotgridarea_plotgridarea_reload",
+      "community": 0,
+      "norm_label": ".reload()"
+    },
+    {
+      "label": ".renderMain()",
+      "file_type": "code",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L20",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "plotgridarea_plotgridarea_rendermain",
+      "community": 0,
+      "norm_label": ".rendermain()"
+    },
+    {
+      "label": "PlotGridArea.ts",
+      "file_type": "code",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "plotgridarea",
+      "community": 0,
+      "norm_label": "plotgridarea.ts"
+    }
+  ],
+  "links": [
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "plotgridarea",
+      "target": "plotgridarea_plotgridarea",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "plotgridarea_plotgridarea",
+      "target": "plotgridarea_plotgridarea_constructor",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "plotgridarea_plotgridarea",
+      "target": "plotgridarea_plotgridarea_destroy",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L20",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "plotgridarea_plotgridarea",
+      "target": "plotgridarea_plotgridarea_rendermain",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L31",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "plotgridarea_plotgridarea",
+      "target": "plotgridarea_plotgridarea_buildtopbarcontrols",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L35",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "plotgridarea_plotgridarea",
+      "target": "plotgridarea_plotgridarea_reload",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "PlotGridArea.ts",
+      "source_location": "L39",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "plotgridarea_plotgridarea",
+      "target": "plotgridarea_plotgridarea_invalidate",
+      "confidence_score": 1.0
+    }
+  ],
+  "hyperedges": [],
+  "built_at_commit": "54972a9154a4da16638d8996700838a5b63c26e0"
+}

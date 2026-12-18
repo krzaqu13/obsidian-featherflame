@@ -72,7 +72,7 @@ export class WritingArea {
 			container,
 			this.getTabIcon(tabId),
 			this.getTabLabel(tabId),
-			`Zakładka "${this.getTabLabel(tabId)}" do zaimplementowania.`,
+			`The "${this.getTabLabel(tabId)}" tab is not implemented yet.`,
 		);
 	}
 
@@ -81,8 +81,8 @@ export class WritingArea {
 	}
 
 	/**
-	 * Buduje kontrolki osi czasu w przekazanym kontenerze topbara.
-	 * Wywoływane przez FeatherFlameMainView.renderTopbar() gdy aktywna zakładka to 'timeline'.
+	 * Builds the timeline controls in the given topbar container.
+	 * Called by FeatherFlameMainView.renderTopbar() when the active tab is 'timeline'.
 	 */
 	buildTimelineControls(rightEl: HTMLElement): void {
 		const tl = this.activeTimeline;
@@ -91,7 +91,7 @@ export class WritingArea {
 		// Swimlane toggle
 		const swimBtn = rightEl.createEl('button', {
 			cls: `feather-flame-topbar-mode-btn${tl.swimlaneMode ? ' is-active' : ''}`,
-			attr: { 'aria-label': tl.swimlaneMode ? 'Widok liniowy' : 'Widok swimlane' },
+			attr: { 'aria-label': tl.swimlaneMode ? 'Linear view' : 'Swimlane view' },
 		});
 		setIcon(swimBtn.createSpan(), 'columns-2');
 		swimBtn.createSpan({ text: 'Swimlane' });
@@ -101,18 +101,18 @@ export class WritingArea {
 			tl.rerender();
 		});
 
-		// Swimlane group-by (widoczny tylko gdy swimlane włączony)
+		// Swimlane group-by (visible only when swimlane is enabled)
 		if (tl.swimlaneMode) {
 			rightEl.createDiv('feather-flame-topbar-separator');
 			const groupWrap = rightEl.createDiv('feather-flame-topbar-group');
-			groupWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Pasy wg:' });
+			groupWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Lanes by:' });
 			const groupSelect = groupWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 			groupSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 			for (const [value, label] of [
 				['pov', 'POV'],
-				['character', 'Postaci'],
-				['location', 'Lokacji'],
-				['tag', 'Tagu'],
+				['character', 'Character'],
+				['location', 'Location'],
+				['tag', 'Tag'],
 			] as const) {
 				const opt = groupSelect.createEl('option', { text: label, value });
 				if (value === tl.swimlaneGroupBy) opt.selected = true;
@@ -125,14 +125,14 @@ export class WritingArea {
 
 		rightEl.createDiv('feather-flame-topbar-separator');
 
-		// Kolejność
+		// Order
 		const orderWrap = rightEl.createDiv('feather-flame-topbar-group');
-		orderWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Kolejność:' });
+		orderWrap.createSpan({ cls: 'feather-flame-topbar-group-label', text: 'Order:' });
 		const orderSelect = orderWrap.createEl('select', { cls: 'feather-flame-topbar-select' });
 		orderSelect.addEventListener('keydown', (e: KeyboardEvent) => e.stopPropagation());
 		for (const [value, label] of [
-			['reading', 'Czytania'],
-			['chronological', 'Chronologiczna'],
+			['reading', 'Reading'],
+			['chronological', 'Chronological'],
 		] as const) {
 			const opt = orderSelect.createEl('option', { text: label, value });
 			if (value === tl.timelineOrder) opt.selected = true;
@@ -147,7 +147,7 @@ export class WritingArea {
 		// Zoom out
 		const zoomOut = rightEl.createEl('button', {
 			cls: 'feather-flame-topbar-icon-btn',
-			attr: { 'aria-label': 'Pomniejsz' },
+			attr: { 'aria-label': 'Zoom out' },
 		});
 		setIcon(zoomOut, 'minus');
 		zoomOut.addEventListener('click', () => {
@@ -163,7 +163,7 @@ export class WritingArea {
 
 		const zoomIn = rightEl.createEl('button', {
 			cls: 'feather-flame-topbar-icon-btn',
-			attr: { 'aria-label': 'Powiększ' },
+			attr: { 'aria-label': 'Zoom in' },
 		});
 		setIcon(zoomIn, 'plus');
 		zoomIn.addEventListener('click', () => {
@@ -177,7 +177,7 @@ export class WritingArea {
 		// Refresh
 		const refreshBtn = rightEl.createEl('button', {
 			cls: 'feather-flame-topbar-icon-btn',
-			attr: { 'aria-label': 'Odśwież' },
+			attr: { 'aria-label': 'Refresh' },
 		});
 		setIcon(refreshBtn, 'refresh-cw');
 		refreshBtn.addEventListener('click', () => tl.refresh());
@@ -186,12 +186,12 @@ export class WritingArea {
 	private getTabLabel(tabId: string): string {
 		const labels: Record<string, string> = {
 			'story-graph': 'Story Graph',
-			'chapter-list': 'Rozdziały',
+			'chapter-list': 'Chapters',
 			'board': 'Board',
-			'timeline': 'Oś czasu',
-			'manuscript': 'Manuskrypt',
+			'timeline': 'Timeline',
+			'manuscript': 'Manuscript',
 		};
-		return labels[tabId] ?? 'Pisanie';
+		return labels[tabId] ?? 'Writing';
 	}
 
 	private getTabIcon(tabId: string): string {

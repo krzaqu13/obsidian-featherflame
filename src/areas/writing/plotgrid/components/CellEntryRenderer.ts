@@ -37,7 +37,7 @@ export function renderCellEntries(
 		const confidence = options.statuses?.[i] ?? DEFAULT_ENTRY_CONFIDENCE;
 		const entryEl = wrap.createDiv(`ff-pg-cell-entry is-${confidence}`);
 		entryEl.textContent = val;
-		entryEl.setAttribute('title', `Pewność wpisu: ${confidence}`);
+		entryEl.setAttribute('title', `Entry confidence: ${confidence}`);
 		entries.push(entryEl);
 		options.onEntryClick && entryEl.addEventListener('click', (event) => {
 			event.stopPropagation();
@@ -102,9 +102,9 @@ export function renderCellEntries(
 		setIcon(iconEl, 'chevrons-down');
 		indicator.createSpan({
 			cls: 'ff-pg-cell-more-text',
-			text: remaining > 0 ? `+${remaining} więcej` : 'więcej…',
+			text: remaining > 0 ? `+${remaining} more` : 'more…',
 		});
-		indicator.setAttribute('title', 'Rozwiń tę komórkę ( nad pozostałymi wierszami )');
+		indicator.setAttribute('title', 'Expand this cell (overlay over rows)');
 
 		const expand = (event: Event): void => {
 			event.stopPropagation();

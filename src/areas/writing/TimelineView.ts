@@ -4,14 +4,15 @@ import { SceneReader } from '../../services/SceneReader';
 import { getStatusCfg, STATUS_ORDER } from '../../models/Scene';
 import type { Scene } from '../../models/Scene';
 import { SceneDetails } from './SceneDetails';
+import { plural } from '../../i18n';
 
 type TimelineOrder = 'reading' | 'chronological';
 type SwimlaneGroupBy = 'pov' | 'character' | 'location' | 'tag';
 
 /**
- * TimelineView — oś czasu scen w FeatherFlame.
- * Kontrolki renderowane są w feather-flame-topbar przez WritingArea.buildTimelineControls().
- * Należy do: src/areas/writing/
+ * TimelineView — the scene timeline in FeatherFlame.
+ * Controls are rendered in the feather-flame-topbar by WritingArea.buildTimelineControls().
+ * Part of: src/areas/writing/
  */
 export class TimelineView {
 	private plugin: FeatherFlamePlugin;
@@ -20,7 +21,7 @@ export class TimelineView {
 	private inspector: SceneDetails | null = null;
 	private selectedScenePath: string | null = null;
 
-	// Stan kontrolowany przez topbar
+	// State controlled by the topbar
 	zoomLevel = 1;
 	swimlaneMode = false;
 	swimlaneGroupBy: SwimlaneGroupBy = 'pov';
@@ -41,11 +42,11 @@ export class TimelineView {
 
 		const project = this.plugin.projectManager.getActiveProject();
 		if (!project) {
-			this.renderPlaceholder('book-open', 'Brak projektu', 'Wybierz projekt aby zobaczyć oś czasu.');
+			this.renderPlaceholder('book-open', 'No book', 'Select a book to see the timeline.');
 			return;
 		}
 		if (!project.rootFolder) {
-			this.renderPlaceholder('folder-open', 'Brak folderu projektu', 'Ustaw folder projektu w ustawieniach.');
+			this.renderPlaceholder('folder-open', 'No book folder', 'Set the book folder in settings.');
 			return;
 		}
 
@@ -65,7 +66,7 @@ export class TimelineView {
 		}
 	}
 
-	// ── Render główny ───────────────────────────────────────────
+	// ── Main render ─────────────────────────────────────────────
 
 	private renderView(): void {
 		this.container.empty();
@@ -120,7 +121,7 @@ export class TimelineView {
 		});
 	}
 
-	// ── Widok liniowy ───────────────────────────────────────────
+	// ── Linear view ─────────────────────────────────────────────
 
 	private renderLinearTimeline(mainArea: HTMLElement): void {
 		const scenes = this.getSortedScenes();
@@ -128,8 +129,8 @@ export class TimelineView {
 		if (scenes.length === 0) {
 			const emptyEl = mainArea.createDiv('feather-flame-timeline-empty');
 			setIcon(emptyEl.createDiv({ cls: 'feather-flame-timeline-empty-icon' }), 'clock');
-			emptyEl.createEl('h3', { text: 'Brak scen' });
-			emptyEl.createEl('p', { text: 'Utwórz sceny z frontmatter type: scene lub Class: Scene w folderze projektu.' });
+			emptyEl.createEl('h3', { text: 'No scenes' });
+			emptyEl.createEl('p', { text: 'Create scenes with frontmatter type: scene or Class: Scene in the book folder.' });
 			return;
 		}
 
@@ -141,7 +142,7 @@ export class TimelineView {
 
 			if (actKey !== lastAct) {
 				const divider = track.createDiv('feather-flame-timeline-act-divider');
-				const label = actKey !== undefined ? `Akt ${actKey}` : 'Bez aktu';
+				const label = actKey !== undefined ? `Act ${actKey}` : 'No act';
 				divider.createSpan({ cls: 'feather-flame-timeline-act-label', text: label });
 				lastAct = actKey;
 			}
@@ -154,7 +155,7 @@ export class TimelineView {
 		const entry = track.createDiv('feather-flame-timeline-entry');
 		entry.dataset.path = scene.filePath;
 
-		// Lewa kolumna: sekwencja
+		// Left column: sequence
 		const seqCol = entry.createDiv('feather-flame-timeline-seq-col');
 		const act = scene.act !== undefined ? String(scene.act).padStart(2, '0') : '??';
 		const seq = scene.sequence !== undefined ? String(scene.sequence).padStart(2, '0') : (scene.id ? String(scene.id) : '??');
@@ -169,14 +170,14 @@ export class TimelineView {
 			seqCol.createSpan({ cls: 'feather-flame-timeline-time-badge', text: String(storyTime) });
 		}
 
-		// Środek: punkt + linia
+		// Center: dot + line
 		const dotCol = entry.createDiv('feather-flame-timeline-dot-col');
 		const dot = dotCol.createDiv('feather-flame-timeline-dot');
 		dot.setAttribute('data-status', scene.status || 'idea');
 		const statusCfg = getStatusCfg(scene.status);
 		dot.style.setProperty('--dot-color', statusCfg.color);
 
-		// Prawa kolumna: karta
+		// Right column: card
 		const cardCol = entry.createDiv('feather-flame-timeline-card-col');
 		const card = cardCol.createDiv('feather-flame-timeline-card');
 		card.dataset.path = scene.filePath;
@@ -186,7 +187,7 @@ export class TimelineView {
 			card.addClass('is-selected');
 		}
 
-		card.createDiv({ cls: 'feather-flame-timeline-card-title', text: scene.title || 'Bez tytułu' });
+		card.createDiv({ cls: 'feather-flame-timeline-card-title', text: scene.title || 'Untitled' });
 
 		const meta = card.createDiv('feather-flame-timeline-card-meta');
 		if (scene.pov) {
@@ -203,7 +204,7 @@ export class TimelineView {
 			emoSpan.appendText(' ' + scene.emotion);
 		}
 
-		// Excerpt: conflict, shift, synopsis lub summary
+		// Excerpt: conflict, shift, synopsis or summary
 		const excerpt = scene.conflict ?? scene.shift ?? scene.synopsis ?? scene.summary;
 		if (excerpt) {
 			card.createDiv({
@@ -212,14 +213,14 @@ export class TimelineView {
 			});
 		}
 
-		// Stopka: status raw + słowa
+		// Footer: raw status + words
 		const footer = card.createDiv('feather-flame-timeline-card-footer');
 		const rawStatus = scene.status || 'idea';
 		const statusBadge = footer.createSpan({ cls: 'feather-flame-timeline-card-status', text: rawStatus });
 		statusBadge.style.color = statusCfg.color;
 
 		if (scene.wordcount) {
-			footer.createSpan({ cls: 'feather-flame-timeline-card-wc', text: `${scene.wordcount} słów` });
+			footer.createSpan({ cls: 'feather-flame-timeline-card-wc', text: plural(scene.wordcount, 'word') });
 		}
 
 		if (scene.characters?.length) {
@@ -229,7 +230,7 @@ export class TimelineView {
 			});
 		}
 
-		// Pojedyncze kliknięcie → pokazuje szczegóły w inspectorze
+		// Single click → shows details in the inspector
 		card.addEventListener('click', (e) => {
 			e.stopPropagation();
 			this.selectedScenePath = scene.filePath;
@@ -237,7 +238,7 @@ export class TimelineView {
 			this.inspector?.show(scene);
 		});
 
-		// Podwójne kliknięcie → otwiera plik w nowej karcie
+		// Double click → opens the file in a new tab
 		card.addEventListener('dblclick', (e) => {
 			e.stopPropagation();
 			void this.openScene(scene);
@@ -258,7 +259,7 @@ export class TimelineView {
 		if (scenes.length === 0) {
 			const emptyEl = mainArea.createDiv('feather-flame-timeline-empty');
 			setIcon(emptyEl.createDiv({ cls: 'feather-flame-timeline-empty-icon' }), 'clock');
-			emptyEl.createEl('h3', { text: 'Brak scen' });
+			emptyEl.createEl('h3', { text: 'No scenes' });
 			return;
 		}
 
@@ -272,7 +273,7 @@ export class TimelineView {
 
 		const swimlaneEl = mainArea.createDiv('feather-flame-timeline-swimlane');
 		const headerRow = swimlaneEl.createDiv('feather-flame-timeline-swimlane-header');
-		headerRow.createDiv({ cls: 'feather-flame-timeline-lane-label-header', text: 'Pasmo' });
+		headerRow.createDiv({ cls: 'feather-flame-timeline-lane-label-header', text: 'Strand' });
 
 		const sceneCols = headerRow.createDiv('feather-flame-timeline-swimlane-scene-cols');
 		scenes.forEach((s) => {
@@ -280,7 +281,7 @@ export class TimelineView {
 			const act = s.act !== undefined ? String(s.act).padStart(2, '0') : '??';
 			const seq = s.sequence !== undefined ? String(s.sequence).padStart(2, '0') : '??';
 			colHeader.createSpan({ cls: 'feather-flame-timeline-seq-badge', text: `${act}-${seq}` });
-			colHeader.createDiv({ cls: 'feather-flame-timeline-col-title', text: s.title || 'Bez tytułu' });
+			colHeader.createDiv({ cls: 'feather-flame-timeline-col-title', text: s.title || 'Untitled' });
 		});
 
 		for (const lane of lanes) {
@@ -314,7 +315,7 @@ export class TimelineView {
 			card.addClass('is-selected');
 		}
 
-		card.createDiv({ cls: 'feather-flame-timeline-card-title', text: scene.title || 'Bez tytułu' });
+		card.createDiv({ cls: 'feather-flame-timeline-card-title', text: scene.title || 'Untitled' });
 
 		const meta = card.createDiv('feather-flame-timeline-card-meta');
 		if (this.swimlaneGroupBy !== 'pov' && scene.pov) {
@@ -331,7 +332,7 @@ export class TimelineView {
 		const statusBadge = footer.createSpan({ cls: 'feather-flame-timeline-card-status', text: rawStatus });
 		statusBadge.style.color = statusCfg.color;
 
-		// Pojedyncze kliknięcie → pokazuje szczegóły w inspectorze
+		// Single click → shows details in the inspector
 		card.addEventListener('click', (e) => {
 			e.stopPropagation();
 			this.selectedScenePath = scene.filePath;
@@ -339,7 +340,7 @@ export class TimelineView {
 			this.inspector?.show(scene);
 		});
 
-		// Podwójne kliknięcie → otwiera plik
+		// Double click → opens the file
 		card.addEventListener('dblclick', (e) => {
 			e.stopPropagation();
 			void this.openScene(scene);
@@ -352,7 +353,7 @@ export class TimelineView {
 		});
 	}
 
-	// ── Pomocnicze ───────────────────────────────────────────────
+	// ── Helpers ──────────────────────────────────────────────────
 
 	private getSortedScenes(): Scene[] {
 		const scenes = this.reader.getAllScenes(this.plugin);
@@ -378,30 +379,30 @@ export class TimelineView {
 	private getSceneLaneKeys(scene: Scene): string[] {
 		switch (this.swimlaneGroupBy) {
 			case 'pov':
-				return [scene.pov || '(bez POV)'];
+				return [scene.pov || '(no POV)'];
 			case 'character':
 				return scene.characters?.length
 					? scene.characters.map(c => c.trim()).filter(Boolean)
-					: ['(bez postaci)'];
+					: ['(no character)'];
 			case 'location':
-				return [scene.location || '(bez lokacji)'];
+				return [scene.location || '(no location)'];
 			case 'tag':
 				return scene.tags?.length
 					? scene.tags.map(t => t.trim()).filter(Boolean)
-					: ['(bez tagu)'];
+					: ['(no tag)'];
 			default:
-				return ['(brak)'];
+				return ['(none)'];
 		}
 	}
 
 	private async openScene(scene: Scene): Promise<void> {
 		const file = this.plugin.app.vault.getAbstractFileByPath(scene.filePath);
 		if (file instanceof TFile) {
-			// Otwiera w nowej karcie (tab)
+			// Opens in a new tab
 			const leaf = this.plugin.app.workspace.getLeaf('tab');
 			await leaf.openFile(file, { state: { mode: 'source', source: false } });
 		} else {
-			new Notice(`Nie znaleziono pliku: ${scene.filePath}`);
+			new Notice(`File not found: ${scene.filePath}`);
 		}
 	}
 
@@ -409,7 +410,7 @@ export class TimelineView {
 		const menu = new Menu();
 
 		menu.addItem(item =>
-			item.setTitle('Otwórz scenę').setIcon('pencil')
+			item.setTitle('Open scene').setIcon('pencil')
 				.onClick(() => void this.openScene(scene))
 		);
 

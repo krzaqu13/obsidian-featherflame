@@ -19,13 +19,13 @@ export function addColumnResizeHandle(
 ): void {
 	if (bindings.length === 0) return;
 
-	const label = header.textContent?.trim() || 'kolumny';
+	const label = header.textContent?.trim() || 'column';
 	const handle = header.createEl('button', {
 		cls: 'ff-pg-column-resize-handle',
 		attr: {
 			type: 'button',
-			'aria-label': `Zmień szerokość ${label}`,
-			title: 'Przeciągnij, aby zmienić szerokość kolumny',
+			'aria-label': `Resize ${label}`,
+			title: 'Drag to resize column',
 		},
 	});
 

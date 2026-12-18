@@ -4,6 +4,7 @@ import { SceneReader } from '../../services/SceneReader';
 import { STATUS_ORDER, getStatusCfg } from '../../models/Scene';
 import type { Scene, BoardColumn } from '../../models/Scene';
 import { SceneDetails } from './SceneDetails';
+import { plural } from '../../i18n';
 
 export type BoardGroupBy = 'act' | 'status' | 'chapter';
 export type BoardMode    = 'kanban' | 'corkboard';
@@ -27,13 +28,13 @@ export class WritingBoard {
 	render(): void {
 		this.container.empty();
 
-		// Guard: brak projektu
+		// Guard: no book
 		const project = this.plugin.projectManager.getActiveProject();
 		if (!project) {
 			this.renderNoProject();
 			return;
 		}
-		// Guard: brak folderu
+		// Guard: no folder
 		if (!project.rootFolder) {
 			this.renderNoFolder(project);
 			return;
@@ -42,7 +43,7 @@ export class WritingBoard {
 		const scenes = this.reader.getAllScenes(this.plugin);
 		if (scenes.length === 0) { this.renderEmpty(); return; }
 
-		// Kontener główny dla tablicy + panelu szczegółów
+		// Main container for the board + details panel
 		const layoutWrapper = this.container.createDiv('feather-flame-board-layout');
 		const boardArea = layoutWrapper.createDiv('feather-flame-board-main');
 		const inspectorPanel = layoutWrapper.createDiv('feather-flame-inspector-panel');
@@ -68,7 +69,7 @@ export class WritingBoard {
 
 		this.renderBoard(boardArea, this.buildColumns(scenes));
 
-		// Przywróć zaznaczenie i panel jeśli był otwarty
+		// Restore the selection and panel if it was open
 		if (this.selectedScenePath) {
 			const activeScene = scenes.find(s => s.filePath === this.selectedScenePath);
 			if (activeScene) {
@@ -113,7 +114,7 @@ export class WritingBoard {
 		}
 	}
 
-	// ── Grupowanie ────────────────────────────────────────────────
+	// ── Grouping ──────────────────────────────────────────────────
 
 	private buildColumns(scenes: Scene[]): BoardColumn[] {
 		if (this.groupBy === 'status')  return this.groupByStatus(scenes);
@@ -124,8 +125,8 @@ export class WritingBoard {
 	private groupByAct(scenes: Scene[]): BoardColumn[] {
 		return this.genericGroup(
 			scenes,
-			s => s.act !== undefined ? String(s.act) : 'Bez aktu',
-			key => isNaN(parseFloat(key)) ? key : `Akt ${key}`,
+			s => s.act !== undefined ? String(s.act) : 'No act',
+			key => isNaN(parseFloat(key)) ? key : `Act ${key}`,
 			'act-',
 		);
 	}
@@ -133,8 +134,8 @@ export class WritingBoard {
 	private groupByChapter(scenes: Scene[]): BoardColumn[] {
 		return this.genericGroup(
 			scenes,
-			s => s.chapter !== undefined ? String(s.chapter) : 'Bez rozdziału',
-			key => isNaN(parseFloat(key)) ? key : `Rozdział ${key}`,
+			s => s.chapter !== undefined ? String(s.chapter) : 'No chapter',
+			key => isNaN(parseFloat(key)) ? key : `Chapter ${key}`,
 			'ch-',
 		);
 	}
@@ -174,7 +175,7 @@ export class WritingBoard {
 		return sorted.map(key => ({ id: `${prefix}${key}`, title: getTitle(key), scenes: map.get(key)! }));
 	}
 
-	// ── Renderowanie ──────────────────────────────────────────────
+	// ── Rendering ─────────────────────────────────────────────────
 
 	private renderBoard(boardArea: HTMLElement, columns: BoardColumn[]): void {
 		const board = boardArea.createDiv('feather-flame-board');
@@ -208,7 +209,7 @@ export class WritingBoard {
 		setIcon(icon, cfg.icon);
 		icon.style.color = cfg.color;
 
-		body.createDiv({ cls: 'feather-flame-scene-card-title', text: scene.title || 'Bez tytułu' });
+		body.createDiv({ cls: 'feather-flame-scene-card-title', text: scene.title || 'Untitled' });
 
 		const textContent = scene.synopsis || scene.summary;
 		if (textContent) {
@@ -221,11 +222,11 @@ export class WritingBoard {
 
 		const footer = body.createDiv('feather-flame-scene-card-footer');
 		if (scene.wordcount !== undefined)
-			footer.createSpan({ cls: 'feather-flame-scene-card-wordcount', text: `${scene.wordcount} słów` });
+			footer.createSpan({ cls: 'feather-flame-scene-card-wordcount', text: plural(scene.wordcount, 'word') });
 		if (scene.pov)
 			footer.createSpan({ cls: 'feather-flame-scene-card-pov', text: scene.pov });
 
-		// Pojedyncze kliknięcie → otwiera szczegóły sceny (inspector)
+		// Single click → opens the scene details (inspector)
 		card.addEventListener('click', (e) => {
 			e.stopPropagation();
 			this.selectedScenePath = scene.filePath;
@@ -233,7 +234,7 @@ export class WritingBoard {
 			this.inspector?.show(scene);
 		});
 
-		// Podwójne kliknięcie → otwiera plik sceny w nowej karcie
+		// Double click → opens the scene file in a new tab
 		card.addEventListener('dblclick', (e) => {
 			e.stopPropagation();
 			this.openScene(scene.filePath);
@@ -245,22 +246,22 @@ export class WritingBoard {
 	private renderNoProject(): void {
 		const ph = this.container.createDiv('feather-flame-placeholder');
 		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'folder-open');
-		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Brak aktywnego projektu' });
-		ph.createEl('p',  { cls: 'feather-flame-placeholder-subtitle', text: 'Wybierz lub utwórz projekt w selectorze po lewej.' });
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'No active book' });
+		ph.createEl('p',  { cls: 'feather-flame-placeholder-subtitle', text: 'Select or create a book in the selector on the left.' });
 	}
 
 	private renderNoFolder(project: { title: string }): void {
 		const ph = this.container.createDiv('feather-flame-placeholder');
 		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'folder-x');
-		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Brak folderu projektu' });
-		ph.createEl('p',  { cls: 'feather-flame-placeholder-subtitle', text: `Projekt „${project.title}" nie ma ustawionego folderu. Ustaw go w Zarządzaj projektami.` });
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'No book folder' });
+		ph.createEl('p',  { cls: 'feather-flame-placeholder-subtitle', text: `Book “${project.title}” has no folder set. Set it in Manage books.` });
 	}
 
 	private renderEmpty(): void {
 		const ph = this.container.createDiv('feather-flame-placeholder');
 		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'columns-2');
-		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Brak scen' });
-		ph.createEl('p',  { cls: 'feather-flame-placeholder-subtitle', text: 'Dodaj pliki z frontmatter type: scene lub Class: Scene do folderu projektu.' });
+		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'No scenes' });
+		ph.createEl('p',  { cls: 'feather-flame-placeholder-subtitle', text: 'Add files with frontmatter type: scene or Class: Scene to the book folder.' });
 	}
 
 	private formatSeq(scene: Scene): string {

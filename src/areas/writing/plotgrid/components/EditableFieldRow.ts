@@ -57,9 +57,8 @@ export function renderEditableFieldBox(
 }
 
 /**
- * Wiersz `klucz: wartość` w wyglądzie definicji kolumny.
- * Kliknięcie edytowalnej wartości podmienia tekst na pole w miejscu —
- * bez przycisków i bez zmiany wysokości wiersza.
+ * Key-value row in column definition layout.
+ * Clicking an editable value turns it into an inline editor in place.
  */
 export function renderEditableFieldRow(
 	container: HTMLElement,
@@ -79,12 +78,12 @@ export function renderEditableFieldRow(
 	const renderValue = (): void => {
 		valueEl.empty();
 		valueEl.className = `ff-pg-def-v${current ? '' : ' is-empty'}${editable ? ' is-editable' : ''}`;
-		valueEl.textContent = current || 'jeszcze niezdefiniowane';
+		valueEl.textContent = current || 'not defined yet';
 		row.removeClass('is-editing');
 		host.endEdit();
 		if (!editable) return;
 
-		valueEl.setAttribute('title', `${current || '—'}\n${spec.hint ?? 'Kliknij, aby edytować'}`);
+		valueEl.setAttribute('title', `${current || '—'}\n${spec.hint ?? 'Click to edit'}`);
 		valueEl.addEventListener('click', (e) => {
 			e.stopPropagation();
 			renderEditor();
@@ -113,15 +112,15 @@ export function renderEditableFieldRow(
 			if (done) return;
 			const raw = (valueEl.textContent ?? '').trim();
 			if (type === 'number' && raw && !Number.isFinite(Number(raw))) {
-				new Notice('Podaj poprawną liczbę.');
+				new Notice('Enter a valid number.');
 				return;
 			}
 			try {
 				await callbacks.onSaveField?.(filePath, spec.fmKey, raw, type);
 				current = raw;
 			} catch (err) {
-				console.error('FeatherFlame PlotGrid: nie udało się zapisać pola', err);
-				new Notice('Nie udało się zapisać pola.');
+				console.error('FeatherFlame PlotGrid: failed to save field', err);
+				new Notice('Failed to save field.');
 			}
 			finish();
 		};

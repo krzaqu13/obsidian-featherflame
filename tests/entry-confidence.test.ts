@@ -8,23 +8,23 @@ import {
 	weakestConfidence,
 } from '../src/models/EntryConfidence.ts';
 
-test('parseEntryConfidence accepts Polish, English and legacy aliases', () => {
-	assert.equal(parseEntryConfidence('PEWNE'), 'pewne');
-	assert.equal(parseEntryConfidence('zatw'), 'pewne');
-	assert.equal(parseEntryConfidence('approved'), 'pewne');
-	assert.equal(parseEntryConfidence('CZĘŚCIOWO'), 'czesciowo');
-	assert.equal(parseEntryConfidence('partial'), 'czesciowo');
-	assert.equal(parseEntryConfidence('ROBOCZE'), 'robocze');
-	assert.equal(parseEntryConfidence('prop'), 'robocze');
-	assert.equal(parseEntryConfidence('PUSTE'), 'puste');
-	assert.equal(parseEntryConfidence('otwarte'), 'puste');
-	assert.equal(parseEntryConfidence('?'), undefined);
+test('parseEntryConfidence accepts English levels and short codes', () => {
+	assert.equal(parseEntryConfidence('approved'), 'approved');
+	assert.equal(parseEntryConfidence('APPROVED'), 'approved');
+	assert.equal(parseEntryConfidence('A'), 'approved');
+	assert.equal(parseEntryConfidence('partial'), 'partial');
+	assert.equal(parseEntryConfidence('PT'), 'partial');
+	assert.equal(parseEntryConfidence('proposed'), 'proposed');
+	assert.equal(parseEntryConfidence('PR'), 'proposed');
+	assert.equal(parseEntryConfidence('open'), 'open');
+	assert.equal(parseEntryConfidence('?'), 'open');
+	assert.equal(parseEntryConfidence('unknown'), undefined);
 });
 
 test('weakestConfidence follows the weakest-wins rule', () => {
-	assert.equal(weakestConfidence(['pewne', 'czesciowo']), 'czesciowo');
-	assert.equal(weakestConfidence(['pewne', 'robocze', 'puste']), 'puste');
+	assert.equal(weakestConfidence(['approved', 'partial']), 'partial');
+	assert.equal(weakestConfidence(['approved', 'proposed', 'open']), 'open');
 	assert.equal(weakestConfidence([]), undefined);
-	assert.deepEqual(ENTRY_CONFIDENCE_ORDER, ['pewne', 'czesciowo', 'robocze', 'puste']);
-	assert.equal(DEFAULT_ENTRY_CONFIDENCE, 'robocze');
+	assert.deepEqual(ENTRY_CONFIDENCE_ORDER, ['approved', 'partial', 'proposed', 'open']);
+	assert.equal(DEFAULT_ENTRY_CONFIDENCE, 'proposed');
 });

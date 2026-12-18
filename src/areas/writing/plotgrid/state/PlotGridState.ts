@@ -109,7 +109,7 @@ export class PlotGridState {
 	public charactersFilter: 'all' | 'questions' | 'uncertain' = 'all';
 	public charactersSearch: string = '';
 	public secretsViewMode: 'matrix' | 'ladder' = 'matrix';
-	public decisionsFilter: 'all' | 'otwarte' | 'czesciowo' | 'ready' | 'blocked' = 'all';
+	public decisionsFilter: 'all' | 'open' | 'partial' | 'ready' | 'blocked' = 'all';
 	public decisionsViewMode: 'graph' | 'table' = 'graph';
 	public decisionsHideSuperseded: boolean = false;
 	public decisionsSearch: string = '';

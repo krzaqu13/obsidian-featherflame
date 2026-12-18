@@ -8,14 +8,14 @@ export interface ArcFoundationField {
 }
 
 const FOUNDATION_FIELDS: ArcFoundationField[] = [
-	{ key: 'ghost', label: 'ghost', fallback: 'brak' },
-	{ key: 'lie', label: 'lie', fallback: 'brak' },
-	{ key: 'truth', label: 'truth', fallback: 'jeszcze niezdefiniowane' },
-	{ key: 'want', label: 'want', fallback: 'brak' },
-	{ key: 'need', label: 'need', fallback: 'brak' },
-	{ key: 'flaws', label: 'flaws', fallback: 'brak' },
-	{ key: 'handicaps', label: 'handicaps', fallback: 'brak' },
-	{ key: 'limitations', label: 'limitations', fallback: 'brak' },
+	{ key: 'ghost', label: 'ghost', fallback: 'none' },
+	{ key: 'lie', label: 'lie', fallback: 'none' },
+	{ key: 'truth', label: 'truth', fallback: 'not defined yet' },
+	{ key: 'want', label: 'want', fallback: 'none' },
+	{ key: 'need', label: 'need', fallback: 'none' },
+	{ key: 'flaws', label: 'flaws', fallback: 'none' },
+	{ key: 'handicaps', label: 'handicaps', fallback: 'none' },
+	{ key: 'limitations', label: 'limitations', fallback: 'none' },
 ];
 
 export type FoundationSaveHandler = (
@@ -53,7 +53,7 @@ export function renderArcFoundationCards(
 			card.removeClass('is-editing');
 			if (!editable) return;
 
-			card.setAttribute('title', `${current || field.fallback}\nKliknij, aby edytować`);
+			card.setAttribute('title', `${current || field.fallback}\nClick to edit`);
 			card.onclick = (e: MouseEvent) => {
 				e.stopPropagation();
 				renderEditor();

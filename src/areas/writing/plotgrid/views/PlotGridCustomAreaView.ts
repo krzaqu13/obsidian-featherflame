@@ -51,26 +51,26 @@ export function renderPlotGridCustomAreaView(
 	if (options.onCreateOwner) {
 		const ownerBtn = toolbar.createEl('button', {
 			cls: 'ff-pg-action-btn',
-			attr: { type: 'button', title: 'Nowy właściciel (Class: Arc) w folderze zakładki' },
+			attr: { type: 'button', title: 'New owner (Class: Arc) in the tab folder' },
 		});
 		setIcon(ownerBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'file-plus-2');
-		ownerBtn.createSpan({ text: '+ Nowy właściciel' });
+		ownerBtn.createSpan({ text: '+ New owner' });
 		ownerBtn.addEventListener('click', () => options.onCreateOwner?.());
 	}
 	if (options.onAddColumn && cols.length > 0) {
 		const addBtn = toolbar.createEl('button', {
 			cls: 'ff-pg-action-btn',
-			attr: { type: 'button', title: 'Dodaj podkolumnę do aktywnego właściciela' },
+			attr: { type: 'button', title: 'Add a subcolumn to the active owner' },
 		});
 		setIcon(addBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'plus');
-		addBtn.createSpan({ text: '+ Kolumna' });
+		addBtn.createSpan({ text: '+ Column' });
 		addBtn.addEventListener('click', () => options.onAddColumn?.(cols[0]!.source.id));
 	}
 
 	if (cols.length === 0) {
 		const empty = main.createDiv({ cls: 'ff-pg-empty-panel' });
 		empty.createDiv({
-			text: `Brak właścicieli w folderze „${area.folder}". Dodaj plik Class: Arc przyciskiem „+ Nowy właściciel".`,
+			text: `No owners in folder “${area.folder}”. Add a Class: Arc file with “+ New owner”.`,
 		});
 		return layout;
 	}
@@ -94,11 +94,11 @@ export function renderPlotGridCustomAreaView(
 		? [
 			...visible.map(sub => ({
 				slug: sub.slug,
-				label: columnSubcolumns(activeCol.source).length === 1 ? activeCol.source.nazwa : sub.label,
+				label: columnSubcolumns(activeCol.source).length === 1 ? activeCol.source.name : sub.label,
 			})),
-			...(hasUnassigned ? [{ slug: null, label: '(bez podkolumny)' }] : []),
+			...(hasUnassigned ? [{ slug: null, label: '(no subcolumn)' }] : []),
 		]
-		: [{ slug: null, label: activeCol.source.nazwa }];
+		: [{ slug: null, label: activeCol.source.name }];
 	const selectedColumn = state.selection?.kind === 'column' && state.selection.colId === activeCol.source.id
 		? state.selection
 		: null;

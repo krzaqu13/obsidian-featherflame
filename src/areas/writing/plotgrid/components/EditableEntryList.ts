@@ -3,9 +3,9 @@ import {
 	DEFAULT_ENTRY_CONFIDENCE,
 	ENTRY_CONFIDENCE_LABELS,
 	ENTRY_CONFIDENCE_ORDER,
-	ENTRY_CONFIDENCE_SHORT,
 	type EntryConfidence,
 } from '../../../../models/EntryConfidence';
+import { renderConfidenceIcon } from '../../../../ui/confidenceIcon';
 import { renderCellEntriesInteractive } from './CellEntryRenderer';
 
 export interface EntryEditCallbacks {
@@ -61,7 +61,7 @@ function renderEmptyEntries(
 	}
 }
 
-/** Przycisk „Dodaj wpis" + inline pole z autosave (bez przycisków Zapisz/Anuluj). */
+/** Button "+ Add entry" + inline field with autosave. */
 function renderAddEntryUI(
 	container: HTMLElement,
 	filePath: string,
@@ -71,13 +71,13 @@ function renderAddEntryUI(
 	const addContainer = container.createDiv('ff-pg-add-entry-container');
 	const addEntryBtn = addContainer.createEl('button', {
 		cls: 'ff-pg-btn-add-entry',
-		text: '+ Dodaj wpis',
+		text: '+ Add entry',
 		attr: { type: 'button' },
 	});
 	const formBox = addContainer.createDiv('ff-pg-inline-add-box is-hidden');
 	const textarea = formBox.createEl('textarea', {
 		cls: 'ff-pg-inline-textarea',
-		attr: { placeholder: 'Wpisz treść zdarzenia fabularnego…', rows: '2' },
+		attr: { placeholder: 'Describe the story event…', rows: '2' },
 	});
 
 	const close = (): void => {
@@ -115,8 +115,8 @@ function renderAddEntryUI(
 			await callbacks.onAddEntry?.(filePath, key, trimmed);
 			close();
 		} catch (err) {
-			console.error('FeatherFlame PlotGrid: nie udało się dodać wpisu', err);
-			new Notice('Nie udało się dodać wpisu.');
+			console.error('FeatherFlame PlotGrid: could not add entry', err);
+			new Notice('Could not add entry.');
 		} finally {
 			textarea.disabled = false;
 		}
@@ -124,8 +124,7 @@ function renderAddEntryUI(
 }
 
 /**
- * Edytowalna lista wpisów jednej komórki. Wpisów nie opatrywamy ikonkami —
- * kliknięcie tekstu otwiera edycję z autosave, a iks w rogu pola usuwa wpis.
+ * Editable list of entries for a single cell.
  */
 export function renderEditableEntryList(
 	container: HTMLElement,
@@ -138,7 +137,7 @@ export function renderEditableEntryList(
 	const box = container.createDiv('ff-pg-entry-edit-list');
 
 	if (values.length === 0) {
-		renderEmptyEntries(box, options.emptyText ?? 'Brak wpisów', { filePath, key }, callbacks);
+		renderEmptyEntries(box, options.emptyText ?? 'No entries', { filePath, key }, callbacks);
 	} else {
 		const list = box.createDiv('ff-pg-drawer-entry-list');
 		values.forEach((val, idx) => {
@@ -146,9 +145,9 @@ export function renderEditableEntryList(
 			const item = list.createDiv(`ff-pg-drawer-entry-item is-${status}`);
 			const statusEl = item.createDiv({
 				cls: `ff-pg-entry-status is-${status}`,
-				text: ENTRY_CONFIDENCE_SHORT[status],
 			});
-			statusEl.setAttribute('title', `Pewność: ${ENTRY_CONFIDENCE_LABELS[status]} — kliknij, aby zmienić`);
+			renderConfidenceIcon(statusEl, status);
+			statusEl.setAttribute('title', `Confidence: ${ENTRY_CONFIDENCE_LABELS[status]} — click to change`);
 			if (callbacks.onSetStatus) {
 				statusEl.addClass('is-clickable');
 				statusEl.addEventListener('click', async (event) => {
@@ -160,11 +159,11 @@ export function renderEditableEntryList(
 						await callbacks.onSetStatus?.(filePath, key, idx, next);
 						status = next;
 						statusEl.className = `ff-pg-entry-status is-${status} is-clickable`;
-						statusEl.textContent = ENTRY_CONFIDENCE_SHORT[status];
-						statusEl.setAttribute('title', `Pewność: ${ENTRY_CONFIDENCE_LABELS[status]} — kliknij, aby zmienić`);
+						renderConfidenceIcon(statusEl, status);
+						statusEl.setAttribute('title', `Confidence: ${ENTRY_CONFIDENCE_LABELS[status]} — click to change`);
 					} catch (err) {
-						console.error('FeatherFlame PlotGrid: nie udało się zmienić pewności wpisu', err);
-						new Notice('Nie udało się zapisać pewności wpisu.');
+						console.error('FeatherFlame PlotGrid: could not change entry confidence', err);
+						new Notice('Could not save entry confidence.');
 					}
 				});
 			}
@@ -187,7 +186,7 @@ export function renderEditableEntryList(
 				);
 
 				if (!callbacks.onEditEntry) return;
-				textEl.setAttribute('title', 'Kliknij, aby edytować');
+				textEl.setAttribute('title', 'Click to edit');
 			};
 
 			const startEdit = (current: string): void => {
@@ -200,10 +199,10 @@ export function renderEditableEntryList(
 				if (callbacks.onDeleteEntry) {
 					const removeBtn = textEl.createEl('button', {
 						cls: 'ff-pg-entry-remove-btn',
-						attr: { type: 'button', 'aria-label': 'Usuń wpis' },
+						attr: { type: 'button', 'aria-label': 'Delete entry' },
 					});
 					setIcon(removeBtn, 'x');
-					// Blur wpisu nie może zapisać tekstu, który zaraz usuwamy.
+					// Blur must not save text we are about to delete.
 					removeBtn.addEventListener('mousedown', (e) => {
 						e.preventDefault();
 						cancelled = true;
@@ -217,15 +216,13 @@ export function renderEditableEntryList(
 							await callbacks.onDeleteEntry?.(filePath, key, idx);
 							item.remove();
 						} catch (err) {
-							console.error('FeatherFlame PlotGrid: nie udało się usunąć wpisu', err);
-							new Notice('Nie udało się usunąć wpisu.');
+							console.error('FeatherFlame PlotGrid: could not delete entry', err);
+							new Notice('Could not delete entry.');
 							renderPreview(current);
 						}
 					});
 				}
 
-				// Edycja w miejscu — ten sam wygląd i rozmiar wiersza co przy podglądzie.
-				// Ramka rośnie wraz z tekstem, dokładnie jak przy edycji atrybutów.
 				const editor = textEl.createDiv({
 					cls: 'ff-pg-entry-editor',
 					attr: { contenteditable: 'plaintext-only', spellcheck: 'false' },
@@ -245,8 +242,8 @@ export function renderEditableEntryList(
 						await callbacks.onEditEntry?.(filePath, key, idx, next);
 						renderPreview(next);
 					} catch (err) {
-						console.error('FeatherFlame PlotGrid: nie udało się edytować wpisu', err);
-						new Notice('Nie udało się zapisać wpisu.');
+						console.error('FeatherFlame PlotGrid: could not edit entry', err);
+						new Notice('Could not save entry.');
 						renderPreview(current);
 					}
 				};
@@ -301,7 +298,7 @@ export function renderEntryGroups(
 		.filter(entry => entry.items.length > 0);
 
 	if (visibleGroups.length === 0) {
-		renderEmptyEntries(section, options.emptyText ?? 'Brak wpisów', options.addTarget, callbacks);
+		renderEmptyEntries(section, options.emptyText ?? 'No entries', options.addTarget, callbacks);
 		return section;
 	}
 
@@ -316,8 +313,8 @@ export function renderEntryGroups(
 	const refreshAllButton = (button: HTMLButtonElement): void => {
 		const anyOpen = groupViews.some(view => !view.collapsed);
 		setIcon(button, anyOpen ? 'chevrons-up' : 'chevrons-down');
-		button.setAttribute('aria-label', anyOpen ? 'Zwiń wszystkie' : 'Rozwiń wszystkie');
-		button.setAttribute('title', anyOpen ? 'Zwiń wszystkie' : 'Rozwiń wszystkie');
+		button.setAttribute('aria-label', anyOpen ? 'Collapse all' : 'Expand all');
+		button.setAttribute('title', anyOpen ? 'Collapse all' : 'Expand all');
 	};
 
 	const setCollapsed = (view: GroupView, collapsed: boolean, button: HTMLButtonElement | null): void => {
@@ -332,7 +329,7 @@ export function renderEntryGroups(
 		if (options.headerEl) options.headerEl.addClass('ff-pg-drawer-section-title-with-action');
 		const toggleAll = header.createEl('button', {
 			cls: 'ff-pg-btn-collapse-all',
-			attr: { type: 'button', 'aria-label': 'Zwiń wszystkie' },
+			attr: { type: 'button', 'aria-label': 'Collapse all' },
 		});
 		toggleAll.addEventListener('click', (event: MouseEvent) => {
 			event.stopPropagation();

@@ -1,7 +1,7 @@
 /** Zapis dziennika decyzji w plikach `Class: Decision` aktywnej książki. */
 import { App, TFile } from 'obsidian';
 import type FeatherFlamePlugin from '../main';
-import { DECISION_STATUS_LABELS, type DecisionForm } from '../models/Decision';
+import { type DecisionForm } from '../models/Decision';
 
 export class DecisionWriter {
 	constructor(
@@ -11,28 +11,28 @@ export class DecisionWriter {
 
 	private folder(): string {
 		const project = this.plugin.projectManager.getActiveProject();
-		if (!project) throw new Error('Brak aktywnej książki.');
+		if (!project) throw new Error('No active book.');
 		const file = this.plugin.bookConfigService.getBookFile(project.filePath);
 		const config = file ? this.plugin.bookConfigService.getConfigFromCache(file) : null;
-		return config?.folders?.decisions || `${(project.rootFolder ?? '').replace(/\/$/, '')}/Decyzje`;
+		return config?.folders?.decisions || `${(project.rootFolder ?? '').replace(/\/$/, '')}/Decisions`;
 	}
 
 	private toFrontmatter(form: DecisionForm): Record<string, unknown> {
 		const fm: Record<string, unknown> = {
 			Class: 'Decision',
 			id: form.id,
-			pytanie: form.pytanie,
-			status: DECISION_STATUS_LABELS[form.status],
+			question: form.question,
+			status: form.status,
 		};
-		if (form.opcje) fm['opcje'] = form.opcje;
-		if (form.zalezyOd.length > 0) fm['zalezy_od'] = form.zalezyOd;
-		if (form.odblokowuje.length > 0) fm['odblokowuje'] = form.odblokowuje;
-		if (form.odblokowujeOpis?.trim()) fm['odblokowuje_opis'] = form.odblokowujeOpis.trim();
-		if (form.dotyczyBeatow?.length) fm['dotyczy_beatow'] = form.dotyczyBeatow;
-		if (form.rozstrzygniecie) fm['rozstrzygniecie'] = form.rozstrzygniecie;
-		if (form.data) fm['data'] = form.data;
-		if (form.zastepuje.length === 1) fm['zastepuje'] = form.zastepuje[0];
-		else if (form.zastepuje.length > 1) fm['zastepuje'] = form.zastepuje;
+		if (form.options) fm['options'] = form.options;
+		if (form.dependsOn.length > 0) fm['depends_on'] = form.dependsOn;
+		if (form.unlocks.length > 0) fm['unlocks'] = form.unlocks;
+		if (form.unlocksNote?.trim()) fm['unlocks_note'] = form.unlocksNote.trim();
+		if (form.relatedBeats?.length) fm['related_beats'] = form.relatedBeats;
+		if (form.resolution) fm['resolution'] = form.resolution;
+		if (form.date) fm['date'] = form.date;
+		if (form.supersedes.length === 1) fm['supersedes'] = form.supersedes[0];
+		else if (form.supersedes.length > 1) fm['supersedes'] = form.supersedes;
 		return fm;
 	}
 
@@ -44,7 +44,7 @@ export class DecisionWriter {
 	async create(form: DecisionForm): Promise<string> {
 		const folder = this.folder();
 		await this.plugin.bookService.ensureFolder(folder);
-		const baseName = (form.id || 'decyzja').replace(/[\\/:*?"<>|]/g, '-').trim() || 'decyzja';
+		const baseName = (form.id || 'decision').replace(/[\\/:*?"<>|]/g, '-').trim() || 'decision';
 		let filePath = `${folder}/${baseName}.md`;
 		let suffix = 2;
 		while (this.app.vault.getAbstractFileByPath(filePath)) {
@@ -61,21 +61,20 @@ export class DecisionWriter {
 				lines.push(`${key}: ${this.quote(String(value))}`);
 			}
 		}
-		lines.push('---', '', `# ${form.id} — ${form.pytanie}`, '');
+		lines.push('---', '', `# ${form.id} — ${form.question}`, '');
 		await this.app.vault.create(filePath, lines.join('\n'));
 		return filePath;
 	}
 
 	async update(filePath: string, form: DecisionForm): Promise<void> {
 		const file = this.app.vault.getAbstractFileByPath(filePath);
-		if (!(file instanceof TFile)) throw new Error('Plik decyzji nie istnieje.');
+		if (!(file instanceof TFile)) throw new Error('Decision file does not exist.');
 		const next = this.toFrontmatter(form);
 		await this.app.fileManager.processFrontMatter(file, fm => {
 			for (const key of [
-				'Class', 'Id', 'id', 'Pytanie', 'pytanie', 'Opcje', 'opcje',
-				'ZalezyOd', 'zalezy_od', 'Odblokowuje', 'odblokowuje', 'odblokowuje_opis', 'OdblokowujeOpis',
-				'dotyczy_beatow', 'DotyczyBeatow', 'Status', 'status',
-				'Rozstrzygniecie', 'rozstrzygniecie', 'Data', 'data', 'Zastępuje', 'zastepuje',
+				'Class', 'Id', 'id',
+				'question', 'options', 'depends_on', 'unlocks', 'unlocks_note',
+				'related_beats', 'status', 'resolution', 'date', 'supersedes',
 			]) {
 				delete fm[key];
 			}

@@ -1,6 +1,8 @@
 import { App, TFile } from 'obsidian';
+import { plural } from '../../../../i18n';
+import { ENTRY_CONFIDENCE_ORDER } from '../../../../models/EntryConfidence';
+import { renderConfidenceIcon } from '../../../../ui/confidenceIcon';
 import type { PlotGridState, PlotGridTabId } from '../state/PlotGridState';
-import type { ValidationIssue } from '../../PlotGridValidator';
 import { frontmatterValue } from '../../../../services/frontmatterKeys';
 import { computeConfidenceCounts, renderConfidenceCounters } from './ConfidenceCounters';
 import {
@@ -10,32 +12,28 @@ import {
 } from '../../../../services/openQuestionsLogic';
 
 export interface PlotGridOverviewCallbacks {
-	/** Otwiera plik wskazany w ostrzeżeniu lub kolejce pytań. */
+	/** Opens the file referenced in a warning or question item. */
 	onOpenSource?: (source: string) => void;
-	/** Zaznacza beat w siatce. */
+	/** Selects a beat in the grid. */
 	onShowBeat?: (filePath: string) => void;
-	/** Otwiera edytor mapowania pól książki. */
+	/** Opens the book field mapping editor. */
 	onMapFields?: () => void;
-	/** Otwiera narzędzie migracji „Napraw strukturę". */
-	onFixStructure?: () => void;
-	/** Otwiera podgląd normalizacji kluczy frontmattera. */
-	onNormalizeFrontmatterKeys?: (source: string) => void;
-	/** Przełącza na wskazaną zakładkę PlotGridu. */
+	/** Switches to the specified PlotGrid tab. */
 	onOpenTab?: (tabId: PlotGridTabId) => void;
-	/** Odświeża zawartość sidebara po zmianie filtra lokalnego. */
+	/** Refreshes the sidebar content after a local filter change. */
 	onRefreshOverview?: () => void;
 }
 
 const QUESTION_KIND_LABELS: Record<'all' | OpenQuestionKind, string> = {
-	all: 'Wszystkie',
-	beat: 'Beaty',
-	arc: 'Arcy',
-	character: 'Obsada',
-	secret: 'Sekrety',
-	decision: 'Decyzje',
+	all: 'All',
+	beat: 'Beats',
+	arc: 'Arcs',
+	character: 'Cast',
+	secret: 'Secrets',
+	decision: 'Decisions',
 };
 
-/** Widok ogólny w prawym sidebarze — wyświetlany, gdy nic nie jest zaznaczone. */
+/** Overview view in the right sidebar — shown when nothing is selected. */
 export function renderPlotGridOverview(
 	container: HTMLElement,
 	app: App,
@@ -44,11 +42,11 @@ export function renderPlotGridOverview(
 ): void {
 	const wrap = container.createDiv('ff-pg-overview');
 	const headRow = wrap.createDiv('ff-pg-overview-header-row');
-	headRow.createEl('h2', { cls: 'ff-pg-overview-title', text: 'PlotGrid — przegląd' });
+	headRow.createEl('h2', { cls: 'ff-pg-overview-title', text: 'PlotGrid — overview' });
 	if (state.legendFilePath && callbacks.onOpenSource) {
 		const legendBtn = headRow.createEl('button', {
 			cls: 'ff-pg-action-btn',
-			text: 'Otwórz Legendę',
+			text: 'Open legend',
 			attr: { type: 'button', title: state.legendFilePath },
 		});
 		legendBtn.addEventListener('click', () => callbacks.onOpenSource!(state.legendFilePath!));
@@ -56,16 +54,16 @@ export function renderPlotGridOverview(
 
 	wrap.createEl('p', {
 		cls: 'ff-pg-overview-hint',
-		text: 'Kliknij komórkę, kolumnę, beat, scenę, sekret lub postać, aby zobaczyć szczegóły.',
+		text: 'Click a cell, column, beat, scene, secret or character to see details.',
 	});
 
 	const stats = wrap.createDiv('ff-pg-overview-stats');
-	stats.createSpan({ cls: 'ff-pg-badge', text: `${state.data.cols.length} kolumn` });
-	stats.createSpan({ cls: 'ff-pg-badge', text: `${state.data.secrets.length} sekretów` });
-	stats.createSpan({ cls: 'ff-pg-badge', text: `${state.data.characters.length} postaci` });
+	stats.createSpan({ cls: 'ff-pg-badge', text: plural(state.data.cols.length, 'column') });
+	stats.createSpan({ cls: 'ff-pg-badge', text: plural(state.data.secrets.length, 'secret') });
+	stats.createSpan({ cls: 'ff-pg-badge', text: plural(state.data.characters.length, 'character') });
 	renderConfidenceCounters(stats, computeConfidenceCounts(state));
 
-	// Zbiorczy przegląd statusów z arkusza Legenda
+	// Aggregate confidence overview
 	const legend = computeLegendSummary({
 		arcs: state.data.arcs,
 		beats: state.data.beats,
@@ -74,29 +72,31 @@ export function renderPlotGridOverview(
 		decisions: state.data.decisions,
 	});
 	const legendSection = wrap.createDiv('ff-pg-legend-section');
-	legendSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'PRZEGLĄD PEWNOŚCI (LEGENDA)' });
+	legendSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'CONFIDENCE OVERVIEW (LEGEND)' });
 	const legendTable = legendSection.createEl('table', { cls: 'ff-pg-legend-table' });
 	const lHead = legendTable.createEl('thead').createEl('tr');
-	for (const label of ['Obszar', 'P', 'CZ', 'R', '?']) {
-		lHead.createEl('th', { text: label });
+	lHead.createEl('th', { text: 'Area' });
+	for (const level of ENTRY_CONFIDENCE_ORDER) {
+		const th = lHead.createEl('th');
+		renderConfidenceIcon(th.createSpan(), level);
 	}
 	const lBody = legendTable.createEl('tbody');
 	const legendRows: Array<{ label: string; tab: PlotGridTabId; counts: typeof legend.arcs }> = [
-		{ label: 'Łuki (aspekty)', tab: 'arcs', counts: legend.arcs },
-		{ label: 'Oś beatów', tab: 'beats', counts: legend.beats },
-		{ label: 'Obsada', tab: 'characters', counts: legend.characters },
-		{ label: 'Odsłony / Sekrety', tab: 'secrets', counts: legend.secrets },
+		{ label: 'Arcs (aspects)', tab: 'arcs', counts: legend.arcs },
+		{ label: 'Beat axis', tab: 'beats', counts: legend.beats },
+		{ label: 'Cast', tab: 'characters', counts: legend.characters },
+		{ label: 'Reveals / Secrets', tab: 'secrets', counts: legend.secrets },
 	];
 	for (const rowSpec of legendRows) {
 		const tr = lBody.createEl('tr', {
 			cls: callbacks.onOpenTab ? 'is-clickable' : '',
-			attr: callbacks.onOpenTab ? { title: `Przejdź do zakładki ${rowSpec.label}` } : {},
+			attr: callbacks.onOpenTab ? { title: `Go to the ${rowSpec.label} tab` } : {},
 		});
 		tr.createEl('td', { cls: 'ff-pg-legend-label', text: rowSpec.label });
-		tr.createEl('td', { cls: 'ff-pg-legend-num is-pewne', text: String(rowSpec.counts.pewne) });
-		tr.createEl('td', { cls: 'ff-pg-legend-num is-czesciowo', text: String(rowSpec.counts.czesciowo) });
-		tr.createEl('td', { cls: 'ff-pg-legend-num is-robocze', text: String(rowSpec.counts.robocze) });
-		tr.createEl('td', { cls: 'ff-pg-legend-num is-puste', text: String(rowSpec.counts.puste) });
+		tr.createEl('td', { cls: 'ff-pg-legend-num is-approved', text: String(rowSpec.counts.approved) });
+		tr.createEl('td', { cls: 'ff-pg-legend-num is-partial', text: String(rowSpec.counts.partial) });
+		tr.createEl('td', { cls: 'ff-pg-legend-num is-proposed', text: String(rowSpec.counts.proposed) });
+		tr.createEl('td', { cls: 'ff-pg-legend-num is-open', text: String(rowSpec.counts.open) });
 		if (callbacks.onOpenTab) {
 			tr.addEventListener('click', () => callbacks.onOpenTab!(rowSpec.tab));
 		}
@@ -105,32 +105,15 @@ export function renderPlotGridOverview(
 	if (legend.decisions.total > 0) {
 		const decBar = legendSection.createDiv('ff-pg-legend-decisions-bar');
 		decBar.createSpan({
-			text: `Decyzje: ${legend.decisions.otwarte} otwartych (${legend.decisions.readyToDecide} gotowych, ${legend.decisions.blocked} zablok.) · ${legend.decisions.rozstrzygniete} rozstrzygniętych`,
+			text: `Decisions: ${legend.decisions.open} open (${legend.decisions.readyToDecide} ready, ${legend.decisions.blocked} blocked) · ${legend.decisions.resolved} resolved`,
 		});
 		if (callbacks.onOpenTab) {
 			const openDecBtn = decBar.createEl('button', {
 				cls: 'ff-pg-action-btn',
-				text: 'Dziennik',
+				text: 'Journal',
 				attr: { type: 'button' },
 			});
 			openDecBtn.addEventListener('click', () => callbacks.onOpenTab!('decisions'));
-		}
-	}
-
-	const legacyBeatsCount = state.data.beats.filter(b => (b.legacyCellKeys?.length ?? 0) > 0).length;
-	if (legacyBeatsCount > 0) {
-		const legacyAlert = wrap.createDiv('ff-pg-detected-banner');
-		legacyAlert.createSpan({
-			cls: 'ff-pg-detected-banner-text',
-			text: `${legacyBeatsCount} beatów nadal przechowuje komórki we frontmatterze.`,
-		});
-		if (callbacks.onFixStructure) {
-			const fixBtn = legacyAlert.createEl('button', {
-				cls: 'ff-pg-action-btn',
-				text: 'Napraw strukturę…',
-				attr: { type: 'button' },
-			});
-			fixBtn.addEventListener('click', () => callbacks.onFixStructure!());
 		}
 	}
 
@@ -142,19 +125,19 @@ export function renderPlotGridOverview(
 			: '';
 		alert.createSpan({
 			cls: 'ff-pg-detected-banner-text',
-			text: `Wykryto ${state.detectedBeatFields.length} niezmapowanych pól w beatach: ${preview}${rest}.`,
+			text: `Found ${plural(state.detectedBeatFields.length, 'unmapped field')} in beats: ${preview}${rest}.`,
 		});
 		if (callbacks.onMapFields) {
 			const mapBtn = alert.createEl('button', {
 				cls: 'ff-pg-action-btn',
-				text: 'Mapuj pola…',
+				text: 'Map fields…',
 				attr: { type: 'button' },
 			});
 			mapBtn.addEventListener('click', () => callbacks.onMapFields!());
 		}
 	}
 
-	// Kolejka robocza [?] Do wymyślenia
+	// Open questions queue [?]
 	const allQuestions = collectOpenQuestions({
 		arcs: state.data.arcs,
 		beats: state.data.beats,
@@ -166,7 +149,7 @@ export function renderPlotGridOverview(
 		const qSection = wrap.createDiv('ff-pg-questions-section');
 		qSection.createDiv({
 			cls: 'ff-pg-drawer-section-title',
-			text: `DO WYMYŚLENIA (? / [?]) (${allQuestions.length})`,
+			text: `TO BE INVENTED (? / [?]) (${allQuestions.length})`,
 		});
 		const qFilters = qSection.createDiv('ff-pg-arc-defs-filters');
 		for (const kind of ['all', 'beat', 'arc', 'character', 'secret', 'decision'] as const) {
@@ -195,7 +178,7 @@ export function renderPlotGridOverview(
 			qHead.createSpan({ cls: 'ff-pg-q-badge', text: QUESTION_KIND_LABELS[item.kind] });
 			qHead.createSpan({ cls: 'ff-pg-question-title', text: item.title });
 			if (item.blocked) {
-				qHead.createSpan({ cls: 'ff-pg-decision-blocked', text: 'zablok.' });
+				qHead.createSpan({ cls: 'ff-pg-decision-blocked', text: 'blocked' });
 			}
 			const preview = item.detail.length > 140 ? `${item.detail.slice(0, 137)}…` : item.detail;
 			qRow.createDiv({
@@ -214,7 +197,7 @@ export function renderPlotGridOverview(
 		if (visibleQuestions.length > 25) {
 			qList.createDiv({
 				cls: 'ff-pg-arc-defs-hint',
-				text: `Wyświetlono 25 z ${visibleQuestions.length} pozycji. Zawęź filtr powyżej.`,
+				text: `Showing 25 of ${visibleQuestions.length} items. Narrow the filter above.`,
 			});
 		}
 	}
@@ -224,7 +207,7 @@ export function renderPlotGridOverview(
 	const infos = validation.issues.length - warns;
 	wrap.createDiv({
 		cls: 'ff-pg-overview-summary',
-		text: `Walidacja: ${warns} ostrzeżeń · ${infos} informacji · ${validation.ok.length} reguł bez zarzutu`,
+		text: `Validation: ${plural(warns, 'warning')} · ${infos} info · ${plural(validation.ok.length, 'rule')} passing`,
 	});
 
 	const list = wrap.createDiv('ff-pg-validations-list');
@@ -240,7 +223,7 @@ export function renderPlotGridOverview(
 			cls: `ff-pg-val-pill is-${issue.severity}`,
 			text: issue.severity === 'warn' ? 'WARN' : 'INFO',
 		});
-		appendIssueActions(right, app, issue.source, callbacks, issue.action);
+		appendIssueActions(right, app, issue.source, callbacks);
 	}
 
 	for (const ok of validation.ok) {
@@ -258,23 +241,18 @@ function appendIssueActions(
 	app: App,
 	source: string,
 	callbacks: PlotGridOverviewCallbacks,
-	action?: ValidationIssue['action'],
 ): void {
 	const file = app.vault.getAbstractFileByPath(source);
 	if (!(file instanceof TFile)) return;
 
 	const actions = row.createDiv('ff-pg-val-actions');
-	if (action === 'normalize-frontmatter' && callbacks.onNormalizeFrontmatterKeys) {
-		actions.createEl('button', { text: 'Ujednolić klucze' })
-			.addEventListener('click', () => callbacks.onNormalizeFrontmatterKeys!(source));
-	}
-	actions.createEl('button', { text: 'Otwórz plik' })
+	actions.createEl('button', { text: 'Open file' })
 		.addEventListener('click', () => callbacks.onOpenSource?.(source));
 
 	const fm = app.metadataCache.getFileCache(file)?.frontmatter;
 	const cls = fm ? frontmatterValue(fm, ['Class']) : undefined;
 	if (typeof cls === 'string' && cls.toLowerCase().trim() === 'beat') {
-		actions.createEl('button', { text: 'Pokaż w siatce' })
+		actions.createEl('button', { text: 'Show in grid' })
 			.addEventListener('click', () => callbacks.onShowBeat?.(source));
 	}
 }

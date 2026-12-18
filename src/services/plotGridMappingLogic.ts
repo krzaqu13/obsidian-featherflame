@@ -15,7 +15,7 @@ import type { SecretEventKind } from '../models/Secret';
 
 const MAPPING_TYPES: PlotGridMappingType[] = ['cell', 'secret', 'attribute', 'ignore'];
 const COLUMN_TYPES: PlotGridColumnType[] = ['arc', 'subplot', 'mechanic'];
-const CELL_PREFIXES = ['arc_', 'subplot_', 'mechanic_', 'kom_'];
+const CELL_PREFIXES = ['arc_', 'subplot_', 'mechanic_'];
 
 function asString(value: unknown): string {
 	if (typeof value === 'string') return value.trim();
@@ -32,9 +32,7 @@ function normalizeAscii(value: string): string {
 }
 
 /**
- * Parsuje listę mapowań z frontmattera książki (`plotgrid_field_map`).
- * Akceptuje kilka wariantów nazw kluczy, żeby ręczne wpisy użytkownika
- * nie musiały być idealnie zgodne z generowanym formatem.
+ * Parses the mapping list from the book frontmatter (`plotgrid_field_map`).
  */
 export function parseFieldMappings(value: unknown): PlotGridFieldMapping[] {
 	if (!Array.isArray(value)) return [];
@@ -42,49 +40,44 @@ export function parseFieldMappings(value: unknown): PlotGridFieldMapping[] {
 	for (const item of value) {
 		if (!item || typeof item !== 'object') continue;
 		const rec = item as Record<string, unknown>;
-		const pole = asString(rec['pole'] ?? rec['source'] ?? rec['field'] ?? rec['klucz']);
-		const rawType = asString(rec['typ'] ?? rec['type'] ?? 'cell').toLowerCase();
-		const typ = MAPPING_TYPES.find(t =>
-			t === rawType
-			|| (t === 'cell' && (rawType === 'komórka' || rawType === 'komorka'))
-			|| (t === 'attribute' && rawType === 'atrybut'))
-			?? 'cell';
+		const source = asString(rec['source'] ?? rec['field']);
+		const rawType = asString(rec['type'] ?? 'cell').toLowerCase();
+		const type = MAPPING_TYPES.find(t => t === rawType) ?? 'cell';
 
-		const celRaw = asString(rec['cel'] ?? rec['target'] ?? rec['cell']);
-		const cel = celRaw || (typ === 'attribute' || typ === 'ignore' ? pole : '');
-		if (!pole || !cel) continue;
+		const targetRaw = asString(rec['target'] ?? rec['cell']);
+		const target = targetRaw || (type === 'attribute' || type === 'ignore' ? source : '');
+		if (!source || !target) continue;
 
-		const rawColumn = asString(rec['kolumna'] ?? rec['column'] ?? rec['column_type']).toLowerCase();
-		const kolumna = COLUMN_TYPES.find(t => t === rawColumn);
+		const rawColumnType = asString(rec['column_type'] ?? rec['columnType'] ?? rec['column']).toLowerCase();
+		const columnType = COLUMN_TYPES.find(t => t === rawColumnType);
 
-		// W arkuszu `o` = odsłona częściowa, a `O` = pełna — wielkość litery ma znaczenie.
-		const rawEvent = asString(rec['zdarzenie'] ?? rec['event'] ?? rec['kind']);
+		const rawEvent = asString(rec['event'] ?? rec['kind']).toLowerCase();
 		const eventAliases: Record<string, SecretEventKind> = {
-			z: 'zasiew', seed: 'zasiew', zasiew: 'zasiew',
-			o: 'czesciowo', czesciowo: 'czesciowo', 'częściowo': 'czesciowo', partial: 'czesciowo',
-			O: 'pelne', pelne: 'pelne', 'pełna': 'pelne', reveal: 'pelne',
-			p: 'podwazenie', podwazenie: 'podwazenie', 'podważenie': 'podwazenie', undermine: 'podwazenie',
+			seed: 'seed',
+			partial: 'partial',
+			reveal: 'reveal',
+			undermine: 'undermine',
 		};
-		const zdarzenie = eventAliases[rawEvent] ?? eventAliases[rawEvent.toLowerCase()];
+		const event = eventAliases[rawEvent];
 
-		const rawTextMode = asString(rec['trybTekstu'] ?? rec['tryb_tekstu'] ?? rec['textMode']).toLowerCase();
-		const trybTekstu: PlotGridTextMode | undefined =
-			rawTextMode === 'block' || rawTextMode === 'blok' ? 'block'
-				: rawTextMode === 'lines' || rawTextMode === 'linie' ? 'lines'
+		const rawTextMode = asString(rec['text_mode'] ?? rec['textMode']).toLowerCase();
+		const textMode: PlotGridTextMode | undefined =
+			rawTextMode === 'block' ? 'block'
+				: rawTextMode === 'lines' ? 'lines'
 					: undefined;
 
-		const showRaw = rec['pokazWTabeli'] ?? rec['pokaz_w_tabeli'] ?? rec['showInTable'];
-		const pokazWTabeli = typeof showRaw === 'boolean' ? showRaw : undefined;
+		const showRaw = rec['show_in_table'] ?? rec['showInTable'];
+		const showInTable = typeof showRaw === 'boolean' ? showRaw : undefined;
 
-		const mapping: PlotGridFieldMapping = { pole, typ, cel };
-		const podkolumna = asString(rec['podkolumna'] ?? rec['subcolumn'] ?? rec['sub']);
-		if (podkolumna) mapping.podkolumna = podkolumna;
-		if (kolumna) mapping.kolumna = kolumna;
-		if (zdarzenie) mapping.zdarzenie = zdarzenie;
-		const etykieta = asString(rec['etykieta'] ?? rec['label']);
-		if (etykieta) mapping.etykieta = etykieta;
-		if (trybTekstu) mapping.trybTekstu = trybTekstu;
-		if (pokazWTabeli !== undefined) mapping.pokazWTabeli = pokazWTabeli;
+		const mapping: PlotGridFieldMapping = { source, type, target };
+		const subcolumn = asString(rec['subcolumn'] ?? rec['sub']);
+		if (subcolumn) mapping.subcolumn = subcolumn;
+		if (columnType) mapping.columnType = columnType;
+		if (event) mapping.event = event;
+		const label = asString(rec['label']);
+		if (label) mapping.label = label;
+		if (textMode) mapping.textMode = textMode;
+		if (showInTable !== undefined) mapping.showInTable = showInTable;
 		result.push(mapping);
 	}
 	return result;
@@ -94,33 +87,35 @@ export function parseFieldMappings(value: unknown): PlotGridFieldMapping[] {
 export function fieldMappingsToFrontmatter(mappings: PlotGridFieldMapping[]): Record<string, unknown>[] {
 	return mappings.map(mapping => {
 		const out: Record<string, unknown> = {
-			pole: mapping.pole,
-			typ: mapping.typ,
-			cel: mapping.cel,
+			source: mapping.source,
+			type: mapping.type,
+			target: mapping.target,
 		};
-		if (mapping.podkolumna) out['podkolumna'] = mapping.podkolumna;
-		if (mapping.kolumna) out['kolumna'] = mapping.kolumna;
-		if (mapping.zdarzenie) out['zdarzenie'] = mapping.zdarzenie;
-		if (mapping.etykieta) out['etykieta'] = mapping.etykieta;
-		if (mapping.trybTekstu) out['trybTekstu'] = mapping.trybTekstu;
-		if (mapping.pokazWTabeli !== undefined) out['pokazWTabeli'] = mapping.pokazWTabeli;
+		if (mapping.subcolumn) out['subcolumn'] = mapping.subcolumn;
+		if (mapping.columnType) out['column_type'] = mapping.columnType;
+		if (mapping.event) out['event'] = mapping.event;
+		if (mapping.label) out['label'] = mapping.label;
+		if (mapping.textMode) out['text_mode'] = mapping.textMode;
+		if (mapping.showInTable !== undefined) out['show_in_table'] = mapping.showInTable;
 		return out;
 	});
 }
 
 /** Pełny klucz komórki wynikający z mapowania (z prefiksem i podkolumną). */
 export function mappingCellKey(mapping: PlotGridFieldMapping): string {
-	let key = mapping.cel.trim();
+	let key = mapping.target.trim();
 	const lower = key.toLowerCase();
 	if (!CELL_PREFIXES.some(prefix => lower.startsWith(prefix))) {
-		key = `${mapping.kolumna ?? 'mechanic'}_${key}`;
+		key = `${mapping.columnType ?? 'mechanic'}_${key}`;
 	}
-	if (mapping.podkolumna) {
-		const sub = mapping.podkolumna.trim();
+	if (mapping.subcolumn) {
+		const sub = mapping.subcolumn.trim();
 		if (sub && !key.toLowerCase().endsWith(`_${sub.toLowerCase()}`)) key = `${key}_${sub}`;
 	}
 	return key;
 }
+
+
 
 /** Wartość pola jako lista wpisów komórki: tablica, wiele linii albo pojedynczy blok tekstu. */
 export function toEntryValues(raw: unknown, mode: PlotGridTextMode = 'lines'): string[] {
@@ -164,14 +159,13 @@ export function detectBeatFields(
 		for (const key of Object.keys(fm)) {
 			const lower = key.toLowerCase();
 			if (BEAT_STRUCTURAL_KEYS.has(lower) || mapped.has(lower)) continue;
-			if (lower.endsWith('_stan') || lower.startsWith('arc_')
+			if (lower.startsWith('arc_')
 				|| lower.startsWith('subplot_') || lower.startsWith('mechanic_')
-				|| lower.startsWith('kom_') || lower.startsWith('secret_')
-				|| lower.startsWith('sekret_')) continue;
+				|| lower.startsWith('secret_')) continue;
 			found.add(key);
 		}
 	}
-	return [...found].sort((a, b) => a.localeCompare(b, 'pl'));
+	return [...found].sort((a, b) => a.localeCompare(b));
 }
 
 export interface SuggestColumnTarget {
@@ -180,21 +174,7 @@ export interface SuggestColumnTarget {
 	kind: PlotGridColumnType;
 }
 
-const KNOWN_LABELS: Record<string, string> = {
-	beatnr: 'Nr beatu',
-	fazalokacja: 'Faza / lokacja',
-	etaptestuklamstwa: 'Etap testu Kłamstwa',
-	izolacja: 'Izolacja',
-	pewnewydarzenia: 'Pewne wydarzenia',
-	dowymyslenia: 'Do wymyślenia [?]',
-	wielkimistrzgrupA: 'Wielki Mistrz i grupa',
-	odslonaorganizacji: 'Odsłona organizacji',
-};
-
 function humanizeFieldName(field: string): string {
-	const norm = normalizeAscii(field);
-	if (norm === 'wielkimistrzgrupA'.toLowerCase()) return 'Wielki Mistrz i grupa';
-	if (KNOWN_LABELS[norm]) return KNOWN_LABELS[norm];
 	return field
 		.replace(/([a-z])([A-Z])/g, '$1 $2')
 		.replace(/[_-]+/g, ' ')
@@ -208,77 +188,64 @@ function toSlug(field: string): string {
 		.replace(/([a-z])([A-Z])/g, '$1-$2')
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-|-$/g, '') || 'pole';
+		.replace(/^-|-$/g, '') || 'field';
 }
 
 /**
- * Heurystyka proponująca mapowania dla niewykorzystanych pól plików Beat
- * (np. `WplywLukMerharina` → `arc_merharin`, `FazaLokacja` → `attribute`).
+ * Heuristic suggesting mappings for unused Beat frontmatter fields.
  */
 export function suggestBeatMappings(
 	detectedFields: string[],
 	columns: SuggestColumnTarget[],
 	existingMappings: PlotGridFieldMapping[] = [],
 ): PlotGridFieldMapping[] {
-	const mapped = new Set(existingMappings.map(m => m.pole.toLowerCase()));
+	const mapped = new Set(existingMappings.map(m => m.source.toLowerCase()));
 	const suggestions: PlotGridFieldMapping[] = [];
 
-	for (const pole of detectedFields) {
-		if (!pole || mapped.has(pole.toLowerCase())) continue;
-		const norm = normalizeAscii(pole);
+	for (const field of detectedFields) {
+		if (!field || mapped.has(field.toLowerCase())) continue;
+		const norm = normalizeAscii(field);
 
-		// 1. Wpływ na łuk postaci (np. WplywLukMerharina → arc_merharin)
+		// 1. Arc influence field (e.g. MerharinArcImpact → arc_merharin)
 		const arcCol = columns.find(col => {
 			if (col.kind !== 'arc') return false;
 			const colNorm = normalizeAscii(col.id);
 			const labelNorm = normalizeAscii(col.label);
-			return (norm.includes('luk') || norm.includes('arc'))
-				&& (norm.includes(colNorm) || labelNorm.includes(colNorm) && norm.endsWith(colNorm));
+			return norm.includes('arc')
+				&& (norm.includes(colNorm) || (labelNorm.includes(colNorm) && norm.endsWith(colNorm)));
 		});
 		if (arcCol) {
 			suggestions.push({
-				pole,
-				typ: 'cell',
-				cel: `arc_${arcCol.id}`,
-				trybTekstu: 'block',
-				etykieta: humanizeFieldName(pole),
+				source: field,
+				type: 'cell',
+				target: `arc_${arcCol.id}`,
+				textMode: 'block',
+				label: humanizeFieldName(field),
 			});
 			continue;
 		}
 
-		// 2. Kolumna już istniejąca o dopasowanej nazwie/id
+		// 2. Existing column with matching name/id
 		const directCol = columns.find(col =>
 			normalizeAscii(col.id) === norm || normalizeAscii(col.label) === norm);
 		if (directCol) {
 			suggestions.push({
-				pole,
-				typ: 'cell',
-				cel: `${directCol.kind}_${directCol.id}`,
-				trybTekstu: 'block',
-				etykieta: humanizeFieldName(pole),
+				source: field,
+				type: 'cell',
+				target: `${directCol.kind}_${directCol.id}`,
+				textMode: 'block',
+				label: humanizeFieldName(field),
 			});
 			continue;
 		}
 
-		// 3. Pola narracyjne osi beatów, które najlepiej działają jako kolumny w macierzy
-		if (norm === 'wielkimistrzgrupa' || norm === 'odslonaorganizacji' || norm === 'etaptestuklamstwa') {
-			suggestions.push({
-				pole,
-				typ: 'cell',
-				cel: `mechanic_${toSlug(pole)}`,
-				trybTekstu: 'block',
-				etykieta: humanizeFieldName(pole),
-			});
-			continue;
-		}
-
-		// 4. Metadane wiersza beatu (FazaLokacja, Izolacja, PewneWydarzenia, DoWymyslenia, BeatNr…)
+		// 3. Beat row metadata attribute
 		suggestions.push({
-			pole,
-			typ: 'attribute',
-			cel: pole,
-			etykieta: humanizeFieldName(pole),
-			pokazWTabeli: norm !== 'pewnewydarzenia' && norm !== 'beatnr',
+			source: field,
+			type: 'attribute',
+			target: field,
+			label: humanizeFieldName(field),
+			showInTable: norm !== 'beatnumber' && norm !== 'beatno',
 		});
 	}
 

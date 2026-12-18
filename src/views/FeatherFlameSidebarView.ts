@@ -14,6 +14,7 @@ import { renderProjectSelector } from './ProjectSelector';
 import { FeatherFlameMainView } from './FeatherFlameMainView';
 import { PlotGridReader, cellValue, visibleColumnSubcolumns } from '../services/PlotGridReader';
 import { BOOK_ROLES } from '../models/BookConfig';
+import { plural } from '../i18n';
 import type { Beat } from '../models/Beat';
 import type { Arc } from '../models/Arc';
 import type { Subplot } from '../models/Subplot';
@@ -123,7 +124,7 @@ export class FeatherFlameSidebarView extends ItemView {
 		this.navEl = header.createDiv('feather-flame-browser-nav');
 		this.backBtn = this.navEl.createEl('button', {
 			cls: 'feather-flame-browser-back is-hidden',
-			attr: { type: 'button', 'aria-label': 'Wstecz', 'data-tooltip-position': 'top' },
+			attr: { type: 'button', 'aria-label': 'Back', 'data-tooltip-position': 'top' },
 		});
 		setIcon(this.backBtn.createSpan({ cls: 'feather-flame-browser-back-chevron' }), 'chevron-left');
 		this.backBtn.addEventListener('click', () => this.goBack());
@@ -249,7 +250,7 @@ export class FeatherFlameSidebarView extends ItemView {
 		}
 
 		const labels: string[] = [
-			baseRelPath ? `Pliki: ${baseRelPath.split('/').pop() ?? baseRelPath}` : 'Pliki',
+			baseRelPath ? `Files: ${baseRelPath.split('/').pop() ?? baseRelPath}` : 'Files',
 			...this.currentFolderPath.split('/').filter(Boolean),
 		];
 
@@ -273,7 +274,7 @@ export class FeatherFlameSidebarView extends ItemView {
 			this.listEl.empty();
 			this.listEl.createDiv({
 				cls: 'feather-flame-browser-empty',
-				text: 'Wybierz aktywną książkę w selektorze projektów, aby przeglądać pliki.',
+				text: 'Select an active book in the book selector to browse files.',
 			});
 			return;
 		}
@@ -301,18 +302,18 @@ export class FeatherFlameSidebarView extends ItemView {
 		const folders = this.app.vault.getAllLoadedFiles()
 			.filter((item): item is TFolder =>
 				item instanceof TFolder && normalizePath(item.parent?.path ?? '') === currentNorm)
-			.sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+			.sort((a, b) => a.name.localeCompare(b.name));
 
 		const files = this.app.vault.getMarkdownFiles()
 			.filter(file => normalizePath(file.parent?.path ?? '') === currentNorm)
-			.sort((a, b) => a.basename.localeCompare(b.basename, 'pl'));
+			.sort((a, b) => a.basename.localeCompare(b.basename));
 
 		if (folders.length === 0 && files.length === 0) {
 			this.listEl.createDiv({
 				cls: 'feather-flame-browser-empty',
 				text: this.currentFolderPath
-					? `Folder "${this.currentFolderPath}" jest pusty.`
-					: 'Brak plików i folderów w tej książce.',
+					? `Folder "${this.currentFolderPath}" is empty.`
+					: 'No files or folders in this book.',
 			});
 			return;
 		}
@@ -411,8 +412,8 @@ export class FeatherFlameSidebarView extends ItemView {
 			}
 
 			target.set(column.filePath, {
-				title: column.nazwa,
-				color: column.kolor,
+				title: column.name,
+				color: column.color,
 				owner: 'owner' in column ? column.owner : undefined,
 				subcolumns: visible.length,
 				definitions: 'definitions' in column
@@ -427,15 +428,14 @@ export class FeatherFlameSidebarView extends ItemView {
 
 	private getGenericCardData(file: TFile): FileCardData {
 		const fm = (this.app.metadataCache.getFileCache(file)?.frontmatter ?? {}) as Record<string, unknown>;
-		const rawTitle = asText(fm['nazwa']) ?? asText(fm['name'])
-			?? asText(fm['title']) ?? asText(fm['Title']) ?? file.basename;
+		const title = asText(fm['name']) ?? asText(fm['title']) ?? asText(fm['Title']) ?? file.basename;
 		const owner = asText(fm['owner']) ?? asText(fm['Owner']);
-		const definitions = fm['definicje'];
+		const definitions = fm['definitions'];
 		return {
-			title: rawTitle.replace(/^w[aą]tek\s*-\s*/i, ''),
-			color: asText(fm['kolor']) ?? asText(fm['color']) ?? '#c9a24a',
+			title,
+			color: asText(fm['color']) ?? '#c9a24a',
 			owner: owner ? linkAlias(owner) : undefined,
-			subcolumns: asList(fm['podkolumny']).length || asList(fm['subcolumns']).length,
+			subcolumns: asList(fm['subcolumns']).length,
 			definitions: definitions && typeof definitions === 'object' && !Array.isArray(definitions)
 				? Object.keys(definitions as Record<string, unknown>).length
 				: 0,
@@ -480,8 +480,8 @@ export class FeatherFlameSidebarView extends ItemView {
 
 		const info = [
 			data.owner ? `owner: ${data.owner}` : null,
-			data.subcolumns > 0 ? `podkolumny: ${data.subcolumns}` : 'bez podkolumn',
-			data.definitions > 0 ? `definicje: ${data.definitions}` : null,
+			data.subcolumns > 0 ? `subcolumns: ${data.subcolumns}` : 'no subcolumns',
+			data.definitions > 0 ? `definitions: ${data.definitions}` : null,
 		].filter(Boolean);
 		if (info.length > 0) {
 			card.createDiv({ cls: 'feather-flame-file-card-subinfo', text: info.join(' · ') });
@@ -489,7 +489,7 @@ export class FeatherFlameSidebarView extends ItemView {
 		if (data.total > 0) {
 			card.createDiv({
 				cls: 'feather-flame-file-card-progress',
-				text: `${data.filled} z ${data.total} komórek wypełnionych`,
+				text: `${data.filled} of ${plural(data.total, 'cell')} filled in`,
 			});
 		}
 
@@ -529,26 +529,26 @@ export class FeatherFlameSidebarView extends ItemView {
 	private showFileMenu(event: MouseEvent, file: TFile, data: FileCardData): void {
 		const menu = new Menu();
 		menu.addItem(item => item
-			.setTitle('Otwórz plik')
+			.setTitle('Open file')
 			.setIcon('file-text')
 			.onClick(() => this.openFile(file, true)));
 		menu.addItem(item => item
-			.setTitle('Otwórz w podziale')
+			.setTitle('Open in split')
 			.setIcon('columns-2')
 			.onClick(() => void this.app.workspace.openLinkText(file.path, '', 'split')));
 		menu.addItem(item => item
-			.setTitle('Otwórz w nowym oknie')
+			.setTitle('Open in new window')
 			.setIcon('window')
 			.onClick(() => void this.app.workspace.openLinkText(file.path, '', 'window')));
 		menu.addSeparator();
 		if (data.columnType) {
 			menu.addItem(item => item
-				.setTitle('Wybierz w PlotGridzie')
+				.setTitle('Select in PlotGrid')
 				.setIcon('layout-grid')
 				.onClick(() => this.selectColumnInPlotGrid(file)));
 		}
 		menu.addItem(item => item
-			.setTitle('Kopiuj ścieżkę pliku')
+			.setTitle('Copy file path')
 			.setIcon('link')
 			.onClick(() => void navigator.clipboard.writeText(file.path)));
 		menu.showAtMouseEvent(event);

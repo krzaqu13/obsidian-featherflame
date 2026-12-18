@@ -63,11 +63,11 @@ export interface ImportBookOptions {
 }
 
 export const EXPECTED_CLASS_ATTRIBUTES: Record<string, string[]> = {
-	Arc: ['Nazwa', 'Owner', 'Kolor', 'ColumnOrder', 'Stan'],
-	Subplot: ['Nazwa', 'Kolor', 'ColumnOrder', 'Stan'],
-	Beat: ['Act', 'Order', 'Nazwa', 'Opis', 'Stan'],
-	Mechanic: ['Nazwa', 'Kolor', 'ColumnOrder'],
-	Secret: ['Tytul', 'Prawda', 'KtoWie', 'TargetBeat'],
+	Arc: ['name', 'owner', 'color', 'column_order', 'status'],
+	Subplot: ['name', 'color', 'column_order', 'status'],
+	Beat: ['Act', 'Order', 'title', 'Purpose', 'Status'],
+	Mechanic: ['name', 'color', 'column_order'],
+	Secret: ['title', 'truth', 'known_by', 'reveal_target'],
 	Scene: ['Title', 'Chapter', 'Act', 'Status'],
 };
 
@@ -96,7 +96,7 @@ export class BookService {
 		for (const model of savedModels) {
 			list.push({
 				id: model.id,
-				name: `${model.name} (Własny)`,
+				name: `${model.name} (Custom)`,
 				beats: model.beats || [],
 			});
 		}
@@ -105,11 +105,10 @@ export class BookService {
 	}
 
 	/**
-	 * Zapisuje model beatów globalnie do ustawień wtyczki, dzięki czemu staje się
-	 * dostępny we wszystkich książkach w FeatherFlame.
+	 * Saves a beat model globally in plugin settings so it is available across all books.
 	 */
 	async saveGlobalBeatModel(name: string, beats: BeatDefinition[]): Promise<SavedBeatModel> {
-		const trimmedName = name.trim() || 'Własny model Beatów';
+		const trimmedName = name.trim() || 'Custom beat model';
 		const id = 'custom_model_' + Date.now();
 		const newModel: SavedBeatModel = {
 			id,
@@ -162,10 +161,10 @@ export class BookService {
 				detectedModel = String(fm[modelKey]).trim();
 			}
 
-			const title = String(fm['Nazwa'] ?? fm['nazwa'] ?? fm['Name'] ?? fm['name'] ?? fm['Title'] ?? file.basename.replace(/^\d+[.\s_-]*/, '')).trim();
-			const act = Number(fm['Act'] ?? fm['act'] ?? fm['Akt'] ?? 1) || 1;
+			const title = String(fm['title'] ?? fm['Title'] ?? fm['name'] ?? fm['Name'] ?? file.basename.replace(/^\d+[.\s_-]*/, '')).trim();
+			const act = Number(fm['Act'] ?? fm['act'] ?? 1) || 1;
 			const order = Number(fm['Order'] ?? fm['order'] ?? 1) || 1;
-			const purpose = String(fm['Opis'] ?? fm['opis'] ?? fm['Purpose'] ?? fm['purpose'] ?? '').trim();
+			const purpose = String(fm['Purpose'] ?? fm['purpose'] ?? '').trim();
 
 			parsedBeats.push({
 				beat: { name: title, act, purpose },
@@ -214,57 +213,57 @@ export class BookService {
 	}
 
 	/**
-	 * Tworzy nową książkę: strukturę folderów i szablony. Plik konfiguracji
-	 * i aktywacja należą do `BookConfigService` (kreator w ustawieniach).
+	 * Creates a new book: folder structure and sample templates. The config file
+	 * and activation are handled by `BookConfigService`.
 	 */
 	async createBook(options: CreateBookOptions): Promise<CreatedBook> {
 		const rawTitle = options.title.trim();
 		const safeTitle = rawTitle.replace(/[\\/:*?"<>|]/g, '-').trim();
 		if (!safeTitle) {
-			throw new Error('Nazwa książki jest nieprawidłowa.');
+			throw new Error('The book name is not valid.');
 		}
 
 		const baseDir = options.parentFolder ? normalizePath(options.parentFolder.replace(/\\/g, '/').trim()) : '';
 		const bookRootPath = baseDir ? `${baseDir}/${safeTitle}` : safeTitle;
 
 		await this.ensureFolder(bookRootPath);
-		const subFolders = ['Arcs', 'Beats', 'Scenes', 'Subplots', 'Mechanics', 'Secrets'];
+		const subFolders = ['Arcs', 'Beats', 'Scenes', 'Subplots', 'Mechanics', 'Secrets', 'Characters', 'Decisions'];
 		for (const sub of subFolders) {
 			await this.ensureFolder(`${bookRootPath}/${sub}`);
 		}
 
 		if (options.includeArcs) {
 			await this.createFileIfNotExists(
-				`${bookRootPath}/Arcs/Arc - Protagonista.md`,
-				`---\nClass: Arc\nnazwa: Wewnętrzna przemiana\nowner: Główny Bohater\nkolor: "#6366f1"\ncolumn_order: 1\nstan: zatw\npodkolumny:\n  - cel | Cel\n---\n\n## Definicje\n### Cel\nOsiągnięcie celu protagonisty.\n`,
+				`${bookRootPath}/Arcs/Arc - Protagonist.md`,
+				`---\nClass: Arc\nname: Inner change\nowner: Protagonist\ncolor: "#6366f1"\ncolumn_order: 1\nstatus: approved\nsubcolumns:\n  - goal | Goal\n---\n\n## Definitions\n### Goal\nThe protagonist reaches their goal.\n`,
 			);
 		}
 
 		if (options.includeSubplots) {
 			await this.createFileIfNotExists(
-				`${bookRootPath}/Subplots/Subplot - Główny.md`,
-				`---\nClass: Subplot\nnazwa: Wątek poboczny\nkolor: "#ec4899"\ncolumn_order: 2\nstan: prop\n---\n`,
+				`${bookRootPath}/Subplots/Subplot - Main.md`,
+				`---\nClass: Subplot\nname: Side plot\ncolor: "#ec4899"\ncolumn_order: 2\nstatus: proposed\n---\n`,
 			);
 		}
 
 		if (options.includeMechanics) {
 			await this.createFileIfNotExists(
-				`${bookRootPath}/Mechanics/Mechanika - Tempo.md`,
-				`---\nClass: Mechanic\nnazwa: Poziom napięcia\nkolor: "#f59e0b"\ncolumn_order: 3\n---\n`,
+				`${bookRootPath}/Mechanics/Mechanic - Pacing.md`,
+				`---\nClass: Mechanic\nname: Tension level\ncolor: "#f59e0b"\ncolumn_order: 3\n---\n`,
 			);
 		}
 
 		if (options.includeSecrets) {
 			await this.createFileIfNotExists(
-				`${bookRootPath}/Secrets/S1 - Tajemnica.md`,
-				`---\nClass: Secret\ntytul: Ukryta prawda\nprawda: Kluczowa tajemnica fabuły.\nkto_wie:\n  - Główny Bohater\nreveal_target: Midpoint\n---\n`,
+				`${bookRootPath}/Secrets/S1 - Secret.md`,
+				`---\nClass: Secret\ntitle: Hidden truth\ntruth: The key secret of the story.\nknown_by:\n  - Protagonist\nreveal_target: Midpoint\n---\n`,
 			);
 		}
 
 		if (options.includeScenes) {
 			await this.createFileIfNotExists(
-				`${bookRootPath}/Scenes/Scena 01 - Początek.md`,
-				`---\nClass: Scene\nTitle: Początek podróży\nAct: 1\nChapter: 1\n---\n\nTu zaczyna się Twoja historia...\n`,
+				`${bookRootPath}/Scenes/Scene 01 - Opening.md`,
+				`---\nClass: Scene\nTitle: The journey begins\nAct: 1\nChapter: 1\n---\n\nYour story starts here…\n`,
 			);
 		}
 
@@ -300,15 +299,7 @@ export class BookService {
 		}
 
 		const actualRootPath = targetFile.path;
-		const subFolderNames = ['Arcs', 'Beats', 'Scenes', 'Subplots', 'Mechanics', 'Secrets'];
-		const altFolderMap: Record<string, string[]> = {
-			Arcs: ['arcs', 'arcy', 'watki postaci', 'wątki postaci'],
-			Beats: ['beats', 'beaty', 'rytm'],
-			Scenes: ['scenes', 'sceny', 'rozdzialy', 'rozdziały'],
-			Subplots: ['subplots', 'subploty', 'watki', 'wątki'],
-			Mechanics: ['mechanics', 'mechaniki'],
-			Secrets: ['secrets', 'sekrety', 'tajemnice'],
-		};
+		const subFolderNames = ['Arcs', 'Beats', 'Scenes', 'Subplots', 'Mechanics', 'Secrets', 'Characters', 'Decisions'];
 
 		const directSubfolders = targetFile.children.filter((c): c is TFolder => c instanceof TFolder);
 		const folderStatuses: FolderStatus[] = [];
@@ -322,15 +313,10 @@ export class BookService {
 		let detectedBeatModel: string | undefined;
 		const detectedBeatsList: { beat: BeatDefinition; order: number }[] = [];
 
-		// 1. Sprawdzanie podfolderów
+		// 1. Check subfolders
 		for (const stdName of subFolderNames) {
 			const expectedPath = `${actualRootPath}/${stdName}`;
-			const alts = [stdName.toLowerCase(), ...(altFolderMap[stdName] || [])];
-
-			const matchedChild = directSubfolders.find(child => {
-				const lowerName = child.name.toLowerCase().trim();
-				return alts.includes(lowerName);
-			});
+			const matchedChild = directSubfolders.find(child => child.name.toLowerCase().trim() === stdName.toLowerCase());
 
 			let filesCount = 0;
 			if (matchedChild) {
@@ -346,7 +332,7 @@ export class BookService {
 			});
 		}
 
-		// 2. Skanowanie atrybutu 'Beat Model' oraz plików beatów
+		// 2. Scan 'Beat Model' attribute and beat files
 		for (const file of allMarkdownFiles) {
 			const cache = this.app.metadataCache.getFileCache(file);
 			const fm = cache?.frontmatter;
@@ -365,13 +351,13 @@ export class BookService {
 			}
 
 			const classVal = String(fm['Class'] ?? fm['class'] ?? '').toLowerCase().trim();
-			const isBeatFile = classVal === 'beat' || file.path.toLowerCase().includes('/beats/') || file.path.toLowerCase().includes('/beaty/');
+			const isBeatFile = classVal === 'beat' || file.path.toLowerCase().includes('/beats/');
 
 			if (isBeatFile) {
-				const title = String(fm['Nazwa'] ?? fm['nazwa'] ?? fm['Name'] ?? fm['name'] ?? fm['Title'] ?? file.basename.replace(/^\d+[.\s_-]*/, '')).trim();
-				const act = Number(fm['Act'] ?? fm['act'] ?? fm['Akt'] ?? 1) || 1;
+				const title = String(fm['title'] ?? fm['Title'] ?? fm['name'] ?? fm['Name'] ?? file.basename.replace(/^\d+[.\s_-]*/, '')).trim();
+				const act = Number(fm['Act'] ?? fm['act'] ?? 1) || 1;
 				const order = Number(fm['Order'] ?? fm['order'] ?? 1) || 1;
-				const purpose = String(fm['Opis'] ?? fm['opis'] ?? fm['Purpose'] ?? fm['purpose'] ?? '').trim();
+				const purpose = String(fm['Purpose'] ?? fm['purpose'] ?? '').trim();
 
 				detectedBeatsList.push({
 					beat: { name: title, act, purpose },
@@ -469,13 +455,13 @@ export class BookService {
 		}
 
 		if (!(folderFile instanceof TFolder)) {
-			throw new Error(`Folder "${normalized}" nie istnieje w Vaulcie.`);
+			throw new Error(`Folder "${normalized}" does not exist in the vault.`);
 		}
 
 		const actualRoot = folderFile.path;
 
 		if (options.createMissingFolders) {
-			const subFolders = ['Arcs', 'Beats', 'Scenes', 'Subplots', 'Mechanics', 'Secrets'];
+			const subFolders = ['Arcs', 'Beats', 'Scenes', 'Subplots', 'Mechanics', 'Secrets', 'Characters', 'Decisions'];
 			for (const sub of subFolders) {
 				await this.ensureFolder(`${actualRoot}/${sub}`);
 			}
@@ -487,17 +473,13 @@ export class BookService {
 
 		const folderToClassMap: Record<string, string> = {
 			arcs: 'Arc',
-			arcy: 'Arc',
 			beats: 'Beat',
-			beaty: 'Beat',
 			scenes: 'Scene',
-			sceny: 'Scene',
 			subplots: 'Subplot',
-			subploty: 'Subplot',
 			mechanics: 'Mechanic',
-			mechaniki: 'Mechanic',
 			secrets: 'Secret',
-			sekrety: 'Secret',
+			characters: 'Character',
+			decisions: 'Decision',
 		};
 
 		for (const file of allMarkdownFiles) {
@@ -537,19 +519,19 @@ export class BookService {
 					for (const attr of expectedAttrs) {
 						const hasKey = Object.keys(fm).some(k => k.toLowerCase() === attr.toLowerCase());
 						if (!hasKey) {
-							if (attr === 'Nazwa' || attr === 'Title' || attr === 'Tytul') {
+							if (attr === 'name' || attr === 'title' || attr === 'Title') {
 								fm[attr] = file.basename;
-							} else if (attr === 'Kolor') {
+							} else if (attr === 'color') {
 								fm[attr] = '#6366f1';
-							} else if (attr === 'ColumnOrder' || attr === 'Order') {
+							} else if (attr === 'column_order' || attr === 'Order') {
 								fm[attr] = 1;
 							} else if (attr === 'Act') {
 								fm[attr] = 1;
-							} else if (attr === 'Stan') {
-								fm[attr] = 'zatw';
+							} else if (attr === 'status') {
+								fm[attr] = 'approved';
 							} else if (attr === 'Status') {
-								fm[attr] = 'Planowane';
-							} else if (attr === 'KtoWie') {
+								fm[attr] = currentClass === 'Scene' ? 'idea' : 'approved';
+							} else if (attr === 'known_by') {
 								fm[attr] = [];
 							} else {
 								fm[attr] = '';
@@ -562,7 +544,7 @@ export class BookService {
 
 		return {
 			rootFolder: actualRoot,
-			title: options.title.trim() || actualRoot.split('/').pop() || 'Zaimportowana książka',
+			title: options.title.trim() || actualRoot.split('/').pop() || 'Imported book',
 		};
 	}
 
@@ -586,9 +568,9 @@ export class BookService {
 		for (const file of existingBeatFiles) {
 			oldBeatIdentifiers.add(file.basename.toLowerCase());
 			const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
-			const nazwa = fm?.['Nazwa'] ?? fm?.['nazwa'] ?? fm?.['name'] ?? fm?.['Title'];
-			if (typeof nazwa === 'string' && nazwa.trim()) {
-				oldBeatIdentifiers.add(nazwa.trim().toLowerCase());
+			const title = fm?.['title'] ?? fm?.['Title'] ?? fm?.['name'] ?? fm?.['Name'];
+			if (typeof title === 'string' && title.trim()) {
+				oldBeatIdentifiers.add(title.trim().toLowerCase());
 			}
 		}
 
@@ -612,7 +594,7 @@ export class BookService {
 			const fm = cache?.frontmatter;
 			if (!fm) continue;
 
-			const targetBeatKey = Object.keys(fm).find(k => k.toLowerCase() === 'targetbeat' || k.toLowerCase() === 'beat');
+			const targetBeatKey = Object.keys(fm).find(k => k.toLowerCase() === 'reveal_target' || k.toLowerCase() === 'beat');
 			if (!targetBeatKey) continue;
 
 			const val = fm[targetBeatKey];
@@ -698,7 +680,7 @@ export class BookService {
 				`Act: ${b.act}`,
 				`Order: ${i + 1}`,
 				`title: ${beatName}`,
-				`Opis: "${(b.purpose || '').replace(/"/g, '\\"')}"`,
+				`Purpose: "${(b.purpose || '').replace(/"/g, '\\"')}"`,
 				'---',
 				'',
 			];
@@ -730,18 +712,7 @@ export class BookService {
 
 			const classVal = fm['Class'] ?? fm['class'];
 			if (typeof classVal !== 'string') return false;
-			const normVal = classVal.toLowerCase().trim();
-
-			if (normVal === normExpected) return true;
-
-			if (normVal === 'thread' || normVal === 'wątek' || normVal === 'watek') {
-				const subtype = (fm['podtyp'] ?? fm['subtype'] ?? fm['subType'] ?? fm['typ'] ?? fm['type']) as string | undefined;
-				if (typeof subtype === 'string' && subtype.toLowerCase().trim() === normExpected) {
-					return true;
-				}
-			}
-
-			return false;
+			return classVal.toLowerCase().trim() === normExpected;
 		});
 	}
 
@@ -837,13 +808,15 @@ export class BookService {
 			mechanic: 'Mechanics',
 			secret: 'Secrets',
 			scene: 'Scenes',
+			character: 'Characters',
+			decision: 'Decisions',
 		};
 
 		const subFolder = folderMap[className.toLowerCase()] || className;
 		const targetFolder = `${normalizePath(bookRootPath)}/${subFolder}`;
 		await this.ensureFolder(targetFolder);
 
-		const safeName = displayName.replace(/[\\/:*?"<>|]/g, '-').trim() || `Nowy ${className}`;
+		const safeName = displayName.replace(/[\\/:*?"<>|]/g, '-').trim() || `New ${className}`;
 		let filePath = `${targetFolder}/${safeName}.md`;
 		let counter = 1;
 		while (this.app.vault.getAbstractFileByPath(filePath)) {

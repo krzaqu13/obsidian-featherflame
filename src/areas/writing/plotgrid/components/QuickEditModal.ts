@@ -30,6 +30,7 @@ import {
 	renderInlinePropValue,
 	renderNarrativeTextarea,
 	renderPropSelect,
+	renderStyledSelect,
 	type ModalHeaderButton,
 	type ModalSegmentItem,
 	type ModalShellRefs,
@@ -48,29 +49,29 @@ export interface QuickEditModalOptions {
 }
 
 const CONFIDENCE_COLORS: Record<EntryConfidence, string> = {
-	pewne: '#10b981',
-	czesciowo: '#f59e0b',
-	robocze: '#6366f1',
-	puste: '#6b7280',
+	approved: '#10b981',
+	partial: '#f59e0b',
+	proposed: '#6366f1',
+	open: '#6b7280',
 };
 
-const STAN_CHOICES = [
-	{ value: 'zatw', label: 'Zatwierdzona', dotColor: '#10b981' },
-	{ value: 'prop', label: 'Propozycja', dotColor: '#f59e0b' },
-	{ value: 'otwarte', label: 'Otwarta', dotColor: '#6b7280' },
+const STATUS_CHOICES = [
+	{ value: 'approved', label: 'Approved', dotColor: '#10b981' },
+	{ value: 'proposed', label: 'Proposed', dotColor: '#f59e0b' },
+	{ value: 'open', label: 'Open', dotColor: '#6b7280' },
 ];
 
 const BEAT_STATUS_CHOICES = [
-	{ value: 'Pewne', label: 'Pewne', dotColor: '#10b981' },
-	{ value: 'Częściowo', label: 'Częściowo', dotColor: '#f59e0b' },
-	{ value: 'Robocze', label: 'Robocze', dotColor: '#6366f1' },
-	{ value: 'Puste', label: 'Puste', dotColor: '#6b7280' },
+	{ value: 'Approved', label: 'Approved', dotColor: '#10b981' },
+	{ value: 'Partial', label: 'Partial', dotColor: '#f59e0b' },
+	{ value: 'Proposed', label: 'Proposed', dotColor: '#6366f1' },
+	{ value: 'Open', label: 'Open', dotColor: '#6b7280' },
 ];
 
 /**
- * Wyskakujący edytor szczegółów kolumny, wiersza (beatu), komórki, sekretu, postaci i sceny.
- * Wzorowany na widoku karty z dwukolumnową siatką właściwości, sekcją opisu,
- * listą wpisów z poziomami pewności oraz stopką ze ścieżką pliku.
+ * Popup detail editor for column, row (beat), cell, secret, character, and scene.
+ * Styled with a two-column property grid, description section,
+ * confidence-level entry list, and file path footer.
  */
 export class QuickEditModal extends Modal {
 	private readonly options: QuickEditModalOptions;
@@ -140,12 +141,12 @@ export class QuickEditModal extends Modal {
 			headerActions.push(
 				{
 					icon: 'chevron-left',
-					label: 'Poprzedni element (Alt+←)',
+					label: 'Previous item (Alt+←)',
 					onClick: () => this.navigateSibling(-1),
 				},
 				{
 					icon: 'chevron-right',
-					label: 'Następny element (Alt+→)',
+					label: 'Next item (Alt+→)',
 					onClick: () => this.navigateSibling(1),
 				},
 			);
@@ -153,7 +154,7 @@ export class QuickEditModal extends Modal {
 		if (meta.filePath) {
 			headerActions.push({
 				icon: 'external-link',
-				label: 'Otwórz notatkę w edytorze',
+				label: 'Open note in editor',
 				onClick: () => {
 					this.options.callbacks.onOpenFile(meta.filePath!);
 					this.close();
@@ -162,7 +163,7 @@ export class QuickEditModal extends Modal {
 		}
 		headerActions.push({
 			icon: 'more-horizontal',
-			label: 'Więcej akcji',
+			label: 'More actions',
 			onClick: (event) => this.showMoreMenu(sel, event),
 		});
 
@@ -182,12 +183,12 @@ export class QuickEditModal extends Modal {
 					this.close();
 				}
 				: undefined,
-			footerStatus: 'Zapis automatyczny',
+			footerStatus: 'Auto-save',
 		});
 
 		const { bodyEl, footerActionsEl } = this.shell;
 		if (!sel) {
-			bodyEl.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Wybierz element, aby rozpocząć edycję.' });
+			bodyEl.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Select an item to start editing.' });
 		} else if (sel.kind === 'column') {
 			this.renderColumnEditor(bodyEl, sel.colId, sel.sub);
 		} else if (sel.kind === 'beat') {
@@ -223,7 +224,7 @@ export class QuickEditModal extends Modal {
 			if (col && this.options.onAddSubcolumn) {
 				const addSubBtn = footerActionsEl.createEl('button', {
 					cls: 'ff-modal-btn',
-					text: '+ Podkolumna',
+					text: '+ Subcolumn',
 					attr: { type: 'button' },
 				});
 				addSubBtn.addEventListener('click', () => this.options.onAddSubcolumn?.(col));
@@ -233,7 +234,7 @@ export class QuickEditModal extends Modal {
 		if (filePath) {
 			const openBtn = footerActionsEl.createEl('button', {
 				cls: 'ff-modal-btn',
-				text: 'Otwórz plik',
+				text: 'Open file',
 				attr: { type: 'button' },
 			});
 			openBtn.addEventListener('click', () => {
@@ -245,7 +246,7 @@ export class QuickEditModal extends Modal {
 		if (sel?.kind === 'beat' && this.options.state.activeTab !== 'plotgrid' && this.options.callbacks.onShowInPlotGrid) {
 			const gridBtn = footerActionsEl.createEl('button', {
 				cls: 'ff-modal-btn',
-				text: 'Pokaż w siatce',
+				text: 'Show in grid',
 				attr: { type: 'button' },
 			});
 			gridBtn.addEventListener('click', () => {
@@ -256,7 +257,7 @@ export class QuickEditModal extends Modal {
 
 		const doneBtn = footerActionsEl.createEl('button', {
 			cls: 'ff-modal-btn mod-cta',
-			text: 'Gotowe',
+			text: 'Done',
 			attr: { type: 'button' },
 		});
 		doneBtn.addEventListener('click', () => this.close());
@@ -268,14 +269,14 @@ export class QuickEditModal extends Modal {
 			return [
 				{
 					id: 'cell',
-					label: 'Komórka',
+					label: 'Cell',
 					icon: 'grid-3x3',
 					active: true,
 					onClick: () => {},
 				},
 				{
 					id: 'column',
-					label: 'Kolumna',
+					label: 'Column',
 					icon: 'columns',
 					active: false,
 					onClick: () => {
@@ -314,7 +315,7 @@ export class QuickEditModal extends Modal {
 			const items: ModalSegmentItem[] = [
 				{
 					id: '__all__',
-					label: 'Cała kolumna',
+					label: 'Whole column',
 					active: sel.sub === undefined,
 					onClick: () => {
 						this.options.state.selection = { ...sel, sub: undefined };
@@ -346,7 +347,7 @@ export class QuickEditModal extends Modal {
 		filePath?: string;
 	} {
 		if (!sel) {
-			return { icon: 'layout-grid', contextLabel: 'Szczegóły PlotGrid' };
+			return { icon: 'layout-grid', contextLabel: 'PlotGrid details' };
 		}
 		const state = this.options.state;
 		switch (sel.kind) {
@@ -355,12 +356,12 @@ export class QuickEditModal extends Modal {
 				const subLabel = sel.sub === undefined
 					? col?.source.id
 					: sel.sub === null
-						? '(bez podkolumny)'
+						? '(no subcolumn)'
 						: (col ? (subcolumnLabelFor(col.source, sel.sub) ?? sel.sub) : sel.sub);
 				return {
 					icon: 'columns',
 					accentColor: col?.color,
-					contextLabel: `${col?.type ?? 'Kolumna'} · ${col?.source.nazwa ?? sel.colId}`,
+					contextLabel: `${col?.type ?? 'Column'} · ${col?.source.name ?? sel.colId}`,
 					subLabel,
 					filePath: col?.source.filePath,
 				};
@@ -369,7 +370,7 @@ export class QuickEditModal extends Modal {
 				const beat = state.data.beats.find(b => b.filePath === sel.beatFilePath);
 				return {
 					icon: 'file-text',
-					contextLabel: beat ? `Beat · Akt ${beat.act}` : 'Beat',
+					contextLabel: beat ? `Beat · Act ${beat.act}` : 'Beat',
 					subLabel: beat ? `#${beat.order}` : undefined,
 					filePath: beat?.filePath,
 				};
@@ -381,7 +382,7 @@ export class QuickEditModal extends Modal {
 				return {
 					icon: 'grid-3x3',
 					accentColor: col?.color,
-					contextLabel: col ? `${col.source.nazwa}${sub ? ` · ${sub}` : ''}` : 'Komórka',
+					contextLabel: col ? `${col.source.name}${sub ? ` · ${sub}` : ''}` : 'Cell',
 					subLabel: beat ? `Beat #${beat.order} · ${beat.name}` : undefined,
 					filePath: beat?.filePath,
 				};
@@ -390,7 +391,7 @@ export class QuickEditModal extends Modal {
 				const secret = state.data.secrets.find(s => s.id === sel.secretId);
 				return {
 					icon: 'key',
-					contextLabel: 'Sekret',
+					contextLabel: 'Secret',
 					subLabel: secret?.id ?? sel.secretId,
 					filePath: secret?.filePath,
 				};
@@ -399,8 +400,8 @@ export class QuickEditModal extends Modal {
 				const ch = state.data.characters.find(c => c.filePath === sel.characterFilePath);
 				return {
 					icon: 'user',
-					contextLabel: 'Obsada · Postać',
-					subLabel: ch?.statusZrodla ? ENTRY_CONFIDENCE_LABELS[ch.statusZrodla] : undefined,
+					contextLabel: 'Cast · Character',
+					subLabel: ch?.sourceConfidence ? ENTRY_CONFIDENCE_LABELS[ch.sourceConfidence] : undefined,
 					filePath: ch?.filePath,
 				};
 			}
@@ -408,7 +409,7 @@ export class QuickEditModal extends Modal {
 				const sc = state.data.scenes.find(s => s.filePath === sel.sceneFilePath);
 				return {
 					icon: 'clapperboard',
-					contextLabel: sc ? `Scena · Akt ${sc.act ?? 1}` : 'Scena',
+					contextLabel: sc ? `Scene · Act ${sc.act ?? 1}` : 'Scene',
 					subLabel: sc?.beat ? `Beat: ${sc.beat}` : undefined,
 					filePath: sc?.filePath,
 				};
@@ -491,7 +492,7 @@ export class QuickEditModal extends Modal {
 		const meta = this.describeSelectionMeta(sel);
 		if (meta.filePath) {
 			menu.addItem(item => item
-				.setTitle('Otwórz plik w edytorze')
+				.setTitle('Open file in editor')
 				.setIcon('external-link')
 				.onClick(() => {
 					this.options.callbacks.onOpenFile(meta.filePath!);
@@ -500,13 +501,13 @@ export class QuickEditModal extends Modal {
 		}
 		if (sel.kind === 'beat' && this.options.callbacks.onMapFields) {
 			menu.addItem(item => item
-				.setTitle('Mapuj pola książki…')
+				.setTitle('Map book fields…')
 				.setIcon('waypoints')
 				.onClick(() => this.options.callbacks.onMapFields?.()));
 		}
 		if (sel.kind === 'secret' && this.options.callbacks.onLinkSecretBeats) {
 			menu.addItem(item => item
-				.setTitle('Powiąż z beatami…')
+				.setTitle('Link to beats…')
 				.setIcon('link')
 				.onClick(() => this.options.callbacks.onLinkSecretBeats?.(sel.secretId)));
 		}
@@ -514,7 +515,7 @@ export class QuickEditModal extends Modal {
 	}
 
 	// =========================================================================
-	// Wspólny zapis z sygnalizacją w stopce
+	// Shared save helper with footer status indicator
 	// =========================================================================
 
 	private async saveField(
@@ -525,14 +526,14 @@ export class QuickEditModal extends Modal {
 		rerenderAfter = false,
 	): Promise<void> {
 		if (!this.options.callbacks.onSaveField) return;
-		this.shell?.setFooterStatus('Zapisywanie…');
+		this.shell?.setFooterStatus('Saving…');
 		try {
 			await this.options.callbacks.onSaveField(filePath, key, rawValue, type);
-			this.shell?.setFooterStatus('✓ Zapisano');
+			this.shell?.setFooterStatus('✓ Saved');
 			if (rerenderAfter) this.render();
 		} catch (err) {
-			this.shell?.setFooterStatus('Błąd zapisu');
-			new Notice(`Nie udało się zapisać pola „${key}".`);
+			this.shell?.setFooterStatus('Save error');
+			new Notice(`Failed to save field “${key}”.`);
 			console.error('FeatherFlame QuickEditModal saveField error:', err);
 		}
 	}
@@ -542,46 +543,46 @@ export class QuickEditModal extends Modal {
 		return {
 			onAddEntry: cb.onAddEntry
 				? async (fp, k, val) => {
-					this.shell?.setFooterStatus('Dodawanie wpisu…');
+					this.shell?.setFooterStatus('Adding entry…');
 					await cb.onAddEntry!(fp, k, val);
-					this.shell?.setFooterStatus('✓ Dodano wpis');
+					this.shell?.setFooterStatus('✓ Entry added');
 					this.render();
 				}
 				: undefined,
 			onEditEntry: cb.onEditEntry
 				? async (fp, k, idx, val) => {
-					this.shell?.setFooterStatus('Zapisywanie…');
+					this.shell?.setFooterStatus('Saving…');
 					await cb.onEditEntry!(fp, k, idx, val);
-					this.shell?.setFooterStatus('✓ Zapisano');
+					this.shell?.setFooterStatus('✓ Saved');
 				}
 				: undefined,
 			onDeleteEntry: cb.onDeleteEntry
 				? async (fp, k, idx) => {
-					this.shell?.setFooterStatus('Usuwanie…');
+					this.shell?.setFooterStatus('Deleting…');
 					await cb.onDeleteEntry!(fp, k, idx);
-					this.shell?.setFooterStatus('✓ Usunięto wpis');
+					this.shell?.setFooterStatus('✓ Entry deleted');
 					this.render();
 				}
 				: undefined,
 			onSetStatus: cb.onSetEntryStatus
 				? async (fp, k, idx, st) => {
-					this.shell?.setFooterStatus('Zapisywanie statusu…');
+					this.shell?.setFooterStatus('Saving status…');
 					await cb.onSetEntryStatus!(fp, k, idx, st);
-					this.shell?.setFooterStatus('✓ Zapisano status');
+					this.shell?.setFooterStatus('✓ Status saved');
 				}
 				: undefined,
 		};
 	}
 
 	// =========================================================================
-	// 1. Edytor Kolumny / Podkolumny (podwójne kliknięcie na kolumnę)
+	// 1. Column / Subcolumn Editor (double-click on column)
 	// =========================================================================
 
 	private renderColumnEditor(body: HTMLElement, colId: string, sub?: string | null): void {
 		const state = this.options.state;
 		const col = state.findGridCol(colId);
 		if (!col) {
-			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Nie znaleziono kolumny.' });
+			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Column not found.' });
 			return;
 		}
 		const source = col.source as any;
@@ -594,22 +595,22 @@ export class QuickEditModal extends Modal {
 		const titleRow = hero.createDiv('ff-qe-hero-title-row');
 		const colorSwatch = titleRow.createEl('input', {
 			cls: 'ff-qe-hero-color-dot',
-			attr: { type: 'color', title: 'Zmień kolor kolumny' },
+			attr: { type: 'color', title: 'Change column color' },
 		});
 		colorSwatch.value = /^#[0-9a-fA-F]{6}$/.test(col.color) ? col.color : '#6366f1';
 		colorSwatch.disabled = !source.filePath;
 		colorSwatch.addEventListener('change', () => {
-			void this.saveField(source.filePath, 'kolor', colorSwatch.value, 'text', true);
+			void this.saveField(source.filePath, 'color', colorSwatch.value, 'text', true);
 		});
 
 		this.renderHeroEditableTitle(titleRow, {
-			value: source.nazwa,
-			placeholder: 'Nazwa kolumny…',
+			value: source.name,
+			placeholder: 'Column name…',
 			readOnly: !source.filePath,
-			onSave: (next) => this.saveField(source.filePath, 'nazwa', next, 'text', true),
+			onSave: (next) => this.saveField(source.filePath, 'name', next, 'text', true),
 		});
 
-		hero.createSpan({ cls: 'ff-qe-type-badge', text: col.type });
+		titleRow.createSpan({ cls: 'ff-qe-type-badge', text: col.type });
 
 		const filledBeats = state.data.beats.filter(b =>
 			subsToCheck.some(s => cellValue(b, col.source.id, s, colType).length > 0),
@@ -617,33 +618,33 @@ export class QuickEditModal extends Modal {
 		const totalBeats = state.data.beats.length;
 		const pct = totalBeats > 0 ? Math.round((filledBeats / totalBeats) * 100) : 0;
 		const progressRow = hero.createDiv('ff-qe-progress-row');
-		progressRow.createSpan({ cls: 'ff-qe-progress-label', text: `Pokrycie beatów: ${filledBeats}/${totalBeats} (${pct}%)` });
+		progressRow.createSpan({ cls: 'ff-qe-progress-label', text: `Beat coverage: ${filledBeats}/${totalBeats} (${pct}%)` });
 		const track = progressRow.createDiv('ff-qe-progress-track');
 		const fill = track.createDiv('ff-qe-progress-fill');
 		fill.style.width = `${pct}%`;
 		fill.style.background = col.color;
 
-		// 2-kolumnowa siatka właściwości
+		// 2-column property grid
 		const grid = createPropertyGrid(body);
 
 		renderInlinePropValue(
-			createPropertyRow(grid, { icon: 'fingerprint', label: 'Identyfikator' }),
+			createPropertyRow(grid, { icon: 'fingerprint', label: 'ID' }),
 			{ value: source.id, readOnly: true, mono: true, onSave: () => {} },
 		);
 
 		if (col.type === 'Arc' || col.type === 'Subplot') {
 			renderPropSelect(
-				createPropertyRow(grid, { icon: 'circle-dot', label: 'Stan' }),
+				createPropertyRow(grid, { icon: 'circle-dot', label: 'Status' }),
 				{
-					value: source.stan ?? 'otwarte',
-					choices: STAN_CHOICES,
-					onChange: (next) => this.saveField(source.filePath, 'stan', next),
+					value: source.status ?? 'open',
+					choices: STATUS_CHOICES,
+					onChange: (next) => this.saveField(source.filePath, 'status', next),
 				},
 			);
 		}
 
 		renderInlinePropValue(
-			createPropertyRow(grid, { icon: 'list-ordered', label: 'Kolejność' }),
+			createPropertyRow(grid, { icon: 'list-ordered', label: 'Order' }),
 			{
 				value: source.columnOrder,
 				type: 'number',
@@ -658,12 +659,12 @@ export class QuickEditModal extends Modal {
 				label: ch.name,
 			}));
 			renderPropSelect(
-				createPropertyRow(grid, { icon: 'user', label: 'Właściciel' }),
+				createPropertyRow(grid, { icon: 'user', label: 'Owner' }),
 				{
 					value: source.owner ?? '',
 					choices: ownerChoices,
 					allowEmpty: true,
-					emptyLabel: '+ Przypisz postać',
+					emptyLabel: '+ Assign character',
 					onChange: (next) => this.saveField(source.filePath, 'owner', next),
 				},
 			);
@@ -672,25 +673,25 @@ export class QuickEditModal extends Modal {
 		const allSubs = columnSubcolumns(col.source);
 		if (allSubs.length > 0) {
 			renderPropSelect(
-				createPropertyRow(grid, { icon: 'star', label: 'Domyślna podkolumna' }),
+				createPropertyRow(grid, { icon: 'star', label: 'Default subcolumn' }),
 				{
 					value: defaultSubcolumnSlugFor(col.source) ?? '',
 					choices: allSubs.map(s => ({ value: s.slug, label: s.label })),
 					allowEmpty: true,
-					emptyLabel: 'Brak domyślnej',
-					onChange: (next) => this.saveField(source.filePath, 'podkolumna_domyslna', next),
+					emptyLabel: 'No default',
+					onChange: (next) => this.saveField(source.filePath, 'default_subcolumn', next),
 				},
 			);
 		}
 
-		// Wiersz podkolumn jako pigułki + przycisk "+ Dodaj podkolumnę"
-		const subsSlot = createPropertyRow(grid, { icon: 'columns', label: 'Podkolumny' });
+		// Subcolumns row as pills + "+ Add" button
+		const subsSlot = createPropertyRow(grid, { icon: 'columns', label: 'Subcolumns' });
 		const subsPills = subsSlot.createDiv('ff-qe-tag-list');
 		for (const s of allSubs) {
 			const chip = subsPills.createEl('button', {
 				cls: `ff-qe-tag-pill${sub === s.slug ? ' is-active' : ''}`,
 				text: s.label,
-				attr: { type: 'button', title: 'Kliknij, aby filtrować lub edytować podkolumnę' },
+				attr: { type: 'button', title: 'Click to filter or edit subcolumn' },
 			});
 			chip.addEventListener('click', () => {
 				this.options.state.selection = {
@@ -705,61 +706,61 @@ export class QuickEditModal extends Modal {
 		if (this.options.onAddSubcolumn) {
 			const addSubPill = subsPills.createEl('button', {
 				cls: 'ff-qe-tag-add',
-				text: '+ Dodaj',
+				text: '+ Add',
 				attr: { type: 'button' },
 			});
 			addSubPill.addEventListener('click', () => this.options.onAddSubcolumn?.(col));
 		}
 
-		// Jeżeli oglądamy konkretną podkolumnę łuku, pokaż jej definicję
+		// When viewing a specific arc subcolumn, show its definition
 		if (col.type === 'Arc' && sub) {
 			const subLabel = subcolumnLabelFor(col.source, sub) ?? sub;
 			const defText = source.definitions?.[subLabel] ?? source.definitions?.[sub] ?? '';
 			const defMeta = source.definitionMeta?.[subLabel] ?? source.definitionMeta?.[sub];
-			const defSec = createModalSection(body, `DEFINICJA PODKOLUMNY · ${subLabel.toUpperCase()}`);
+			const defSec = createModalSection(body, `SUBCOLUMN DEFINITION · ${subLabel.toUpperCase()}`);
 			if (this.options.onEditArcDefinition) {
 				const editDefBtn = defSec.actionsEl.createEl('button', {
 					cls: 'ff-modal-sec-btn',
-					text: 'Edytuj definicję…',
+					text: 'Edit definition…',
 					attr: { type: 'button' },
 				});
 				editDefBtn.addEventListener('click', () => this.options.onEditArcDefinition?.(col.source.id, subLabel));
 			}
 			const card = defSec.sectionEl.createDiv('ff-qe-definition-card');
-			if (defMeta?.stan) {
-				card.createSpan({ cls: 'ff-qe-mini-badge', text: defMeta.stan });
+			if (defMeta?.status) {
+				card.createSpan({ cls: 'ff-qe-mini-badge', text: defMeta.status });
 			}
 			card.createDiv({
 				cls: `ff-qe-definition-text${defText ? '' : ' is-empty'}`,
-				text: defText || 'Brak opisu definicji dla tej podkolumny.',
+				text: defText || 'No definition description for this subcolumn.',
 			});
-			if (defMeta?.uwagi) {
-				card.createDiv({ cls: 'ff-qe-definition-note', text: `Uwagi: ${defMeta.uwagi}` });
+			if (defMeta?.notes) {
+				card.createDiv({ cls: 'ff-qe-definition-note', text: `Notes: ${defMeta.notes}` });
 			}
 		}
 
-		// Sekcja: Opis / Fundamenty kolumny
+		// Section: Description / Column foundations
 		if (col.type === 'Subplot') {
-			const descSec = createModalSection(body, 'OPIS WĄTKU');
+			const descSec = createModalSection(body, 'SUBPLOT DESCRIPTION');
 			renderNarrativeTextarea(descSec.sectionEl, {
 				value: source.description,
-				placeholder: 'Dodaj opis wątku fabularnego…',
+				placeholder: 'Add subplot description…',
 				rows: 3,
 				readOnly: !source.filePath,
-				onSave: (next) => this.saveField(source.filePath, 'opis', next, 'textarea'),
+				onSave: (next) => this.saveField(source.filePath, 'description', next, 'textarea'),
 			});
 		} else if (col.type === 'Arc') {
-			const arcSec = createModalSection(body, 'FUNDAMENTY ŁUKU');
+			const arcSec = createModalSection(body, 'ARC FOUNDATIONS');
 			const arcGrid = arcSec.sectionEl.createDiv('ff-qe-narrative-grid');
 			const foundationFields: Array<[string, string, string]> = [
-				['lie', 'Kłamstwo (Lie)', 'W co bohater błędnie wierzy na początku?'],
-				['truth', 'Prawda (Truth)', 'Jaką prawdę musi odkryć?'],
-				['want', 'Pragnienie (Want)', 'Zewnętrzny cel bohatera…'],
-				['need', 'Potrzeba (Need)', 'Wewnętrzna potrzeba psychologiczna…'],
-				['ghost', 'Duch przeszłości (Ghost)', 'Rana lub wydarzenie z przeszłości…'],
-				['flaws', 'Wady (Flaws)', 'Wady charakteru…'],
-				['handicaps', 'Ograniczenia sytuacyjne', 'Zewnętrzne przeszkody / handicapy…'],
-				['limitations', 'Granice (Limitations)', 'Czego bohater nie może przekroczyć…'],
+				['lie', 'Lie', 'What false belief does the character hold at the start?'],
+				['truth', 'Truth', 'What truth must they discover?'],
+				['want', 'Want', 'External goal…'],
+				['need', 'Need', 'Internal psychological need…'],
+				['ghost', 'Ghost', 'Past wound or formative event…'],
+				['flaws', 'Flaws', 'Character flaws…'],
+				['handicaps', 'Handicaps', 'External obstacles / handicaps…'],
+				['limitations', 'Limitations', 'Boundaries the character cannot cross…'],
 			];
 			for (const [key, label, placeholder] of foundationFields) {
 				const val = source[key] || source.definitions?.[key] || '';
@@ -775,7 +776,7 @@ export class QuickEditModal extends Modal {
 			}
 		}
 
-		// Nieprzypisane wpisy banner
+		// Unassigned entries banner
 		const unassignedCount = state.data.beats.reduce(
 			(acc, b) => acc + cellValue(b, col.source.id, null, colType).length,
 			0,
@@ -783,17 +784,17 @@ export class QuickEditModal extends Modal {
 		if (col.hasSubcolumns && unassignedCount > 0 && this.options.callbacks.onMoveUnassignedEntries) {
 			const banner = body.createDiv('ff-qe-alert-banner');
 			banner.createSpan({
-				text: `${unassignedCount} wpisów w tej kolumnie nie ma jeszcze przypisanej podkolumny.`,
+				text: `${unassignedCount} ${unassignedCount === 1 ? 'entry in this column has' : 'entries in this column have'} no subcolumn assigned yet.`,
 			});
 			const moveBtn = banner.createEl('button', {
 				cls: 'ff-modal-btn mod-cta',
-				text: 'Przenieś do podkolumny…',
+				text: 'Move to subcolumn…',
 				attr: { type: 'button' },
 			});
 			moveBtn.addEventListener('click', () => this.options.callbacks.onMoveUnassignedEntries?.(col.source.id));
 		}
 
-		// Sekcja: WPISY W ZAKRESIE + szybkie dodawanie do dowolnego beatu + wyszukiwarka
+		// Section: ENTRIES IN SCOPE + quick add to any beat + filter
 		const rangeGroups: EntryGroupSpec[] = [];
 		let totalEntries = 0;
 		const q = this.entrySearchQuery.trim().toLowerCase();
@@ -808,7 +809,7 @@ export class QuickEditModal extends Modal {
 				if (filtered.length > 0) {
 					totalEntries += filtered.length;
 					items.push({
-						label: s ? (subcolumnLabelFor(col.source, s) ?? s) : (col.hasSubcolumns ? '(bez podkolumny)' : undefined),
+						label: s ? (subcolumnLabelFor(col.source, s) ?? s) : (col.hasSubcolumns ? '(no subcolumn)' : undefined),
 						filePath: beat.filePath,
 						key: cellKey(col.source.id, s, colType),
 						values: filtered,
@@ -825,19 +826,19 @@ export class QuickEditModal extends Modal {
 		}
 
 		const subTitleLabel = sub === null
-			? (col.hasSubcolumns ? '(bez podkolumny)' : source.nazwa)
+			? (col.hasSubcolumns ? '(no subcolumn)' : source.name)
 			: sub !== undefined
 				? (subcolumnLabelFor(col.source, sub) ?? sub)
-				: 'cała kolumna';
+				: 'whole column';
 
-		const entriesSec = createModalSection(body, `WPISY W ZAKRESIE (${subTitleLabel.toUpperCase()})`, {
+		const entriesSec = createModalSection(body, `ENTRIES IN SCOPE (${subTitleLabel.toUpperCase()})`, {
 			counter: totalEntries,
 		});
 
-		// Pasek filtrowania wpisów (jak w Image 3)
+		// Entry filter input
 		const searchInput = entriesSec.actionsEl.createEl('input', {
 			cls: 'ff-modal-sec-search',
-			attr: { type: 'search', placeholder: 'Filtruj wpisy…' },
+			attr: { type: 'search', placeholder: 'Filter entries…' },
 		});
 		searchInput.value = this.entrySearchQuery;
 		searchInput.addEventListener('input', () => {
@@ -845,17 +846,17 @@ export class QuickEditModal extends Modal {
 			this.render();
 		});
 
-		// Szybkie dodawanie wpisu do wybranego beatu
+		// Quick add entry to selected beat
 		if (state.data.beats.length > 0 && this.options.callbacks.onAddEntry) {
 			this.renderColumnQuickAddBar(entriesSec.sectionEl, col, colType, sub);
 		}
 
 		renderEntryGroups(entriesSec.sectionEl, rangeGroups, this.buildEntryCallbacks(), {
 			headerEl: entriesSec.actionsEl,
-			emptyText: q ? 'Brak wpisów pasujących do filtra.' : 'Brak wpisów w tym zakresie.',
+			emptyText: q ? 'No entries match the filter.' : 'No entries in this scope.',
 		});
 
-		// Sekcja: WALIDACJE i SCENY
+		// Section: VALIDATIONS & SCENES
 		this.renderColumnValidationsAndScenes(body, col);
 	}
 
@@ -868,46 +869,47 @@ export class QuickEditModal extends Modal {
 		const beats = this.options.state.data.beats;
 		const bar = container.createDiv('ff-qe-quick-add-bar');
 
-		const beatSelect = bar.createEl('select', { cls: 'ff-qe-quick-select' });
-		for (const b of beats) {
-			beatSelect.createEl('option', { text: `#${b.order} ${b.name}`, attr: { value: b.filePath } });
-		}
+		const beatSelect = renderStyledSelect(bar, {
+			value: beats[0]?.filePath ?? '',
+			choices: beats.map(b => ({ value: b.filePath, label: `#${b.order} ${b.name}` })),
+			cls: 'is-quick-bar',
+		});
 
 		let subSlug = sub !== undefined ? sub : defaultSubcolumnSlugFor(col.source);
 		const allSubs = columnSubcolumns(col.source);
 		if (sub === undefined && allSubs.length > 0) {
-			const subSelect = bar.createEl('select', { cls: 'ff-qe-quick-select is-sub' });
-			for (const s of allSubs) {
-				subSelect.createEl('option', { text: s.label, attr: { value: s.slug } });
-			}
 			subSlug = subSlug ?? allSubs[0]?.slug ?? null;
-			if (subSlug) subSelect.value = subSlug;
-			subSelect.addEventListener('change', () => {
-				subSlug = subSelect.value || null;
+			renderStyledSelect(bar, {
+				value: subSlug ?? '',
+				choices: allSubs.map(s => ({ value: s.slug, label: s.label })),
+				cls: 'is-quick-bar is-sub',
+				onChange: (next) => {
+					subSlug = next || null;
+				},
 			});
 		}
 
 		const input = bar.createEl('input', {
 			cls: 'ff-qe-quick-input',
-			attr: { type: 'text', placeholder: 'Dodaj nowy wpis do wybranego beatu… (Enter)' },
+			attr: { type: 'text', placeholder: 'Add new entry to selected beat… (Enter)' },
 		});
 		const addBtn = bar.createEl('button', {
 			cls: 'ff-modal-btn',
-			text: 'Dodaj',
+			text: 'Add',
 			attr: { type: 'button' },
 		});
 
 		const submit = async (): Promise<void> => {
 			const val = input.value.trim();
-			if (!val) return;
-			const targetBeat = beatSelect.value;
+			const targetBeat = beatSelect.getValue();
+			if (!val || !targetBeat) return;
 			const targetKey = cellKey(col.source.id, subSlug ?? null, colType);
 			addBtn.disabled = true;
 			input.disabled = true;
 			try {
 				await this.options.callbacks.onAddEntry?.(targetBeat, targetKey, val);
 				input.value = '';
-				this.shell?.setFooterStatus('✓ Dodano wpis');
+				this.shell?.setFooterStatus('✓ Entry added');
 				this.render();
 			} finally {
 				addBtn.disabled = false;
@@ -932,27 +934,27 @@ export class QuickEditModal extends Modal {
 		const issues = state.data.validation.issues.filter(i =>
 			i.title.toLowerCase().includes(source.id.toLowerCase()) ||
 			i.detail.toLowerCase().includes(source.id.toLowerCase()) ||
-			i.title.toLowerCase().includes(source.nazwa.toLowerCase()),
+			i.title.toLowerCase().includes(source.name.toLowerCase()),
 		);
 
-		const valSec = createModalSection(body, 'WALIDACJE', { counter: issues.length || 'OK' });
+		const valSec = createModalSection(body, 'VALIDATIONS', { counter: issues.length || 'OK' });
 		const valBox = valSec.sectionEl.createDiv('ff-pg-val-box');
 		if (issues.length > 0) {
 			for (const iss of issues) {
 				valBox.createDiv({ cls: 'ff-pg-val-item is-warn', text: `${iss.title}: ${iss.detail}` });
 			}
 		} else if (col.type === 'Arc' && !source.truth) {
-			valBox.createDiv({ cls: 'ff-pg-val-item is-warn', text: 'Pole „truth” nie zostało jeszcze zdefiniowane.' });
+			valBox.createDiv({ cls: 'ff-pg-val-item is-warn', text: 'Field “truth” is not defined yet.' });
 		} else {
-			valBox.createDiv({ cls: 'ff-pg-val-item is-ok', text: 'Wszystkie reguły spójności spełnione.' });
+			valBox.createDiv({ cls: 'ff-pg-val-item is-ok', text: 'All consistency rules pass.' });
 		}
 
 		const relatedScenes = state.data.scenes.filter(s => {
 			const subs = s.subplots ?? [];
-			return subs.some(sp => sp.toLowerCase() === source.nazwa.toLowerCase() || sp.toLowerCase() === source.id.toLowerCase());
+			return subs.some(sp => sp.toLowerCase() === source.name.toLowerCase() || sp.toLowerCase() === source.id.toLowerCase());
 		});
 		if (relatedScenes.length > 0) {
-			const scSec = createModalSection(body, 'SCENY Z TYM WĄTKIEM', { counter: relatedScenes.length });
+			const scSec = createModalSection(body, 'SCENES WITH THIS SUBPLOT', { counter: relatedScenes.length });
 			const pills = scSec.sectionEl.createDiv('ff-qe-link-pills');
 			for (const sc of relatedScenes) {
 				const btn = pills.createEl('button', {
@@ -977,7 +979,7 @@ export class QuickEditModal extends Modal {
 		const state = this.options.state;
 		const beat = state.data.beats.find(b => b.filePath === beatFilePath);
 		if (!beat) {
-			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Nie znaleziono beatu.' });
+			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Beat not found.' });
 			return;
 		}
 
@@ -986,7 +988,7 @@ export class QuickEditModal extends Modal {
 		const titleRow = hero.createDiv('ff-qe-hero-title-row');
 		this.renderHeroEditableTitle(titleRow, {
 			value: beat.name,
-			placeholder: 'Nazwa beatu…',
+			placeholder: 'Beat name…',
 			onSave: (next) => this.saveField(beat.filePath, 'title', next, 'text', true),
 		});
 
@@ -996,13 +998,13 @@ export class QuickEditModal extends Modal {
 				cls: `ff-pg-status-pill is-${beatConfidence}`,
 				text: ENTRY_CONFIDENCE_LABELS[beatConfidence],
 			});
-			badge.setAttribute('title', 'Pewność wynikająca z wpisów lub statusu beatu');
+			badge.setAttribute('title', 'Confidence derived from entries or beat status');
 		}
 
-		// 2-kolumnowa siatka właściwości (Image 1!)
+		// 2-column property grid
 		const grid = createPropertyGrid(body);
 
-		const currentStatus = beatConfidence ? ENTRY_CONFIDENCE_LABELS[beatConfidence] : (beat.status ?? 'Robocze');
+		const currentStatus = beatConfidence ? ENTRY_CONFIDENCE_LABELS[beatConfidence] : (beat.status ?? 'Proposed');
 		renderPropSelect(
 			createPropertyRow(grid, { icon: 'circle-dot', label: 'Status' }),
 			{
@@ -1013,7 +1015,7 @@ export class QuickEditModal extends Modal {
 		);
 
 		renderInlinePropValue(
-			createPropertyRow(grid, { icon: 'layers', label: 'Akt' }),
+			createPropertyRow(grid, { icon: 'layers', label: 'Act' }),
 			{
 				value: beat.act,
 				type: 'number',
@@ -1022,7 +1024,7 @@ export class QuickEditModal extends Modal {
 		);
 
 		renderInlinePropValue(
-			createPropertyRow(grid, { icon: 'hash', label: 'Kolejność (Order)' }),
+			createPropertyRow(grid, { icon: 'hash', label: 'Order' }),
 			{
 				value: beat.order,
 				type: 'number',
@@ -1031,32 +1033,32 @@ export class QuickEditModal extends Modal {
 		);
 
 		renderInlinePropValue(
-			createPropertyRow(grid, { icon: 'percent', label: 'Zakres (Range)' }),
+			createPropertyRow(grid, { icon: 'percent', label: 'Range' }),
 			{
 				value: beat.range ?? '',
-				placeholder: 'Ustaw zakres…',
+				placeholder: 'Set range…',
 				onSave: (next) => this.saveField(beat.filePath, 'Range', next),
 			},
 		);
 
-		const tensionSlot = createPropertyRow(grid, { icon: 'activity', label: 'Napięcie (1–10)' });
+		const tensionSlot = createPropertyRow(grid, { icon: 'activity', label: 'Tension (1–10)' });
 		renderInlinePropValue(tensionSlot, {
 			value: beat.tension ?? '',
 			type: 'number',
-			placeholder: 'Ustaw (1-10)',
+			placeholder: 'Set (1-10)',
 			onSave: (next) => this.saveField(beat.filePath, 'StoryTension', next, 'number', true),
 		});
 
-		const pacingSlot = createPropertyRow(grid, { icon: 'gauge', label: 'Tempo (1–10)' });
+		const pacingSlot = createPropertyRow(grid, { icon: 'gauge', label: 'Pacing (1–10)' });
 		renderInlinePropValue(pacingSlot, {
 			value: beat.pacing ?? '',
 			type: 'number',
-			placeholder: 'Ustaw (1-10)',
+			placeholder: 'Set (1-10)',
 			onSave: (next) => this.saveField(beat.filePath, 'StoryPacing', next, 'number', true),
 		});
 
 		if (beat.tension != null || beat.pacing != null) {
-			const barsWrap = createPropertyRow(grid, { icon: 'bar-chart-2', label: 'Dynamika' });
+			const barsWrap = createPropertyRow(grid, { icon: 'bar-chart-2', label: 'Dynamics' });
 			renderTensionTempoBars(barsWrap, { tension: beat.tension, pacing: beat.pacing });
 		}
 
@@ -1066,7 +1068,7 @@ export class QuickEditModal extends Modal {
 				value: beat.pov ?? '',
 				choices: state.data.characters.map(c => ({ value: c.name, label: c.name })),
 				allowEmpty: true,
-				emptyLabel: '+ Przypisz POV',
+				emptyLabel: '+ Assign POV',
 				onChange: (next) => this.saveField(beat.filePath, 'POV', next),
 			},
 		);
@@ -1077,21 +1079,21 @@ export class QuickEditModal extends Modal {
 				createPropertyRow(grid, { icon: 'sliders-horizontal', label: attr.label }),
 				{
 					value: attr.value,
-					placeholder: 'Ustaw…',
+					placeholder: 'Set…',
 					onSave: (next) => this.saveField(beat.filePath, attr.sourceKey, next),
 				},
 			);
 		}
 
-		// Sekrety powiązane z beatem
+		// Secrets linked to this beat
 		const allSecrets: Array<{ id: string; kind: SecretEventKind }> = [
-			...beat.sekretZasiew.map(id => ({ id, kind: 'zasiew' as SecretEventKind })),
-			...beat.sekretCzesciowo.map(id => ({ id, kind: 'czesciowo' as SecretEventKind })),
-			...beat.sekretPelne.map(id => ({ id, kind: 'pelne' as SecretEventKind })),
-			...beat.sekretPodwazenie.map(id => ({ id, kind: 'podwazenie' as SecretEventKind })),
+			...beat.secretSeed.map(id => ({ id, kind: 'seed' as SecretEventKind })),
+			...beat.secretPartial.map(id => ({ id, kind: 'partial' as SecretEventKind })),
+			...beat.secretReveal.map(id => ({ id, kind: 'reveal' as SecretEventKind })),
+			...beat.secretUndermine.map(id => ({ id, kind: 'undermine' as SecretEventKind })),
 		];
 		if (allSecrets.length > 0) {
-			const secSlot = createPropertyRow(grid, { icon: 'key', label: 'Sekrety' });
+			const secSlot = createPropertyRow(grid, { icon: 'key', label: 'Secrets' });
 			const chips = secSlot.createDiv('ff-qe-tag-list');
 			for (const sk of allSecrets) {
 				renderSecretChip(chips, {
@@ -1106,19 +1108,19 @@ export class QuickEditModal extends Modal {
 			}
 		}
 
-		// Przycisk "+ Dodaj atrybut" pod siatką (wzorzec z Image 1!)
+		// "+ Add attribute" button under property grid
 		this.renderAddAttributeControl(body, beat.filePath);
 
-		// Sekcja: CEL / OPIS BEATU
-		const descSec = createModalSection(body, 'CEL BEATU (OPIS)');
+		// Section: BEAT PURPOSE
+		const descSec = createModalSection(body, 'BEAT PURPOSE');
 		renderNarrativeTextarea(descSec.sectionEl, {
 			value: beat.purpose,
-			placeholder: 'Dodaj cel narracyjny beatu…',
+			placeholder: 'Add narrative purpose for this beat…',
 			rows: 3,
 			onSave: (next) => this.saveField(beat.filePath, 'Purpose', next, 'textarea'),
 		});
 
-		// Sekcja: WPISY W WIERSZU (z szybkim dodawaniem do wybranej kolumny!)
+		// Section: ROW ENTRIES (with quick add to selected column!)
 		const beatGroups: EntryGroupSpec[] = [];
 		let totalEntries = 0;
 		for (const col of state.data.cols) {
@@ -1130,7 +1132,7 @@ export class QuickEditModal extends Modal {
 				if (values.length > 0) {
 					totalEntries += values.length;
 					items.push({
-						label: sub ? (subcolumnLabelFor(col.source, sub) ?? sub) : (col.hasSubcolumns ? '(bez podkolumny)' : undefined),
+						label: sub ? (subcolumnLabelFor(col.source, sub) ?? sub) : (col.hasSubcolumns ? '(no subcolumn)' : undefined),
 						filePath: beat.filePath,
 						key: cellKey(col.source.id, sub, colType),
 						values,
@@ -1140,29 +1142,29 @@ export class QuickEditModal extends Modal {
 			}
 			if (items.length > 0) {
 				beatGroups.push({
-					title: `${col.type.toUpperCase()}: ${(col.source as any).nazwa}`,
+					title: `${col.type.toUpperCase()}: ${(col.source as any).name}`,
 					items,
 				});
 			}
 		}
 
-		const entriesSec = createModalSection(body, 'WPISY W WIERSZU', { counter: totalEntries });
+		const entriesSec = createModalSection(body, 'ROW ENTRIES', { counter: totalEntries });
 		if (state.data.cols.length > 0 && this.options.callbacks.onAddEntry) {
 			this.renderBeatQuickAddBar(entriesSec.sectionEl, beat.filePath);
 		}
 		renderEntryGroups(entriesSec.sectionEl, beatGroups, this.buildEntryCallbacks(), {
 			headerEl: entriesSec.actionsEl,
-			emptyText: 'Brak wpisów w tym wierszu. Wybierz kolumnę powyżej, aby dodać pierwszy wpis.',
+			emptyText: 'No entries in this row. Select a column above to add the first entry.',
 		});
 
-		// Pozostałe pola pliku (jeśli istnieją)
+		// Other file fields (if any)
 		const extraEntries = Object.entries(beat.extraFields ?? {});
 		if (extraEntries.length > 0) {
-			const extraSec = createModalSection(body, 'POZOSTAŁE POLA PLIKU', { counter: extraEntries.length });
+			const extraSec = createModalSection(body, 'OTHER FILE FIELDS', { counter: extraEntries.length });
 			if (this.options.callbacks.onMapFields) {
 				const mapBtn = extraSec.actionsEl.createEl('button', {
 					cls: 'ff-modal-sec-btn',
-					text: 'Mapuj pola…',
+					text: 'Map fields…',
 					attr: { type: 'button' },
 				});
 				mapBtn.addEventListener('click', () => this.options.callbacks.onMapFields?.());
@@ -1173,20 +1175,20 @@ export class QuickEditModal extends Modal {
 					createPropertyRow(extraGrid, { icon: 'tag', label: key }),
 					{
 						value,
-						placeholder: 'Ustaw…',
+						placeholder: 'Set…',
 						onSave: (next) => this.saveField(beat.filePath, key, next),
 					},
 				);
 			}
 		}
 
-		// Sceny i decyzje powiązane z beatem
+		// Scenes and decisions linked to this beat
 		const beatScenes = state.data.scenes.filter(s => s.beat && s.beat.toLowerCase() === beat.name.toLowerCase());
 		const relatedDecisions = state.data.decisions.filter(decision =>
-			decision.dotyczyBeatow?.some(name => name.trim().toLowerCase() === beat.name.toLowerCase()),
+			decision.relatedBeats?.some(name => name.trim().toLowerCase() === beat.name.toLowerCase()),
 		);
 		if (beatScenes.length > 0 || relatedDecisions.length > 0) {
-			const relSec = createModalSection(body, 'POWIĄZANE SCENY I DECYZJE', {
+			const relSec = createModalSection(body, 'RELATED SCENES & DECISIONS', {
 				counter: beatScenes.length + relatedDecisions.length,
 			});
 			const pills = relSec.sectionEl.createDiv('ff-qe-link-pills');
@@ -1202,7 +1204,7 @@ export class QuickEditModal extends Modal {
 			for (const dec of relatedDecisions) {
 				const btn = pills.createEl('button', { cls: 'ff-qe-link-pill', attr: { type: 'button' } });
 				setIcon(btn.createSpan('ff-qe-link-pill-icon'), 'git-branch');
-				btn.createSpan({ text: `#${dec.id} — ${dec.pytanie}` });
+				btn.createSpan({ text: `#${dec.id} — ${dec.question}` });
 				btn.addEventListener('click', () => this.options.callbacks.onOpenDecision?.(dec.id));
 			}
 		}
@@ -1211,49 +1213,56 @@ export class QuickEditModal extends Modal {
 	private renderBeatQuickAddBar(container: HTMLElement, beatFilePath: string): void {
 		const cols = this.options.state.data.cols;
 		const bar = container.createDiv('ff-qe-quick-add-bar');
-		const targetSelect = bar.createEl('select', { cls: 'ff-qe-quick-select' });
 
-		const targets: Array<{ key: string; label: string }> = [];
+		const targets: Array<{ value: string; label: string; group: string; dotColor: string }> = [];
 		for (const col of cols) {
 			const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
 			const subs = visibleColumnSubcolumns(col.source);
 			if (subs.length > 0) {
 				for (const s of subs) {
 					targets.push({
-						key: cellKey(col.source.id, s.slug, colType),
-						label: `${col.source.nazwa} → ${s.label}`,
+						value: cellKey(col.source.id, s.slug, colType),
+						label: `${col.source.name} → ${s.label}`,
+						group: col.type,
+						dotColor: col.color,
 					});
 				}
 			} else {
 				targets.push({
-					key: cellKey(col.source.id, null, colType),
-					label: `${col.type}: ${col.source.nazwa}`,
+					value: cellKey(col.source.id, null, colType),
+					label: col.source.name,
+					group: col.type,
+					dotColor: col.color,
 				});
 			}
 		}
-		for (const t of targets) {
-			targetSelect.createEl('option', { text: t.label, attr: { value: t.key } });
-		}
+
+		const targetSelect = renderStyledSelect(bar, {
+			value: targets[0]?.value ?? '',
+			choices: targets,
+			cls: 'is-quick-bar',
+		});
 
 		const input = bar.createEl('input', {
 			cls: 'ff-qe-quick-input',
-			attr: { type: 'text', placeholder: 'Dodaj nowy wpis w wybranej kolumnie… (Enter)' },
+			attr: { type: 'text', placeholder: 'Add new entry in selected column… (Enter)' },
 		});
 		const addBtn = bar.createEl('button', {
 			cls: 'ff-modal-btn',
-			text: 'Dodaj',
+			text: 'Add',
 			attr: { type: 'button' },
 		});
 
 		const submit = async (): Promise<void> => {
 			const val = input.value.trim();
-			if (!val || !targetSelect.value) return;
+			const key = targetSelect.getValue();
+			if (!val || !key) return;
 			addBtn.disabled = true;
 			input.disabled = true;
 			try {
-				await this.options.callbacks.onAddEntry?.(beatFilePath, targetSelect.value, val);
+				await this.options.callbacks.onAddEntry?.(beatFilePath, key, val);
 				input.value = '';
-				this.shell?.setFooterStatus('✓ Dodano wpis');
+				this.shell?.setFooterStatus('✓ Entry added');
 				this.render();
 			} finally {
 				addBtn.disabled = false;
@@ -1280,7 +1289,7 @@ export class QuickEditModal extends Modal {
 			attr: { type: 'button' },
 		});
 		setIcon(addAttrBtn.createSpan('ff-qe-ghost-add-icon'), 'plus');
-		addAttrBtn.createSpan({ text: 'Dodaj atrybut' });
+		addAttrBtn.createSpan({ text: 'Add attribute' });
 
 		if (this.options.callbacks.onMapFields) {
 			const mapBtn = btnRow.createEl('button', {
@@ -1288,27 +1297,27 @@ export class QuickEditModal extends Modal {
 				attr: { type: 'button' },
 			});
 			setIcon(mapBtn.createSpan('ff-qe-ghost-add-icon'), 'waypoints');
-			mapBtn.createSpan({ text: 'Mapuj pola…' });
+			mapBtn.createSpan({ text: 'Map fields…' });
 			mapBtn.addEventListener('click', () => this.options.callbacks.onMapFields?.());
 		}
 
 		const inlineForm = wrap.createDiv('ff-qe-add-attr-form is-hidden');
 		const keyInput = inlineForm.createEl('input', {
 			cls: 'ff-qe-quick-input',
-			attr: { type: 'text', placeholder: 'Nazwa pola (np. Lokacja)' },
+			attr: { type: 'text', placeholder: 'Field name (e.g. Location)' },
 		});
 		const valInput = inlineForm.createEl('input', {
 			cls: 'ff-qe-quick-input',
-			attr: { type: 'text', placeholder: 'Wartość…' },
+			attr: { type: 'text', placeholder: 'Value…' },
 		});
 		const saveBtn = inlineForm.createEl('button', {
 			cls: 'ff-modal-btn mod-cta',
-			text: 'Zapisz',
+			text: 'Save',
 			attr: { type: 'button' },
 		});
 		const cancelBtn = inlineForm.createEl('button', {
 			cls: 'ff-modal-btn',
-			text: 'Anuluj',
+			text: 'Cancel',
 			attr: { type: 'button' },
 		});
 
@@ -1325,7 +1334,7 @@ export class QuickEditModal extends Modal {
 			const k = keyInput.value.trim();
 			const v = valInput.value.trim();
 			if (!k) {
-				new Notice('Podaj nazwę atrybutu.');
+				new Notice('Enter an attribute name.');
 				return;
 			}
 			await this.saveField(filePath, k, v, 'text', true);
@@ -1343,7 +1352,7 @@ export class QuickEditModal extends Modal {
 	}
 
 	// =========================================================================
-	// 3. Edytor Komórki (podwójne kliknięcie na komórkę siatki)
+	// 3. Cell Editor (double-click on grid cell)
 	// =========================================================================
 
 	private renderCellEditor(
@@ -1354,7 +1363,7 @@ export class QuickEditModal extends Modal {
 		const beat = state.data.beats.find(b => b.filePath === sel.beatFilePath);
 		const col = state.findGridCol(sel.colId);
 		if (!beat || !col) {
-			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Nie znaleziono komórki.' });
+			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Cell not found.' });
 			return;
 		}
 
@@ -1369,12 +1378,12 @@ export class QuickEditModal extends Modal {
 		dot.style.background = col.color;
 		titleRow.createEl('h2', {
 			cls: 'ff-qe-hero-title',
-			text: `${col.source.nazwa}${subLabel ? ` · ${subLabel}` : ''}`,
+			text: `${col.source.name}${subLabel ? ` · ${subLabel}` : ''}`,
 		});
 		titleRow.createSpan({ cls: 'ff-qe-type-badge', text: `Beat #${beat.order}: ${beat.name}` });
 
-		// Sekcja wpisów komórki
-		const entriesSec = createModalSection(body, 'WPISY W KOMÓRCE', {
+		// Cell entries section
+		const entriesSec = createModalSection(body, 'CELL ENTRIES', {
 			counter: values.length,
 			noDivider: true,
 		});
@@ -1385,20 +1394,20 @@ export class QuickEditModal extends Modal {
 			values,
 			this.buildEntryCallbacks(),
 			{
-				emptyText: 'Brak wpisu w tej komórce — dodaj poniżej.',
+				emptyText: 'No entries in this cell — add below.',
 				statuses: getEntryStatuses(beat, canonicalKey),
 			},
 		);
 
-		// Kontekst komórki obok siebie (Beat Purpose + Definicja kolumny)
-		const ctxSec = createModalSection(body, 'KONTEKST KOMÓRKI');
+		// Side-by-side cell context (Beat Purpose + Column Definition)
+		const ctxSec = createModalSection(body, 'CELL CONTEXT');
 		const ctxGrid = ctxSec.sectionEl.createDiv('ff-qe-narrative-grid');
 
 		const beatCard = ctxGrid.createDiv('ff-qe-narrative-card');
-		beatCard.createDiv({ cls: 'ff-qe-narrative-label', text: `CEL BEATU #${beat.order} (${beat.name})` });
+		beatCard.createDiv({ cls: 'ff-qe-narrative-label', text: `BEAT #${beat.order} PURPOSE (${beat.name})` });
 		renderNarrativeTextarea(beatCard, {
 			value: beat.purpose,
-			placeholder: 'Dodaj cel beatu…',
+			placeholder: 'Add beat purpose…',
 			rows: 3,
 			onSave: (next) => this.saveField(beat.filePath, 'Purpose', next, 'textarea'),
 		});
@@ -1407,52 +1416,52 @@ export class QuickEditModal extends Modal {
 		const colCard = ctxGrid.createDiv('ff-qe-narrative-card');
 		if (col.type === 'Arc' && subLabel) {
 			const def = source.definitions?.[subLabel] ?? source.definitions?.[sel.sub ?? ''] ?? '';
-			colCard.createDiv({ cls: 'ff-qe-narrative-label', text: `DEFINICJA PODKOLUMNY (${subLabel.toUpperCase()})` });
+			colCard.createDiv({ cls: 'ff-qe-narrative-label', text: `SUBCOLUMN DEFINITION (${subLabel.toUpperCase()})` });
 			colCard.createDiv({
 				cls: `ff-qe-definition-text${def ? '' : ' is-empty'}`,
-				text: def || 'Brak definicji dla tej podkolumny.',
+				text: def || 'No definition for this subcolumn.',
 			});
 		} else if (col.type === 'Subplot') {
-			colCard.createDiv({ cls: 'ff-qe-narrative-label', text: `OPIS WĄTKU (${source.nazwa})` });
+			colCard.createDiv({ cls: 'ff-qe-narrative-label', text: `SUBPLOT DESCRIPTION (${source.name})` });
 			renderNarrativeTextarea(colCard, {
 				value: source.description,
-				placeholder: 'Dodaj opis wątku…',
+				placeholder: 'Add subplot description…',
 				rows: 3,
 				readOnly: !source.filePath,
-				onSave: (next) => this.saveField(source.filePath, 'opis', next, 'textarea'),
+				onSave: (next) => this.saveField(source.filePath, 'description', next, 'textarea'),
 			});
 		} else {
-			colCard.createDiv({ cls: 'ff-qe-narrative-label', text: `PODSUMOWANIE (${col.type})` });
+			colCard.createDiv({ cls: 'ff-qe-narrative-label', text: `SUMMARY (${col.type})` });
 			const summaryParts = [
-				source.lie ? `Kłamstwo: ${source.lie}` : null,
-				source.truth ? `Prawda: ${source.truth}` : null,
-				source.want ? `Pragnienie: ${source.want}` : null,
+				source.lie ? `Lie: ${source.lie}` : null,
+				source.truth ? `Truth: ${source.truth}` : null,
+				source.want ? `Want: ${source.want}` : null,
 			].filter(Boolean);
 			colCard.createDiv({
 				cls: `ff-qe-definition-text${summaryParts.length > 0 ? '' : ' is-empty'}`,
-				text: summaryParts.join('\n') || 'Brak dodatkowych definicji.',
+				text: summaryParts.join('\n') || 'No additional definitions.',
 			});
 		}
 	}
 
 	// =========================================================================
-	// 4. Edytor Sekretu, Postaci i Sceny
+	// 4. Secret, Character & Scene Editors
 	// =========================================================================
 
 	private renderSecretEditor(body: HTMLElement, secretId: string): void {
 		const state = this.options.state;
 		const secret = state.data.secrets.find(s => s.id === secretId);
 		if (!secret) {
-			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Nie znaleziono sekretu.' });
+			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Secret not found.' });
 			return;
 		}
 
 		const hero = body.createDiv('ff-qe-hero');
 		const titleRow = hero.createDiv('ff-qe-hero-title-row');
 		this.renderHeroEditableTitle(titleRow, {
-			value: secret.tytul || secret.id,
-			placeholder: 'Tytuł sekretu…',
-			onSave: (next) => this.saveField(secret.filePath, 'tytul', next, 'text', true),
+			value: secret.title || secret.id,
+			placeholder: 'Secret title…',
+			onSave: (next) => this.saveField(secret.filePath, 'title', next, 'text', true),
 		});
 		titleRow.createSpan({ cls: 'ff-qe-type-badge', text: secret.id });
 
@@ -1463,73 +1472,73 @@ export class QuickEditModal extends Modal {
 			mono: true,
 			onSave: () => {},
 		});
-		renderInlinePropValue(createPropertyRow(grid, { icon: 'layers', label: 'Etap' }), {
-			value: secret.etap ?? '',
-			placeholder: 'np. 1, Zasada',
-			onSave: (next) => this.saveField(secret.filePath, 'Etap', next),
+		renderInlinePropValue(createPropertyRow(grid, { icon: 'layers', label: 'Stage' }), {
+			value: secret.stage ?? '',
+			placeholder: 'e.g. 1, Rule',
+			onSave: (next) => this.saveField(secret.filePath, 'stage', next),
 		});
-		renderPropSelect(createPropertyRow(grid, { icon: 'circle-dot', label: 'Pewność źródła' }), {
-			value: secret.statusZrodla ? ENTRY_CONFIDENCE_LABELS[secret.statusZrodla] : '',
+		renderPropSelect(createPropertyRow(grid, { icon: 'circle-dot', label: 'Source confidence' }), {
+			value: secret.sourceConfidence ? ENTRY_CONFIDENCE_LABELS[secret.sourceConfidence] : '',
 			choices: ENTRY_CONFIDENCE_ORDER.map(k => ({
 				value: ENTRY_CONFIDENCE_LABELS[k],
 				label: ENTRY_CONFIDENCE_LABELS[k],
 				dotColor: CONFIDENCE_COLORS[k],
 			})),
 			allowEmpty: true,
-			emptyLabel: 'Ustaw pewność…',
-			onChange: (next) => this.saveField(secret.filePath, 'StatusZrodla', next),
+			emptyLabel: 'Set confidence…',
+			onChange: (next) => this.saveField(secret.filePath, 'source_confidence', next),
 		});
-		renderInlinePropValue(createPropertyRow(grid, { icon: 'target', label: 'Cel odsłony' }), {
+		renderInlinePropValue(createPropertyRow(grid, { icon: 'target', label: 'Reveal target' }), {
 			value: secret.revealTarget ?? '',
-			placeholder: 'Nazwa beatu…',
+			placeholder: 'Beat name…',
 			onSave: (next) => this.saveField(secret.filePath, 'reveal_target', next),
 		});
-		renderInlinePropValue(createPropertyRow(grid, { icon: 'users', label: 'Kto wie' }), {
-			value: secret.ktoWie.join(', '),
-			placeholder: 'Dodaj postacie…',
+		renderInlinePropValue(createPropertyRow(grid, { icon: 'users', label: 'Known by' }), {
+			value: secret.knownBy.join(', '),
+			placeholder: 'Add characters…',
 			onSave: (next) => this.saveField(secret.filePath, 'known_by', next),
 		});
-		renderInlinePropValue(createPropertyRow(grid, { icon: 'bookmark', label: 'Beaty (ref)' }), {
+		renderInlinePropValue(createPropertyRow(grid, { icon: 'bookmark', label: 'Beats (ref)' }), {
 			value: secret.beatRef ?? '',
-			placeholder: 'Nazwy beatów…',
-			onSave: (next) => this.saveField(secret.filePath, 'Beat', next),
+			placeholder: 'Beat names…',
+			onSave: (next) => this.saveField(secret.filePath, 'beats', next),
 		});
 		renderPropSelect(createPropertyRow(grid, { icon: 'shuffle', label: 'Twist' }), {
-			value: secret.twist ? 'tak' : 'nie',
-			choices: [{ value: 'tak', label: 'Tak' }, { value: 'nie', label: 'Nie' }],
+			value: secret.twist ? 'true' : 'false',
+			choices: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }],
 			onChange: (next) => this.saveField(secret.filePath, 'twist', next),
 		});
-		renderPropSelect(createPropertyRow(grid, { icon: 'sprout', label: 'Zasiew wymagany' }), {
-			value: secret.zasiewWymagany ? 'tak' : 'nie',
-			choices: [{ value: 'tak', label: 'Tak' }, { value: 'nie', label: 'Nie' }],
+		renderPropSelect(createPropertyRow(grid, { icon: 'sprout', label: 'Seed required' }), {
+			value: secret.seedRequired ? 'true' : 'false',
+			choices: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }],
 			onChange: (next) => this.saveField(secret.filePath, 'seed_required', next),
 		});
 
-		const narSec = createModalSection(body, 'TREŚĆ SEKRETU');
+		const narSec = createModalSection(body, 'SECRET DETAILS');
 		const narGrid = narSec.sectionEl.createDiv('ff-qe-narrative-grid');
 		const textFields: Array<[string, string, string | undefined]> = [
-			['PytanieCzytelnika', 'Pytanie czytelnika', secret.pytanieCzytelnika],
-			['prawda', 'Prawda / fakt', secret.prawda],
-			['Jak', 'Jak (zdarzenie / zderzenie)', secret.jak],
-			['WymiarIUwagi', 'Wymiar i uwagi', secret.wymiarIUwagi],
+			['reader_question', 'Reader question', secret.readerQuestion],
+			['truth', 'Truth / fact', secret.truth],
+			['how', 'How (event / collision)', secret.how],
+			['dimension_notes', 'Dimension & notes', secret.dimensionNotes],
 		];
 		for (const [fmKey, label, val] of textFields) {
 			const card = narGrid.createDiv('ff-qe-narrative-card');
 			card.createDiv({ cls: 'ff-qe-narrative-label', text: label });
 			renderNarrativeTextarea(card, {
 				value: val,
-				placeholder: `Uzupełnij: ${label.toLowerCase()}…`,
+				placeholder: `Fill in ${label.toLowerCase()}…`,
 				rows: 2,
 				onSave: (next) => this.saveField(secret.filePath, fmKey, next, 'textarea'),
 			});
 		}
 
-		// Oś zdarzeń sekretu
-		const evSec = createModalSection(body, 'ZDARZENIA NA OSI BEATÓW');
+		// Secret event timeline
+		const evSec = createModalSection(body, 'EVENTS ON BEAT AXIS');
 		if (secret.beatRef && this.options.callbacks.onLinkSecretBeats) {
 			const linkBtn = evSec.actionsEl.createEl('button', {
 				cls: 'ff-modal-sec-btn',
-				text: 'Powiąż z beatami…',
+				text: 'Link to beats…',
 				attr: { type: 'button' },
 			});
 			linkBtn.addEventListener('click', () => this.options.callbacks.onLinkSecretBeats?.(secret.id));
@@ -1539,10 +1548,10 @@ export class QuickEditModal extends Modal {
 		let rendered = 0;
 		for (const beat of state.data.beats) {
 			const kinds: SecretEventKind[] = [];
-			if (beat.sekretZasiew.includes(secret.id)) kinds.push('zasiew');
-			if (beat.sekretCzesciowo.includes(secret.id)) kinds.push('czesciowo');
-			if (beat.sekretPelne.includes(secret.id)) kinds.push('pelne');
-			if (beat.sekretPodwazenie.includes(secret.id)) kinds.push('podwazenie');
+			if (beat.secretSeed.includes(secret.id)) kinds.push('seed');
+			if (beat.secretPartial.includes(secret.id)) kinds.push('partial');
+			if (beat.secretReveal.includes(secret.id)) kinds.push('reveal');
+			if (beat.secretUndermine.includes(secret.id)) kinds.push('undermine');
 			for (const k of kinds) {
 				const item = evList.createDiv('ff-pg-drawer-event-item');
 				renderSecretChip(item, { kind: k });
@@ -1552,12 +1561,12 @@ export class QuickEditModal extends Modal {
 			if (kinds.length === 0 && referencedPaths.has(beat.filePath)) {
 				const item = evList.createDiv('ff-pg-drawer-event-item');
 				item.createSpan({ cls: 'ff-pg-secret-ref-dot', text: 'ref' });
-				item.createSpan({ cls: 'ff-pg-event-beat-text', text: `Beat ${beat.order} — ${beat.name} (referencja)` });
+				item.createSpan({ cls: 'ff-pg-event-beat-text', text: `Beat ${beat.order} — ${beat.name} (reference)` });
 				rendered++;
 			}
 		}
 		if (rendered === 0) {
-			evList.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Brak przypisanych beatów.' });
+			evList.createDiv({ cls: 'ff-pg-drawer-empty', text: 'No beats assigned.' });
 		}
 	}
 
@@ -1565,7 +1574,7 @@ export class QuickEditModal extends Modal {
 		const state = this.options.state;
 		const ch = state.data.characters.find(c => c.filePath === characterFilePath);
 		if (!ch) {
-			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Nie znaleziono postaci.' });
+			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Character not found.' });
 			return;
 		}
 
@@ -1573,60 +1582,60 @@ export class QuickEditModal extends Modal {
 		const titleRow = hero.createDiv('ff-qe-hero-title-row');
 		this.renderHeroEditableTitle(titleRow, {
 			value: ch.name,
-			placeholder: 'Imię / nazwa postaci…',
+			placeholder: 'Character name…',
 			onSave: (next) => this.saveField(ch.filePath, 'name', next, 'text', true),
 		});
 
 		const grid = createPropertyGrid(body);
-		renderPropSelect(createPropertyRow(grid, { icon: 'circle-dot', label: 'Pewność źródła' }), {
-			value: ch.statusZrodla ? ENTRY_CONFIDENCE_LABELS[ch.statusZrodla] : '',
+		renderPropSelect(createPropertyRow(grid, { icon: 'circle-dot', label: 'Source confidence' }), {
+			value: ch.sourceConfidence ? ENTRY_CONFIDENCE_LABELS[ch.sourceConfidence] : '',
 			choices: ENTRY_CONFIDENCE_ORDER.map(k => ({
 				value: ENTRY_CONFIDENCE_LABELS[k],
 				label: ENTRY_CONFIDENCE_LABELS[k],
 				dotColor: CONFIDENCE_COLORS[k],
 			})),
 			allowEmpty: true,
-			emptyLabel: 'Ustaw pewność…',
-			onChange: (next) => this.saveField(ch.filePath, 'StatusZrodla', next),
+			emptyLabel: 'Set confidence…',
+			onChange: (next) => this.saveField(ch.filePath, 'source_confidence', next),
 		});
 
-		const factsSec = createModalSection(body, 'FAKTY I PYTANIA [?]');
+		const factsSec = createModalSection(body, 'FACTS & OPEN QUESTIONS');
 		const narGrid = factsSec.sectionEl.createDiv('ff-qe-narrative-grid');
 		const factCard = narGrid.createDiv('ff-qe-narrative-card');
-		factCard.createDiv({ cls: 'ff-qe-narrative-label', text: 'Pewne fakty' });
+		factCard.createDiv({ cls: 'ff-qe-narrative-label', text: 'Approved facts' });
 		renderNarrativeTextarea(factCard, {
-			value: ch.pewneFakty,
-			placeholder: 'Ustalenia o postaci…',
+			value: ch.approvedFacts,
+			placeholder: 'Confirmed facts about this character…',
 			rows: 3,
-			onSave: (next) => this.saveField(ch.filePath, 'PewneFakty', next, 'textarea'),
+			onSave: (next) => this.saveField(ch.filePath, 'approved_facts', next, 'textarea'),
 		});
 
 		const qCard = narGrid.createDiv('ff-qe-narrative-card');
-		qCard.createDiv({ cls: 'ff-qe-narrative-label', text: 'Do wymyślenia [?]' });
+		qCard.createDiv({ cls: 'ff-qe-narrative-label', text: 'Open questions' });
 		renderNarrativeTextarea(qCard, {
-			value: ch.doWymyslenia,
-			placeholder: 'Otwarte pytania o postać…',
+			value: ch.openQuestions,
+			placeholder: 'Open questions about this character…',
 			rows: 3,
-			onSave: (next) => this.saveField(ch.filePath, 'DoWymyslenia', next, 'textarea'),
+			onSave: (next) => this.saveField(ch.filePath, 'open_questions', next, 'textarea'),
 		});
 
-		// Role w łukach
-		const roleKeys = new Map<string, string>(Object.entries(ch.roleWLukach));
+		// Arc roles
+		const roleKeys = new Map<string, string>(Object.entries(ch.arcRoles));
 		for (const arc of state.data.arcs) {
 			const hasRole = Array.from(roleKeys.keys()).some(k => k.toLowerCase().includes(arc.id.toLowerCase()));
 			if (!hasRole) {
-				roleKeys.set(`RolaWLuku${arc.id.charAt(0).toUpperCase()}${arc.id.slice(1)}`, '');
+				roleKeys.set(`arc_role_${arc.id.toLowerCase()}`, '');
 			}
 		}
 		if (roleKeys.size > 0) {
-			const rolesSec = createModalSection(body, 'ROLE W ŁUKACH', { counter: roleKeys.size });
+			const rolesSec = createModalSection(body, 'ROLES IN ARCS', { counter: roleKeys.size });
 			const rolesGrid = rolesSec.sectionEl.createDiv('ff-qe-narrative-grid');
 			for (const [roleKey, roleText] of roleKeys) {
 				const card = rolesGrid.createDiv('ff-qe-narrative-card');
 				card.createDiv({ cls: 'ff-qe-narrative-label', text: roleKey });
 				renderNarrativeTextarea(card, {
 					value: roleText,
-					placeholder: 'Opisz rolę postaci w tym łuku…',
+					placeholder: 'Describe this character’s role in the arc…',
 					rows: 2,
 					onSave: (next) => this.saveField(ch.filePath, roleKey, next, 'textarea'),
 				});
@@ -1638,7 +1647,7 @@ export class QuickEditModal extends Modal {
 		const state = this.options.state;
 		const scene = state.data.scenes.find(s => s.filePath === sceneFilePath);
 		if (!scene) {
-			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Nie znaleziono sceny.' });
+			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Scene not found.' });
 			return;
 		}
 
@@ -1646,34 +1655,34 @@ export class QuickEditModal extends Modal {
 		const titleRow = hero.createDiv('ff-qe-hero-title-row');
 		this.renderHeroEditableTitle(titleRow, {
 			value: scene.title,
-			placeholder: 'Tytuł sceny…',
+			placeholder: 'Scene title…',
 			onSave: (next) => this.saveField(scene.filePath, 'title', next, 'text', true),
 		});
 
 		const grid = createPropertyGrid(body);
-		renderInlinePropValue(createPropertyRow(grid, { icon: 'layers', label: 'Akt' }), {
+		renderInlinePropValue(createPropertyRow(grid, { icon: 'layers', label: 'Act' }), {
 			value: scene.act ?? 1,
 			type: 'number',
 			onSave: (next) => this.saveField(scene.filePath, 'Act', next, 'number'),
 		});
-		renderInlinePropValue(createPropertyRow(grid, { icon: 'hash', label: 'Sekwencja' }), {
+		renderInlinePropValue(createPropertyRow(grid, { icon: 'hash', label: 'Sequence' }), {
 			value: scene.sequence ?? 1,
 			type: 'number',
 			onSave: (next) => this.saveField(scene.filePath, 'Order', next, 'number'),
 		});
 		renderInlinePropValue(createPropertyRow(grid, { icon: 'milestone', label: 'Beat' }), {
 			value: scene.beat ?? '',
-			placeholder: 'Przypisz beat…',
+			placeholder: 'Assign beat…',
 			onSave: (next) => this.saveField(scene.filePath, 'Beat', next),
 		});
 		renderInlinePropValue(createPropertyRow(grid, { icon: 'user', label: 'POV' }), {
 			value: scene.pov ?? '',
-			placeholder: 'Przypisz POV…',
+			placeholder: 'Assign POV…',
 			onSave: (next) => this.saveField(scene.filePath, 'POV', next),
 		});
-		renderInlinePropValue(createPropertyRow(grid, { icon: 'git-branch', label: 'Wątki (Subplot)' }), {
+		renderInlinePropValue(createPropertyRow(grid, { icon: 'git-branch', label: 'Subplots' }), {
 			value: scene.subplots?.join(', ') ?? '',
-			placeholder: 'Dodaj wątki…',
+			placeholder: 'Add subplots…',
 			onSave: (next) => this.saveField(scene.filePath, 'Subplot', next),
 		});
 		renderInlinePropValue(createPropertyRow(grid, { icon: 'circle-dot', label: 'Status' }), {
@@ -1682,10 +1691,10 @@ export class QuickEditModal extends Modal {
 		});
 
 		if (scene.synopsis) {
-			const synSec = createModalSection(body, 'STRESZCZENIE SCENY');
+			const synSec = createModalSection(body, 'SCENE SYNOPSIS');
 			renderNarrativeTextarea(synSec.sectionEl, {
 				value: scene.synopsis,
-				placeholder: 'Streszczenie sceny…',
+				placeholder: 'Scene synopsis…',
 				rows: 3,
 				onSave: (next) => this.saveField(scene.filePath, 'synopsis', next, 'textarea'),
 			});
@@ -1693,7 +1702,7 @@ export class QuickEditModal extends Modal {
 	}
 
 	// =========================================================================
-	// Pomocniczy edytowalny tytuł Hero (wzorowany na Image 1)
+	// Hero editable title helper
 	// =========================================================================
 
 	private renderHeroEditableTitle(

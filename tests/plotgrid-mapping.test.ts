@@ -17,157 +17,159 @@ import {
 } from '../src/services/bookSetupLogic.ts';
 import { createEmptyBookConfig } from '../src/models/BookConfig.ts';
 
-test('parseFieldMappings czyta mapowanie z pliku książki i normalizuje aliasy', () => {
+test('parseFieldMappings reads mappings from book file and normalizes aliases', () => {
 	const mappings = parseFieldMappings([
 		{
-			pole: 'WplywLukMerharina',
-			typ: 'cell',
-			cel: 'arc_merharin',
-			podkolumna: 'Izolacja',
+			field: 'MerharinArcImpact',
+			type: 'cell',
+			cell: 'arc_merharin',
+			subcolumn: 'Isolation',
 		},
 		{
-			source: 'TajnySekret',
+			source: 'HiddenSecret',
 			type: 'secret',
 			target: 'S4',
-			kind: 'O',
+			event: 'reveal',
 		},
-		{ pole: '', cel: 'x' },
+		{ source: '', target: 'x' },
 		'nope',
 	]);
 
 	assert.equal(mappings.length, 2);
 	assert.deepEqual(mappings[0], {
-		pole: 'WplywLukMerharina',
-		typ: 'cell',
-		cel: 'arc_merharin',
-		podkolumna: 'Izolacja',
+		source: 'MerharinArcImpact',
+		type: 'cell',
+		target: 'arc_merharin',
+		subcolumn: 'Isolation',
 	});
-	assert.equal(mappings[1]?.typ, 'secret');
-	assert.equal(mappings[1]?.zdarzenie, 'pelne');
+	assert.equal(mappings[1]?.type, 'secret');
+	assert.equal(mappings[1]?.event, 'reveal');
 });
 
-test('mappingCellKey dodaje prefiks kolumny i podkolumnę tylko raz', () => {
+test('mappingCellKey adds column prefix and subcolumn only once', () => {
 	assert.equal(
-		mappingCellKey({ pole: 'X', typ: 'cell', cel: 'izolacja', kolumna: 'mechanic' }),
-		'mechanic_izolacja',
+		mappingCellKey({ source: 'X', type: 'cell', target: 'isolation', columnType: 'mechanic' }),
+		'mechanic_isolation',
 	);
 	assert.equal(
-		mappingCellKey({ pole: 'X', typ: 'cell', cel: 'merharin', kolumna: 'arc', podkolumna: 'Rana' }),
-		'arc_merharin_Rana',
+		mappingCellKey({ source: 'X', type: 'cell', target: 'merharin', columnType: 'arc', subcolumn: 'Ghost' }),
+		'arc_merharin_Ghost',
 	);
 	assert.equal(
-		mappingCellKey({ pole: 'X', typ: 'cell', cel: 'arc_merharin_Rana', podkolumna: 'Rana' }),
-		'arc_merharin_Rana',
+		mappingCellKey({ source: 'X', type: 'cell', target: 'arc_merharin_Ghost', subcolumn: 'Ghost' }),
+		'arc_merharin_Ghost',
 	);
 });
 
-test('toEntryValues rozbija wielolinijkowe pole na osobne wpisy komórki', () => {
-	assert.deepEqual(toEntryValues('Pierwszy\nDrugi\n  Trzeci  '), ['Pierwszy', 'Drugi', 'Trzeci']);
+test('toEntryValues splits multiline fields into separate cell entries', () => {
+	assert.deepEqual(toEntryValues('First\nSecond\n  Third  '), ['First', 'Second', 'Third']);
 	assert.deepEqual(toEntryValues(['a', '', 'b']), ['a', 'b']);
-	assert.deepEqual(toEntryValues('pojedynczy'), ['pojedynczy']);
+	assert.deepEqual(toEntryValues('single'), ['single']);
 	assert.deepEqual(toEntryValues(null), []);
 });
 
-test('detectBeatFields pomija pola strukturalne i już zmapowane', () => {
+test('detectBeatFields skips structural and already mapped fields', () => {
 	const detected = detectBeatFields([
 		{
 			Class: 'Beat',
 			Order: 1,
-			WplywLukMerharina: 'x',
-			EtapTestuKlamstwa: '1',
-			arc_merharin: ['wpis'],
-			arc_merharin_stan: ['PEWNE'],
+			MerharinArcImpact: 'x',
+			LieTestStage: '1',
+			arc_merharin: ['entry'],
 			secret_seed: ['S1'],
 		},
-		{ Class: 'Beat', EtapTestuKlamstwa: '2', DoWymyslenia: '?' },
-	], ['WplywLukMerharina']);
+		{ Class: 'Beat', LieTestStage: '2', ToDecide: '?' },
+	], ['MerharinArcImpact']);
 
-	assert.deepEqual(detected, ['DoWymyslenia', 'EtapTestuKlamstwa']);
+	assert.deepEqual(detected, ['LieTestStage', 'ToDecide']);
 });
 
-test('mapowanie pól przechodzi pełny obrót przez frontmatter książki', () => {
+test('field mappings round-trip through book frontmatter', () => {
 	const config = createEmptyBookConfig();
 	config.title = 'Test';
 	config.fieldMappings = [
-		{ pole: 'WplywLukMerharina', typ: 'cell', cel: 'arc_merharin' },
-		{ pole: 'Sekret', typ: 'secret', cel: 'S4', zdarzenie: 'pelne' },
+		{ source: 'MerharinArcImpact', type: 'cell', target: 'arc_merharin' },
+		{ source: 'SecretNote', type: 'secret', target: 'S4', event: 'reveal' },
 	];
 
 	const fm = bookConfigToFrontmatter(config);
 	assert.equal(typeof fm['plotgrid_field_map'], 'string');
 	assert.deepEqual(JSON.parse(String(fm['plotgrid_field_map'])), [
-		{ pole: 'WplywLukMerharina', typ: 'cell', cel: 'arc_merharin' },
-		{ pole: 'Sekret', typ: 'secret', cel: 'S4', zdarzenie: 'pelne' },
+		{ source: 'MerharinArcImpact', type: 'cell', target: 'arc_merharin' },
+		{ source: 'SecretNote', type: 'secret', target: 'S4', event: 'reveal' },
 	]);
 
 	const parsed = parseBookFile(
-		`---\nClass: Book\ntitle: Test\nplotgrid_field_map: '${JSON.stringify([{ pole: 'WplywLukMerharina', typ: 'cell', cel: 'arc_merharin' }])}'\n---\n\n# Test`,
+		`---\nClass: Book\ntitle: Test\nplotgrid_field_map: '${JSON.stringify([{ source: 'MerharinArcImpact', type: 'cell', target: 'arc_merharin' }])}'\n---\n\n# Test`,
 	);
 	assert.equal(parsed?.fieldMappings?.length, 1);
-	assert.equal(parsed?.fieldMappings?.[0]?.cel, 'arc_merharin');
+	assert.equal(parsed?.fieldMappings?.[0]?.target, 'arc_merharin');
 
 	const updated = updateBookFileContent(
-		'---\nClass: Book\ntitle: Stare\nplotgrid_field_map:\n  - pole: Stare\n---\n\n# Treść',
+		'---\nClass: Book\ntitle: Old\nplotgrid_field_map:\n  - source: Old\n---\n\n# Body',
 		config,
 	);
-	assert.ok(updated.includes('WplywLukMerharina'));
-	assert.ok(!updated.includes('pole: Stare'));
-	assert.ok(updated.includes('# Treść'));
+	assert.ok(updated.includes('MerharinArcImpact'));
+	assert.ok(!updated.includes('source: Old'));
+	assert.ok(updated.includes('# Body'));
 });
 
-test('parseFieldMappings obsługuje typ attribute oraz trybTekstu block', () => {
+test('parseFieldMappings handles attribute type and block textMode', () => {
 	const mappings = parseFieldMappings([
-		{ pole: 'FazaLokacja', typ: 'attribute', etykieta: 'Faza / lokacja', pokazWTabeli: true },
-		{ pole: 'PewneWydarzenia', typ: 'cell', cel: 'subplot_glowny', trybTekstu: 'block' },
+		{ source: 'PhaseLocation', type: 'attribute', label: 'Phase / location', show_in_table: true },
+		{ source: 'ApprovedEvents', type: 'cell', target: 'subplot_main', text_mode: 'block' },
 	]);
 
-	assert.equal(mappings[0]?.typ, 'attribute');
-	assert.equal(mappings[0]?.cel, 'FazaLokacja');
-	assert.equal(mappings[0]?.etykieta, 'Faza / lokacja');
-	assert.equal(mappings[0]?.pokazWTabeli, true);
-	assert.equal(mappings[1]?.trybTekstu, 'block');
+	assert.equal(mappings[0]?.type, 'attribute');
+	assert.equal(mappings[0]?.target, 'PhaseLocation');
+	assert.equal(mappings[0]?.label, 'Phase / location');
+	assert.equal(mappings[0]?.showInTable, true);
+	assert.equal(mappings[1]?.textMode, 'block');
 });
 
-test('toEntryValues w trybie block zachowuje wieloakapitowy tekst w jednym wpisie', () => {
-	const raw = 'Akapit 1\nAkapit 2\nAkapit 3';
+test('toEntryValues in block mode preserves multi-paragraph text as one entry', () => {
+	const raw = 'Paragraph 1\nParagraph 2\nParagraph 3';
 	assert.deepEqual(toEntryValues(raw, 'block'), [raw]);
 	assert.deepEqual(toEntryValues('   ', 'block'), []);
 });
 
-test('suggestBeatMappings dopasowuje pola z PlotGrid_v3.6 do arców, mechanik i atrybutów', () => {
+test('suggestBeatMappings matches fields to arcs, direct columns, and attributes', () => {
 	const suggested = suggestBeatMappings(
-		['WplywLukMerharina', 'WielkiMistrzGrupa', 'FazaLokacja', 'PewneWydarzenia'],
-		[{ id: 'merharin', label: 'Łuk Merharina', kind: 'arc' }],
+		['MerharinArcImpact', 'GrandMasterGroup', 'PhaseLocation', 'BeatNumber'],
+		[
+			{ id: 'merharin', label: 'Merharin Arc', kind: 'arc' },
+			{ id: 'grand-master-group', label: 'Grand Master Group', kind: 'mechanic' },
+		],
 		[],
 	);
 
-	const byField = new Map(suggested.map(item => [item.pole, item]));
-	assert.equal(byField.get('WplywLukMerharina')?.typ, 'cell');
-	assert.equal(byField.get('WplywLukMerharina')?.cel, 'arc_merharin');
-	assert.equal(byField.get('WplywLukMerharina')?.trybTekstu, 'block');
+	const byField = new Map(suggested.map(item => [item.source, item]));
+	assert.equal(byField.get('MerharinArcImpact')?.type, 'cell');
+	assert.equal(byField.get('MerharinArcImpact')?.target, 'arc_merharin');
+	assert.equal(byField.get('MerharinArcImpact')?.textMode, 'block');
 
-	assert.equal(byField.get('WielkiMistrzGrupa')?.typ, 'cell');
-	assert.equal(byField.get('WielkiMistrzGrupa')?.cel, 'mechanic_wielki-mistrz-grupa');
+	assert.equal(byField.get('GrandMasterGroup')?.type, 'cell');
+	assert.equal(byField.get('GrandMasterGroup')?.target, 'mechanic_grand-master-group');
 
-	assert.equal(byField.get('FazaLokacja')?.typ, 'attribute');
-	assert.equal(byField.get('FazaLokacja')?.pokazWTabeli, true);
-	assert.equal(byField.get('PewneWydarzenia')?.typ, 'attribute');
-	assert.equal(byField.get('PewneWydarzenia')?.pokazWTabeli, false);
+	assert.equal(byField.get('PhaseLocation')?.type, 'attribute');
+	assert.equal(byField.get('PhaseLocation')?.showInTable, true);
+	assert.equal(byField.get('BeatNumber')?.type, 'attribute');
+	assert.equal(byField.get('BeatNumber')?.showInTable, false);
 });
 
-test('parseTrajectoryValue wyłuskuje wartość liczbową ze skali Izolacja', () => {
+test('parseTrajectoryValue extracts current numeric score from trajectory notation', () => {
 	assert.deepEqual(parseTrajectoryValue('4'), { value: 4, max: 4 });
-	assert.deepEqual(parseTrajectoryValue('2 → 3 (nawrót po stracie)'), { value: 3, max: 4 });
-	assert.deepEqual(parseTrajectoryValue('0: prosi o pomoc / ją przyjmuje'), { value: 0, max: 4 });
+	assert.deepEqual(parseTrajectoryValue('2 → 3 (relapse after loss)'), { value: 3, max: 4 });
+	assert.deepEqual(parseTrajectoryValue('0: asks for help / accepts it'), { value: 0, max: 4 });
 	assert.equal(parseTrajectoryValue('—'), null);
 });
 
-test('isTrajectoryValueFormat nie traktuje prozy z liczbami jak trajektorii', () => {
+test('isTrajectoryValueFormat does not treat narrative prose with numbers as a trajectory', () => {
 	assert.equal(isTrajectoryValueFormat('4'), true);
-	assert.equal(isTrajectoryValueFormat('2 → 3 (nawrót po stracie)'), true);
-	assert.equal(isTrajectoryValueFormat('0: prosi o pomoc / ją przyjmuje'), true);
+	assert.equal(isTrajectoryValueFormat('2 → 3 (relapse after loss)'), true);
+	assert.equal(isTrajectoryValueFormat('0: asks for help / accepts it'), true);
 	assert.equal(
-		isTrajectoryValueFormat('[?] Imiona i fragmenty wiedzy członków gildii (3–5). Archiwista ujawnia szczegóły.'),
+		isTrajectoryValueFormat('[?] Names and fragments of guild members (3–5). Archivist reveals details.'),
 		false,
 	);
 });

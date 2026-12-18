@@ -1,16 +1,16 @@
 import type { ValidationResult } from '../../PlotGridValidator';
 
 /**
- * Renderuje sekcję zielonych boksów potwierdzeń reguł walidacji
- * pod macierzą w widoku Secrets (np. "OK Każda odsłona pełna ma wcześniejszy zasiew").
+ * Renders the validation rule confirmation boxes below the matrix in Secrets view
+ * (e.g. "OK Every full reveal has an earlier seed").
  */
 export function renderValidationBoxList(container: HTMLElement, validation: ValidationResult): HTMLElement {
 	const wrap = container.createDiv('ff-pg-validations-section');
-	wrap.createDiv({ cls: 'ff-pg-section-title', text: 'Walidacje' });
+	wrap.createDiv({ cls: 'ff-pg-section-title', text: 'Validations' });
 
 	const list = wrap.createDiv('ff-pg-validations-list');
 
-	// Wyświetl ostrzeżenia jeśli istnieją
+	// Display warnings if any
 	for (const issue of validation.issues) {
 		const row = list.createDiv('ff-pg-validation-row is-warn');
 		row.createSpan({ cls: 'ff-pg-val-pill is-warn', text: 'WARN' });
@@ -21,7 +21,7 @@ export function renderValidationBoxList(container: HTMLElement, validation: Vali
 		}
 	}
 
-	// Wyświetl reguły spełnione (OK)
+	// Display passed rules (OK)
 	for (const okItem of validation.ok) {
 		const row = list.createDiv('ff-pg-validation-row is-ok');
 		row.createSpan({ cls: 'ff-pg-val-pill is-ok', text: 'OK' });

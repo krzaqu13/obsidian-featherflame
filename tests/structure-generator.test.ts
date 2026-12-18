@@ -16,22 +16,22 @@ const manager = new StructureManager({
 } as any);
 
 test('buildPlan creates expected folders and beat files', () => {
-	const plan = manager.buildPlan(SANDERSON_9_DEFAULT, 'Nowa książka', ['Protagonista', 'Antagonista']);
-	assert.ok(plan.some(item => item.path.endsWith('/Beaty')));
-	assert.ok(plan.some(item => item.path.includes('/Beaty/01 Haczyk.md')));
-	assert.ok(plan.some(item => item.kind === 'arc' && item.name === 'Arc - Protagonista'));
-	assert.ok(plan.some(item => item.kind === 'arc' && item.name === 'Arc - Antagonista'));
+	const plan = manager.buildPlan(SANDERSON_9_DEFAULT, 'New book', ['Protagonist', 'Antagonist']);
+	assert.ok(plan.some(item => item.path.endsWith('/Beats')));
+	assert.ok(plan.some(item => item.path.includes('/Beats/01 Hook.md')));
+	assert.ok(plan.some(item => item.kind === 'arc' && item.name === 'Arc - Protagonist'));
+	assert.ok(plan.some(item => item.kind === 'arc' && item.name === 'Arc - Antagonist'));
 });
 
 test('buildPlan uses active project root folder when provided', () => {
 	const plan = manager.buildPlan(
 		SANDERSON_9_DEFAULT,
-		'Nowa książka',
-		['Protagonista', 'Antagonista'],
-		'Projekt/Nowa książka',
+		'New book',
+		['Protagonist', 'Antagonist'],
+		'Project/New book',
 	);
-	assert.ok(plan.some(item => item.path.startsWith('Projekt/Nowa książka/Beaty')));
-	assert.ok(plan.some(item => item.path.startsWith('Projekt/Nowa książka/Arci/Arc - Protagonista.md')));
+	assert.ok(plan.some(item => item.path.startsWith('Project/New book/Beats')));
+	assert.ok(plan.some(item => item.path.startsWith('Project/New book/Arcs/Arc - Protagonist.md')));
 });
 
 test('normalizeName strips invalid characters and mixed scripts are detected', () => {

@@ -1,5 +1,5 @@
 import { App, Modal, Notice } from 'obsidian';
-import { formatPodkolumnaEntry, parsePodkolumnyList } from '../../../../services/beatSectionsLogic';
+import { formatSubcolumnEntry, parseSubcolumnList } from '../../../../services/beatSectionsLogic';
 import {
 	buildModalShell,
 	createModalSection,
@@ -29,28 +29,28 @@ export interface CreateEntityOptions {
 	onCreated: (filePath: string) => void;
 }
 
-const HERO_KEYS = new Set(['title', 'nazwa', 'name', 'tytul']);
+const HERO_KEYS = new Set(['title', 'name']);
 
 function iconForField(key: string): string {
 	const k = key.toLowerCase();
 	if (k === 'id') return 'fingerprint';
 	if (k === 'act') return 'layers';
 	if (k === 'order' || k === 'chapter' || k === 'column_order') return 'hash';
-	if (k === 'kolor') return 'palette';
-	if (k === 'stan' || k === 'status' || k === 'statuszrodla') return 'circle-dot';
+	if (k === 'color') return 'palette';
+	if (k === 'status' || k === 'source_confidence') return 'circle-dot';
 	if (k === 'owner' || k === 'pov') return 'user';
-	if (k === 'podkolumny' || k === 'subplot') return 'columns';
+	if (k === 'subcolumns' || k === 'subplot') return 'columns';
 	if (k === 'storytension') return 'activity';
 	if (k === 'storypacing') return 'gauge';
 	if (k === 'range') return 'percent';
-	if (k === 'etap') return 'flag';
+	if (k === 'stage') return 'flag';
 	if (k === 'reveal_target' || k === 'beat') return 'milestone';
-	if (k === 'kto_wie') return 'users';
-	if (k === 'data') return 'calendar';
+	if (k === 'known_by') return 'users';
+	if (k === 'date') return 'calendar';
 	return 'sliders-horizontal';
 }
 
-/** Kreator pliku — pola odpowiadają frontmatterowi wybranej klasy (styl zrzutu „Nowe zadanie"). */
+/** File wizard — fields correspond to the selected class frontmatter. */
 export class CreateEntityModal extends Modal {
 	private readonly options: CreateEntityOptions;
 
@@ -72,9 +72,9 @@ export class CreateEntityModal extends Modal {
 			width: 'min(760px, 94vw)',
 			modalClass: 'ff-pg-create-modal-shell',
 			icon: 'file-plus-2',
-			contextLabel: `Nowy ${this.options.className}`,
-			subLabel: 'Kreator pliku',
-			footerStatus: 'Nowy plik Markdown w projekcie',
+			contextLabel: `New ${this.options.className}`,
+			subLabel: 'File wizard',
+			footerStatus: 'New Markdown file in book',
 			onPrimaryShortcut: () => { void submitFn(); },
 		});
 
@@ -106,7 +106,7 @@ export class CreateEntityModal extends Modal {
 					label: field.label,
 					hint: field.hint,
 				});
-				if (field.key === 'kolor') {
+				if (field.key === 'color') {
 					const colorWrap = slot.createDiv('ff-prop-color-wrap');
 					const colorInput = colorWrap.createEl('input', {
 						cls: 'ff-prop-color-input',
@@ -124,7 +124,7 @@ export class CreateEntityModal extends Modal {
 						cls: 'ff-modal-grid-input',
 						attr: {
 							type: field.type === 'number' ? 'number' : 'text',
-							placeholder: field.placeholder ?? field.hint ?? (field.type === 'list' ? 'po przecinku' : 'Ustaw…'),
+							placeholder: field.placeholder ?? field.hint ?? (field.type === 'list' ? 'comma-separated' : 'Set…'),
 						},
 					});
 					input.value = field.default === undefined || field.default === null ? '' : String(field.default);
@@ -140,7 +140,7 @@ export class CreateEntityModal extends Modal {
 				cls: 'ff-modal-narrative-area',
 				attr: {
 					rows: '3',
-					placeholder: field.placeholder ?? field.hint ?? `Uzupełnij: ${field.label.toLowerCase()}…`,
+					placeholder: field.placeholder ?? field.hint ?? `Fill in: ${field.label.toLowerCase()}…`,
 				},
 			});
 			area.value = field.default === undefined || field.default === null ? '' : String(field.default);
@@ -149,14 +149,14 @@ export class CreateEntityModal extends Modal {
 
 		const cancelBtn = footerActionsEl.createEl('button', {
 			cls: 'ff-modal-btn',
-			text: 'Anuluj',
+			text: 'Cancel',
 			attr: { type: 'button' },
 		});
 		cancelBtn.addEventListener('click', () => this.close());
 
 		const createBtn = footerActionsEl.createEl('button', {
 			cls: 'ff-modal-btn mod-cta',
-			text: 'Stwórz (Shift+Enter)',
+			text: 'Create (Shift+Enter)',
 			attr: { type: 'button' },
 		});
 
@@ -165,12 +165,12 @@ export class CreateEntityModal extends Modal {
 			for (const field of this.options.fields) {
 				const value = (inputs.get(field.key)?.value ?? '').trim();
 				if (field.required && !value) {
-					new Notice(`Uzupełnij pole „${field.label}".`);
+					new Notice(`Fill in the “${field.label}” field.`);
 					inputs.get(field.key)?.focus();
 					return;
 				}
 				if (field.type === 'number' && value && !Number.isFinite(Number(value))) {
-					new Notice(`Pole „${field.label}" musi być liczbą.`);
+					new Notice(`Field “${field.label}” must be a number.`);
 					inputs.get(field.key)?.focus();
 					return;
 				}
@@ -197,8 +197,8 @@ export class CreateEntityModal extends Modal {
 					if (field.type === 'list') {
 						lines.push(`${field.key}:`);
 						const items = value.split(',').map(item => item.trim()).filter(Boolean);
-						const formatted = field.key === 'podkolumny'
-							? parsePodkolumnyList(items).subcolumns.map(formatPodkolumnaEntry)
+						const formatted = field.key === 'subcolumns'
+							? parseSubcolumnList(items).subcolumns.map(formatSubcolumnEntry)
 							: items;
 						for (const item of formatted) {
 							lines.push(`  - ${this.quote(item)}`);
@@ -210,11 +210,11 @@ export class CreateEntityModal extends Modal {
 				lines.push('---', '', '');
 
 				await this.app.vault.create(filePath, lines.join('\n'));
-				new Notice(`Utworzono ${this.options.className}.`);
+				new Notice(`Created ${this.options.className}.`);
 				this.options.onCreated(filePath);
 				this.close();
 			} catch (err) {
-				new Notice(`Nie udało się utworzyć pliku: ${err instanceof Error ? err.message : String(err)}`);
+				new Notice(`Could not create file: ${err instanceof Error ? err.message : String(err)}`);
 				createBtn.disabled = false;
 			}
 		};

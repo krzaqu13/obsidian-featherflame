@@ -22,261 +22,258 @@ function fakeApp(files: FakeFile[]): any {
 	};
 }
 
-test('reader stosuje mapowanie pól beatu do komórek i zdarzeń sekretów', async () => {
+test('reader applies beat field mappings to cells and secret events', async () => {
 	const files: FakeFile[] = [{
-		path: 'K/Beaty/01 - Hook.md',
+		path: 'K/Beats/01 - Hook.md',
 		basename: '01 - Hook',
 		frontmatter: {
 			Class: 'Beat',
 			title: 'Hook',
 			Order: 1,
 			Act: 1,
-			WplywLuk: 'Pierwszy akapit\nDrugi akapit',
-			Wskazowka: '[[Sekrety/S4 - Odsłona 1|S4]]',
+			ArcImpact: 'First paragraph\nSecond paragraph',
+			Clue: '[[Secrets/S4 - Reveal 1|S4]]',
 		},
 	}];
 	const reader = new PlotGridReader(fakeApp(files), 'K', {
 		fieldMappings: [
-			{ pole: 'WplywLuk', typ: 'cell', cel: 'merharin', kolumna: 'arc', podkolumna: 'Kłamstwo' },
-			{ pole: 'Wskazowka', typ: 'secret', cel: 'S4', zdarzenie: 'pelne' },
+			{ source: 'ArcImpact', type: 'cell', target: 'merharin', columnType: 'arc', subcolumn: 'Lie' },
+			{ source: 'Clue', type: 'secret', target: 'S4', event: 'reveal' },
 		],
 	});
 
-	test('reader wybiera jedyną podkolumnę domyślnie i honoruje jawny wybór', async () => {
-		const files: FakeFile[] = [
-			{
-				path: 'K/Arcy/Single.md',
-				basename: 'Single',
-				frontmatter: {
-					Class: 'Arc',
-					nazwa: 'Single',
-					id: 'single',
-					podkolumny: ['cel | Cel'],
-				},
-			},
-			{
-				path: 'K/Arcy/Multiple.md',
-				basename: 'Multiple',
-				frontmatter: {
-					Class: 'Arc',
-					nazwa: 'Multiple',
-					id: 'multiple',
-					podkolumny: ['a | A', 'b | B'],
-					podkolumna_domyslna: 'b',
-				},
-			},
-		];
-		const arcs = await new PlotGridReader(fakeApp(files), 'K').readArcs();
-
-		assert.equal(arcs[0]?.defaultSubcolumnSlug, 'cel');
-		assert.equal(arcs[1]?.defaultSubcolumnSlug, 'b');
-		assert.equal(defaultSubcolumnSlugFor(arcs[0]!), 'cel');
-	});
-
 	const [beat] = await reader.readBeats();
-	assert.deepEqual(beat?.cells['arc_merharin_Kłamstwo'], ['Pierwszy akapit', 'Drugi akapit']);
-	assert.deepEqual(beat?.sekretPelne, ['S4']);
+	assert.deepEqual(beat?.cells['arc_merharin_Lie'], ['First paragraph', 'Second paragraph']);
+	assert.deepEqual(beat?.secretReveal, ['S4']);
 });
 
-test('reader akceptuje warianty wielkości liter i Nazwa jako tytuł beatu', async () => {
+test('reader chooses single subcolumn by default and honors explicit default', async () => {
 	const files: FakeFile[] = [
 		{
-			path: 'K/Arcy/Merharin.md',
-			basename: 'Merharin',
+			path: 'K/Arcs/Single.md',
+			basename: 'Single',
 			frontmatter: {
 				Class: 'Arc',
-				Nazwa: 'Łuk Merharina',
-				Kolor: '#123456',
-				Stan: 'zatw',
-				ColumnOrder: 2,
-				podkolumny: [],
+				name: 'Single',
+				id: 'single',
+				subcolumns: ['goal | Goal'],
 			},
 		},
 		{
-			path: 'K/Beaty/01.md',
+			path: 'K/Arcs/Multiple.md',
+			basename: 'Multiple',
+			frontmatter: {
+				Class: 'Arc',
+				name: 'Multiple',
+				id: 'multiple',
+				subcolumns: ['a | A', 'b | B'],
+				default_subcolumn: 'b',
+			},
+		},
+	];
+	const arcs = await new PlotGridReader(fakeApp(files), 'K').readArcs();
+
+	assert.equal(arcs[0]?.defaultSubcolumnSlug, 'goal');
+	assert.equal(arcs[1]?.defaultSubcolumnSlug, 'b');
+	assert.equal(defaultSubcolumnSlugFor(arcs[0]!), 'goal');
+});
+
+test('reader handles case variants in frontmatter keys', async () => {
+	const files: FakeFile[] = [
+		{
+			path: 'K/Arcs/Merharin.md',
+			basename: 'Merharin',
+			frontmatter: {
+				Class: 'Arc',
+				Name: 'Merharin Arc',
+				Color: '#123456',
+				Status: 'approved',
+				ColumnOrder: 2,
+				subcolumns: [],
+			},
+		},
+		{
+			path: 'K/Beats/01.md',
 			basename: '01',
-			frontmatter: { Class: 'Beat', Nazwa: 'The Hook', Order: 1 },
+			frontmatter: { Class: 'Beat', Name: 'The Hook', Order: 1 },
 		},
 	];
 	const reader = new PlotGridReader(fakeApp(files), 'K');
 	const [arc] = await reader.readArcs();
 	const [beat] = await reader.readBeats();
 
-	assert.equal(arc?.nazwa, 'Łuk Merharina');
-	assert.equal(arc?.kolor, '#123456');
-	assert.equal(arc?.stan, 'zatw');
+	assert.equal(arc?.name, 'Merharin Arc');
+	assert.equal(arc?.color, '#123456');
+	assert.equal(arc?.status, 'approved');
 	assert.equal(arc?.columnOrder, 2);
 	assert.equal(beat?.name, 'The Hook');
-	assert.ok(reader.readFrontmatterKeyChanges().some(plan =>
-		plan.filePath === files[0]!.path && plan.changes.some(change => change.from === 'Nazwa' && change.to === 'nazwa'),
-	));
 });
 
-test('reader honoruje field_map_<Pole> z książki', async () => {
+test('reader honors field_map_<Field> from book config', async () => {
 	const files: FakeFile[] = [{
-		path: 'K/Beaty/01.md',
+		path: 'K/Beats/01.md',
 		basename: '01',
-		frontmatter: { Class: 'Beat', Order: 1, 'Napięcie': 7 },
+		frontmatter: { Class: 'Beat', Order: 1, CustomTension: 7 },
 	}];
 	const reader = new PlotGridReader(fakeApp(files), 'K', {
-		systemFieldMap: { StoryTension: 'Napięcie' },
+		systemFieldMap: { StoryTension: 'CustomTension' },
 	});
 
 	assert.equal((await reader.readBeats())[0]?.tension, 7);
 });
 
-test('reader czyta definicje z mapy YAML razem ze statusem, lustrem i uwagami', async () => {
+test('reader reads definitions from YAML map along with status, mirror, and notes', async () => {
 	const files: FakeFile[] = [{
-		path: 'K/Arcy/Luk.md',
-		basename: 'Luk',
+		path: 'K/Arcs/Arc.md',
+		basename: 'Arc',
 		frontmatter: {
 			Class: 'Arc',
 			id: 'merharin',
-			nazwa: 'Łuk Merharina',
-			podkolumny: ['Rana', 'Kłamstwo'],
-			definicje: {
-				Rana: 'Rodzice giną przy awarii bariery.',
-				Kłamstwo: 'Moja wina, że inni giną.',
+			name: 'Merharin Arc',
+			subcolumns: ['Ghost', 'Lie'],
+			definitions: {
+				Ghost: 'Parents die during barrier failure.',
+				Lie: 'My fault others die.',
 			},
-			aspekty_stan: { Rana: 'PEWNE', Kłamstwo: 'ROBOCZE' },
-			lustro: { Kłamstwo: 'Ten sam korzeń po obu stronach.' },
-			uwagi: { Kłamstwo: '[?] Potwierdzić brzmienie.' },
+			definition_status: { Ghost: 'approved', Lie: 'proposed' },
+			mirror: { Lie: 'Same root on both sides.' },
+			notes: { Lie: '[?] Confirm wording.' },
 		},
-		content: '# Łuk Merharina\n',
+		content: '# Merharin Arc\n',
 	}];
 	const reader = new PlotGridReader(fakeApp(files), 'K');
 	const [arc] = await reader.readArcs();
 
-	assert.equal(arc?.definitions['Kłamstwo'], 'Moja wina, że inni giną.');
-	assert.equal(arc?.definitionMeta?.['Rana']?.stan, 'PEWNE');
-	assert.equal(arc?.definitionMeta?.['Kłamstwo']?.uwagi, '[?] Potwierdzić brzmienie.');
-	assert.equal(arc?.lustro?.['Kłamstwo'], 'Ten sam korzeń po obu stronach.');
+	assert.equal(arc?.definitions['Lie'], 'My fault others die.');
+	assert.equal(arc?.definitionMeta?.['Ghost']?.status, 'approved');
+	assert.equal(arc?.definitionMeta?.['Lie']?.notes, '[?] Confirm wording.');
+	assert.equal(arc?.mirror?.['Lie'], 'Same root on both sides.');
 });
 
-test('reader nadaje pierwszeństwo folderom z pliku książki', async () => {
+test('reader prioritizes folders from book config', async () => {
 	const files: FakeFile[] = [
 		{
-			path: 'K/Vlastni/01.md',
+			path: 'K/CustomBeats/01.md',
 			basename: '01',
 			frontmatter: { Class: 'Beat', Order: 1 },
 		},
 		{
-			path: 'K/Beaty/02.md',
+			path: 'K/Beats/02.md',
 			basename: '02',
 			frontmatter: { Class: 'Beat', Order: 2 },
 		},
 	];
 	const reader = new PlotGridReader(fakeApp(files), 'K', {
-		folders: { beats: ['Vlastni'] },
+		folders: { beats: ['CustomBeats'] },
 	});
 
 	assert.deepEqual((await reader.readBeats()).map(beat => beat.name), ['01']);
 });
 
-test('reader mapuje atrybuty wiersza, tryb block i zbiera extraFields', async () => {
+test('reader maps row attributes, block mode, and collects extraFields', async () => {
 	const files: FakeFile[] = [{
-		path: 'K/Beaty/04 - Hook.md',
+		path: 'K/Beats/04 - Hook.md',
 		basename: '04 - Hook',
 		frontmatter: {
 			Class: 'Beat',
 			title: '0.01 The Hook',
 			Order: 4,
 			Act: 1,
-			FazaLokacja: 'Poza barierami',
-			PewneWydarzenia: 'Pierwszy akapit\nDrugi akapit',
-			DoWymyslenia: '[?] Kto jest delegatem?',
+			PhaseLocation: 'Beyond barriers',
+			ApprovedEvents: 'First paragraph\nSecond paragraph',
+			ToDecide: '[?] Who is the delegate?',
 		},
 	}];
 	const reader = new PlotGridReader(fakeApp(files), 'K', {
 		fieldMappings: [
-			{ pole: 'FazaLokacja', typ: 'attribute', cel: 'FazaLokacja', etykieta: 'Faza / lokacja', pokazWTabeli: true },
-			{ pole: 'PewneWydarzenia', typ: 'cell', cel: 'mechanic_wydarzenia', trybTekstu: 'block' },
+			{ source: 'PhaseLocation', type: 'attribute', target: 'PhaseLocation', label: 'Phase / location', showInTable: true },
+			{ source: 'ApprovedEvents', type: 'cell', target: 'mechanic_events', textMode: 'block' },
 		],
 	});
 
 	const [beat] = await reader.readBeats();
-	assert.equal(beat?.mappedAttributes?.['FazaLokacja']?.label, 'Faza / lokacja');
-	assert.equal(beat?.mappedAttributes?.['FazaLokacja']?.value, 'Poza barierami');
-	assert.deepEqual(beat?.cells['mechanic_wydarzenia'], ['Pierwszy akapit\nDrugi akapit']);
-	assert.equal(beat?.extraFields?.['DoWymyslenia'], '[?] Kto jest delegatem?');
+	assert.equal(beat?.mappedAttributes?.['PhaseLocation']?.label, 'Phase / location');
+	assert.equal(beat?.mappedAttributes?.['PhaseLocation']?.value, 'Beyond barriers');
+	assert.deepEqual(beat?.cells['mechanic_events'], ['First paragraph\nSecond paragraph']);
+	assert.equal(beat?.extraFields?.['ToDecide'], '[?] Who is the delegate?');
 });
 
-test('reader wczytuje rozszerzone pola sekretów (Odsłony) i fallback tytułu', () => {
+test('reader loads extended secret fields and title fallback', () => {
 	const files: FakeFile[] = [
 		{
-			path: 'K/Sekrety/S1 - Zasada.md',
-			basename: 'S1 - Zasada',
+			path: 'K/Secrets/S1 - Rule.md',
+			basename: 'S1 - Rule',
 			frontmatter: {
 				Class: 'Secret',
-				Etap: 'Zasada',
-				prawda: 'Czytelnik poznaje organizację stopniowo.',
-				Jak: 'Wzór: Daredevil.',
-				StatusZrodla: 'PEWNE',
+				stage: 'Rule',
+				truth: 'The reader learns about the organization gradually.',
+				how: 'Pattern: Daredevil.',
+				source_confidence: 'approved',
 			},
 		},
 		{
-			path: 'K/Sekrety/S4 - Odsłona 1.md',
-			basename: 'S4 - Odsłona 1',
+			path: 'K/Secrets/S4 - Reveal 1.md',
+			basename: 'S4 - Reveal 1',
 			frontmatter: {
 				Class: 'Secret',
-				Etap: '1',
-				PytanieCzytelnika: 'Czego chce organizacja?',
-				Beat: 'Hook, Calling',
-				WymiarIUwagi: 'Wymiar: cel',
-				StatusZrodla: 'CZĘŚCIOWO',
+				stage: '1',
+				reader_question: 'What does the organization want?',
+				beats: 'Hook, Call',
+				dimension_notes: 'Dimension: goal',
+				source_confidence: 'partial',
 			},
 		},
 	];
 
 	const secrets = new PlotGridReader(fakeApp(files), 'K').readSecrets();
-	assert.equal(secrets[0]?.tytul, 'Zasada');
-	assert.equal(secrets[0]?.jak, 'Wzór: Daredevil.');
-	assert.equal(secrets[0]?.statusZrodla, 'pewne');
+	assert.equal(secrets[0]?.title, 'Rule');
+	assert.equal(secrets[0]?.how, 'Pattern: Daredevil.');
+	assert.equal(secrets[0]?.sourceConfidence, 'approved');
 
-	assert.equal(secrets[1]?.tytul, 'Czego chce organizacja?');
-	assert.equal(secrets[1]?.beatRef, 'Hook, Calling');
-	assert.equal(secrets[1]?.wymiarIUwagi, 'Wymiar: cel');
-	assert.equal(secrets[1]?.statusZrodla, 'czesciowo');
+	assert.equal(secrets[1]?.title, 'What does the organization want?');
+	assert.equal(secrets[1]?.beatRef, 'Hook, Call');
+	assert.equal(secrets[1]?.dimensionNotes, 'Dimension: goal');
+	assert.equal(secrets[1]?.sourceConfidence, 'partial');
 });
 
-test('reader wczytuje Class: Character razem z dynamicznymi polami RolaWLuku*', () => {
+test('reader loads Class: Character with dynamic arc_role_* fields', () => {
 	const files: FakeFile[] = [{
-		path: 'K/Postacie/Vaelthar.md',
+		path: 'K/Characters/Vaelthar.md',
 		basename: 'Vaelthar',
 		frontmatter: {
 			Class: 'Character',
-			name: 'Vaelthar (przywódca Zamaskowanych)',
-			RolaWLukuMerharina: 'Antagonista w masce.',
-			RolaWLukuVaelthara: 'Lustro Merharina.',
-			PewneFakty: 'Manipulowany przez Cień.',
-			StatusZrodla: 'CZĘŚCIOWO',
-			DoWymyslenia: '[?] Pseudonim w pierwszej połowie.',
+			name: 'Vaelthar (leader of the Masked)',
+			arc_role_merharin: 'Masked antagonist.',
+			arc_role_vaelthar: 'Merharin mirror.',
+			approved_facts: 'Manipulated by Shadow.',
+			source_confidence: 'partial',
+			open_questions: '[?] Alias in first half.',
 		},
 	}];
 
 	const [ch] = new PlotGridReader(fakeApp(files), 'K').readCharacters();
-	assert.equal(ch?.name, 'Vaelthar (przywódca Zamaskowanych)');
-	assert.equal(ch?.roleWLukach['RolaWLukuMerharina'], 'Antagonista w masce.');
-	assert.equal(ch?.roleWLukach['RolaWLukuVaelthara'], 'Lustro Merharina.');
-	assert.equal(ch?.statusZrodla, 'czesciowo');
-	assert.equal(ch?.doWymyslenia, '[?] Pseudonim w pierwszej połowie.');
+	assert.equal(ch?.name, 'Vaelthar (leader of the Masked)');
+	assert.equal(ch?.arcRoles['arc_role_merharin'], 'Masked antagonist.');
+	assert.equal(ch?.arcRoles['arc_role_vaelthar'], 'Merharin mirror.');
+	assert.equal(ch?.sourceConfidence, 'partial');
+	assert.equal(ch?.openQuestions, '[?] Alias in first half.');
 });
 
-test('reader wczytuje tablicę Zastępuje w plikach Decision bez obcinania', () => {
+test('reader loads supersedes array in Decision files without truncation', () => {
 	const files: FakeFile[] = [{
-		path: 'K/Decyzje/42.md',
+		path: 'K/Decisions/42.md',
 		basename: '42',
 		frontmatter: {
 			Class: 'Decision',
-			Id: '42',
-			Pytanie: 'Wydarzenie Hooka',
-			Status: 'ROZSTRZYGNIĘTE',
-			Data: '06-12-2026',
-			Zastępuje: ['34', '35'],
+			id: '42',
+			question: 'Hook Event',
+			status: 'resolved',
+			date: '06-12-2026',
+			supersedes: ['34', '35'],
 		},
 	}];
 
 	const [dec] = new PlotGridReader(fakeApp(files), 'K').readDecisions();
-	assert.deepEqual(dec?.zastepuje, ['34', '35']);
-	assert.equal(dec?.data, '06-12-2026');
+	assert.deepEqual(dec?.supersedes, ['34', '35']);
+	assert.equal(dec?.date, '06-12-2026');
 });

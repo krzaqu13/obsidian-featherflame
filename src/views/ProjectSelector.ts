@@ -2,9 +2,9 @@ import { setIcon, Menu } from 'obsidian';
 import type FeatherFlamePlugin from '../main';
 
 /**
- * Renderuje header inner sidebara z selektorem projektu.
- * Klik → Menu z listą książek (jako widoków projektów), separatorem,
- * "Nowa książka w ustawieniach" i "Zarządzaj projektami".
+ * Renders the inner sidebar header with project selector.
+ * Click -> Menu with book list (as project views), separator,
+ * "New book in settings" and "Manage projects".
  */
 export function renderProjectSelector(
 	container: HTMLElement,
@@ -18,7 +18,7 @@ export function renderProjectSelector(
 
 		const active = plugin.projectManager.getActiveProject();
 
-		// Ikona projektu
+		// Project icon
 		const iconEl = wrapper.createDiv({ cls: 'feather-flame-project-selector-icon' });
 		if (active?.icon && !active.icon.includes('-')) {
 			// Emoji
@@ -27,25 +27,25 @@ export function renderProjectSelector(
 			setIcon(iconEl, active?.icon ?? 'book-open');
 		}
 
-		// Tekst: tytuł + subtitle "Projekt"
+		// Text: title + "Project" subtitle
 		const textEl = wrapper.createDiv({ cls: 'feather-flame-project-selector-text' });
 		textEl.createDiv({
 			cls:  'feather-flame-project-selector-title',
-			text: active?.title ?? 'Brak projektu',
+			text: active?.title ?? 'No project',
 		});
 		textEl.createDiv({
 			cls:  'feather-flame-project-selector-subtitle',
-			text: 'Projekt',
+			text: 'Project',
 		});
 
-		// Strzałka
+		// Chevron
 		const chevron = wrapper.createSpan({ cls: 'feather-flame-project-selector-chevron' });
 		setIcon(chevron, 'chevron-down');
 
-		// Ustawienia wtyczki
+		// Plugin settings
 		const settingsBtn = wrapper.createDiv({
 			cls: 'feather-flame-settings-btn',
-			attr: { 'aria-label': 'Ustawienia wtyczki' },
+			attr: { 'aria-label': 'Plugin settings' },
 		});
 		setIcon(settingsBtn, 'settings');
 		settingsBtn.addEventListener('click', (e) => {
@@ -54,7 +54,7 @@ export function renderProjectSelector(
 			(plugin.app as any).setting?.openTabById?.('featherflame');
 		});
 
-		// Klik → Menu
+		// Click -> Menu
 		wrapper.addEventListener('click', (e) => {
 			const menu = new Menu();
 
@@ -62,7 +62,7 @@ export function renderProjectSelector(
 
 			if (projects.length === 0) {
 				menu.addItem(item => item
-					.setTitle('Brak projektów')
+					.setTitle('No projects')
 					.setDisabled(true)
 				);
 			} else {
@@ -93,7 +93,7 @@ export function renderProjectSelector(
 			menu.addSeparator();
 
 			menu.addItem(item => item
-				.setTitle('Nowa książka w ustawieniach')
+				.setTitle('New book in settings')
 				.setIcon('plus')
 				.onClick(() => {
 					(plugin.app as any).setting?.open();
@@ -102,10 +102,10 @@ export function renderProjectSelector(
 			);
 
 			menu.addItem(item => item
-				.setTitle('Zarządzaj projektami')
+				.setTitle('Manage projects')
 				.setIcon('settings')
 				.onClick(() => {
-					// Otwiera zakładkę FeatherFlame w ustawieniach Obsidiana
+					// Opens FeatherFlame tab in Obsidian settings
 					(plugin.app as any).setting?.open();
 					(plugin.app as any).setting?.openTabById('featherflame');
 				})

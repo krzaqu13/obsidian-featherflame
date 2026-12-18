@@ -3,8 +3,8 @@ import { EditorView } from '@codemirror/view';
 import { undo, redo } from '@codemirror/commands';
 
 /**
- * Pasek narzędzi formatowania tekstu (FormattingToolbar) dla widoku ManuscriptView.
- * Używa czystych DOM API oraz CodeMirror 6 commands/dispatches.
+ * Text formatting toolbar (FormattingToolbar) for the ManuscriptView.
+ * Uses plain DOM APIs and CodeMirror 6 commands/dispatches.
  */
 export function buildFormattingToolbar(
 	el: HTMLElement,
@@ -26,30 +26,30 @@ export function buildFormattingToolbar(
 	const sep = () => el.createDiv('feather-flame-fmt-sep');
 
 	// ── Undo / Redo ──
-	btn('undo-2', 'Cofnij', () => { const cm = getCm(); if (cm) undo(cm); });
-	btn('redo-2', 'Ponów', () => { const cm = getCm(); if (cm) redo(cm); });
+	btn('undo-2', 'Undo', () => { const cm = getCm(); if (cm) undo(cm); });
+	btn('redo-2', 'Redo', () => { const cm = getCm(); if (cm) redo(cm); });
 	sep();
 
 	// ── Clear formatting ──
-	btn('eraser', 'Wyczyść formatowanie', () => clearFormatting(getCm()));
+	btn('eraser', 'Clear formatting', () => clearFormatting(getCm()));
 	sep();
 
 	// ── Headings ──
-	btn('heading-2', 'Nagłówek 2', () => setLinePrefix(getCm(), '## '));
-	btn('heading-3', 'Nagłówek 3', () => setLinePrefix(getCm(), '### '));
+	btn('heading-2', 'Heading 2', () => setLinePrefix(getCm(), '## '));
+	btn('heading-3', 'Heading 3', () => setLinePrefix(getCm(), '### '));
 
 	// Hn dropdown (H1, H4, H5, H6)
 	const hWrap = el.createDiv('feather-flame-fmt-submenu');
 	const hTrigger = hWrap.createDiv({
 		cls: 'feather-flame-fmt-btn feather-flame-fmt-text feather-flame-fmt-has-sub',
-		attr: { 'aria-label': 'Więcej nagłówków', title: 'Więcej nagłówków' },
+		attr: { 'aria-label': 'More headings', title: 'More headings' },
 	});
 	hTrigger.setText('Hn');
 	const hPanel = hWrap.createDiv('feather-flame-fmt-subpanel');
 	for (const level of [1, 4, 5, 6]) {
 		const item = hPanel.createDiv({
 			cls: 'feather-flame-fmt-btn',
-			attr: { 'aria-label': `Nagłówek ${level}`, title: `Nagłówek ${level}` },
+			attr: { 'aria-label': `Heading ${level}`, title: `Heading ${level}` },
 		});
 		setIcon(item, `heading-${level}`);
 		item.addEventListener('mousedown', (e) => {
@@ -60,39 +60,39 @@ export function buildFormattingToolbar(
 	sep();
 
 	// ── Inline formatting ──
-	btn('bold', 'Pogrubienie', () => wrapSelection(getCm(), '**', '**'));
-	btn('italic', 'Kursywa', () => wrapSelection(getCm(), '*', '*'));
-	btn('strikethrough', 'Przekreślenie', () => wrapSelection(getCm(), '~~', '~~'));
-	btn('underline', 'Podkreślenie', () => wrapSelection(getCm(), '<u>', '</u>'));
-	btn('highlighter', 'Wyróżnienie', () => wrapSelection(getCm(), '==', '=='));
+	btn('bold', 'Bold', () => wrapSelection(getCm(), '**', '**'));
+	btn('italic', 'Italic', () => wrapSelection(getCm(), '*', '*'));
+	btn('strikethrough', 'Strikethrough', () => wrapSelection(getCm(), '~~', '~~'));
+	btn('underline', 'Underline', () => wrapSelection(getCm(), '<u>', '</u>'));
+	btn('highlighter', 'Highlight', () => wrapSelection(getCm(), '==', '=='));
 	sep();
 
 	// ── Lists dropdown ──
 	const lWrap = el.createDiv('feather-flame-fmt-submenu');
 	const lTrigger = lWrap.createDiv({
 		cls: 'feather-flame-fmt-btn feather-flame-fmt-has-sub',
-		attr: { 'aria-label': 'Listy', title: 'Listy' },
+		attr: { 'aria-label': 'Lists', title: 'Lists' },
 	});
 	setIcon(lTrigger, 'list');
 	const lPanel = lWrap.createDiv('feather-flame-fmt-subpanel');
 
-	const lCheck = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Lista zadań', title: 'Lista zadań' } });
+	const lCheck = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Task list', title: 'Task list' } });
 	setIcon(lCheck, 'list-checks');
 	lCheck.addEventListener('mousedown', (e) => { e.preventDefault(); toggleLinePrefix(getCm(), '- [ ] '); });
 
-	const lNum = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Lista numerowana', title: 'Lista numerowana' } });
+	const lNum = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Numbered list', title: 'Numbered list' } });
 	setIcon(lNum, 'list-ordered');
 	lNum.addEventListener('mousedown', (e) => { e.preventDefault(); toggleNumberedList(getCm()); });
 
-	const lBullet = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Lista punktowana', title: 'Lista punktowana' } });
+	const lBullet = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Bulleted list', title: 'Bulleted list' } });
 	setIcon(lBullet, 'list');
 	lBullet.addEventListener('mousedown', (e) => { e.preventDefault(); toggleLinePrefix(getCm(), '- '); });
 
-	const lOutdent = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Zmniejsz wcięcie', title: 'Zmniejsz wcięcie' } });
+	const lOutdent = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Decrease indent', title: 'Decrease indent' } });
 	setIcon(lOutdent, 'indent-decrease');
 	lOutdent.addEventListener('mousedown', (e) => { e.preventDefault(); outdentLines(getCm()); });
 
-	const lIndent = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Zwiększ wcięcie', title: 'Zwiększ wcięcie' } });
+	const lIndent = lPanel.createDiv({ cls: 'feather-flame-fmt-btn', attr: { 'aria-label': 'Increase indent', title: 'Increase indent' } });
 	setIcon(lIndent, 'indent-increase');
 	lIndent.addEventListener('mousedown', (e) => { e.preventDefault(); indentLines(getCm()); });
 }

@@ -98,7 +98,7 @@ export class StoryBeatsSettingSection {
 			// Close button
 			const closeBtn = tabBtn.createSpan({ cls: 'feather-flame-beat-mini-tab-close' });
 			setIcon(closeBtn, 'x');
-			setTooltip(closeBtn, `Usuń "${tab.name}"`);
+			setTooltip(closeBtn, `Remove "${tab.name}"`);
 			closeBtn.addEventListener('click', (e) => {
 				e.stopPropagation();
 				this.removeTab(tab.tabId);
@@ -132,7 +132,7 @@ export class StoryBeatsSettingSection {
 	private removeTab(tabId: string): void {
 		const storyBeats = this.plugin.settings.storyBeats!;
 		if (storyBeats.loadedTabs.length <= 1) {
-			new Notice('Musi pozostać przynajmniej jeden system.');
+			new Notice('At least one system must remain.');
 			return;
 		}
 		const removedIndex = storyBeats.loadedTabs.findIndex(t => t.tabId === tabId);
@@ -162,9 +162,9 @@ export class StoryBeatsSettingSection {
 		// If custom, allow inline rename
 		if (activeTab.sourceKind === 'custom' || activeTab.sourceKind === 'blank' || activeTab.sourceKind === 'saved') {
 			titleEl.addClass('is-editable');
-			setTooltip(titleEl, 'Kliknij, aby zmienić nazwę systemu');
+			setTooltip(titleEl, 'Click to rename system');
 			titleEl.addEventListener('click', () => {
-				const newName = prompt('Nowa nazwa systemu beatów:', activeTab.name);
+				const newName = prompt('New beat system name:', activeTab.name);
 				if (newName && newName.trim()) {
 					activeTab.name = newName.trim();
 					this.persist();
@@ -265,7 +265,7 @@ export class StoryBeatsSettingSection {
 
 			if (actBeats.length === 0) {
 				const emptyItem = list.createDiv({ cls: 'feather-flame-beat-act-empty' });
-				emptyItem.setText('Brak beatów w tym akcie');
+				emptyItem.setText('No beats in this act');
 			}
 		}
 	}
@@ -275,22 +275,22 @@ export class StoryBeatsSettingSection {
 		const designContainer = parent.createDiv({ cls: 'feather-flame-beat-design-container' });
 
 		const intro = designContainer.createDiv({ cls: 'feather-flame-beat-design-intro' });
-		intro.setText('Edytuj listę beatów, zmieniaj ich nazwy, opisy oraz przypisanie do aktów.');
+		intro.setText('Edit the list of beats, rename them, update purposes, and assign them to acts.');
 
 		for (let actNum = 1; actNum <= totalActs; actNum++) {
 			const actBeats = tab.beats.filter(b => (Number(b.act) || 1) === actNum);
 			const actGroup = designContainer.createDiv({ cls: 'feather-flame-beat-act-group' });
 
 			const groupHeader = actGroup.createDiv({ cls: 'feather-flame-beat-act-group-header' });
-			groupHeader.createSpan({ cls: 'feather-flame-beat-act-group-title', text: `Akt ${actNum} (${actBeats.length})` });
+			groupHeader.createSpan({ cls: 'feather-flame-beat-act-group-title', text: `Act ${actNum} (${actBeats.length})` });
 
 			const addBeatBtn = groupHeader.createEl('button', {
 				cls: 'feather-flame-beat-btn-sm',
-				text: '+ Dodaj beat'
+				text: '+ Add beat'
 			});
 			addBeatBtn.addEventListener('click', () => {
 				tab.beats.push({
-					name: `Nowy Beat ${tab.beats.length + 1}`,
+					name: `New Beat ${tab.beats.length + 1}`,
 					act: actNum,
 					purpose: ''
 				});
@@ -317,7 +317,7 @@ export class StoryBeatsSettingSection {
 					cls: 'feather-flame-beat-name-input',
 					value: beat.name
 				});
-				nameInput.placeholder = 'Nazwa beatu...';
+				nameInput.placeholder = 'Beat name...';
 				nameInput.addEventListener('input', () => {
 					beat.name = nameInput.value;
 				});
@@ -328,7 +328,7 @@ export class StoryBeatsSettingSection {
 				// Act selector
 				const actSelect = row.createEl('select', { cls: 'feather-flame-beat-act-select' });
 				for (let a = 1; a <= totalActs; a++) {
-					const opt = actSelect.createEl('option', { text: `Akt ${a}`, value: String(a) });
+					const opt = actSelect.createEl('option', { text: `Act ${a}`, value: String(a) });
 					if (a === actNum) opt.selected = true;
 				}
 				actSelect.addEventListener('change', () => {
@@ -343,9 +343,9 @@ export class StoryBeatsSettingSection {
 					attr: { type: 'button' }
 				});
 				setIcon(descBtn, 'file-text');
-				setTooltip(descBtn, beat.purpose || 'Dodaj opis beatu...');
+				setTooltip(descBtn, beat.purpose || 'Add beat purpose...');
 				descBtn.addEventListener('click', () => {
-					const newPurpose = prompt(`Opis dla beatu "${beat.name}":`, beat.purpose || '');
+					const newPurpose = prompt(`Purpose for beat "${beat.name}":`, beat.purpose || '');
 					if (newPurpose !== null) {
 						beat.purpose = newPurpose.trim();
 						this.persist();
@@ -359,7 +359,7 @@ export class StoryBeatsSettingSection {
 					attr: { type: 'button' }
 				});
 				setIcon(deleteBtn, 'trash');
-				setTooltip(deleteBtn, 'Usuń beat');
+				setTooltip(deleteBtn, 'Remove beat');
 				deleteBtn.addEventListener('click', () => {
 					tab.beats = tab.beats.filter(b => b !== beat);
 					this.persist();
@@ -369,7 +369,7 @@ export class StoryBeatsSettingSection {
 
 			if (actBeats.length === 0) {
 				const emptyRow = listEl.createDiv({ cls: 'feather-flame-beat-empty-placeholder' });
-				emptyRow.setText(`Brak beatów w Akcie ${actNum}. Kliknij "+ Dodaj beat", aby utworzyć.`);
+				emptyRow.setText(`No beats in Act ${actNum}. Click "+ Add beat" to create one.`);
 			}
 		}
 
@@ -377,12 +377,12 @@ export class StoryBeatsSettingSection {
 		const footerActions = designContainer.createDiv({ cls: 'feather-flame-beat-design-footer' });
 		const addActBtn = footerActions.createEl('button', {
 			cls: 'feather-flame-beat-btn-secondary',
-			text: '+ Dodaj kolejny akt'
+			text: '+ Add another act'
 		});
 		addActBtn.addEventListener('click', () => {
 			const nextActNum = totalActs + 1;
 			tab.beats.push({
-				name: `Beat otwierający Akt ${nextActNum}`,
+				name: `Act ${nextActNum} opening beat`,
 				act: nextActNum,
 				purpose: ''
 			});
@@ -395,10 +395,10 @@ export class StoryBeatsSettingSection {
 	private renderFieldsStage(parent: HTMLElement, tab: LoadedBeatTab): void {
 		const fieldsContainer = parent.createDiv({ cls: 'feather-flame-beat-fields-container' });
 
-		const title = fieldsContainer.createEl('h4', { cls: 'feather-flame-beat-section-subtitle', text: 'Pola YAML beatów' });
+		const title = fieldsContainer.createEl('h4', { cls: 'feather-flame-beat-section-subtitle', text: 'Beat YAML fields' });
 		const desc = fieldsContainer.createEl('p', {
 			cls: 'feather-flame-beat-section-desc',
-			text: 'Zdefiniuj domyślne pola frontmatter, które będą wstrzykiwane do notatek lub scen związanych z tym systemem beatów.'
+			text: 'Define default frontmatter fields injected into notes or scenes linked to this beat system.'
 		});
 
 		const yamlArea = fieldsContainer.createEl('textarea', {
@@ -411,18 +411,18 @@ export class StoryBeatsSettingSection {
 			if (!tab.config) tab.config = {};
 			tab.config.beatYamlAdvanced = yamlArea.value;
 			this.persist();
-			new Notice('Zapisano szablon pól YAML.');
+			new Notice('Saved YAML field template.');
 		});
 
 		const saveBtn = fieldsContainer.createEl('button', {
 			cls: 'feather-flame-beat-btn-primary',
-			text: 'Zapisz pola YAML'
+			text: 'Save YAML fields'
 		});
 		saveBtn.addEventListener('click', () => {
 			if (!tab.config) tab.config = {};
 			tab.config.beatYamlAdvanced = yamlArea.value;
 			this.persist();
-			new Notice('Zapisano szablon pól YAML.');
+			new Notice('Saved YAML field template.');
 		});
 	}
 
@@ -431,8 +431,8 @@ export class StoryBeatsSettingSection {
 		const libraryContainer = parent.createDiv({ cls: 'feather-flame-beat-library-container' });
 
 		const header = libraryContainer.createDiv({ cls: 'feather-flame-beat-library-header' });
-		header.createEl('h3', { text: 'Biblioteka systemów beatów' });
-		header.createEl('p', { text: 'Wybierz system fabularny i załaduj go do swojego obszaru roboczego FeatherFlame.' });
+		header.createEl('h3', { text: 'Beat system library' });
+		header.createEl('p', { text: 'Choose a story structure system and load it into your FeatherFlame workspace.' });
 
 		const grid = libraryContainer.createDiv({ cls: 'feather-flame-beat-library-grid' });
 		const storyBeats = this.plugin.settings.storyBeats!;
@@ -461,7 +461,7 @@ export class StoryBeatsSettingSection {
 			if (isLoaded) {
 				const switchBtn = actionRow.createEl('button', {
 					cls: 'feather-flame-beat-btn-sm feather-flame-beat-btn-secondary',
-					text: 'Otwórz'
+					text: 'Open'
 				});
 				switchBtn.addEventListener('click', () => {
 					const existing = storyBeats.loadedTabs.find(t => t.sourceId === item.id || t.name === item.name);
@@ -475,7 +475,7 @@ export class StoryBeatsSettingSection {
 			} else {
 				const loadBtn = actionRow.createEl('button', {
 					cls: 'feather-flame-beat-btn-sm feather-flame-beat-btn-primary',
-					text: 'Załaduj do FeatherFlame'
+					text: 'Load into FeatherFlame'
 				});
 				loadBtn.addEventListener('click', () => {
 					this.loadSystemFromLibrary(item);
@@ -501,7 +501,7 @@ export class StoryBeatsSettingSection {
 		this.currentStage = 'preview';
 
 		this.persist();
-		new Notice(`Załadowano system "${item.name}".`);
+		new Notice(`Loaded system "${item.name}".`);
 		this.render();
 	}
 }

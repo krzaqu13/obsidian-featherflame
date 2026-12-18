@@ -24,53 +24,53 @@ import type { BeatDefinition, StoryBeatsSettings } from '../models/StoryBeats';
 import type { StructureProfile } from '../models/StructureProfile';
 import { fieldMappingsToFrontmatter, parseFieldMappings } from './plotGridMappingLogic';
 
-const BOOK_CLASS_ALIASES = ['book', 'project', 'książka', 'ksiazka'];
+const BOOK_CLASS_ALIASES = ['book', 'project'];
 
-/** Aliasy kluczy frontmattera — pozwalają rozpoznać pola anche w wariantach EN/PL. */
+/** Frontmatter key aliases (English variants only). */
 const KEY_ALIASES: Record<string, string[]> = {
-	Order: ['order', 'lp', 'kolejnosc', 'kolejność', 'porzadek'],
-	'Beat Model': ['beat model', 'beatmodel', 'beat_model', 'model beatow'],
-	Title: ['title', 'tytul', 'tytuł', 'nazwa', 'name'],
-	Tytul: ['tytul', 'tytuł', 'title', 'nazwa', 'name'],
-	Chapter: ['chapter', 'rozdzial', 'rozdział'],
-	Act: ['act', 'akt'],
-	Beat: ['beat', 'watek', 'wątek'],
-	Status: ['status', 'stan'],
-	Nazwa: ['nazwa', 'name', 'id', 'tytul', 'title'],
-	Owner: ['owner', 'wlasciciel', 'właściciel'],
-	Kolor: ['kolor', 'color', 'colour'],
-	ColumnOrder: ['columnorder', 'column_order', 'column order', 'kolumna'],
-	Stan: ['stan', 'status', 'state'],
-	Prawda: ['prawda', 'truth'],
-	KtoWie: ['kto wie', 'ktobie', 'knowers', 'wiedzacy'],
-	TargetBeat: ['targetbeat', 'target beat', 'cel'],
-	StoryTension: ['storytension', 'story tension', 'napięcie', 'napiecie', 'tension'],
-	StoryPacing: ['storypacing', 'story pacing', 'tempo', 'pacing'],
-	Range: ['range', 'zakres'],
-	id: ['id', 'nazwa', 'name'],
-	name: ['name', 'nazwa', 'tytul'],
-	column_order: ['column_order', 'columnorder', 'column order', 'kolumna'],
+	Order: ['order', 'sequence'],
+	'Beat Model': ['beat model', 'beatmodel', 'beat_model'],
+	Title: ['title', 'name'],
+	title: ['title', 'name'],
+	Chapter: ['chapter'],
+	Act: ['act'],
+	Beat: ['beat'],
+	Status: ['status'],
+	status: ['status'],
+	name: ['name', 'title', 'id'],
+	owner: ['owner'],
+	color: ['color', 'colour'],
+	column_order: ['column_order', 'columnorder', 'column order'],
+	truth: ['truth'],
+	known_by: ['known_by', 'knownby'],
+	reveal_target: ['reveal_target', 'revealtarget', 'targetbeat'],
+	StoryTension: ['storytension', 'story tension', 'tension'],
+	StoryPacing: ['storypacing', 'story pacing', 'pacing'],
+	Range: ['range'],
+	id: ['id', 'name'],
+	question: ['question'],
 };
 
 const DEFAULT_VALUES: Record<string, unknown> = {
 	Order: 1,
 	Act: 1,
 	Chapter: 1,
-	ColumnOrder: 1,
 	column_order: 1,
-	Kolor: '#6366f1',
-	Owner: '',
-	Stan: 'zatw',
-	Status: 'Planowane',
-	KtoWie: [],
-	Nazwa: '',
-	Tytul: '',
+	color: '#6366f1',
+	owner: '',
+	status: 'approved',
+	Status: 'idea',
+	known_by: [],
+	name: '',
+	title: '',
 	Title: '',
 	'Beat Model': '',
-	Prawda: '',
-	TargetBeat: '',
-	Id: '',
-	Pytanie: '',
+	truth: '',
+	reveal_target: '',
+	id: '',
+	question: '',
+	approved_facts: '',
+	source_confidence: 'open',
 };
 
 const BOOK_CONFIG_KEYS = new Set([
@@ -558,35 +558,24 @@ export function inferRoleFromFolderName(name: string): BookRole | null {
 	return match?.role ?? null;
 }
 
-export function inferRoleFromClass(value: unknown, frontmatter?: Record<string, unknown>): BookRole | null {
+export function inferRoleFromClass(value: unknown): BookRole | null {
 	if (typeof value !== 'string') return null;
 	const cls = normalizeText(value);
 
 	for (const role of BOOK_ROLES) {
 		if (cls === normalizeText(ROLE_DEFS[role].className)) return role;
 	}
-
-	// FeatherFlame używa też `Class: Thread` z podtypem.
-	if (cls === 'thread' || cls === 'watek' || cls === 'wątek') {
-		const subtype = frontmatter?.['podtyp'] ?? frontmatter?.['subtype'] ?? frontmatter?.['subType'] ?? frontmatter?.['typ'] ?? frontmatter?.['type'];
-		if (typeof subtype === 'string') {
-			const sub = normalizeText(subtype);
-			for (const role of BOOK_ROLES) {
-				if (sub === normalizeText(ROLE_DEFS[role].className)) return role;
-			}
-		}
-	}
 	return null;
 }
 
-/** Wybiera po jednym najlepszym folderze na rolę — po nazwie i po plikach. */
+/** Picks the single best folder per role — by folder name and by files inside. */
 export function inferRoleAssignments(folders: FolderInfo[]): RoleSuggestion[] {
 	return BOOK_ROLES.map(role => {
 		const candidates = folders
 			.map(folder => {
 				const byName = inferRoleFromFolderName(folder.name) === role;
 				const byClass = folder.files.reduce(
-					(count, file) => count + (inferRoleFromClass(file.frontmatter['Class'] ?? file.frontmatter['class'], file.frontmatter) === role ? 1 : 0),
+					(count, file) => count + (inferRoleFromClass(file.frontmatter['Class'] ?? file.frontmatter['class']) === role ? 1 : 0),
 					0,
 				);
 				return { folder, byName, byClass };
@@ -668,7 +657,7 @@ export function classifyFile(file: FileEntry, role: BookRole): ScanEntry {
 	const def = ROLE_DEFS[role];
 	const availableKeys = frontmatterKeys(file.frontmatter);
 	const rawClass = file.frontmatter['Class'] ?? file.frontmatter['class'];
-	const detectedRole = inferRoleFromClass(rawClass, file.frontmatter);
+	const detectedRole = inferRoleFromClass(rawClass);
 	const className = typeof rawClass === 'string' && rawClass.trim() ? rawClass.trim() : null;
 	const issues: string[] = [];
 	const missingKeys: string[] = [];
@@ -676,10 +665,10 @@ export function classifyFile(file: FileEntry, role: BookRole): ScanEntry {
 	let status: FileStatus;
 
 	if (!className) {
-		issues.push('Brak pola Class');
+		issues.push('Missing Class field');
 		status = 'needs-update';
 	} else if (detectedRole !== role) {
-		issues.push(`Class: ${className} nie pasuje do roli ${def.label}`);
+		issues.push(`Class: ${className} does not match the ${def.label} role`);
 		status = 'decision';
 	} else {
 		for (const key of def.requiredKeys) {

@@ -15,30 +15,30 @@ export class BeatSystemConfirmModal extends Modal {
 		contentEl.empty();
 		contentEl.addClass('feather-flame-confirm-modal');
 
-		contentEl.createEl('h2', { text: 'Zmiana systemu Beatów' });
+		contentEl.createEl('h2', { text: 'Change Beat System' });
 		
 		const warnEl = contentEl.createDiv('feather-flame-confirm-warning-box');
 		warnEl.createEl('p', {
-			text: `Czy na pewno chcesz zastąpić obecny system beatów modelem „${this.presetName}”?`,
+			text: `Are you sure you want to replace the current beat system with "${this.presetName}"?`,
 		});
 		warnEl.createEl('ul', {}, ul => {
-			ul.createEl('li', { text: 'Dotychczasowe pliki w folderze Beats/ zostaną usunięte.' });
-			ul.createEl('li', { text: 'Referencje do usuniętych beatów w innych plikach (np. TargetBeat w Secrets) zostaną wyczyszczone.' });
-			ul.createEl('li', { text: `Nowe pliki beatów dla profilu „${this.presetName}” zostaną wygenerowane w Beats/.` });
+			ul.createEl('li', { text: 'Existing files in the Beats/ folder will be deleted.' });
+			ul.createEl('li', { text: 'References to deleted beats in other files (e.g. target_beat in Secrets) will be cleared.' });
+			ul.createEl('li', { text: `New beat files for the "${this.presetName}" profile will be generated in Beats/.` });
 		});
 
 		new Setting(contentEl)
 			.addButton(btn => {
-				btn.setButtonText('Anuluj')
+				btn.setButtonText('Cancel')
 					.onClick(() => this.close());
 			})
 			.addButton(btn => {
-				btn.setButtonText('Zmień system beatów i zaktualizuj pliki')
+				btn.setButtonText('Change beat system and update files')
 					.setWarning()
 					.setCta()
 					.onClick(async () => {
 						btn.setDisabled(true);
-						btn.setButtonText('Przetwarzanie...');
+						btn.setButtonText('Processing...');
 						await this.onConfirm();
 						this.close();
 					});

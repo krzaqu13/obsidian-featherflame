@@ -1,36 +1,25 @@
-import type { ColumnStan, SubcolumnDef } from './Arc';
+import type { ColumnStatus, SubcolumnDef } from './Arc';
 
 /**
- * Subplot — wątek fabularny bez właściciela-postaci.
- * Plik w folderze Subploty/ z Class: Subplot.
+ * Subplot — a plot thread without a character owner.
+ * File in Subplots/ with Class: Subplot.
  */
 export interface Subplot {
-	/** Pełna ścieżka pliku w vaulcie. */
 	filePath: string;
-	/** Unikalny id (małe litery ASCII, bez _, wielowyrazowe łączone myślnikiem). */
 	id: string;
-	/** Wyświetlana nazwa i dopasowanie do pola Subplot w scenach. */
-	nazwa: string;
-	/** Kolor kolumny w formacie #rrggbb. */
-	kolor: string;
-	/** Kolejność kolumny w siatce. */
+	name: string;
+	color: string;
 	columnOrder: number;
 	/**
-	 * Lista nazw podkolumn (opcjonalna).
-	 * Pusta lista = jedna komórka `subplot_<id>`.
+	 * Subcolumn display names (optional).
+	 * Empty list = a single `subplot_<id>` cell.
 	 */
-	podkolumny: string[];
-	/** Definicje podkolumn (`slug | Nazwa`) w kolejności wyświetlania. */
+	subcolumnNames: string[];
 	subcolumns?: SubcolumnDef[];
-	/** Podkolumny ukryte w siatce — wartości w beatach zostają nienaruszone. */
-	hiddenPodkolumny?: string[];
-	/** Slugi ukrytych podkolumn z pola `hidden_subcolumns`. */
+	hiddenSubcolumns?: string[];
 	hiddenSubcolumnSlugs?: string[];
-	/** Domyślna podkolumna dla wpisów dodawanych z poziomu całej kolumny. */
 	defaultSubcolumnSlug?: string;
-	stan: ColumnStan;
-	/** Status wątku: 'approved' | 'proposed' | 'open'. */
-	status?: string;
-	/** Krótki opis wątku z treści notatki (pierwszy akapit pod frontmatterem). */
+	status: ColumnStatus;
+	/** Short subplot description from the note body (first paragraph under frontmatter). */
 	description: string;
 }

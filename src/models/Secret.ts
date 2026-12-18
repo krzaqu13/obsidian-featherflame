@@ -1,78 +1,74 @@
 import type { EntryConfidence } from './EntryConfidence';
 
 /**
- * Secret — tajemnica/sekret/odsłona narracyjna.
- * Plik w folderze Sekrety/ z Class: Secret.
- * Basename pliku = id sekretu (np. "S1").
+ * Secret — a narrative secret / reveal.
+ * File in Secrets/ with Class: Secret.
+ * File basename = secret id (e.g. "S1").
  */
 export interface Secret {
-	/** Pełna ścieżka pliku w vaulcie. */
+	/** Full vault file path. */
 	filePath: string;
-	/** Id sekretu = basename pliku (np. "S1", "S3"). */
+	/** Secret id = file basename (e.g. "S1", "S3"). */
 	id: string;
-	/** Krótki tytuł sekretu. */
-	tytul: string;
-	/** Jedno zdanie — co jest prawdą. Rozwinięcie w treści pliku. */
-	prawda: string;
-	/** Aliasy postaci, które wiedzą o sekrecie. */
-	ktoWie: string[];
+	/** Short secret title. */
+	title: string;
+	/** One sentence — what is true. Longer text lives in the note body. */
+	truth: string;
+	/** Character aliases who know the secret. */
+	knownBy: string[];
 	/**
-	 * Alias beatu docelowej odsłony pełnej.
-	 * Np. "Climax 5" z linku [[Beaty/Climax 5|Climax 5]].
+	 * Alias of the beat that should hold the full reveal.
+	 * E.g. "Climax 5" from [[Beats/Climax 5|Climax 5]].
 	 */
 	revealTarget?: string;
-	/** Czy sekret to twist (nieoczekiwany zwrot)? */
+	/** Whether the secret is a twist. */
 	twist: boolean;
 	/**
-	 * Czy wymagany zasiew przed odsłoną?
-	 * false = wyłącza ostrzeżenie "odsłona bez zasiewu".
+	 * Whether a seed is required before the reveal.
+	 * false = turns off the "reveal without seed" warning.
 	 */
-	zasiewWymagany: boolean;
-	/** Status sekretu: 'approved' | 'proposed' | 'open' / 'zatw' | 'prop' | 'otwarte'. */
+	seedRequired: boolean;
+	/** Secret status: 'approved' | 'proposed' | 'open'. */
 	status?: string;
-	/** Etap odsłony (np. "Zasada", "Ramy", "1".."6"). */
-	etap?: string;
-	/** Pytanie czytelnika napędzające odsłonę (pole `PytanieCzytelnika`). */
-	pytanieCzytelnika?: string;
-	/** Jak i przez jakie zderzenie odsłona trafia do czytelnika (pole `Jak`). */
-	jak?: string;
-	/** Tekstowe wskazanie beatów z pliku sekretu (np. "Hook, Calling, 8.01–12.01"). */
+	/** Reveal stage (e.g. "Rule", "Frame", "1".."6"). */
+	stage?: string;
+	/** Reader question that drives the reveal (`reader_question`). */
+	readerQuestion?: string;
+	/** How the reveal reaches the reader (`how`). */
+	how?: string;
+	/** Textual beat pointers from the secret file (e.g. "Hook, Calling, 8.01–12.01"). */
 	beatRef?: string;
-	/** Wymiar i uwagi dodatkowe (pole `WymiarIUwagi`). */
-	wymiarIUwagi?: string;
-	/** Poziom pewności źródła (pole `StatusZrodla`: PEWNE/CZĘŚCIOWO/ROBOCZE/PUSTE). */
-	statusZrodla?: EntryConfidence;
+	/** Extra dimension notes (`dimension_notes`). */
+	dimensionNotes?: string;
+	/** Source confidence (`source_confidence`). */
+	sourceConfidence?: EntryConfidence;
 }
 
-/** Rodzaj zdarzenia sekretu w beacie. */
-export type SecretEventKind = 'zasiew' | 'czesciowo' | 'pelne' | 'podwazenie';
+/** Kind of secret event on a beat. */
+export type SecretEventKind = 'seed' | 'partial' | 'reveal' | 'undermine';
 
-/** Jednoliterowy kod zdarzenia na chipach PlotGridu. */
+/** Single-letter event code on PlotGrid chips. */
 export type SecretEventCode = 'S' | 'P' | 'R' | 'U';
 
-/** Polskie etykiety zdarzeń (pełne). */
 export const SECRET_EVENT_LABELS: Record<SecretEventKind, string> = {
-	zasiew:     'zasiew',
-	czesciowo:  'częściowo',
-	pelne:      'pełna',
-	podwazenie: 'podważenie',
+	seed: 'seed',
+	partial: 'partial',
+	reveal: 'full',
+	undermine: 'undermine',
 };
 
-/** Kolejność wyświetlania chipów sekretów. */
-export const SECRET_EVENT_ORDER: SecretEventKind[] = ['zasiew', 'czesciowo', 'pelne', 'podwazenie'];
+export const SECRET_EVENT_ORDER: SecretEventKind[] = ['seed', 'partial', 'reveal', 'undermine'];
 
-/** Kody literowe na chipach S/P/R/U. */
 export const SECRET_EVENT_CODES: Record<SecretEventKind, SecretEventCode> = {
-	zasiew:     'S',
-	czesciowo:  'P',
-	pelne:      'R',
-	podwazenie: 'U',
+	seed: 'S',
+	partial: 'P',
+	reveal: 'R',
+	undermine: 'U',
 };
 
-/** Wyświetlane etykiety chipów (z dużej litery). */
 export const SECRET_EVENT_CHIP_LABELS: Record<SecretEventKind, string> = {
-	zasiew:     'Zasiew',
-	czesciowo:  'Częściowo',
-	pelne:      'Pełna',
-	podwazenie: 'Podważenie',
+	seed: 'Seed',
+	partial: 'Partial',
+	reveal: 'Full',
+	undermine: 'Undermine',
 };

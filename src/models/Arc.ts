@@ -1,80 +1,70 @@
-export type ColumnStan = 'zatw' | 'prop' | 'otwarte';
+export type ColumnStatus = 'approved' | 'proposed' | 'open';
 
-/** Definicja podkolumny ze stałym slugiem i nazwą wyświetlaną. */
+/** Subcolumn definition with a stable slug and display label. */
 export interface SubcolumnDef {
 	slug: string;
 	label: string;
 }
 
-/** Poziom pewności i notatki przypisane do definicji podkolumny. */
+/** Confidence and notes attached to a subcolumn definition. */
 export interface ArcDefinitionMeta {
-	/** PEWNE | CZĘŚCIOWO | ROBOCZE | PUSTE (akceptowane też aliasy). */
-	stan?: string;
-	/** Otwarte pytanie / uwaga do definicji. */
-	uwagi?: string;
+	/** approved | partial | proposed | open */
+	status?: string;
+	/** Open question / note for the definition. */
+	notes?: string;
 }
 
 /**
- * Arc — kolumna siatki powiązana z postacią.
- * Plik w folderze Arcy/ z Class: Arc.
+ * Arc — a grid column tied to a character.
+ * File in Arcs/ with Class: Arc.
  */
 export interface Arc {
-	/** Pełna ścieżka pliku w vaulcie. */
+	/** Full vault file path. */
 	filePath: string;
-	/** Unikalny id (małe litery ASCII, bez _, wielowyrazowe łączone myślnikiem). */
+	/** Unique id (lowercase ASCII, hyphens instead of spaces). */
 	id: string;
-	/** Wyświetlana nazwa kolumny i dopasowanie do pola Subplot w scenach. */
-	nazwa: string;
-	/** Alias linka do postaci właściciela, np. "Merharin". */
+	/** Display name of the column; also matched to Scene subplot fields. */
+	name: string;
+	/** Wiki-link alias of the owner character, e.g. "Merharin". */
 	owner?: string;
-	/** Kolor kolumny w formacie #rrggbb. */
-	kolor: string;
-	/** Kolejność kolumny w siatce. */
+	/** Column color as #rrggbb. */
+	color: string;
+	/** Column order in the grid. */
 	columnOrder: number;
 	/**
-	 * Lista nazw podkolumn w kolejności wyświetlania.
-	 * Pusta lista = jedna komórka `arc_<id>` bez podkolumny.
+	 * Subcolumn display names in grid order.
+	 * Empty list = a single `arc_<id>` cell with no subcolumn.
 	 */
-	podkolumny: string[];
-	/** Definicje podkolumn (`slug | Nazwa`) w kolejności wyświetlania. */
+	subcolumnNames: string[];
+	/** Subcolumn definitions (`slug | Label`) in display order. */
 	subcolumns?: SubcolumnDef[];
-	/** Podkolumny ukryte w siatce — wartości w beatach zostają nienaruszone. */
-	hiddenPodkolumny?: string[];
-	/** Slugi ukrytych podkolumn z pola `hidden_subcolumns`. */
+	/** Subcolumns hidden in the grid — beat values stay untouched. */
+	hiddenSubcolumns?: string[];
+	/** Hidden subcolumn slugs from `hidden_subcolumns`. */
 	hiddenSubcolumnSlugs?: string[];
-	/** Domyślna podkolumna dla wpisów dodawanych z poziomu całej kolumny. */
+	/** Default subcolumn for entries added from the whole column. */
 	defaultSubcolumnSlug?: string;
-	stan: ColumnStan;
+	status: ColumnStatus;
 	/**
-	 * Definicje podkolumn z sekcji ## Definicje pliku arcu.
-	 * Klucz = nazwa podkolumny, wartość = tekst definicji.
+	 * Subcolumn definitions from the ## Definitions section of the arc file.
+	 * Key = subcolumn name, value = definition text.
 	 */
 	definitions: Record<string, string>;
-	/** Status i uwagi definicji, indeksowane nazwą podkolumny. */
+	/** Status and notes for definitions, keyed by subcolumn name. */
 	definitionMeta?: Record<string, ArcDefinitionMeta>;
-	/** Pewność każdego aspektu z mapy `aspekty_stan` (PEWNE/CZĘŚCIOWO/…). */
-	aspektyStan?: Record<string, string>;
-	/** Odbicie aspektu w łuku lustra (`lustro`). */
-	lustro?: Record<string, string>;
-	/** Otwarte pytania przy aspektach (`uwagi`). */
-	uwagi?: Record<string, string>;
+	/** Confidence of each aspect from `definition_status`. */
+	definitionStatus?: Record<string, string>;
+	/** Reflection of the aspect in the mirror arc (`mirror`). */
+	mirror?: Record<string, string>;
+	/** Open questions next to aspects (`notes`). */
+	notes?: Record<string, string>;
 
-	// ── Atrybuty fundamentu postaci (z frontmattera pliku arcu) ──────────
-
-	/** Duch — przeszłość kształtująca przekonania bohatera. */
 	ghost?: string;
-	/** Kłamstwo — fałszywe przekonanie bohatera o sobie/świecie. */
 	lie?: string;
-	/** Prawda — prawda, którą bohater musi odkryć. */
 	truth?: string;
-	/** Pragnienie — zewnętrzny cel bohatera. */
 	want?: string;
-	/** Potrzeba — wewnętrzna potrzeba, której bohater nie jest świadomy. */
 	need?: string;
-	/** Wady — cechy charakteru utrudniające osiągnięcie celu. */
 	flaws?: string;
-	/** Ograniczenia fizyczne/sytuacyjne — handicapy zewnętrzne. */
 	handicaps?: string;
-	/** Ograniczenia — granice, których bohater nie może przekroczyć. */
 	limitations?: string;
 }

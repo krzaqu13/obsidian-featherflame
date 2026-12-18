@@ -7,7 +7,7 @@ export const FEATHER_FLAME_FILE_BROWSER_VIEW_TYPE_LEGACY = 'feather-flame-file-b
 export const FEATHER_FLAME_EVENT_AREA_CHANGED = 'feather-flame:area-changed';
 export const FEATHER_FLAME_EVENT_TAB_CHANGED = 'feather-flame:tab-changed';
 export const FEATHER_FLAME_EVENT_DATA_CHANGED = 'feather-flame:data-changed';
-/** Wybiera kolumnę PlotGridu na podstawie ścieżki pliku (zamiast starego ff-pg-sidebar). */
+/** Selects a PlotGrid column from a file path. */
 export const FEATHER_FLAME_EVENT_SELECT_COLUMN = 'feather-flame:select-column';
 export const FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE = 'feather-flame-plotgrid-details';
 
@@ -23,14 +23,14 @@ export const AREA_ORDER: AreaId[] = [
 ];
 
 export const TAB_FOLDER_MAP: Record<string, string[]> = {
-	beats: ['Beats', 'beaty', 'rytm'],
-	scenes: ['Scenes', 'sceny', 'rozdzialy', 'rozdziały'],
-	arcs: ['Arcs', 'arcy', 'watki postaci', 'wątki postaci'],
-	subplots: ['Subplots', 'subploty', 'watki', 'wątki'],
-	mechanics: ['Mechanics', 'mechaniki'],
-	secrets: ['Secrets', 'sekrety', 'tajemnice'],
-	decisions: ['Decyzje', 'decisions', 'decyzje'],
-	characters: ['Characters', 'postacie', 'postaci', 'bohaterowie'],
-	locations: ['Locations', 'miejsca', 'lokacje'],
-	codex: ['Codex', 'kodeks', 'encyklopedia', 'lore'],
+	beats: ['Beats'],
+	scenes: ['Scenes'],
+	arcs: ['Arcs'],
+	subplots: ['Subplots'],
+	mechanics: ['Mechanics'],
+	secrets: ['Secrets'],
+	decisions: ['Decisions'],
+	characters: ['Characters'],
+	locations: ['Locations'],
+	codex: ['Codex'],
 };

@@ -1,3 +1,4 @@
+import { plural } from '../../../../i18n';
 import type { PlotGridState } from '../state/PlotGridState';
 import { renderTensionTempoBars } from '../components/TensionTempoBars';
 import { renderSecretChip } from '../components/SecretChip';
@@ -22,10 +23,10 @@ export interface PlotGridBeatsViewCallbacks {
 
 function statusPillClass(raw: string): string {
 	const norm = raw.trim().toLowerCase();
-	if (norm === 'approved' || norm === 'zatw' || norm.startsWith('pewn')) return 'is-pewne';
-	if (norm.startsWith('cz') || norm === 'partial') return 'is-czesciowo';
-	if (norm === 'proposed' || norm === 'prop' || norm.startsWith('rob')) return 'is-robocze';
-	if (norm === 'open' || norm === 'otwarte' || norm.startsWith('pust')) return 'is-puste';
+	if (norm === 'approved') return 'is-approved';
+	if (norm === 'partial') return 'is-partial';
+	if (norm === 'proposed') return 'is-proposed';
+	if (norm === 'open') return 'is-open';
 	return `is-${norm}`;
 }
 
@@ -44,11 +45,11 @@ export function renderPlotGridBeatsView(
 			: '';
 		banner.createSpan({
 			cls: 'ff-pg-detected-banner-text',
-			text: `Wykryto ${state.detectedBeatFields.length} niezmapowanych pól w plikach Beat: ${preview}${rest}.`,
+			text: `Found ${plural(state.detectedBeatFields.length, 'unmapped field')} in Beat files: ${preview}${rest}.`,
 		});
 		const btn = banner.createEl('button', {
 			cls: 'ff-pg-action-btn',
-			text: 'Mapuj pola…',
+			text: 'Map fields…',
 			attr: { type: 'button' },
 		});
 		btn.addEventListener('click', () => callbacks.onMapFields!());
@@ -58,14 +59,14 @@ export function renderPlotGridBeatsView(
 	const hasRange = beats.some(b => Boolean(b.range));
 	const hasTensionPacing = beats.some(b => b.tension != null || b.pacing != null);
 
-	// Zbierz widoczne kolumny zmapowanych atrybutów w kolejności z konfiguracji książki
+	// Collect visible mapped attribute columns in book config order
 	const attrCols: Array<{ key: string; label: string }> = [];
 	const seenAttr = new Set<string>();
 	for (const mapping of state.fieldMappings) {
-		if (mapping.typ !== 'attribute' || mapping.pokazWTabeli === false) continue;
-		if (seenAttr.has(mapping.pole)) continue;
-		seenAttr.add(mapping.pole);
-		attrCols.push({ key: mapping.pole, label: mapping.etykieta || mapping.pole });
+		if (mapping.type !== 'attribute' || mapping.showInTable === false) continue;
+		if (seenAttr.has(mapping.source)) continue;
+		seenAttr.add(mapping.source);
+		attrCols.push({ key: mapping.source, label: mapping.label || mapping.source });
 	}
 	for (const b of beats) {
 		for (const [key, attr] of Object.entries(b.mappedAttributes ?? {})) {
@@ -83,15 +84,15 @@ export function renderPlotGridBeatsView(
 	const trHead = thead.createEl('tr');
 	renderNotionTh(trHead, { cls: 'ff-pg-th-num', label: '#', icon: 'hash' });
 	renderNotionTh(trHead, { cls: 'ff-pg-th-beat', label: 'Beat', icon: 'type' });
-	renderNotionTh(trHead, { cls: 'ff-pg-th-akt', label: 'Akt', icon: 'layers' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-akt', label: 'Act', icon: 'layers' });
 	if (hasRange) renderNotionTh(trHead, { cls: 'ff-pg-th-range', label: 'Range', icon: 'percent' });
 	renderNotionTh(trHead, { cls: 'ff-pg-th-purpose', label: 'Purpose', icon: 'align-left' });
-	if (hasTensionPacing) renderNotionTh(trHead, { cls: 'ff-pg-th-tension', label: 'Napięcie / Tempo', icon: 'activity' });
+	if (hasTensionPacing) renderNotionTh(trHead, { cls: 'ff-pg-th-tension', label: 'Tension / Pacing', icon: 'activity' });
 	for (const col of attrCols) {
 		renderNotionTh(trHead, { cls: 'ff-pg-th-attr', label: col.label, icon: 'sliders-horizontal' });
 	}
-	renderNotionTh(trHead, { cls: 'ff-pg-th-cells-count', label: 'Komórki', icon: 'grid-3x3' });
-	renderNotionTh(trHead, { cls: 'ff-pg-th-secrets', label: 'Sekrety', icon: 'key' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-cells-count', label: 'Cells', icon: 'grid-3x3' });
+	renderNotionTh(trHead, { cls: 'ff-pg-th-secrets', label: 'Secrets', icon: 'key' });
 	renderNotionTh(trHead, { cls: 'ff-pg-th-status', label: 'Status', icon: 'lock' });
 
 	// TBODY
@@ -108,7 +109,7 @@ export function renderPlotGridBeatsView(
 		tr.createEl('td', { cls: 'ff-pg-td-num', text: String(beat.order) });
 		const beatNameCell = tr.createEl('td', { cls: 'ff-pg-td-beat' });
 		renderCellEntriesInteractive(beatNameCell, [beat.name], '', 3);
-		tr.createEl('td', { cls: 'ff-pg-td-akt', text: `Akt ${beat.act}` });
+		tr.createEl('td', { cls: 'ff-pg-td-akt', text: `Act ${beat.act}` });
 		if (hasRange) {
 			tr.createEl('td', { cls: 'ff-pg-td-range', text: beat.range ? `${beat.range}%` : '—' });
 		}
@@ -167,14 +168,14 @@ export function renderPlotGridBeatsView(
 			text: `${filledCount}/${totalCols}`,
 		});
 
-		// SEKRETY
+		// SECRETS
 		const tdSec = tr.createEl('td', { cls: 'ff-pg-td-secrets' });
 		const secContainer = tdSec.createDiv('ff-pg-secrets-chips-wrap');
 		const allSecKinds: Array<{ id: string; kind: SecretEventKind }> = [
-			...beat.sekretZasiew.map(id => ({ id, kind: 'zasiew' as SecretEventKind })),
-			...beat.sekretCzesciowo.map(id => ({ id, kind: 'czesciowo' as SecretEventKind })),
-			...beat.sekretPelne.map(id => ({ id, kind: 'pelne' as SecretEventKind })),
-			...beat.sekretPodwazenie.map(id => ({ id, kind: 'podwazenie' as SecretEventKind })),
+			...beat.secretSeed.map(id => ({ id, kind: 'seed' as SecretEventKind })),
+			...beat.secretPartial.map(id => ({ id, kind: 'partial' as SecretEventKind })),
+			...beat.secretReveal.map(id => ({ id, kind: 'reveal' as SecretEventKind })),
+			...beat.secretUndermine.map(id => ({ id, kind: 'undermine' as SecretEventKind })),
 		];
 
 		if (allSecKinds.length > 0) {
@@ -187,17 +188,15 @@ export function renderPlotGridBeatsView(
 				});
 			}
 		} else {
-			secContainer.createSpan({ cls: 'ff-pg-muted-dash', text: 'brak' });
+			secContainer.createSpan({ cls: 'ff-pg-muted-dash', text: 'none' });
 		}
 
 		// STATUS
 		const tdStatus = tr.createEl('td', { cls: 'ff-pg-td-status' });
-		const confidence = parseEntryConfidence(beat.status);
-		const statusText = confidence
-			? ENTRY_CONFIDENCE_LABELS[confidence]
-			: (beat.stan === 'zatw' ? 'PEWNE' : beat.stan === 'prop' ? 'ROBOCZE' : 'PUSTE');
+		const confidence = parseEntryConfidence(beat.status) ?? 'open';
+		const statusText = ENTRY_CONFIDENCE_LABELS[confidence];
 		tdStatus.createSpan({
-			cls: `ff-pg-status-pill ${statusPillClass(statusText)}`,
+			cls: `ff-pg-status-pill ${statusPillClass(confidence)}`,
 			text: statusText,
 		});
 

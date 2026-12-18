@@ -53,19 +53,19 @@ function profileIssues(profile: StructureProfile, path: string): DataJsonHygiene
 		const key = beat.key?.trim().toLowerCase();
 		const name = beat.name.trim().toLowerCase();
 		if (!key) {
-			issues.push({ severity: 'warn', path: `${path}.beats[${index}].key`, detail: 'Brakuje klucza beatu.', repairable: false });
+			issues.push({ severity: 'warn', path: `${path}.beats[${index}].key`, detail: 'Missing beat key.', repairable: false });
 		} else if (seenKeys.has(key)) {
-			issues.push({ severity: 'warn', path: `${path}.beats[${index}].key`, detail: `Powtarzający się klucz beatu „${beat.key}".`, repairable: false });
+			issues.push({ severity: 'warn', path: `${path}.beats[${index}].key`, detail: `Duplicate beat key “${beat.key}”.`, repairable: false });
 		}
 		if (key) seenKeys.add(key);
 		if (!name) {
-			issues.push({ severity: 'warn', path: `${path}.beats[${index}].name`, detail: 'Nazwa beatu jest pusta.', repairable: false });
+			issues.push({ severity: 'warn', path: `${path}.beats[${index}].name`, detail: 'Beat name is empty.', repairable: false });
 		} else if (seenNames.has(name)) {
-			issues.push({ severity: 'warn', path: `${path}.beats[${index}].name`, detail: `Powtarzająca się nazwa beatu „${beat.name}".`, repairable: false });
+			issues.push({ severity: 'warn', path: `${path}.beats[${index}].name`, detail: `Duplicate beat name “${beat.name}”.`, repairable: false });
 		}
 		if (name) seenNames.add(name);
 		if ((beat.order ?? 0) !== index + 1) {
-			issues.push({ severity: 'warn', path: `${path}.beats`, detail: `Order powinien być ciągły: oczekiwano ${index + 1}, znaleziono ${beat.order ?? 'brak'}.`, repairable: false });
+			issues.push({ severity: 'warn', path: `${path}.beats`, detail: `Order must be contiguous: expected ${index + 1}, found ${beat.order ?? 'missing'}.`, repairable: false });
 			break;
 		}
 	}
@@ -84,7 +84,7 @@ function profileIssues(profile: StructureProfile, path: string): DataJsonHygiene
 			issues.push({
 				severity: 'warn',
 				path: `${path}.beats`,
-				detail: `Akt i zakresy nie rosną razem przy beacie „${beat.name}".`,
+				detail: `Act and ranges do not increase together at beat “${beat.name}”.`,
 				repairable: false,
 			});
 			break;
@@ -101,8 +101,8 @@ function profileIssues(profile: StructureProfile, path: string): DataJsonHygiene
 function mismatchedPurpose(name: string, purpose: string): boolean {
 	const beatName = name.toLowerCase();
 	const description = purpose.toLowerCase();
-	const resolution = /resolution|denouement|epilogue|rozwiąz|rozwiaz|epilog/.test(beatName);
-	return resolution && /rozłam|rozpad|podział|rozstaj|break(?:ing)? up|split(?:ting)? up|separat/.test(description);
+	const resolution = /resolution|denouement|epilogue/.test(beatName);
+	return resolution && /break(?:ing)? up|split(?:ting)? up|separat/.test(description);
 }
 
 export function buildDataJsonHygienePlan(settings: FeatherFlameSettings): DataJsonHygienePlan {
@@ -117,7 +117,7 @@ export function buildDataJsonHygienePlan(settings: FeatherFlameSettings): DataJs
 					issues.push({
 						severity: 'warn',
 						path: `plotGrid.${stateId}.columns[${index}].${field}`,
-						detail: `Wartość „${value}" miesza alfabety. Normalizacja Unicode nie zamieni bezpiecznie znaków podobnych wizualnie.`,
+						detail: `Value “${value}” mixes alphabets. Unicode normalization cannot safely replace homoglyphs.`,
 						repairable: false,
 					});
 				}
@@ -125,7 +125,7 @@ export function buildDataJsonHygienePlan(settings: FeatherFlameSettings): DataJs
 					issues.push({
 						severity: 'info',
 						path: `plotGrid.${stateId}.columns[${index}].${field}`,
-						detail: 'Tekst nie jest znormalizowany do Unicode NFC; zostanie poprawiony po zatwierdzeniu.',
+						detail: 'Text is not normalized to Unicode NFC; will be fixed on confirm.',
 						repairable: true,
 					});
 					repairCount++;
@@ -139,7 +139,7 @@ export function buildDataJsonHygienePlan(settings: FeatherFlameSettings): DataJs
 		issues.push({
 			severity: 'warn',
 			path: 'projectStructure.profiles',
-			detail: `Identyczne profile „${group[0]?.name}" (${group.map(profile => profile.id).join(', ')}); można je scalić po potwierdzeniu.`,
+			detail: `Identical profiles “${group[0]?.name}” (${group.map(profile => profile.id).join(', ')}); can be merged on confirm.`,
 			repairable: true,
 		});
 		repairCount += group.length - 1;
@@ -154,7 +154,7 @@ export function buildDataJsonHygienePlan(settings: FeatherFlameSettings): DataJs
 				issues.push({
 					severity: 'warn',
 					path: `storyBeats.loadedTabs[${tabIndex}].beats[${beatIndex}]`,
-					detail: `Opis beatu „${beat.name}" może nie pasować do jego celu („${beat.purpose}”). Sprawdź ręcznie.`,
+					detail: `Beat description “${beat.name}” may not match its purpose (“${beat.purpose}”). Review manually.`,
 					repairable: false,
 				});
 			}

@@ -18,10 +18,9 @@ export interface PlotGridDecisionsViewCallbacks {
 	onShowBeat?: (beatFilePath: string) => void;
 	onOpenTab?: (tabId: PlotGridTabId) => void;
 	onRefreshView?: () => void;
-	onMigrateUnlocks?: () => void;
 }
 
-/** Dziennik decyzji — tabela z zależnościami, historią zastąpień i statusami rozstrzygnięć. */
+/** Decision journal — table with dependencies, supersession history, and resolution statuses. */
 export function renderDecisionsView(
 	container: HTMLElement,
 	state: PlotGridState,
@@ -31,25 +30,25 @@ export function renderDecisionsView(
 	const decisions = state.data.decisions;
 	const supersededMap = computeSupersededMap(decisions);
 
-	const openCount = decisions.filter(item => item.status === 'otwarte' && !supersededMap.has(item.id)).length;
+	const openCount = decisions.filter(item => item.status === 'open' && !supersededMap.has(item.id)).length;
 	const readyCount = decisions.filter(item =>
-		item.status === 'otwarte'
+		item.status === 'open'
 		&& !supersededMap.has(item.id)
 		&& unresolvedDependencies(item, decisions).length === 0).length;
 
 	const toolbar = wrap.createDiv('ff-pg-decisions-toolbar');
 	toolbar.createSpan({
 		cls: 'ff-pg-badge',
-		text: `${openCount} otwartych (${readyCount} gotowych) z ${decisions.length} decyzji`,
+		text: `${openCount} open (${readyCount} ready) of ${decisions.length}`,
 	});
 
 	const filterGroup = toolbar.createDiv('ff-pg-arc-defs-filters');
 	for (const [id, label] of [
-		['all', 'Wszystkie'],
-		['otwarte', 'Otwarte'],
-		['czesciowo', 'Częściowo'],
-		['ready', 'Odblokowane (gotowe)'],
-		['blocked', 'Zablokowane'],
+		['all', 'All'],
+		['open', 'Open'],
+		['partial', 'Partial'],
+		['ready', 'Unlocked (ready)'],
+		['blocked', 'Blocked'],
 	] as const) {
 		const btn = filterGroup.createEl('button', {
 			cls: `ff-pg-pill-btn${state.decisionsFilter === id ? ' is-active' : ''}`,
@@ -70,7 +69,7 @@ export function renderDecisionsView(
 	const hideSupLabel = toolbar.createEl('label', { cls: 'ff-pg-create-modal-check' });
 	const hideSupCb = hideSupLabel.createEl('input', { attr: { type: 'checkbox' } });
 	hideSupCb.checked = state.decisionsHideSuperseded;
-	hideSupLabel.createSpan({ text: 'Ukryj zastąpione' });
+	hideSupLabel.createSpan({ text: 'Hide superseded' });
 	hideSupCb.addEventListener('change', () => {
 		state.decisionsHideSuperseded = hideSupCb.checked;
 		if (callbacks.onRefreshView) {
@@ -83,7 +82,7 @@ export function renderDecisionsView(
 
 	const search = toolbar.createEl('input', {
 		cls: 'ff-pg-obsada-search',
-		attr: { type: 'search', placeholder: 'Szukaj decyzji, opcji lub rozstrzygnięcia…' },
+		attr: { type: 'search', placeholder: 'Search decision, option or resolution…' },
 	});
 	search.value = state.decisionsSearch;
 	search.addEventListener('input', () => {
@@ -96,34 +95,33 @@ export function renderDecisionsView(
 		}
 	});
 
-	// Calculate visible decisions for both graph and table views
 	const query = state.decisionsSearch.trim().toLowerCase();
 	const visible = decisions.filter(item => {
 		const isSuperseded = supersededMap.has(item.id);
 		if (state.decisionsHideSuperseded && isSuperseded) return false;
 		const unresolved = unresolvedDependencies(item, decisions);
 
-		if (state.decisionsFilter === 'otwarte' && item.status !== 'otwarte') return false;
-		if (state.decisionsFilter === 'czesciowo' && item.status !== 'czesciowo') return false;
-		if (state.decisionsFilter === 'ready' && (item.status !== 'otwarte' || unresolved.length > 0 || isSuperseded)) return false;
-		if (state.decisionsFilter === 'blocked' && (item.status !== 'otwarte' || unresolved.length === 0)) return false;
+		if (state.decisionsFilter === 'open' && item.status !== 'open') return false;
+		if (state.decisionsFilter === 'partial' && item.status !== 'partial') return false;
+		if (state.decisionsFilter === 'ready' && (item.status !== 'open' || unresolved.length > 0 || isSuperseded)) return false;
+		if (state.decisionsFilter === 'blocked' && (item.status !== 'open' || unresolved.length === 0)) return false;
 
 		if (query) {
 			const hay = [
 				item.id,
-				item.pytanie,
-				item.opcje ?? '',
-				item.rozstrzygniecie ?? '',
-				...item.odblokowuje,
-				item.odblokowujeOpis ?? '',
-				...(item.dotyczyBeatow ?? []),
+				item.question,
+				item.options ?? '',
+				item.resolution ?? '',
+				...item.unlocks,
+				item.unlocksNote ?? '',
+				...(item.relatedBeats ?? []),
 			].join(' ').toLowerCase();
 			if (!hay.includes(query)) return false;
 		}
 		return true;
 	});
 
-	/** Zależność jako klikalny chip — kolor wg statusu decyzji, którą wskazuje. */
+	/** Renders a dependency as a clickable chip colored by target status. */
 	const renderDecisionRefs = (cell: HTMLElement, ids: string[]): void => {
 		if (ids.length === 0) return;
 		for (const id of ids) {
@@ -134,8 +132,8 @@ export function renderDecisionsView(
 				attr: {
 					type: 'button',
 					title: target
-						? `${target.id}: ${target.pytanie} (${DECISION_STATUS_LABELS[target.status]})`
-						: `Brak decyzji o id ${id}`,
+						? `${target.id}: ${target.question} (${DECISION_STATUS_LABELS[target.status]})`
+						: `No decision with id ${id}`,
 				},
 			});
 			chip.addEventListener('click', () => callbacks.onOpenDecision(id));
@@ -155,7 +153,7 @@ export function renderDecisionsView(
 					text: token,
 					attr: {
 						type: 'button',
-						title: `${target.decision.id}: ${target.decision.pytanie}`,
+						title: `${target.decision.id}: ${target.decision.question}`,
 					},
 				});
 				chip.addEventListener('click', () => callbacks.onOpenDecision(target.id));
@@ -163,14 +161,14 @@ export function renderDecisionsView(
 				const chip = cell.createEl('button', {
 					cls: 'ff-pg-decision-target-tag is-link',
 					text: token,
-					attr: { type: 'button', title: `Pokaż beat: ${target.beat.name}` },
+					attr: { type: 'button', title: `Show beat: ${target.beat.name}` },
 				});
 				chip.addEventListener('click', () => callbacks.onShowBeat!(target.beat.filePath));
 			} else if (target.kind === 'tab' && callbacks.onOpenTab) {
 				const chip = cell.createEl('button', {
 					cls: 'ff-pg-decision-target-tag is-link',
 					text: token,
-					attr: { type: 'button', title: `Przejdź do zakładki` },
+					attr: { type: 'button', title: 'Go to tab' },
 				});
 				chip.addEventListener('click', () => callbacks.onOpenTab!(target.tabId));
 			} else {
@@ -194,24 +192,24 @@ export function renderDecisionsView(
 					cls: `ff-pg-decision-status is-${decision.status}`,
 					text: DECISION_STATUS_LABELS[decision.status],
 				});
-				node.createDiv({ cls: 'ff-pg-decision-node-question', text: decision.pytanie });
+				node.createDiv({ cls: 'ff-pg-decision-node-question', text: decision.question });
 				const deps = node.createDiv('ff-pg-decision-node-links');
-				deps.createSpan({ text: 'Zależy od' });
-				renderDecisionRefs(deps, decision.zalezyOd);
-				if (decision.odblokowuje.length > 0) {
+				deps.createSpan({ text: 'Depends on' });
+				renderDecisionRefs(deps, decision.dependsOn);
+				if (decision.unlocks.length > 0) {
 					const unlocks = node.createDiv('ff-pg-decision-node-links');
-					unlocks.createSpan({ text: 'Odblokowuje' });
-					renderUnlockRefs(unlocks, decision.odblokowuje);
+					unlocks.createSpan({ text: 'Unlocks' });
+					renderUnlockRefs(unlocks, decision.unlocks);
 				}
-				if (decision.odblokowujeOpis) {
-					node.createDiv({ cls: 'ff-pg-decision-node-description', text: decision.odblokowujeOpis });
+				if (decision.unlocksNote) {
+					node.createDiv({ cls: 'ff-pg-decision-node-description', text: decision.unlocksNote });
 				}
-				if (decision.dotyczyBeatow?.length) {
-					node.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beaty: ${decision.dotyczyBeatow.join(', ')}` });
+				if (decision.relatedBeats?.length) {
+					node.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beats: ${decision.relatedBeats.join(', ')}` });
 				}
 				const edit = node.createEl('button', {
 					cls: 'ff-pg-inline-action-btn',
-					text: 'Edytuj',
+					text: 'Edit',
 					attr: { type: 'button' },
 				});
 				edit.addEventListener('click', () => callbacks.onEditDecision(decision.filePath));
@@ -220,7 +218,7 @@ export function renderDecisionsView(
 		if (visible.length === 0) {
 			graph.createDiv({
 				cls: 'ff-pg-decisions-empty',
-				text: 'Brak decyzji pasujących do wybranego filtra.',
+				text: 'No decisions match the filter.',
 			});
 		}
 		return wrap;
@@ -231,15 +229,15 @@ export function renderDecisionsView(
 	const headRow = thead.createEl('tr');
 	for (const [label, icon] of [
 		['#', 'hash'],
-		['Decyzja', 'type'],
-		['Opcje / Uwagi', 'align-left'],
-		['Zależy od', 'git-branch'],
-		['Odblokowuje', 'unlock'],
+		['Decision', 'type'],
+		['Options / Notes', 'align-left'],
+		['Depends on', 'git-branch'],
+		['Unlocks', 'unlock'],
 		['Status', 'lock'],
-		['Twoja decyzja', 'check'],
-		['Data', 'calendar'],
-		['Zastępuje', 'history'],
-		['Akcje', 'more-horizontal'],
+		['Your decision', 'check'],
+		['Date', 'calendar'],
+		['Supersedes', 'history'],
+		['Actions', 'more-horizontal'],
 	] as const) {
 		renderNotionTh(headRow, { label, icon });
 	}
@@ -253,20 +251,20 @@ export function renderDecisionsView(
 			cls: `ff-pg-decision-row is-${decision.status}${isSuperseded ? ' is-superseded' : ''}`,
 		});
 		row.createEl('td', { cls: 'ff-pg-decision-id', text: decision.id });
-		const questionCell = row.createEl('td', { cls: 'ff-pg-decision-question', attr: { title: decision.pytanie } });
-		questionCell.createDiv({ text: decision.pytanie });
-		if (decision.dotyczyBeatow?.length) {
-			questionCell.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beaty: ${decision.dotyczyBeatow.join(', ')}` });
+		const questionCell = row.createEl('td', { cls: 'ff-pg-decision-question', attr: { title: decision.question } });
+		questionCell.createDiv({ text: decision.question });
+		if (decision.relatedBeats?.length) {
+			questionCell.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beats: ${decision.relatedBeats.join(', ')}` });
 		}
-		row.createEl('td', { text: decision.opcje ?? '', attr: { title: decision.opcje ?? '' } });
+		row.createEl('td', { text: decision.options ?? '', attr: { title: decision.options ?? '' } });
 
 		const dependsCell = row.createEl('td', { cls: 'ff-pg-decision-refs' });
-		renderDecisionRefs(dependsCell, decision.zalezyOd);
+		renderDecisionRefs(dependsCell, decision.dependsOn);
 
 		const unlocksCell = row.createEl('td', { cls: 'ff-pg-decision-refs' });
-		renderUnlockRefs(unlocksCell, decision.odblokowuje);
-		if (decision.odblokowujeOpis) {
-			unlocksCell.createDiv({ cls: 'ff-pg-decision-node-description', text: decision.odblokowujeOpis });
+		renderUnlockRefs(unlocksCell, decision.unlocks);
+		if (decision.unlocksNote) {
+			unlocksCell.createDiv({ cls: 'ff-pg-decision-node-description', text: decision.unlocksNote });
 		}
 
 		const statusCell = row.createEl('td');
@@ -277,35 +275,35 @@ export function renderDecisionsView(
 		if (isSuperseded) {
 			statusCell.createDiv({
 				cls: 'ff-pg-decision-superseded-badge',
-				text: `zastąpiona przez #${replacedBy.join(', #')}`,
+				text: `superseded by #${replacedBy.join(', #')}`,
 			});
 		}
 		const unresolved = unresolvedDependencies(decision, decisions);
 		if (unresolved.length > 0 && !isSuperseded) {
 			statusCell.createDiv({
 				cls: 'ff-pg-decision-blocked',
-				text: `zablokowana (${unresolved.length})`,
-				attr: { title: `Nierozstrzygnięte zależności: ${unresolved.join(', ')}` },
+				text: `blocked (${unresolved.length})`,
+				attr: { title: `Unresolved dependencies: ${unresolved.join(', ')}` },
 			});
 		}
-		row.createEl('td', { text: decision.rozstrzygniecie ?? '', attr: { title: decision.rozstrzygniecie ?? '' } });
-		row.createEl('td', { cls: 'ff-pg-decision-date', text: decision.data ?? '—' });
+		row.createEl('td', { text: decision.resolution ?? '', attr: { title: decision.resolution ?? '' } });
+		row.createEl('td', { cls: 'ff-pg-decision-date', text: decision.date ?? '—' });
 
 		const replacesCell = row.createEl('td', { cls: 'ff-pg-decision-refs' });
-		renderDecisionRefs(replacesCell, decision.zastepuje);
+		renderDecisionRefs(replacesCell, decision.supersedes);
 
 		const actions = row.createEl('td', { cls: 'ff-pg-decision-actions' });
 		const editBtn = actions.createEl('button', {
 			cls: 'ff-pg-inline-action-btn',
-			attr: { type: 'button', title: 'Edytuj decyzję', 'aria-label': 'Edytuj decyzję' },
+			attr: { type: 'button', title: 'Edit decision', 'aria-label': 'Edit decision' },
 		});
 		setIcon(editBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'pencil');
-		editBtn.createSpan({ text: 'Edytuj' });
+		editBtn.createSpan({ text: 'Edit' });
 		editBtn.addEventListener('click', () => callbacks.onEditDecision(decision.filePath));
 
 		const openBtn = actions.createEl('button', {
 			cls: 'ff-pg-inline-action-btn is-icon-only',
-			attr: { type: 'button', title: 'Otwórz plik decyzji', 'aria-label': 'Otwórz plik decyzji' },
+			attr: { type: 'button', title: 'Open decision file', 'aria-label': 'Open decision file' },
 		});
 		setIcon(openBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'external-link');
 		openBtn.addEventListener('click', () => callbacks.onOpenFile(decision.filePath));
@@ -317,8 +315,8 @@ export function renderDecisionsView(
 			cls: 'ff-pg-decisions-empty',
 			attr: { colspan: '10' },
 			text: decisions.length === 0
-				? 'Brak decyzji. Użyj przycisku „+ Nowa decyzja".'
-				: 'Brak decyzji pasujących do wybranego filtra.',
+				? 'No decisions yet. Use the “+ New decision” button.'
+				: 'No decisions match the filter.',
 		});
 	}
 

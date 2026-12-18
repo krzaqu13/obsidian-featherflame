@@ -1,12 +1,13 @@
 import { App, Modal, Notice, setIcon, TFile } from 'obsidian';
 import type FeatherFlamePlugin from '../../main';
+import { plural } from '../../i18n';
 import { ROLE_DEFS, type RepairPlan } from '../../models/BookConfig';
 import { buildFrontmatterDiff, previewFrontmatterAfterFixes } from '../../services/bookSetupLogic';
 
 /**
- * Modal z podglądem frontmattera przed i po poprawkach. Nic nie jest zapisywane
- * bez zatwierdzenia. Kopie zapasowe nie są tworzone — poprawki zapisujemy
- * bezpośrednio w plikach przez `processFrontMatter`.
+ * Modal previewing frontmatter before and after fixes. Nothing is saved
+ * until confirmed. No backups are created — fixes are written directly to
+ * files via `processFrontMatter`.
  */
 export class FixPreviewModal extends Modal {
 	private readonly plugin: FeatherFlamePlugin;
@@ -42,18 +43,18 @@ export class FixPreviewModal extends Modal {
 		contentEl.empty();
 		contentEl.addClass('feather-flame-book-setup-fix-modal');
 
-		contentEl.createEl('h2', { text: `Podgląd frontmattera — ${ROLE_DEFS[this.plan.role].label}` });
+		contentEl.createEl('h2', { text: `Frontmatter preview — ${ROLE_DEFS[this.plan.role].label}` });
 		contentEl.createEl('p', {
 			cls: 'feather-flame-book-setup-muted',
-			text: 'Dodajemy brakujący Class i pola wymagane oraz atrybuty oznaczone do dodania przy zapisie książki. Zmiany są zapisywane od razu po zatwierdzeniu. Pliki wymagające decyzji (Class innej klasy) nie są zmieniane.',
+			text: 'Adds missing Class and required fields plus attributes marked for creation on book save. Changes are saved immediately upon confirmation. Files needing a decision (Class of another role) are left untouched.',
 		});
 
 		const legend = contentEl.createDiv('feather-flame-fix-preview-legend');
 		for (const [kind, label] of [
-			['removed', 'usunięte'],
-			['added', 'dodane'],
-			['used', 'poprawnie przypisane'],
-			['unused', 'nieużywane'],
+			['removed', 'removed'],
+			['added', 'added'],
+			['used', 'mapped'],
+			['unused', 'unused'],
 		] as const) {
 			legend.createSpan({ cls: `is-${kind}`, text: label });
 		}
@@ -61,7 +62,7 @@ export class FixPreviewModal extends Modal {
 		if (this.plan.files.length === 0) {
 			contentEl.createEl('p', {
 				cls: 'feather-flame-book-setup-empty',
-				text: 'Brak zmian do pokazania w tej roli.',
+				text: 'No changes to show for this role.',
 			});
 		}
 
@@ -77,7 +78,7 @@ export class FixPreviewModal extends Modal {
 			const checkbox = header.createEl('input', {
 				type: 'checkbox',
 				cls: 'feather-flame-book-setup-fix-checkbox',
-				attr: { title: 'Uwzględnij ten plik' },
+				attr: { title: 'Include this file' },
 			});
 			checkbox.checked = this.selected.has(file.path);
 			checkbox.onchange = () => {
@@ -94,7 +95,7 @@ export class FixPreviewModal extends Modal {
 			))];
 			card.createSpan({
 				cls: 'feather-flame-fix-preview-changed',
-				text: `Zmieniane pola: ${changed.join(', ') || 'brak'}`,
+				text: `Changed fields: ${changed.join(', ') || 'none'}`,
 			});
 
 			const abstractFile = this.plugin.app.vault.getAbstractFileByPath(file.path);
@@ -105,7 +106,7 @@ export class FixPreviewModal extends Modal {
 
 			const box = card.createEl('pre', { cls: 'feather-flame-fix-preview-diff' });
 			const lines = buildFrontmatterDiff(currentFm, nextFm, this.usedKeys);
-			if (lines.length === 0) box.setText('(pusty)');
+			if (lines.length === 0) box.setText('(empty)');
 			for (const line of lines) {
 				box.createSpan({ cls: `is-${line.kind}`, text: `${line.text}\n` });
 			}
@@ -113,11 +114,11 @@ export class FixPreviewModal extends Modal {
 
 		const actions = contentEl.createDiv('feather-flame-book-setup-actions');
 
-		const cancel = actions.createEl('button', { text: 'Anuluj' });
+		const cancel = actions.createEl('button', { text: 'Cancel' });
 		cancel.onclick = () => this.close();
 
 		const withoutChanges = actions.createEl('button', {
-			text: 'Zapisz książkę bez poprawek',
+			text: 'Save book without fixes',
 			cls: 'mod-muted',
 		});
 		withoutChanges.onclick = () => {
@@ -126,22 +127,22 @@ export class FixPreviewModal extends Modal {
 		};
 
 		const applyButton = actions.createEl('button', {
-			text: `Zastosuj poprawki (${this.selected.size})`,
+			text: `Apply fixes (${this.selected.size})`,
 			cls: 'mod-cta',
 		});
 		applyButton.disabled = this.selected.size === 0;
 		applyButton.onclick = async () => {
 			applyButton.disabled = true;
-			applyButton.setText('Zastosowywanie...');
+			applyButton.setText('Applying...');
 			try {
 				const modified = await this.plugin.bookConfigService.applyFixes(this.plan, Array.from(this.selected));
-				new Notice(`Poprawiono ${modified} plików.`);
+				new Notice(`Fixed ${modified} ${plural(modified, 'file')}.`);
 				this.onApplied();
 				this.close();
 			} catch (error) {
-				new Notice(`Błąd poprawek: ${error instanceof Error ? error.message : String(error)}`);
+				new Notice(`Fix error: ${error instanceof Error ? error.message : String(error)}`);
 				applyButton.disabled = false;
-				applyButton.setText(`Zastosuj poprawki (${this.selected.size})`);
+				applyButton.setText(`Apply fixes (${this.selected.size})`);
 			}
 		};
 	}

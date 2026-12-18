@@ -1,4 +1,5 @@
 import { MarkdownView, Notice, Plugin, TFile } from 'obsidian';
+import { plural } from './i18n';
 import { DEFAULT_SETTINGS, FeatherFlameSettings, FeatherFlameSettingTab } from './settings';
 import { createDefaultStructureSettings } from './models/StructurePresets';
 import { createDefaultStoryBeatsSettings } from './models/StoryBeatsPresets';
@@ -89,20 +90,20 @@ export default class FeatherFlamePlugin extends Plugin {
 			leaf => new PlotGridDetailsView(leaf, this),
 		);
 
-		this.addRibbonIcon('feather', 'Otwórz FeatherFlame', () => {
+		this.addRibbonIcon('feather', 'Open FeatherFlame', () => {
 			this.openFeatherFlameMainView();
 		});
 
 		this.addCommand({
 			id: 'open-featherflame',
-			name: 'Otwórz FeatherFlame',
+			name: 'Open FeatherFlame',
 			callback: () => this.openFeatherFlameMainView(),
 			hotkeys: [{ modifiers: ['Mod', 'Shift'], key: 'f' }],
 		});
 
 		this.addCommand({
 			id: 'open-feather-flame-sidebar',
-			name: 'Otwórz Sidebar FeatherFlame',
+			name: 'Open FeatherFlame sidebar',
 			callback: () => this.openFeatherFlameSidebar(),
 		});
 
@@ -124,7 +125,7 @@ export default class FeatherFlamePlugin extends Plugin {
 
 		this.addCommand({
 			id: 'fill-beat-sections',
-			name: 'Uzupełnij sekcje beatu',
+			name: 'Fill in beat sections',
 			checkCallback: (checking) => {
 				const view = this.app.workspace.getActiveViewOfType(MarkdownView);
 				const file = view?.file;
@@ -311,7 +312,7 @@ export default class FeatherFlamePlugin extends Plugin {
 		const subplots = reader.readSubplots();
 		const mechanics = reader.readMechanics();
 
-		const cols: Array<{ kind: 'arc' | 'subplot' | 'mechanic'; col: { id: string; nazwa: string; columnOrder: number; podkolumny?: string[]; subcolumns?: Array<{ slug: string; label: string }> } }> = [
+		const cols: Array<{ kind: 'arc' | 'subplot' | 'mechanic'; col: { id: string; name: string; columnOrder: number; subcolumnNames?: string[]; subcolumns?: Array<{ slug: string; label: string }> } }> = [
 			...arcs.map(col => ({ kind: 'arc' as const, col })),
 			...subplots.map(col => ({ kind: 'subplot' as const, col })),
 			...mechanics.map(col => ({ kind: 'mechanic' as const, col })),
@@ -322,13 +323,13 @@ export default class FeatherFlamePlugin extends Plugin {
 			const subs = columnSubcolumns(col as any);
 			if (subs.length === 0) {
 				const sectionId = buildSectionId(kind, col.id, null);
-				this.beatSectionLabels.set(sectionId, col.nazwa);
-				expected.push({ sectionId, ownerLabel: col.nazwa });
+				this.beatSectionLabels.set(sectionId, col.name);
+				expected.push({ sectionId, ownerLabel: col.name });
 			} else {
 				for (const sub of subs) {
 					const sectionId = buildSectionId(kind, col.id, sub.slug);
-					this.beatSectionLabels.set(sectionId, `${col.nazwa} · ${sub.label}`);
-					expected.push({ sectionId, ownerLabel: col.nazwa, subLabel: sub.label });
+					this.beatSectionLabels.set(sectionId, `${col.name} · ${sub.label}`);
+					expected.push({ sectionId, ownerLabel: col.name, subLabel: sub.label });
 				}
 			}
 		}
@@ -339,20 +340,20 @@ export default class FeatherFlamePlugin extends Plugin {
 		if (this.settings.fillBeatSectionsOnOpen !== true) return;
 		if (!this.isBeatFile(file)) return;
 		const fm = (this.app.metadataCache.getFileCache(file)?.frontmatter ?? {}) as Record<string, unknown>;
-		const hasLegacyKeys = Object.keys(fm).some(k => {
+		const hasCellKeys = Object.keys(fm).some(k => {
 			const lower = k.toLowerCase();
 			return lower.startsWith('arc_') || lower.startsWith('subplot_')
-				|| lower.startsWith('mechanic_') || lower.startsWith('kom_');
+				|| lower.startsWith('mechanic_');
 		});
 		const expected = await this.collectExpectedBeatSections(file);
-		if (expected.length === 0 || hasLegacyKeys) return;
+		if (expected.length === 0 || hasCellKeys) return;
 		await new PlotGridWriter(this.app, this).fillMissingSections(file.path, expected);
 	}
 
 	private async previewFillBeatSectionsForProject(file: TFile): Promise<void> {
 		const expected = await this.collectExpectedBeatSections(file);
 		if (expected.length === 0) {
-			new Notice('Brak zdefiniowanych kolumn PlotGrid do uzupełnienia.');
+			new Notice('No PlotGrid columns defined to fill in.');
 			return;
 		}
 
@@ -363,7 +364,7 @@ export default class FeatherFlamePlugin extends Plugin {
 			return root && normalizedPath.startsWith(`${root}/`);
 		}) ?? this.projectManager.getActiveProject();
 		if (!project?.rootFolder) {
-			new Notice('Nie znaleziono książki dla tego beatu.');
+			new Notice('No book found for this beat.');
 			return;
 		}
 
@@ -389,7 +390,7 @@ export default class FeatherFlamePlugin extends Plugin {
 				: [];
 		});
 		if (targets.length === 0) {
-			new Notice('Wszystkie beaty mają już wymagane sekcje.');
+			new Notice('All beats already have the required sections.');
 			return;
 		}
 
@@ -397,14 +398,14 @@ export default class FeatherFlamePlugin extends Plugin {
 			const files = targets.map(target => {
 				const targetFile = this.app.vault.getAbstractFileByPath(target.filePath);
 				if (!(targetFile instanceof TFile)) {
-					throw new Error(`Nie znaleziono pliku beatu: ${target.filePath}`);
+					throw new Error(`Beat file not found: ${target.filePath}`);
 				}
 				return targetFile;
 			});
 			const writer = new PlotGridWriter(this.app, this);
 			const backupsCreated = await writer.backup(files);
 			if (backupsCreated !== files.length) {
-				throw new Error(`Kopia zapasowa objęła ${backupsCreated} z ${files.length} beatów. Zapis został anulowany.`);
+				throw new Error(`Backup covered ${backupsCreated} of ${plural(files.length, 'beat')}. Saving was cancelled.`);
 			}
 
 			let updated = 0;

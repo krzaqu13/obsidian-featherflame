@@ -55,17 +55,16 @@ export class SceneReader {
 		const classVal = this.getString(fm, ['class', 'Class']);
 		if (classVal) {
 			const lowerClass = classVal.toLowerCase().trim();
-			if (lowerClass === 'scene' || lowerClass === 'scena') return true;
-			// Jeśli Class jest jawnie czymś innym (Beat, Backdrop, itp.), to nie scena
+			if (lowerClass === 'scene') return true;
 			if (['beat', 'backdrop', 'character', 'location', 'place', 'worldbuilding', 'database'].includes(lowerClass)) {
 				return false;
 			}
 		}
 
-		const typeVal = this.getString(fm, ['type', 'Type', 'Typ Notatki', 'typ notatki', 'typ', 'Typ']);
+		const typeVal = this.getString(fm, ['type', 'Type']);
 		if (typeVal) {
 			const lowerType = typeVal.toLowerCase().trim();
-			if (lowerType === 'scene' || lowerType === 'scena') return true;
+			if (lowerType === 'scene') return true;
 		}
 
 		// Obsługa tablic (np. Type: [scene, draft])
@@ -95,7 +94,7 @@ export class SceneReader {
 	parseScene(filePath: string, basename: string, fm: Record<string, unknown>): Scene {
 		const id = this.getString(fm, ['id', 'ID', 'sceneId', 'scene_id']);
 		const rawAct = this.getValue(fm, ['act', 'Act']);
-		const rawChapter = this.getValue(fm, ['chapter', 'Chapter', 'Rozdział', 'rozdział']);
+		const rawChapter = this.getValue(fm, ['chapter', 'Chapter']);
 
 		let sequence = this.getNumber(fm, ['sequence', 'Sequence', 'scenenumber', 'Scene Number', 'order']);
 		if (sequence === undefined && id !== undefined && !isNaN(Number(id))) {
@@ -110,17 +109,17 @@ export class SceneReader {
 
 		const rawStatus = this.getString(fm, ['status', 'Status']) ?? 'idea';
 		const pov = this.getString(fm, ['pov', 'POV']);
-		const characters = this.getStringArray(fm, ['characters', 'Characters', 'character', 'Character', 'Postacie', 'postacie']);
-		const location = this.getString(fm, ['location', 'Location', 'place', 'Place', 'Lokacja', 'lokacja', 'Miejsce', 'miejsce']);
-		const conflict = this.getString(fm, ['conflict', 'Conflict', 'Konflikt', 'konflikt']);
+		const characters = this.getStringArray(fm, ['characters', 'Characters', 'character', 'Character']);
+		const location = this.getString(fm, ['location', 'Location', 'place', 'Place']);
+		const conflict = this.getString(fm, ['conflict', 'Conflict']);
 		const shift = this.getString(fm, ['shift', 'Shift']);
-		const emotion = this.getString(fm, ['emotion', 'Emotion', 'Reader Emotion', 'reader emotion', 'readerEmotion', 'Emocje', 'emocje']);
-		const intensity = this.getNumber(fm, ['intensity', 'Intensity', 'intensywność', 'Intensywność']);
+		const emotion = this.getString(fm, ['emotion', 'Emotion', 'Reader Emotion', 'reader emotion', 'readerEmotion']);
+		const intensity = this.getNumber(fm, ['intensity', 'Intensity']);
 		const wordcount = this.getNumber(fm, ['wordcount', 'words', 'Words', 'Wordcount', 'wordCount']);
-		const charcount = this.getNumber(fm, ['charcount', 'chars', 'Chars', 'znaków']);
+		const charcount = this.getNumber(fm, ['charcount', 'chars', 'Chars']);
 		const targetWordcount = this.getNumber(fm, ['target_wordcount', 'target_words', 'targetWordCount', 'target']);
 		const tags = this.getStringArray(fm, ['tags', 'Tags']);
-		const subplots = this.getStringArray(fm, ['subplots', 'Subplots', 'subplot', 'Subplot', 'Watki', 'wątki']);
+		const subplots = this.getStringArray(fm, ['subplots', 'Subplots', 'subplot', 'Subplot']);
 		const rawBeat = this.getString(fm, ['beat', 'Beat']);
 		let beat: string | undefined;
 		if (rawBeat) {
@@ -139,23 +138,23 @@ export class SceneReader {
 		const synopsis = this.getString(fm, ['synopsis', 'Synopsis']);
 		const summary = this.getString(fm, ['summary', 'Summary']);
 		const pendingEdits = this.getString(fm, ['pending edits', 'Pending Edits', 'pendingEdits']);
-		const questions = this.getStringOrArray(fm, ['questions', 'Questions', 'Pytania', 'pytania']);
+		const questions = this.getStringOrArray(fm, ['questions', 'Questions']);
 		const iteration = this.getNumber(fm, ['iteration', 'Iteration', 'iterations', 'Iterations', 'revision', 'Revision']);
-		const when = this.getString(fm, ['when', 'When', 'date', 'Date', 'Data', 'data', 'storyDate', 'story_date']);
+		const when = this.getString(fm, ['when', 'When', 'date', 'Date', 'storyDate', 'story_date']);
 		const storyTime = this.getString(fm, ['storyTime', 'story_time', 'time', 'Time']);
-		const subtitle = this.getString(fm, ['subtitle', 'Subtitle', 'podtytuł', 'Podtytuł']);
+		const subtitle = this.getString(fm, ['subtitle', 'Subtitle']);
 		const chronologicalOrder = this.getValue(fm, ['chronological_order', 'chronologicalOrder', 'chrono', 'Chrono', 'order']);
 		const timelineMode = this.getString(fm, ['timeline_mode', 'timelineMode', 'mode']);
 		const timelineStrand = this.getString(fm, ['timeline_strand', 'timelineStrand', 'strand']);
 		const arcAnchor = Boolean(this.getValue(fm, ['arcAnchor', 'arc_anchor', 'arcPoint', 'arc_point']));
-		const inactive = Boolean(this.getValue(fm, ['inactive', 'Inactive', 'nieaktywna', 'Nieaktywna']));
+		const inactive = Boolean(this.getValue(fm, ['inactive', 'Inactive']));
 		const payoffScenes = this.getStringArray(fm, ['payoff_scenes', 'payoffScenes', 'payoffs', 'sets_up', 'setsUp']);
 		const setupScenes = this.getStringArray(fm, ['setup_scenes', 'setupScenes', 'setups', 'set_up_by', 'setUpBy']);
-		const notes = this.getString(fm, ['notes', 'Notes', 'notatki', 'Notatki', 'comments', 'Comments']);
+		const notes = this.getString(fm, ['notes', 'Notes', 'comments', 'Comments']);
 
 		return {
 			filePath,
-			title: this.getString(fm, ['title', 'Title', 'Nazwa', 'nazwa']) ?? basename,
+			title: this.getString(fm, ['title', 'Title', 'name', 'Name']) ?? basename,
 			subtitle,
 			id,
 			sceneClass: this.getString(fm, ['class', 'Class']),

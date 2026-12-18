@@ -1,5 +1,6 @@
 import { App, Modal, Notice } from 'obsidian';
-import { buildModalShell, createModalSection, createPropertyGrid, createPropertyRow } from './ModalShell';
+import { plural } from '../../../../i18n';
+import { buildModalShell, createModalSection, createPropertyGrid, createPropertyRow, renderStyledSelect } from './ModalShell';
 
 export interface UnassignedBeatPreview {
 	beatName: string;
@@ -28,40 +29,41 @@ export class MoveUnassignedEntriesModal extends Modal {
 		const shell = buildModalShell(this, {
 			width: 'min(620px, 94vw)',
 			icon: 'folder-input',
-			contextLabel: 'Przenieś wpisy bez podkolumny',
-			subLabel: `${total} wpisów`,
-			footerStatus: 'Przed zapisem powstanie kopia zapasowa',
+			contextLabel: 'Move unassigned entries',
+			subLabel: `${total} ${plural(total, 'entry')}`,
+			footerStatus: 'A backup will be created before saving',
 			onPrimaryShortcut: () => { void runFn(); },
 		});
 
 		const { bodyEl, footerActionsEl } = shell;
 		bodyEl.createDiv({
 			cls: 'ff-modal-hint-box',
-			text: `Podgląd: ${total} wpisów w ${this.beats.length} beatach zostanie przeniesionych do wybranej podkolumny.`,
+			text: `Preview: ${total} ${plural(total, 'entry')} across ${this.beats.length} ${plural(this.beats.length, 'beat')} will be moved to the selected subcolumn.`,
 		});
 
 		const grid = createPropertyGrid(bodyEl);
-		const slot = createPropertyRow(grid, { icon: 'columns', label: 'Podkolumna docelowa' });
-		const select = slot.createEl('select', { cls: 'ff-prop-select' });
-		for (const target of this.targets) {
-			select.createEl('option', { text: target.label, value: target.slug });
-		}
-		select.value = this.targets.some(target => target.slug === this.defaultTarget)
+		const slot = createPropertyRow(grid, { icon: 'columns', label: 'Target subcolumn' });
+		const initialTarget = this.targets.some(target => target.slug === this.defaultTarget)
 			? this.defaultTarget!
 			: this.targets[0]?.slug ?? '';
+		const select = renderStyledSelect(slot, {
+			value: initialTarget,
+			fullWidth: true,
+			choices: this.targets.map(t => ({ value: t.slug, label: t.label })),
+		});
 
-		const sec = createModalSection(bodyEl, 'BEATY OBJĘTE PRZENIESIENIEM', { counter: this.beats.length });
+		const sec = createModalSection(bodyEl, 'BEATS AFFECTED', { counter: this.beats.length });
 		const list = sec.sectionEl.createDiv('ff-mgr-card-list');
 		for (const beat of this.beats) {
 			const row = list.createDiv('ff-mgr-compact-row');
 			row.createSpan({ cls: 'ff-mgr-compact-k', text: beat.beatName });
-			row.createSpan({ cls: 'ff-mgr-compact-v', text: `${beat.entryCount} wpisów` });
+			row.createSpan({ cls: 'ff-mgr-compact-v', text: `${beat.entryCount} ${plural(beat.entryCount, 'entry')}` });
 		}
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Anuluj', attr: { type: 'button' } })
+		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Cancel', attr: { type: 'button' } })
 			.addEventListener('click', () => this.close());
 		const runButton = footerActionsEl.createEl('button', {
-			text: 'Utwórz kopię i przenieś (Shift+Enter)',
+			text: 'Backup & move (Shift+Enter)',
 			cls: 'ff-modal-btn mod-cta',
 			attr: { type: 'button' },
 		});
@@ -69,15 +71,15 @@ export class MoveUnassignedEntriesModal extends Modal {
 		runFn = async () => {
 			if (runButton.disabled) return;
 			runButton.disabled = true;
-			runButton.textContent = 'Przetwarzanie…';
+			runButton.textContent = 'Processing…';
 			try {
-				const moved = await this.onConfirm(select.value);
+				const moved = await this.onConfirm(select.getValue());
 				this.close();
-				new Notice(`Przeniesiono wpisy w ${moved} beatach.`);
+				new Notice(`Moved entries in ${moved} ${plural(moved, 'beat')}.`);
 			} catch (error) {
-				new Notice(`Nie udało się przenieść wpisów: ${error instanceof Error ? error.message : String(error)}`);
+				new Notice(`Failed to move entries: ${error instanceof Error ? error.message : String(error)}`);
 				runButton.disabled = false;
-				runButton.textContent = 'Utwórz kopię i przenieś (Shift+Enter)';
+				runButton.textContent = 'Backup & move (Shift+Enter)';
 			}
 		};
 		runButton.addEventListener('click', () => { void runFn(); });

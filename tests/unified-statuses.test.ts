@@ -24,7 +24,7 @@ function fakeApp(files: FakeFile[]): any {
 
 function beatFile(name: string, marker: string, status?: Record<string, unknown>): FakeFile {
 	return {
-		path: `K/Beaty/${name}.md`,
+		path: `K/Beats/${name}.md`,
 		basename: name,
 		frontmatter: {
 			Class: 'Beat',
@@ -39,28 +39,29 @@ function beatFile(name: string, marker: string, status?: Record<string, unknown>
 			'---',
 			'',
 			'<!-- firefly:section:arc_test:start -->',
-			`- (${marker}) wpis`,
+			`- (${marker}) entry`,
 			'<!-- firefly:section:arc_test:end -->',
 		].join('\n'),
 	};
 }
 
-test('beat derives status from its least certain cell entry unless a legacy override exists', async () => {
+test('beat derives status from its least certain cell entry unless an explicit override exists', async () => {
 	const files = [
-		beatFile('certain', 'P'),
-		beatFile('draft', 'R'),
-		beatFile('override', 'P', { stan: 'prop' }),
-		beatFile('explicit', 'P', { Status: 'otwarte' }),
+		beatFile('approved', 'A'),
+		beatFile('proposed', 'PR'),
+		beatFile('override', 'A', { status: 'proposed' }),
+		beatFile('explicit', 'A', { Status: 'open' }),
 	];
 	const beats = await new PlotGridReader(fakeApp(files), 'K').readBeats();
 
-	assert.equal(beats.find(beat => beat.name === 'certain')?.status, 'pewne');
-	assert.equal(beats.find(beat => beat.name === 'draft')?.status, 'robocze');
-	assert.equal(beats.find(beat => beat.name === 'override')?.status, 'robocze');
-	assert.equal(beats.find(beat => beat.name === 'explicit')?.status, 'puste');
+	assert.equal(beats.find(beat => beat.name === 'approved')?.status, 'approved');
+	assert.equal(beats.find(beat => beat.name === 'proposed')?.status, 'proposed');
+	assert.equal(beats.find(beat => beat.name === 'override')?.status, 'proposed');
+	assert.equal(beats.find(beat => beat.name === 'explicit')?.status, 'open');
 });
 
-test('confidence parser treats accented and unaccented labels as the same status', () => {
-	assert.equal(parseEntryConfidence('CZĘŚCIOWO'), 'czesciowo');
-	assert.equal(parseEntryConfidence('czesciowo'), 'czesciowo');
+test('confidence parser is case-insensitive and supports short codes', () => {
+	assert.equal(parseEntryConfidence('PARTIAL'), 'partial');
+	assert.equal(parseEntryConfidence('partial'), 'partial');
+	assert.equal(parseEntryConfidence('PT'), 'partial');
 });

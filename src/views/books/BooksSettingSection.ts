@@ -34,18 +34,18 @@ export class BooksSettingSection {
 
 		headerLeft.createDiv({
 			cls: 'feather-flame-books-subtitle',
-			text: 'Zarządzaj swoimi książkami, twórz dedykowaną strukturę folderów i dostosowuj elementy fabularne.',
+			text: 'Manage your books, create dedicated folder structures, and customize story elements.',
 		});
 
 		const btnAddContainer = header.createDiv();
 		new ButtonComponent(btnAddContainer)
 			.setIcon('plus')
-			.setButtonText('Nowa książka')
+			.setButtonText('New book')
 			.setCta()
-			.setTooltip('Utwórz nową książkę lub przejmij istniejący folder')
+			.setTooltip('Create a new book or import an existing folder')
 			.onClick(() => void this.openNewSetup());
 
-		// Kreator z plikiem książki jako źródłem prawdy (zamiast listy, gdy jest otwarty).
+		// Wizard using the book file as the source of truth (instead of the list when open).
 		if (this.plugin.settings.books!.setupDraft?.showSetup) {
 			new BookSetupView(this.app, this.plugin, section, () => this.render()).render();
 			return;
@@ -54,25 +54,25 @@ export class BooksSettingSection {
 		this.renderBookConfig(section);
 	}
 
-	// ── Konfiguracja książki (nowa warstwa ze specyfikacji) ─────────────────
+	// ── Book configuration ──────────────────────────────────────────────────
 
 	private renderBookConfig(section: HTMLElement): void {
 		const service = this.plugin.bookConfigService;
 		const wrap = section.createDiv('feather-flame-book-config');
-		wrap.createEl('h3', { text: 'Konfiguracja książki' });
+		wrap.createEl('h3', { text: 'Book configuration' });
 		wrap.createEl('p', {
 			cls: 'feather-flame-book-setup-muted',
-			text: 'Plik książki (`Class: Book`) przechowuje foldery ról, mapowanie pól, profil struktury, systemy beatów i znacznik aktywności. W danych wtyczki zostaje tylko niedokończony formularz.',
+			text: 'The book file (`Class: Book`) stores role folders, field mapping, structure profile, beat system, and active flag. Only an unfinished wizard draft stays in plugin data.',
 		});
 
 		const bookFiles = service.getBookFiles();
 		const activePath = service.getActiveBookFile()?.path ?? null;
 
 		new Setting(wrap)
-			.setName('Aktywna książka')
-			.setDesc(`Zapisane książki: ${bookFiles.length}. Wybierz z listy, aby przełączyć aktywną.`)
+			.setName('Active book')
+			.setDesc(`Saved books: ${bookFiles.length}. Select from the list to switch active book.`)
 			.addDropdown(drop => {
-				drop.addOption('', '— brak —');
+				drop.addOption('', '— none —');
 				for (const file of bookFiles) {
 					const name = pathBasename(file.path).replace(/\.md$/i, '');
 					const parent = pathDirname(file.path);
@@ -89,11 +89,11 @@ export class BooksSettingSection {
 			});
 
 		const allBooks = wrap.createDiv('feather-flame-book-config-all');
-		allBooks.createEl('h4', { text: 'Wszystkie książki' });
+		allBooks.createEl('h4', { text: 'All books' });
 		if (bookFiles.length === 0) {
 			allBooks.createEl('p', {
 				cls: 'feather-flame-book-setup-empty',
-				text: 'Brak zapisanych książek. Utwórz książkę przyciskiem „Nowa książka".',
+				text: 'No saved books. Create a book using the "New book" button.',
 			});
 		} else {
 			for (const bookFile of bookFiles) {
@@ -105,11 +105,11 @@ export class BooksSettingSection {
 				});
 				row.createSpan({ cls: 'feather-flame-book-config-book-path', text: bookFile.path });
 				if (isActive) {
-					row.createSpan({ cls: 'feather-flame-book-setup-auto-badge', text: 'AKTYWNA' });
+					row.createSpan({ cls: 'feather-flame-book-setup-auto-badge', text: 'ACTIVE' });
 				} else {
 					new ButtonComponent(row)
-						.setButtonText('Ustaw')
-						.setTooltip(`Ustaw "${pathBasename(bookFile.path).replace(/\.md$/i, '')}" jako aktywną`)
+						.setButtonText('Set active')
+						.setTooltip(`Set "${pathBasename(bookFile.path).replace(/\.md$/i, '')}" as active`)
 						.onClick(() => void this.activate(bookFile.path));
 				}
 			}
@@ -118,7 +118,7 @@ export class BooksSettingSection {
 		if (!activePath) {
 			wrap.createEl('p', {
 				cls: 'feather-flame-book-setup-empty',
-				text: 'Nie wybrano aktywnej książki. Użyj przycisku „Nowa książka" powyżej lub wybierz istniejący plik książki.',
+				text: 'No active book selected. Use the "New book" button above or select an existing book file.',
 			});
 			return;
 		}
@@ -128,10 +128,10 @@ export class BooksSettingSection {
 		if (!file || !config) {
 			wrap.createEl('p', {
 				cls: 'feather-flame-book-setup-error',
-				text: 'Aktywny plik książki zniknął lub jest niepoprawny. Wybierz inną książkę.',
+				text: 'The active book file disappeared or is invalid. Select another book.',
 			});
 			new ButtonComponent(wrap)
-				.setButtonText('Wyczyść wybór')
+				.setButtonText('Clear selection')
 				.setWarning()
 				.onClick(() => void this.clearActiveBook());
 			return;
@@ -140,19 +140,19 @@ export class BooksSettingSection {
 		const card = wrap.createDiv('feather-flame-book-config-active');
 		const top = card.createDiv('feather-flame-book-config-active-top');
 		top.createEl('strong', { text: pathBasename(file.path).replace(/\.md$/i, '') });
-		top.createSpan({ cls: 'feather-flame-book-setup-auto-badge', text: 'AKTYWNA' });
+		top.createSpan({ cls: 'feather-flame-book-setup-auto-badge', text: 'ACTIVE' });
 
 		const cardActions = top.createDiv('feather-flame-book-config-actions');
 		new ButtonComponent(cardActions)
-			.setButtonText('Edytuj')
+			.setButtonText('Edit')
 			.onClick(() => void this.openSetup(file.path));
 		new ButtonComponent(cardActions)
-			.setButtonText('Skanuj')
+			.setButtonText('Scan')
 			.onClick(() => void this.rescanActive(config, file.path));
 		new ButtonComponent(cardActions)
-			.setButtonText('Zdejmij')
+			.setButtonText('Deactivate')
 			.setWarning()
-			.setTooltip('Zdejmij znacznik aktywności z pliku książki (plik zostaje w vaulcie)')
+			.setTooltip('Remove active marker from the book file (file stays in vault)')
 			.onClick(() => void this.clearActiveBook());
 
 		const root = service.getBookRoot(config, file.path);
@@ -162,7 +162,7 @@ export class BooksSettingSection {
 			row.createEl('strong', { text: `${label}:` });
 			row.createSpan({ text: value });
 		};
-		detail('Plik', file.path);
+		detail('File', file.path);
 		detail('Folder', root);
 		detail('System', config.beats_system);
 
@@ -176,10 +176,10 @@ export class BooksSettingSection {
 	private async activate(path: string): Promise<void> {
 		try {
 			await this.plugin.bookConfigService.activateBookFile(path);
-			new Notice(`Aktywowano książkę: ${pathBasename(path)}`);
+			new Notice(`Activated book: ${pathBasename(path)}`);
 			this.render();
 		} catch (error) {
-			new Notice(`Nie udało się aktywować książki: ${error instanceof Error ? error.message : String(error)}`);
+			new Notice(`Failed to activate book: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	}
 
@@ -213,16 +213,16 @@ export class BooksSettingSection {
 	}
 
 	/**
-	 * Zdejmuje aktywną książkę — czyści wybór w ustawieniach. Nie przełączamy
-	 * automatycznie na kolejną i nie usuwamy pliku z vaultu.
+	 * Deactivates the active book — clears selection in settings without
+	 * automatically switching to another book or deleting files from the vault.
 	 */
 	private async clearActiveBook(): Promise<void> {
 		try {
 			await this.plugin.bookConfigService.deactivateActiveBook();
-			new Notice('Zdjęto znacznik aktywnej książki z pliku.');
+			new Notice('Removed active book marker from file.');
 			this.render();
 		} catch (error) {
-			new Notice(`Nie udało się zdjąć książki: ${error instanceof Error ? error.message : String(error)}`);
+			new Notice(`Failed to deactivate book: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	}
 
@@ -238,10 +238,10 @@ export class BooksSettingSection {
 
 		try {
 			await service.patchConfig(file, { folders });
-			new Notice('Skan zakończony. Uzupełniono puste przypisania ról.');
+			new Notice('Scan complete. Filled empty role assignments.');
 			this.render();
 		} catch (error) {
-			new Notice(`Błąd skanu: ${error instanceof Error ? error.message : String(error)}`);
+			new Notice(`Scan error: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	}
 

@@ -1,4 +1,5 @@
 import { ALL_LIBRARY_ITEMS } from '../../models/StoryBeatsPresets';
+import { plural } from '../../i18n';
 import { isCustomBeatPresetId, normalizeBeatPresetId } from '../../services/bookSetupLogic';
 import type { SavedBeatModel } from '../../settings';
 
@@ -18,7 +19,7 @@ export function renderBeatsPreview(
 		const custom = savedCustomModels.find(m => m.id === normalizedId);
 		if (custom) {
 			beats = custom.beats;
-			modelName = `${custom.name} (Własny)`;
+			modelName = `${custom.name} (Custom)`;
 		}
 	}
 
@@ -26,8 +27,8 @@ export function renderBeatsPreview(
 		container.createEl('div', {
 			cls: 'feather-flame-empty-state',
 			text: isCustomBeatPresetId(normalizedId)
-				? 'Opcja Custom nie ma przypisanych domyślnych plików beatów — użytkownik tworzy własne.'
-				: 'Brak zdefiniowanych beatów w tym profilu.',
+				? 'Custom option has no default beat files — user creates their own.'
+				: 'No beats defined in this profile.',
 		});
 		return;
 	}
@@ -35,7 +36,7 @@ export function renderBeatsPreview(
 	const header = container.createDiv('feather-flame-beats-preview-header');
 	header.createEl('span', {
 		cls: 'feather-flame-beats-count-badge',
-		text: `${modelName || presetId} (${beats.length} beatów)`,
+		text: `${modelName || presetId} (${beats.length} ${plural(beats.length, 'beat')})`,
 	});
 
 	const list = container.createDiv('feather-flame-beats-preview-list');
@@ -45,7 +46,7 @@ export function renderBeatsPreview(
 
 		const meta = item.createDiv('feather-flame-beat-preview-meta');
 		meta.createSpan({ cls: 'feather-flame-beat-order-badge', text: `#${idx + 1}` });
-		meta.createSpan({ cls: 'feather-flame-beat-act-badge', text: `Akt ${b.act}` });
+		meta.createSpan({ cls: 'feather-flame-beat-act-badge', text: `Act ${b.act}` });
 
 		const content = item.createDiv('feather-flame-beat-preview-content');
 		content.createEl('strong', { text: b.name, cls: 'feather-flame-beat-name' });

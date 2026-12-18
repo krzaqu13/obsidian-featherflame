@@ -10,23 +10,23 @@ import type { Character } from '../src/models/Character.ts';
 
 function beat(order: number, name: string): Beat {
 	return {
-		filePath: `K/Beaty/${order}.md`,
+		filePath: `K/Beats/${order}.md`,
 		name,
 		act: 1,
 		order,
-		stan: 'prop',
-		sekretZasiew: [],
-		sekretCzesciowo: [],
-		sekretPelne: [],
-		sekretPodwazenie: [],
+		status: 'proposed',
+		secretSeed: [],
+		secretPartial: [],
+		secretReveal: [],
+		secretUndermine: [],
 		cells: {},
 		entryStatuses: {},
 	};
 }
 
-test('resolveSecretReferencedBeatPaths rozpoznaje reveal_target, listy i zakresy beatów', () => {
+test('resolveSecretReferencedBeatPaths resolves reveal_target, lists, and beat ranges', () => {
 	const beats = [
-		beat(2, 'Prolog (organizacja)'),
+		beat(2, 'Prologue (organization)'),
 		beat(4, '0.01 The Hook'),
 		beat(5, '4.01 The Calling'),
 		beat(6, '8.01 The New Realm'),
@@ -35,68 +35,68 @@ test('resolveSecretReferencedBeatPaths rozpoznaje reveal_target, listy i zakresy
 	];
 
 	const s5: Secret = {
-		filePath: 'K/Sekrety/S5.md',
+		filePath: 'K/Secrets/S5.md',
 		id: 'S5',
-		tytul: 'Jak wielka jest?',
-		prawda: 'Bardzo rozbudowana',
-		ktoWie: [],
-		revealTarget: 'Prolog (organizacja)',
+		title: 'How big is it?',
+		truth: 'Very large',
+		knownBy: [],
+		revealTarget: 'Prologue (organization)',
 		twist: false,
-		zasiewWymagany: true,
+		seedRequired: true,
 	};
-	assert.deepEqual([...resolveSecretReferencedBeatPaths(s5, beats)], ['K/Beaty/2.md']);
+	assert.deepEqual([...resolveSecretReferencedBeatPaths(s5, beats)], ['K/Beats/2.md']);
 
 	const s7: Secret = {
-		filePath: 'K/Sekrety/S7.md',
+		filePath: 'K/Secrets/S7.md',
 		id: 'S7',
-		tytul: 'Metody',
-		prawda: 'Poluje na druidów',
-		ktoWie: [],
+		title: 'Methods',
+		truth: 'Hunts druids',
+		knownBy: [],
 		beatRef: 'Hook, Calling, 8.01–12.01',
 		twist: false,
-		zasiewWymagany: true,
+		seedRequired: true,
 	};
 	assert.deepEqual(
 		[...resolveSecretReferencedBeatPaths(s7, beats)],
-		['K/Beaty/4.md', 'K/Beaty/5.md', 'K/Beaty/6.md', 'K/Beaty/7.md'],
+		['K/Beats/4.md', 'K/Beats/5.md', 'K/Beats/6.md', 'K/Beats/7.md'],
 	);
 });
 
-test('walidator V3 obniża wagę do info przy referencji Beat/reveal_target i V14 sprawdza ownera w Obsadzie', () => {
+test('validator V3 lowers severity to info for Beat/reveal_target reference and V14 checks owner in Cast', () => {
 	const beats = [beat(4, '0.01 The Hook')];
 	const secret: Secret = {
-		filePath: 'K/Sekrety/S7.md',
+		filePath: 'K/Secrets/S7.md',
 		id: 'S7',
-		tytul: 'Metody',
-		prawda: 'Opis',
-		ktoWie: [],
+		title: 'Methods',
+		truth: 'Description',
+		knownBy: [],
 		beatRef: 'Hook',
 		twist: false,
-		zasiewWymagany: true,
+		seedRequired: true,
 	};
 	const arc: Arc = {
-		filePath: 'K/Arcy/Merharin.md',
+		filePath: 'K/Arcs/Merharin.md',
 		id: 'merharin',
-		nazwa: 'Łuk Merharina',
+		name: 'Merharin Arc',
 		owner: 'Merharin',
-		kolor: '#c9a24a',
+		color: '#c9a24a',
 		columnOrder: 1,
-		podkolumny: [],
-		stan: 'zatw',
+		subcolumnNames: [],
+		status: 'approved',
 		definitions: {},
 	};
 	const characters: Character[] = [{
-		filePath: 'K/Postacie/Vaelthar.md',
+		filePath: 'K/Characters/Vaelthar.md',
 		id: 'vaelthar',
 		name: 'Vaelthar',
-		roleWLukach: {},
+		arcRoles: {},
 	}];
 
 	const result = validatePlotGrid(beats, [arc], [], [], [secret], [], [], characters);
-	const v3 = result.issues.find(i => i.title === 'Brak odsłony pełnej: S7');
+	const v3 = result.issues.find(i => i.title === 'Missing full reveal: S7');
 	assert.equal(v3?.severity, 'info');
 
-	const v14 = result.issues.find(i => i.title.startsWith('Właściciel arcu poza obsadą'));
+	const v14 = result.issues.find(i => i.title.startsWith('Arc owner not in cast'));
 	assert.equal(v14?.severity, 'info');
 	assert.match(v14?.title ?? '', /Merharin/);
 });

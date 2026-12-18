@@ -1,3 +1,4 @@
+import { plural } from '../../i18n';
 import type { Beat } from '../../models/Beat';
 import type { Arc } from '../../models/Arc';
 import type { Subplot } from '../../models/Subplot';
@@ -11,7 +12,6 @@ import { buildSectionId } from '../../services/beatSectionsLogic';
 import type { PlotGridFieldMapping } from '../../models/PlotGridMapping';
 import { resolveArcFoundationValue } from '../../services/arcDefinitionLogic';
 import { resolveSecretReferencedBeatPaths } from '../../services/secretMatchingLogic';
-import type { FrontmatterKeyFilePlan } from '../../services/frontmatterKeys';
 import {
 	findDecisionById,
 	findDecisionDependencyCycles,
@@ -21,28 +21,27 @@ export interface ValidationIssue {
 	severity: 'warn' | 'info';
 	title: string;
 	detail: string;
-	/** Ścieżka pliku lub wzorzec (do wyświetlenia). */
+	/** File path or pattern (for display). */
 	source: string;
-	action?: 'normalize-frontmatter';
 }
 
 export interface ValidationResult {
 	issues: ValidationIssue[];
-	/** Krótkie opisy reguł, które przeszły pomyślnie. */
+	/** Short descriptions of rules that passed. */
 	ok: Array<{ title: string; detail: string }>;
 }
 
 type AnyColumn = Arc | Subplot | Mechanic;
 
-/** Zwraca wszystkie unikalne id sekretów wymienione w beatach. */
+/** Returns all unique secret IDs referenced in beats. */
 function allSecretIds(beats: Beat[]): Set<string> {
 	const ids = new Set<string>();
 	for (const b of beats) {
 		for (const id of [
-			...b.sekretZasiew,
-			...b.sekretCzesciowo,
-			...b.sekretPelne,
-			...b.sekretPodwazenie,
+			...b.secretSeed,
+			...b.secretPartial,
+			...b.secretReveal,
+			...b.secretUndermine,
 		]) {
 			if (id) ids.add(id);
 		}
@@ -51,20 +50,19 @@ function allSecretIds(beats: Beat[]): Set<string> {
 }
 
 /**
- * Zwraca listę rodzajów zdarzeń danego sekretu w danym beacie.
+ * Returns the list of secret event kinds in the given beat.
  */
 function kindsOfSecret(beat: Beat, secretId: string): string[] {
 	const kinds: string[] = [];
-	if (beat.sekretZasiew.includes(secretId))     kinds.push('zasiew');
-	if (beat.sekretCzesciowo.includes(secretId))  kinds.push('częściowo');
-	if (beat.sekretPelne.includes(secretId))      kinds.push('pełna');
-	if (beat.sekretPodwazenie.includes(secretId)) kinds.push('podważenie');
+	if (beat.secretSeed.includes(secretId))      kinds.push('seed');
+	if (beat.secretPartial.includes(secretId))   kinds.push('partial');
+	if (beat.secretReveal.includes(secretId))    kinds.push('reveal');
+	if (beat.secretUndermine.includes(secretId)) kinds.push('undermine');
 	return kinds;
 }
 
 /**
- * Walidator PlotGrid v2.
- * Implementuje 11 reguł z wytycznych i symulacji.
+ * PlotGrid Validator.
  */
 export function validatePlotGrid(
 	beats: Beat[],
@@ -75,7 +73,6 @@ export function validatePlotGrid(
 	scenes: Scene[],
 	mappings: PlotGridFieldMapping[] = [],
 	characters: Character[] = [],
-	frontmatterKeyChanges: FrontmatterKeyFilePlan[] = [],
 	decisions: Decision[] = [],
 ): ValidationResult {
 	const issues: ValidationIssue[] = [];
@@ -83,21 +80,8 @@ export function validatePlotGrid(
 
 	const secretById = new Map(secrets.map(s => [s.id, s]));
 	const beatByName = new Map(beats.map(b => [b.name, b]));
-	const allCols: AnyColumn[] = [...arcs, ...subplots, ...mechanics];
 
-	for (const plan of frontmatterKeyChanges) {
-		issues.push({
-			severity: 'info',
-			title: 'Klucze frontmattera wymagają ujednolicenia',
-			detail: plan.changes
-				.map(change => `Odczytano \`${change.from}\` jako \`${change.to}\`.`)
-				.join(' '),
-			source: plan.filePath,
-			action: 'normalize-frontmatter',
-		});
-	}
-
-	// Zbiór poprawnych identyfikatorów sekcji (ze slugami) → używane przez V8
+	// Set of valid section IDs (with slugs) → used by V8
 	const validSectionIds = new Set<string>();
 	const validOwnerBaseIds = new Set<string>();
 	for (const arc of arcs) {
@@ -128,11 +112,11 @@ export function validatePlotGrid(
 		}
 	}
 
-	// ---- Walidacje sekretów ------------------------------------------------
+	// ---- Secret validations ------------------------------------------------
 
 	const referencedIds = allSecretIds(beats);
 
-	// V1: Sekret wskazany w sekret_* beatu bez pliku Sekretu
+	// V1: Secret referenced in secret_* without a Secret file
 	const secretsWithoutFile: string[] = [];
 	for (const id of referencedIds) {
 		if (!secretById.has(id)) {
@@ -143,178 +127,175 @@ export function validatePlotGrid(
 				.join('; ');
 			issues.push({
 				severity: 'warn',
-				title: `Brak pliku sekretu: ${id}`,
-				detail: `Wskazują go: ${where}. Bez pliku brakuje prawdy, wiedzących i celu odsłony.`,
-				source: `Sekrety/${id}.md`,
+				title: `Missing secret file: ${id}`,
+				detail: `Referenced by: ${where}. Without the file there is no truth, known-by list or reveal target.`,
+				source: `Secrets/${id}.md`,
 			});
 		}
 	}
 	if (secretsWithoutFile.length === 0) {
 		ok.push({
-			title: 'Wszystkie sekrety mają plik',
-			detail: 'Każdy id z sekret_* odpowiada plikowi w folderze Sekrety/.',
+			title: 'All secrets have a file',
+			detail: 'Every id in secret_* matches a file in Secrets/.',
 		});
 	}
 
-	// V2: cel odsłony jest wymagany i musi wskazywać istniejący beat.
+	// V2: reveal_target is required and must point to an existing beat
 	for (const s of secrets) {
 		if (!s.revealTarget) {
 			issues.push({
-				severity: s.statusZrodla === 'puste' ? 'info' : 'warn',
-				title: `Brak beatu odsłony: ${s.id}`,
-				detail: 'Sekret nie ma przypisanego reveal_target.',
+				severity: s.sourceConfidence === 'open' ? 'info' : 'warn',
+				title: `Missing reveal beat: ${s.id}`,
+				detail: 'The secret has no reveal_target.',
 				source: s.filePath,
 			});
 		} else if (!beatByName.has(s.revealTarget)) {
 			issues.push({
 				severity: 'warn',
-				title: `Cel odsłony nie jest beatem: ${s.id}`,
-				detail: `reveal_target wskazuje „${s.revealTarget}", a takiego beatu nie ma w zestawie.`,
+				title: `Reveal target is not a beat: ${s.id}`,
+				detail: `reveal_target points to “${s.revealTarget}”, but there is no such beat.`,
 				source: s.filePath,
-			});
-		}
-
-		// D1-D4: spójność zależności decyzji i statusów.
-		const looksLikeDecisionId = (value: string): boolean =>
-			/^#?\d+(?:\.\d+)?$/.test(value.trim()) || /^D\d+$/i.test(value.trim());
-		for (const decision of decisions) {
-			for (const id of [...decision.zalezyOd, ...decision.zastepuje]) {
-				if (!findDecisionById(decisions, id)) {
-					issues.push({
-						severity: 'warn',
-						title: `Brak decyzji o id ${id}`,
-						detail: `Decyzja #${decision.id} odwołuje się do nieistniejącej decyzji w polu zależności lub zastąpienia.`,
-						source: decision.filePath,
-					});
-				}
-			}
-			for (const id of decision.odblokowuje.filter(looksLikeDecisionId)) {
-				if (!findDecisionById(decisions, id)) {
-					issues.push({
-						severity: 'warn',
-						title: `Brak odblokowywanej decyzji o id ${id}`,
-						detail: `Decyzja #${decision.id} wskazuje nieistniejącą decyzję w polu odblokowuje.`,
-						source: decision.filePath,
-					});
-				}
-			}
-			if (decision.status === 'rozstrzygniete') {
-				for (const id of decision.zalezyOd) {
-					const dependency = findDecisionById(decisions, id);
-					if (dependency && dependency.status !== 'rozstrzygniete') {
-						issues.push({
-							severity: 'warn',
-							title: `Rozstrzygnięta decyzja zależy od otwartej: ${decision.id}`,
-							detail: `Decyzja #${decision.id} jest rozstrzygnięta, ale zależność #${dependency.id} ma status ${dependency.status}.`,
-							source: decision.filePath,
-						});
-					}
-				}
-			}
-			if (decision.status === 'otwarte') {
-				for (const dependent of decisions) {
-					if (dependent.status !== 'rozstrzygniete') continue;
-					if (dependent.zalezyOd.some(id => findDecisionById(decisions, id)?.id === decision.id)) {
-						issues.push({
-							severity: 'warn',
-							title: `Otwarta decyzja ma rozstrzygniętą zależną: ${decision.id}`,
-							detail: `Decyzja #${dependent.id} jest rozstrzygnięta mimo zależności od otwartej decyzji #${decision.id}.`,
-							source: decision.filePath,
-						});
-					}
-				}
-			}
-		}
-		for (const cycle of findDecisionDependencyCycles(decisions)) {
-			issues.push({
-				severity: 'warn',
-				title: `Cykl zależności decyzji: ${cycle.join(' → ')}`,
-				detail: 'Usuń co najmniej jedną zależność z tego cyklu.',
-				source: 'Decyzje/*.md',
 			});
 		}
 	}
 
-	// V3: Sekret bez odsłony pełnej
+	// D1-D4: decision dependency and status consistency
+	const looksLikeDecisionId = (value: string): boolean =>
+		/^#?\d+(?:\.\d+)?$/.test(value.trim()) || /^D\d+$/i.test(value.trim());
+	for (const decision of decisions) {
+		for (const id of [...decision.dependsOn, ...decision.supersedes]) {
+			if (!findDecisionById(decisions, id)) {
+				issues.push({
+					severity: 'warn',
+					title: `No decision with id ${id}`,
+					detail: `Decision #${decision.id} refers to a missing decision in its dependency or supersedes field.`,
+					source: decision.filePath,
+				});
+			}
+		}
+		for (const id of decision.unlocks.filter(looksLikeDecisionId)) {
+			if (!findDecisionById(decisions, id)) {
+				issues.push({
+					severity: 'warn',
+					title: `No unlocked decision with id ${id}`,
+					detail: `Decision #${decision.id} points to a missing decision in its unlocks field.`,
+					source: decision.filePath,
+				});
+			}
+		}
+		if (decision.status === 'resolved') {
+			for (const id of decision.dependsOn) {
+				const dependency = findDecisionById(decisions, id);
+				if (dependency && dependency.status !== 'resolved') {
+					issues.push({
+						severity: 'warn',
+						title: `Resolved decision depends on an open one: ${decision.id}`,
+						detail: `Decision #${decision.id} is resolved, but dependency #${dependency.id} has status ${dependency.status}.`,
+						source: decision.filePath,
+					});
+				}
+			}
+		}
+		if (decision.status === 'open') {
+			for (const dependent of decisions) {
+				if (dependent.status !== 'resolved') continue;
+				if (dependent.dependsOn.some(id => findDecisionById(decisions, id)?.id === decision.id)) {
+					issues.push({
+						severity: 'warn',
+						title: `Open decision has a resolved dependent: ${decision.id}`,
+						detail: `Decision #${dependent.id} is resolved although it depends on open decision #${decision.id}.`,
+						source: decision.filePath,
+					});
+				}
+			}
+		}
+	}
+	for (const cycle of findDecisionDependencyCycles(decisions)) {
+		issues.push({
+			severity: 'warn',
+			title: `Decision dependency cycle: ${cycle.join(' → ')}`,
+			detail: 'Remove at least one dependency from this cycle.',
+			source: 'Decisions/*.md',
+		});
+	}
+
+	// V3: Secret without a full reveal
 	for (const s of secrets) {
-		const hasFull = beats.some(b => b.sekretPelne.includes(s.id));
+		const hasFull = beats.some(b => b.secretReveal.includes(s.id));
 		if (!hasFull) {
 			const refPaths = resolveSecretReferencedBeatPaths(s, beats);
-			const isDraftOrRef = s.statusZrodla === 'puste' || refPaths.size > 0;
+			const isDraftOrRef = s.sourceConfidence === 'open' || refPaths.size > 0;
 			issues.push({
 				severity: isDraftOrRef ? 'info' : 'warn',
-				title: `Brak odsłony pełnej: ${s.id}`,
+				title: `Missing full reveal: ${s.id}`,
 				detail: refPaths.size > 0
-					? 'Sekret wskazuje beaty przez Beat/reveal_target, ale żaden beat nie ma jeszcze znacznika sekret_pelne.'
-					: 'Sekret ma plik, ale żaden beat nie zawiera znacznika sekret_pelne.',
+					? 'The secret points to beats via beats/reveal_target, but no beat has a secret_reveal marker yet.'
+					: 'The secret has a file, but no beat has a secret_reveal marker.',
 				source: s.filePath,
 			});
 		}
 	}
 
-	// V4: Odsłona pełna bez wcześniejszego zasiewu
+	// V4: Full reveal without an earlier seed
 	for (const s of secrets) {
-		if (!s.zasiewWymagany) continue;
-		const revealBeat = beats.find(b => b.sekretPelne.includes(s.id))
+		if (!s.seedRequired) continue;
+		const revealBeat = beats.find(b => b.secretReveal.includes(s.id))
 			?? (s.revealTarget ? beatByName.get(s.revealTarget) : undefined);
 		if (!revealBeat) continue;
 		const seeded = beats.some(
-			b => b.order <= revealBeat.order && b.sekretZasiew.includes(s.id),
+			b => b.order <= revealBeat.order && b.secretSeed.includes(s.id),
 		);
 		if (!seeded) {
 			issues.push({
 				severity: 'warn',
-				title: `Odsłona pełna bez zasiewu: ${s.id}`,
-				detail: `Beat odsłony „${revealBeat.name}" nie ma wcześniejszego zasiewu. Jeśli zamierzone, ustaw zasiew_wymagany: nie w pliku sekretu.`,
+				title: `Full reveal without a seed: ${s.id}`,
+				detail: `Reveal beat “${revealBeat.name}” has no earlier seed. If this is intended, set seed_required: false in the secret file.`,
 				source: revealBeat.filePath,
 			});
 		}
 	}
 
-	// V5: Kilka odsłon pełnych tego samego sekretu w jednym beacie
-	// (reguła z wytycznych: "odsłony po jednej")
+	// V5: Multiple full reveals in a single beat
 	for (const b of beats) {
-		if (b.sekretPelne.length > 1) {
+		if (b.secretReveal.length > 1) {
 			issues.push({
 				severity: 'warn',
-				title: `Kilka odsłon pełnych w jednym beacie: ${b.name}`,
-				detail: `${b.sekretPelne.length} odsłon pełnych (${b.sekretPelne.join(', ')}). Reguła „odsłony po jednej" — rozważ podział na kolejne beaty.`,
+				title: `Several full reveals in one beat: ${b.name}`,
+				detail: `${plural(b.secretReveal.length, 'full reveal')} (${b.secretReveal.join(', ')}). Rule “one reveal at a time” — consider splitting into more beats.`,
 				source: b.filePath,
 			});
 		}
 	}
 
-	// V6: Odsłona pełna przed reveal_target
+	// V6: Full reveal before reveal_target
 	for (const s of secrets) {
 		if (!s.revealTarget) continue;
 		const targetBeat = beatByName.get(s.revealTarget);
 		if (!targetBeat) continue;
-		const fullBeat = beats.find(b => b.sekretPelne.includes(s.id));
+		const fullBeat = beats.find(b => b.secretReveal.includes(s.id));
 		if (fullBeat && fullBeat.order < targetBeat.order) {
 			issues.push({
 				severity: 'warn',
-				title: `Odsłona pełna przed celem: ${s.id}`,
-				detail: `Odsłona pełna w „${fullBeat.name}" (Order ${fullBeat.order}), ale reveal_target to „${s.revealTarget}" (Order ${targetBeat.order}).`,
+				title: `Full reveal before target: ${s.id}`,
+				detail: `Full reveal in “${fullBeat.name}” (Order ${fullBeat.order}), but reveal_target is “${s.revealTarget}” (Order ${targetBeat.order}).`,
 				source: s.filePath,
 			});
 		}
 	}
 
-	// ---- Walidacje kolumn --------------------------------------------------
+	// ---- Column validations ------------------------------------------------
 
-	// V7: Pusta podkolumna (zadeklarowana, ale żaden beat nie ma treści)
-	const emptySubcols: string[] = [];
+	// V7: Empty subcolumn (declared, but no beat has entries)
 	for (const arc of arcs) {
 		const visible = visibleColumnSubcolumns(arc);
 		const subs = visible.length > 0 ? visible : [null];
 		for (const sub of subs) {
 			const filled = beats.some(b => cellValue(b, arc.id, sub?.slug ?? null, 'arc').length > 0);
 			if (!filled) {
-				emptySubcols.push(sub ? `${arc.nazwa} · ${sub.label}` : arc.nazwa);
 				issues.push({
 					severity: 'info',
-					title: `Pusta kolumna: ${sub?.label ?? arc.nazwa}`,
-					detail: `Kolumna istnieje (${sub ? `podkolumna w arcu „${arc.nazwa}"` : `arc „${arc.nazwa}"`}), ale żaden beat nie ma w niej treści.`,
+					title: `Empty column: ${sub?.label ?? arc.name}`,
+					detail: `The column exists (${sub ? `subcolumn in arc “${arc.name}”` : `arc “${arc.name}”`}), but no beat has content in it.`,
 					source: arc.filePath,
 				});
 			}
@@ -326,41 +307,39 @@ export function validatePlotGrid(
 		for (const s of subs) {
 			const filled = beats.some(b => cellValue(b, sub.id, s?.slug ?? null, 'subplot').length > 0);
 			if (!filled) {
-				emptySubcols.push(s ? `${sub.nazwa} · ${s.label}` : sub.nazwa);
 				issues.push({
 					severity: 'info',
-					title: `Pusta kolumna: ${s?.label ?? sub.nazwa}`,
-					detail: `Subplot „${sub.nazwa}" nie ma treści w żadnym beacie.`,
+					title: `Empty column: ${s?.label ?? sub.name}`,
+					detail: `Subplot “${sub.name}” has no content in any beat.`,
 					source: sub.filePath,
 				});
 			}
 		}
 	}
 
-	// V8: Walidacja sekcji w treści beatów (pkt 8 specyfikacji) oraz pozostałości starego formatu
+	// V8: Section marker validation in beat bodies
 	const unknownIds: string[] = [];
-	const legacyBeats: string[] = [];
 	for (const b of beats) {
 		for (const issue of b.sectionIssues ?? []) {
 			if (issue.kind === 'unclosed-start' || issue.kind === 'orphan-end') {
 				issues.push({
 					severity: 'warn',
-					title: `Uszkodzony marker sekcji w beacie: ${b.name}`,
-					detail: `${issue.detail} (linia ${issue.line}). Użyj polecenia „Uzupełnij sekcje beatu".`,
+					title: `Broken section marker in beat: ${b.name}`,
+					detail: `${issue.detail} (line ${issue.line}). Run the “Fill in beat sections” command.`,
 					source: b.filePath,
 				});
 			} else if (issue.kind === 'duplicate-section') {
 				issues.push({
 					severity: 'warn',
-					title: `Zduplikowana sekcja w beacie: ${b.name}`,
-					detail: `${issue.detail} (linia ${issue.line}).`,
+					title: `Duplicate section in beat: ${b.name}`,
+					detail: `${issue.detail} (line ${issue.line}).`,
 					source: b.filePath,
 				});
 			} else if (issue.kind === 'unknown-status-prefix') {
 				issues.push({
 					severity: 'info',
-					title: `Nierozpoznany prefiks statusu w beacie: ${b.name}`,
-					detail: `${issue.detail} (linia ${issue.line}).`,
+					title: `Unknown status prefix in beat: ${b.name}`,
+					detail: `${issue.detail} (line ${issue.line}).`,
 					source: b.filePath,
 				});
 			}
@@ -368,54 +347,37 @@ export function validatePlotGrid(
 
 		for (const secId of b.bodySectionIds ?? []) {
 			if (validSectionIds.has(secId)) continue;
-			// Sekcja bez podkolumny dla kolumny z podkolumnami jest dozwolona tymczasowo, jeśli ma wpisy (pkt 4.5)
 			if (validOwnerBaseIds.has(secId) && (b.cells[secId]?.length ?? 0) > 0) continue;
 			if (!unknownIds.includes(secId)) unknownIds.push(secId);
 			issues.push({
 				severity: 'warn',
-				title: `Nieznany identyfikator sekcji: ${secId}`,
-				detail: `Beat „${b.name}" zawiera sekcję ${secId}, ale nie odpowiada ona żadnej kolumnie/podkolumnie.`,
-				source: b.filePath,
-			});
-		}
-
-		if (b.legacyCellKeys && b.legacyCellKeys.length > 0) {
-			legacyBeats.push(`${b.name} (${b.legacyCellKeys.length})`);
-			issues.push({
-				severity: 'warn',
-				title: `Stary format we frontmatterze: ${b.name}`,
-				detail: `Beat nadal ma klucze frontmattera (${b.legacyCellKeys.slice(0, 4).join(', ')}${b.legacyCellKeys.length > 4 ? '…' : ''}). Uruchom „Napraw strukturę".`,
+				title: `Unknown section identifier: ${secId}`,
+				detail: `Beat “${b.name}” contains section ${secId}, which matches no column or subcolumn.`,
 				source: b.filePath,
 			});
 		}
 	}
 	if (unknownIds.length === 0) {
 		ok.push({
-			title: 'Nieznane sekcje komórek: 0',
-			detail: 'Każda sekcja w beatach odpowiada kolumnie lub podkolumnie z pliku właściciela.',
-		});
-	}
-	if (legacyBeats.length === 0 && beats.length > 0) {
-		ok.push({
-			title: 'Format beatów: aktualny',
-			detail: 'Żaden beat nie zawiera pozostałości komórek we frontmatterze.',
+			title: 'Unknown cell sections: 0',
+			detail: 'Every section in beats matches a column or subcolumn in the owner file.',
 		});
 	}
 
-	// V9: Scena z Subplot bez dopasowania do nazwa w plikach Arc/Subplot
-	const knownNazwy = new Set([
-		...arcs.map(a => a.nazwa),
-		...subplots.map(s => s.nazwa),
+	// V9: Scene with Subplot not matching any Arc/Subplot name
+	const knownNames = new Set([
+		...arcs.map(a => a.name),
+		...subplots.map(s => s.name),
 	]);
 	const badSceneSubplots: string[] = [];
 	for (const scene of scenes) {
 		for (const sp of (scene.subplots ?? [])) {
-			if (!knownNazwy.has(sp)) {
-				badSceneSubplots.push(`${scene.title}: „${sp}"`);
+			if (!knownNames.has(sp)) {
+				badSceneSubplots.push(`${scene.title}: “${sp}”`);
 				issues.push({
 					severity: 'warn',
-					title: `Scena z nieznanym Subplot: ${scene.title}`,
-					detail: `Pole Subplot „${sp}" nie pasuje do żadnego pola nazwa w plikach Arc/Subplot.`,
+					title: `Scene with unknown Subplot: ${scene.title}`,
+					detail: `Subplot value “${sp}” matches no name field in Arc/Subplot files.`,
 					source: scene.filePath,
 				});
 			}
@@ -423,75 +385,69 @@ export function validatePlotGrid(
 	}
 	if (badSceneSubplots.length === 0 && scenes.length > 0) {
 		ok.push({
-			title: 'Sceny: pola Subplot zgodne',
-			detail: 'Wszystkie wartości Subplot w scenach pasują do nazw arców/subplotów.',
+			title: 'Scenes: Subplot fields match',
+			detail: 'All Subplot values in scenes match arc or subplot names.',
 		});
 	}
 
-	// V10: reguła „Class: Test jest pomijany" nie jest sprawdzana — reader
-	// filtruje te pliki na poziomie wczytywania. Nie raportujemy jej jako OK,
-	// żeby panel walidacji nie pokazywał zielonego potwierdzenia nieistniejącego testu.
-
-	// V11: Beaty bez StoryTension
+	// V11: Beats without StoryTension
 	const missingTension = beats.filter(b => b.tension == null).length;
 	if (missingTension > 0) {
 		issues.push({
 			severity: 'info',
-			title: `Brak StoryTension w ${missingTension} z ${beats.length} beatów`,
-			detail: 'Oś Y wykresu napięcia ma dane tylko dla beatów z wypełnionym StoryTension.',
-			source: 'Beaty/*.md',
+			title: `Missing StoryTension in ${missingTension} of ${plural(beats.length, 'beat')}`,
+			detail: "The tension chart's Y axis has data only for beats with StoryTension.",
+			source: 'Beats/*.md',
 		});
 	} else if (beats.length > 0) {
 		ok.push({
-			title: 'Napięcie: wszystkie beaty wypełnione',
-			detail: 'Każdy beat ma wartość StoryTension.',
+			title: 'Tension: all beats filled in',
+			detail: 'Every beat has a StoryTension value.',
 		});
 	}
 
-	// V12: to samo pole zmapowane dwukrotnie — wynik zależy od kolejności wpisów.
+	// V12: duplicate field mappings
 	const seenSources = new Set<string>();
 	const duplicatedSources = new Set<string>();
 	for (const mapping of mappings) {
-		const key = mapping.pole.toLowerCase();
+		const key = mapping.source.toLowerCase();
 		if (seenSources.has(key)) duplicatedSources.add(key);
 		seenSources.add(key);
 	}
 	if (duplicatedSources.size > 0) {
 		issues.push({
 			severity: 'warn',
-			title: 'Powielone mapowania pól',
-			detail: `Pola zmapowane więcej niż raz: ${[...duplicatedSources].join(', ')}. Wartość trafia do wszystkich celów.`,
+			title: 'Duplicate field mappings',
+			detail: `Fields mapped more than once: ${[...duplicatedSources].join(', ')}. The value goes to every target.`,
 			source: 'Class: Book → plotgrid_field_map',
 		});
 	}
 
-	// V13: podkolumna arcu bez własnej definicji — podpowiedź, nie błąd.
-	// Nazwy odpowiadające polom fundamentu (Rana/Kłamstwo/Prawda/Want/Need)
-	// są uznawane za zdefiniowane, jeśli dane pole fundamentu jest wypełnione.
+	// V13: Arc subcolumn without its own definition
 	const missingDefinitions: string[] = [];
 	for (const arc of arcs) {
-		for (const sub of arc.podkolumny) {
-			if (arc.hiddenPodkolumny?.includes(sub)) continue;
+		for (const sub of arc.subcolumnNames) {
+			if (arc.hiddenSubcolumns?.includes(sub)) continue;
 			const hasDef = Boolean(arc.definitions?.[sub]?.trim());
 			const hasFoundation = Boolean(resolveArcFoundationValue(arc, sub));
-			if (!hasDef && !hasFoundation) missingDefinitions.push(`${arc.nazwa} → ${sub}`);
+			if (!hasDef && !hasFoundation) missingDefinitions.push(`${arc.name} → ${sub}`);
 		}
 	}
 	if (missingDefinitions.length > 0) {
 		issues.push({
 			severity: 'info',
-			title: `Brak definicji dla ${missingDefinitions.length} podkolumn`,
+			title: `Missing definition for ${plural(missingDefinitions.length, 'subcolumn')}`,
 			detail: missingDefinitions.slice(0, 6).join('; '),
-			source: 'Arcy/*.md',
+			source: 'Arcs/*.md',
 		});
 	} else if (arcs.length > 0) {
 		ok.push({
-			title: 'Definicje podkolumn: kompletne',
-			detail: 'Każda widoczna podkolumna łuku ma własną definicję.',
+			title: 'Subcolumn definitions: complete',
+			detail: 'Every visible arc subcolumn has its own definition.',
 		});
 	}
 
-	// V14: Właściciele łuków (Arc.owner) w obsadzie (Class: Character)
+	// V14: Arc owners (Arc.owner) in cast (Class: Character)
 	if (characters.length > 0) {
 		const charNames = new Set(characters.map(c => c.name.trim().toLowerCase()));
 		const charIds = new Set(characters.map(c => c.id.trim().toLowerCase()));
@@ -501,8 +457,8 @@ export function validatePlotGrid(
 			if (!charNames.has(ownerNorm) && !charIds.has(ownerNorm)) {
 				issues.push({
 					severity: 'info',
-					title: `Właściciel arcu poza obsadą: ${arc.owner}`,
-					detail: `Łuk „${arc.nazwa}” wskazuje „${arc.owner}”, ale brak pasującego pliku Class: Character.`,
+					title: `Arc owner not in cast: ${arc.owner}`,
+					detail: `Arc “${arc.name}” points to “${arc.owner}”, but there is no matching Class: Character file.`,
 					source: arc.filePath,
 				});
 			}

@@ -43,20 +43,20 @@ const DEFAULT_ROLE_FOLDER: Record<BookRole, string> = {
 	subplots: 'Subplots',
 	mechanics: 'Mechanics',
 	secrets: 'Secrets',
-	decisions: 'Decyzje',
-	characters: 'Postacie',
+	decisions: 'Decisions',
+	characters: 'Characters',
 };
 
-/** Podgląd pliku startowego tworzonego przez `BookService.createBook` dla danej klasy. */
+/** Preview of the starter file created by `BookService.createBook` for each role. */
 const SAMPLE_FILES: Record<BookRole, string> = {
-	beats: 'pliki beatów wybranego systemu',
-	scenes: 'Scenes/Scena 01 - Początek.md',
-	arcs: 'Arcs/Arc - Protagonista.md',
-	subplots: 'Subplots/Subplot - Główny.md',
-	mechanics: 'Mechanics/Mechanika - Tempo.md',
-	secrets: 'Secrets/S1 - Tajemnica.md',
-	decisions: 'pliki decyzji tworzone w PlotGridzie',
-	characters: 'Postacie/Protagonista.md',
+	beats: 'beat files of the selected system',
+	scenes: 'Scenes/Scene 01 - Beginning.md',
+	arcs: 'Arcs/Arc - Protagonist.md',
+	subplots: 'Subplots/Subplot - Main.md',
+	mechanics: 'Mechanics/Mechanic - Pacing.md',
+	secrets: 'Secrets/S1 - Secret.md',
+	decisions: 'decision files created in PlotGrid',
+	characters: 'Characters/Protagonist.md',
 };
 
 function emptyFilesByRole(): Record<BookRole, FileEntry[]> {
@@ -210,9 +210,9 @@ export class BookSetupView {
 
 	private validateName(value: string): string | null {
 		const name = value.trim();
-		if (!name) return 'Podaj nazwę książki.';
-		if (/[\\/:*?"<>|]/.test(name)) return 'Nazwa zawiera niedozwolone znaki (\\ / : * ? " < > |).';
-		if (name === '.' || name === '..') return 'Nazwa jest nieprawidłowa.';
+		if (!name) return 'Enter a book name.';
+		if (/[\\/:*?"<>|]/.test(name)) return 'Name contains invalid characters (\\ / : * ? " < > |).';
+		if (name === '.' || name === '..') return 'Name is invalid.';
 		return null;
 	}
 
@@ -229,22 +229,22 @@ export class BookSetupView {
 		const header = container.createDiv('feather-flame-book-setup-header');
 		header.createEl('span', {
 			cls: 'feather-flame-book-setup-title',
-			text: draft.editingBookPath ? 'Edytuj książkę' : 'Nowa książka',
+			text: draft.editingBookPath ? 'Edit book' : 'New book',
 		});
 		new ButtonComponent(header)
-			.setButtonText('Anuluj')
-			.setTooltip('Zamknij kreator bez zmiany aktywnej książki')
+			.setButtonText('Cancel')
+			.setTooltip('Close wizard without changing active book')
 			.onClick(() => this.cancel());
 
 		if (!draft.editingBookPath) {
 			const modeRow = container.createDiv('feather-flame-book-setup-mode');
 			const createBtn = modeRow.createEl('button', {
-				text: 'Nowa od zera',
+				text: 'New from scratch',
 				cls: `feather-flame-book-setup-mode-btn ${draft.mode === 'create' ? 'is-active' : ''}`,
 			});
 			createBtn.onclick = () => this.updateDraft({ mode: 'create', activeTab: 'beats' }, true);
 			const existingBtn = modeRow.createEl('button', {
-				text: 'Przejmij folder',
+				text: 'Import existing folder',
 				cls: `feather-flame-book-setup-mode-btn ${draft.mode === 'existing' ? 'is-active' : ''}`,
 			});
 			existingBtn.onclick = () => {
@@ -272,19 +272,19 @@ export class BookSetupView {
 		}
 		if (withConfirm) {
 			const confirmTab = tabs.createEl('button', {
-				text: 'Zatwierdź i zapisz',
+				text: 'Confirm and save',
 				cls: `feather-flame-book-setup-tab is-confirm ${draft.activeTab === 'confirm' ? 'is-active' : ''}`,
 			});
 			confirmTab.onclick = () => this.updateDraft({ activeTab: 'confirm' }, true);
 		}
 	}
 
-	// ── Tryb: nowa książka ──────────────────────────────────────────────────
+	// ── Mode: new book ──────────────────────────────────────────────────────
 
 	private renderCreateMode(parent: HTMLElement, draft: BookSetupDraft): void {
 		parent.createEl('p', {
 			cls: 'feather-flame-book-setup-muted',
-			text: 'Wtyczka utworzy strukturę sześciu folderów, wybrane pliki przykładowe oraz plik konfiguracji książki.',
+			text: 'The plugin will create a six-folder structure, selected starter files, and the book configuration file.',
 		});
 
 		const errorEl = parent.createDiv('feather-flame-book-setup-error');
@@ -298,8 +298,8 @@ export class BookSetupView {
 		};
 
 		new Setting(parent)
-			.setName('Nazwa książki')
-			.setDesc('Używana też jako nazwa folderu i pliku konfiguracji.')
+			.setName('Book name')
+			.setDesc('Also used as the folder and configuration file name.')
 			.addText(text => {
 				text.setValue(draft.name).onChange(value => {
 					this.nameError = this.validateName(value);
@@ -309,8 +309,8 @@ export class BookSetupView {
 			});
 
 		new Setting(parent)
-			.setName('Folder docelowy')
-			.setDesc('Pozostaw puste, aby utworzyć książkę w głównym katalogu vaulta.')
+			.setName('Target folder')
+			.setDesc('Leave blank to create the book at the vault root.')
 			.addText(text => {
 				text.setValue(draft.targetFolder).onChange(value => this.updateDraft({ targetFolder: value }));
 				new FolderSuggest(this.app, text.inputEl, folder => this.updateDraft({ targetFolder: folder.path }));
@@ -331,12 +331,12 @@ export class BookSetupView {
 		const isCustomBeats = activeTab === 'beats' && isCustomBeatPresetId(draft.selectedTemplateId);
 
 		new Setting(panel)
-			.setName(isCustomBeats ? 'Utwórz pliki beatów' : `Plik przykładowy: ${def.className}`)
+			.setName(isCustomBeats ? 'Create beat files' : `Sample file: ${def.className}`)
 			.setDesc(activeTab === 'beats'
 				? (isCustomBeats
-					? 'Utwórz w folderze Beats/ pliki zdefiniowane w kreatorze poniżej (Custom nie ma domyślnych plików).'
-					: 'Utwórz pliki beatów z wybranego systemu.')
-				: `Utwórz ${SAMPLE_FILES[activeTab]} z przykładowymi polami.`)
+					? 'Create files defined in the builder below inside Beats/ (Custom has no default files).'
+					: 'Create beat files from the selected system.')
+				: `Create ${SAMPLE_FILES[activeTab]} with sample fields.`)
 			.addToggle(toggle => {
 				toggle.setValue(this.includeSample(activeTab));
 				toggle.onChange(value => {
@@ -347,10 +347,10 @@ export class BookSetupView {
 
 		if (activeTab === 'beats') {
 			new Setting(panel)
-				.setName('System beatów')
+				.setName('Beat system')
 				.setDesc(isCustomBeats
-					? 'Opcja Custom nie ma przypisanych plików — utwórz własne beaty w kreatorze poniżej.'
-					: 'Przykładowe pliki beatów są generowane z tego profilu.')
+					? 'Custom option has no default files — create your own beats in the builder below.'
+					: 'Sample beat files are generated from this profile.')
 				.addDropdown(drop => {
 					for (const preset of presets) drop.addOption(preset.id, preset.name);
 					drop.setValue(normalizeBeatPresetId(draft.selectedTemplateId));
@@ -363,25 +363,25 @@ export class BookSetupView {
 
 		const actions = parent.createDiv('feather-flame-book-setup-actions');
 		createButton = new ButtonComponent(actions)
-			.setButtonText('Utwórz książkę')
+			.setButtonText('Create book')
 			.setCta()
 			.onClick(() => void this.confirm());
 		syncValidation();
 	}
 
-	// ── Tryb: przejęcie / edycja folderu ────────────────────────────────────
+	// ── Mode: import / edit existing folder ─────────────────────────────────
 
 	private renderExistingMode(parent: HTMLElement, draft: BookSetupDraft): void {
 		parent.createEl('p', {
 			cls: 'feather-flame-book-setup-muted',
-			text: 'Wskaż folder książki. Skan dopasowuje role po nazwach folderów i polu Class w plikach; dopasowanie po nazwie nadpisuje dotychczasowe przypisania.',
+			text: 'Select the book folder. Scanning matches roles by folder names and Class field; name matches overwrite previous assignments.',
 		});
 
 		new Setting(parent)
-			.setName('Folder książki')
-			.setDesc('Root istniejącej książki. Pliki nie są zmieniane bez Twojej zgody.')
+			.setName('Book folder')
+			.setDesc('Root of the existing book. Files are not modified without your confirmation.')
 			.addText(text => {
-				// Nie odświeżamy widoku przy każdym naciśnięciu klawisza — input straciłby fokus.
+				// Avoid re-rendering on every keystroke so input stays focused.
 				text.setValue(draft.bookRootFolder ?? '').onChange(value => {
 					this.updateDraft({ bookRootFolder: value.trim() || null });
 				});
@@ -396,8 +396,8 @@ export class BookSetupView {
 			})
 			.addButton(button => {
 				button
-					.setButtonText('Skanuj folder')
-					.setTooltip('Dopasuj role po nazwach folderów i nadpisz dotychczasowe przypisania')
+					.setButtonText('Scan folder')
+					.setTooltip('Match roles by folder names and overwrite current assignments')
 					.onClick(() => {
 						this.applyAutoScan();
 						this.refreshDerived();
@@ -405,8 +405,8 @@ export class BookSetupView {
 			});
 
 		new Setting(parent)
-			.setName('Nazwa książki')
-			.setDesc('Nazwa pliku konfiguracji w folderze książki.')
+			.setName('Book name')
+			.setDesc('Configuration file name inside the book folder.')
 			.addText(text => {
 				text.setValue(draft.name).onChange(value => {
 					this.nameError = this.validateName(value);
@@ -443,10 +443,10 @@ export class BookSetupView {
 		const folderRow = parent.createDiv('feather-flame-book-setup-folder-row');
 		const choices = draft.bookRootFolder ? this.plugin.bookConfigService.getFolderChoices(draft.bookRootFolder) : [];
 		const folderSetting = new Setting(folderRow)
-			.setName('Folder Klasy')
-			.setDesc('Class Folder — wybierz folder plików tej klasy.')
+			.setName('Class folder')
+			.setDesc('Class Folder — choose the folder containing files of this class.')
 			.addDropdown(drop => {
-				drop.addOption('', '— nie przypisano —');
+				drop.addOption('', '— unassigned —');
 				for (const choice of choices) drop.addOption(choice, choice);
 				drop.setValue(assignment.folderPath ?? '');
 				drop.onChange(value => {
@@ -471,10 +471,10 @@ export class BookSetupView {
 				&& hasBeats
 				&& isCustomBeatPresetId(draft.selectedTemplateId);
 			new Setting(parent)
-				.setName('System beatów')
+				.setName('Beat system')
 				.setDesc(isAutoCustom
-					? 'Wykryto istniejące pliki beatów — automatycznie wybrano opcję Custom (zapisany w pliku książki jako `beats_system`).'
-					: 'Zapisany w pliku książki jako `beats_system`.')
+					? 'Existing beat files detected — Custom selected automatically (saved in the book file as `beats_system`).'
+					: 'Saved in the book file as `beats_system`.')
 				.addDropdown(drop => {
 					for (const preset of presets) drop.addOption(preset.id, preset.name);
 					drop.setValue(normalizeBeatPresetId(draft.selectedTemplateId));
@@ -483,20 +483,20 @@ export class BookSetupView {
 						this.updateDraft({ selectedTemplateId: value }, true);
 					});
 				});
-			// Podgląd beatów jest częścią analizy frontmattera — bez drugiej listy plików.
+			// Beat preview is part of frontmatter analysis — no duplicate file list.
 		}
 
 		this.renderFrontmatterSection(parent, draft, role);
 	}
 
-	/** Kreator beatów dla Custom lub podgląd profilu w kreatorze od zera. */
+	/** Beat builder for Custom or profile preview in the new-book wizard. */
 	private renderBeatsBlock(parent: HTMLElement, draft: BookSetupDraft): void {
 		if (isCustomBeatPresetId(draft.selectedTemplateId)) {
 			const editorBox = parent.createDiv('feather-flame-book-setup-custom-beats');
 			if (!this.includeSample('beats')) {
 				editorBox.createEl('p', {
 					cls: 'feather-flame-book-setup-muted',
-					text: 'Tworzenie plików w folderze Beats/ jest wyłączone powyżej — zdefiniowane beaty zostaną zapisane tylko w pliku książki.',
+					text: 'Creating files in Beats/ is turned off above — defined beats will only be saved in the book file.',
 				});
 			}
 			const editorWrap = editorBox.createDiv();
@@ -511,7 +511,7 @@ export class BookSetupView {
 				},
 				async (modelName, beats) => {
 					await this.plugin.bookService.saveGlobalBeatModel(modelName, beats);
-					new Notice(`Zapisano model beatów „${modelName}” w ustawieniach wtyczki.`);
+					new Notice(`Saved beat model "${modelName}" to plugin settings.`);
 					this.render();
 				},
 			);
@@ -521,10 +521,10 @@ export class BookSetupView {
 
 		const box = parent.createDiv('feather-flame-book-setup-beats');
 		const header = box.createDiv('feather-flame-book-setup-beats-header');
-		header.createEl('span', { text: 'Podgląd beatów' });
+		header.createEl('span', { text: 'Beats preview' });
 		const toggle = header.createEl('button', {
 			cls: 'feather-flame-book-setup-beats-toggle',
-			attr: { title: this.beatsExpanded ? 'Zwiń podgląd' : 'Rozwiń podgląd' },
+			attr: { title: this.beatsExpanded ? 'Collapse preview' : 'Expand preview' },
 		});
 		setIcon(toggle, this.beatsExpanded ? 'chevrons-down-up' : 'chevrons-up-down');
 		toggle.onclick = () => {
@@ -543,11 +543,11 @@ export class BookSetupView {
 		const isBeats = role === 'beats';
 		const heading = section.createDiv('feather-flame-book-setup-fm-heading');
 		heading.createEl('h4', {
-			text: isBeats ? 'Analiza frontmattera i podgląd beatów' : 'Analiza frontmattera',
+			text: isBeats ? 'Frontmatter analysis & beat preview' : 'Frontmatter analysis',
 		});
 		const toggle = heading.createEl('button', {
 			cls: 'feather-flame-book-setup-fm-toggle',
-			attr: { title: this.analysisExpanded ? 'Zwiń listę plików' : 'Rozwiń listę plików' },
+			attr: { title: this.analysisExpanded ? 'Collapse file list' : 'Expand file list' },
 		});
 		setIcon(toggle, this.analysisExpanded ? 'chevron-up' : 'chevron-down');
 		toggle.addEventListener('click', () => {
@@ -561,18 +561,18 @@ export class BookSetupView {
 		const decisions = entries.filter(entry => entry.status === 'decision').length;
 
 		const summary = section.createDiv('feather-flame-book-setup-fm-summary');
-		summary.createSpan({ text: `Pliki: ${entries.length}` });
+		summary.createSpan({ text: `Files: ${entries.length}` });
 		summary.createSpan({ cls: 'feather-flame-book-setup-status is-ready', text: `OK: ${ready}` });
-		summary.createSpan({ cls: 'feather-flame-book-setup-status is-needs-update', text: `Wymaga poprawki: ${needsUpdate}` });
-		summary.createSpan({ cls: 'feather-flame-book-setup-status is-decision', text: `Decyzja: ${decisions}` });
+		summary.createSpan({ cls: 'feather-flame-book-setup-status is-needs-update', text: `Needs fix: ${needsUpdate}` });
+		summary.createSpan({ cls: 'feather-flame-book-setup-status is-decision', text: `Decision: ${decisions}` });
 
 		if (entries.length === 0) {
 			section.createEl('p', {
 				cls: 'feather-flame-book-setup-empty',
-				text: 'Brak plików w przypisanym folderze. Przypisz folder roli powyżej.',
+				text: 'No files in the assigned folder. Assign a role folder above.',
 			});
 		} else if (this.analysisExpanded) {
-			// Jeden wiersz na plik: dane beata (jeśli to beat) + status analizy po prawej.
+			// One row per file: beat info (if beat) + analysis status on the right.
 			const beatsByPath = new Map<string, PreviewBeat>();
 			if (isBeats) {
 				for (const beat of this.fileBeats) {
@@ -590,14 +590,14 @@ export class BookSetupView {
 				});
 				if (beat) {
 					main.createSpan({ cls: 'feather-flame-book-setup-beat-order', text: `#${beat.order}` });
-					main.createSpan({ cls: 'feather-flame-book-setup-beat-act', text: `Akt ${beat.act}` });
+					main.createSpan({ cls: 'feather-flame-book-setup-beat-act', text: `Act ${beat.act}` });
 					if (beat.tension) {
-						main.createSpan({ cls: 'feather-flame-book-setup-beat-tension', text: `Napięcie: ${beat.tension}` });
+						main.createSpan({ cls: 'feather-flame-book-setup-beat-tension', text: `Tension: ${beat.tension}` });
 					}
 				}
 				main.createEl('span', {
 					cls: `feather-flame-book-setup-status feather-flame-book-setup-fm-status is-${entry.status}`,
-					text: entry.status === 'ready' ? 'OK' : entry.status === 'decision' ? 'decyzja' : 'poprawka',
+					text: entry.status === 'ready' ? 'OK' : entry.status === 'decision' ? 'decision' : 'fix',
 				});
 				row.createSpan({ cls: 'feather-flame-book-setup-fm-path', text: entry.path });
 				if (beat?.purpose) {
@@ -620,16 +620,16 @@ export class BookSetupView {
 		if (analysis.length > 0) {
 			const fields = section.createDiv('feather-flame-book-setup-fm-fields');
 			const header = fields.createDiv('feather-flame-field-map-header');
-			header.createEl('h5', { text: 'Mapowanie pól systemowych' });
+			header.createEl('h5', { text: 'System field mapping' });
 			const counts = header.createDiv('feather-flame-field-map-counts');
 			const matchedCount = analysis.filter(item => !!item.detectedKey).length;
 			const createCount = analysis.filter(item =>
 				!item.detectedKey && draft.systemFieldDecisions[fieldDecisionKey(role, item.field)] !== 'ignore',
 			).length;
 			const ignoredCount = analysis.length - matchedCount - createCount;
-			counts.createSpan({ cls: 'is-matched', text: `${matchedCount} dopasowane` });
-			if (createCount > 0) counts.createSpan({ cls: 'is-create', text: `${createCount} do dodania` });
-			if (ignoredCount > 0) counts.createSpan({ cls: 'is-ignored', text: `${ignoredCount} pominięte` });
+			counts.createSpan({ cls: 'is-matched', text: `${matchedCount} matched` });
+			if (createCount > 0) counts.createSpan({ cls: 'is-create', text: `${createCount} to create` });
+			if (ignoredCount > 0) counts.createSpan({ cls: 'is-ignored', text: `${ignoredCount} ignored` });
 
 			const list = fields.createDiv('feather-flame-field-map-list');
 			for (const item of analysis) {
@@ -643,13 +643,13 @@ export class BookSetupView {
 				row.createSpan({ cls: 'feather-flame-field-map-name', text: item.field });
 				row.createSpan({
 					cls: 'feather-flame-field-map-badge',
-					text: state === 'matched' ? 'dopasowano' : state === 'create' ? 'do dodania' : 'pominięte',
+					text: state === 'matched' ? 'matched' : state === 'create' ? 'to add' : 'ignored',
 				});
 
 				const select = row.createEl('select', { cls: 'feather-flame-field-map-select' });
-				select.createEl('option', { value: '', text: '— brak —' });
+				select.createEl('option', { value: '', text: '— none —' });
 				for (const key of item.availableKeys) select.createEl('option', { value: key, text: key });
-				select.createEl('option', { value: CREATE_FIELD_VALUE, text: '+ Utwórz (dodaj przy zapisie)' });
+				select.createEl('option', { value: CREATE_FIELD_VALUE, text: '+ Create (add on save)' });
 				select.value = item.detectedKey ?? (state === 'ignored' ? '' : CREATE_FIELD_VALUE);
 				select.onchange = () => {
 					const value = select.value;
@@ -700,11 +700,11 @@ export class BookSetupView {
 			}),
 		};
 		new Setting(section)
-			.setName('Podgląd frontmattera')
-			.setDesc('Pokaż pliki przed i po zmianach. Zmiany są zapisywane po zatwierdzeniu.')
+			.setName('Frontmatter preview')
+			.setDesc('Show files before and after changes. Changes are saved upon confirmation.')
 			.addButton(button => {
 				button
-					.setButtonText(`Przejrzyj zmiany (${previewPlan.files.length})`)
+					.setButtonText(`Review changes (${previewPlan.files.length})`)
 					.setDisabled(previewPlan.files.length === 0)
 					.onClick(() => {
 						new FixPreviewModal(
@@ -732,7 +732,7 @@ export class BookSetupView {
 		}));
 	}
 
-	/** Oblicza plan zmian do pokazania w ostatniej zakładce kreatora. */
+	/** Computes the change plan shown on the final tab of the wizard. */
 	private buildChangeSummary(draft: BookSetupDraft): {
 		added: string[];
 		removed: string[];
@@ -786,7 +786,7 @@ export class BookSetupView {
 
 		if (draft.mode === 'create') {
 			added.push(bookPath);
-			fileNotes.push(`Nowe foldery: ${DEFAULT_ROLE_FOLDER.beats}, ${DEFAULT_ROLE_FOLDER.scenes}, ${DEFAULT_ROLE_FOLDER.arcs}, ${DEFAULT_ROLE_FOLDER.subplots}, ${DEFAULT_ROLE_FOLDER.mechanics}, ${DEFAULT_ROLE_FOLDER.secrets}`);
+			fileNotes.push(`New folders: ${DEFAULT_ROLE_FOLDER.beats}, ${DEFAULT_ROLE_FOLDER.scenes}, ${DEFAULT_ROLE_FOLDER.arcs}, ${DEFAULT_ROLE_FOLDER.subplots}, ${DEFAULT_ROLE_FOLDER.mechanics}, ${DEFAULT_ROLE_FOLDER.secrets}`);
 			for (const role of BOOK_ROLES) {
 				if (!this.includeSample(role)) continue;
 				if (role === 'beats') {
@@ -796,9 +796,9 @@ export class BookSetupView {
 							const beat = beatsToCreate[i]!;
 							added.push(`${root}/${DEFAULT_ROLE_FOLDER.beats}/${String(i + 1).padStart(2, '0')} - ${safeFileName(beat.name)}.md`);
 						}
-						fileNotes.push(`${DEFAULT_ROLE_FOLDER.beats}/: Class: Beat, Beat Model: ${modelLabel ?? 'Custom'}, Act, Order, Nazwa, Opis, Stan`);
+						fileNotes.push(`${DEFAULT_ROLE_FOLDER.beats}/: Class: Beat, Beat Model: ${modelLabel ?? 'Custom'}, Act, Order, name, description, status`);
 					} else {
-						added.push(`${root}/${DEFAULT_ROLE_FOLDER.beats}/ (brak przypisanych plików beatów — Custom)`);
+						added.push(`${root}/${DEFAULT_ROLE_FOLDER.beats}/ (no default beat files — Custom)`);
 					}
 				} else {
 					const sample = SAMPLE_FILES[role].split('/').pop() ?? `${ROLE_DEFS[role].className}.md`;
@@ -828,7 +828,7 @@ export class BookSetupView {
 				{ modelName: modelLabel },
 			);
 			for (const plan of creationPlans) {
-				fileNotes.push(`${ROLE_DEFS[plan.role].label}: dodanie pól systemowych w ${plan.files.length} plikach`);
+				fileNotes.push(`${ROLE_DEFS[plan.role].label}: add system fields in ${plan.files.length} files`);
 			}
 		}
 
@@ -845,7 +845,7 @@ export class BookSetupView {
 	}
 
 	private renderConfirmPanel(parent: HTMLElement, draft: BookSetupDraft): void {
-		parent.createEl('h3', { text: 'Podsumowanie zmian' });
+		parent.createEl('h3', { text: 'Summary of changes' });
 		const summary = parent.createDiv('feather-flame-book-setup-summary');
 		const root = draft.mode === 'create'
 			? normPath(draft.targetFolder ? `${draft.targetFolder}/${safeFileName(draft.name)}` : safeFileName(draft.name))
@@ -854,16 +854,16 @@ export class BookSetupView {
 		const templatePreset = this.plugin.bookService.getAvailableBeatPresets()
 			.find(item => item.id === normalizeBeatPresetId(draft.selectedTemplateId));
 		const lines: [string, string][] = [
-			['Nazwa książki', draft.name || '—'],
-			['Sposób konfiguracji', draft.editingBookPath ? 'Edycja istniejącej książki' : draft.mode === 'create' ? 'Nowa książka' : 'Przejęcie folderu'],
-			['Folder książki', root],
-			['System beatów', templatePreset?.name ?? normalizeBeatPresetId(draft.selectedTemplateId)],
-			['Zmapowane pola systemowe', String(Object.keys(draft.systemFieldMap).length)],
-			['Pola do utworzenia', String(Object.values(draft.systemFieldDecisions).filter(value => value === 'create').length)],
+			['Book name', draft.name || '—'],
+			['Configuration mode', draft.editingBookPath ? 'Editing existing book' : draft.mode === 'create' ? 'New book' : 'Import existing folder'],
+			['Book folder', root],
+			['Beat system', templatePreset?.name ?? normalizeBeatPresetId(draft.selectedTemplateId)],
+			['Mapped system fields', String(Object.keys(draft.systemFieldMap).length)],
+			['Fields to create', String(Object.values(draft.systemFieldDecisions).filter(value => value === 'create').length)],
 		];
 		for (const role of BOOK_ROLES) {
 			const folder = draft.roleAssignments.find(item => item.role === role)?.folderPath;
-			lines.push([`Folder ${ROLE_DEFS[role].label}`, folder ?? '—']);
+			lines.push([`${ROLE_DEFS[role].label} folder`, folder ?? '—']);
 		}
 		for (const [label, value] of lines) {
 			const row = summary.createDiv('feather-flame-book-setup-summary-row');
@@ -875,9 +875,9 @@ export class BookSetupView {
 		const subTab: ConfirmSubTab = draft.confirmSubTab ?? 'files';
 		const subTabs = parent.createDiv('feather-flame-book-setup-subtabs');
 		const subTabDefs: [ConfirmSubTab, string][] = [
-			['files', 'Pliki'],
-			['book', 'Frontmatter książki'],
-			['content', 'Pliki fabularne'],
+			['files', 'Files'],
+			['book', 'Book frontmatter'],
+			['content', 'Story files'],
 		];
 		for (const [key, label] of subTabDefs) {
 			const button = subTabs.createEl('button', {
@@ -889,12 +889,12 @@ export class BookSetupView {
 
 		const subPanel = parent.createDiv('feather-flame-book-setup-subpanel');
 		if (subTab === 'files') {
-			this.renderChangeGroup(subPanel, 'Pliki do dodania', changes.added.length > 0 ? changes.added : ['brak']);
-			this.renderChangeGroup(subPanel, 'Pliki do usunięcia', changes.removed.length > 0 ? changes.removed : ['brak']);
+			this.renderChangeGroup(subPanel, 'Files to add', changes.added.length > 0 ? changes.added : ['none']);
+			this.renderChangeGroup(subPanel, 'Files to remove', changes.removed.length > 0 ? changes.removed : ['none']);
 		} else if (subTab === 'book') {
-			this.renderChangeGroup(subPanel, 'Frontmatter pliku książki', changes.bookDiff.length > 0 ? changes.bookDiff : ['bez zmian']);
+			this.renderChangeGroup(subPanel, 'Book file frontmatter', changes.bookDiff.length > 0 ? changes.bookDiff : ['no changes']);
 		} else {
-			this.renderChangeGroup(subPanel, 'Frontmatter plików i poprawki', changes.fileNotes.length > 0 ? changes.fileNotes : ['brak']);
+			this.renderChangeGroup(subPanel, 'File frontmatter & fixes', changes.fileNotes.length > 0 ? changes.fileNotes : ['none']);
 		}
 
 		if (this.createError) {
@@ -903,13 +903,13 @@ export class BookSetupView {
 
 		const actions = parent.createDiv('feather-flame-book-setup-actions');
 		new ButtonComponent(actions)
-			.setButtonText(draft.editingBookPath ? 'Zapisz zmiany' : 'Utwórz książkę')
+			.setButtonText(draft.editingBookPath ? 'Save changes' : 'Create book')
 			.setCta()
 			.setDisabled(!!this.validateName(draft.name) || (draft.mode === 'existing' && !draft.bookRootFolder))
 			.onClick(() => void this.confirm());
 	}
 
-	// ── Handlery ────────────────────────────────────────────────────────────
+	// ── Handlers ────────────────────────────────────────────────────────────
 
 	private assignmentsWithDefaults(root: string, assignments: RoleAssignment[], fillMissing: boolean): RoleAssignment[] {
 		return assignments.map(assignment => ({
@@ -972,13 +972,13 @@ export class BookSetupView {
 				file = await this.plugin.bookConfigService.createBookFile(project.rootFolder ?? root, name, config);
 			} else {
 				const root = draft.bookRootFolder;
-				if (!root) throw new Error('Wybierz folder książki.');
+				if (!root) throw new Error('Select a book folder.');
 				assignments = this.assignmentsWithDefaults(root, draft.roleAssignments, false);
 
 				if (draft.editingBookPath) {
 					const existing = this.plugin.bookConfigService.getBookFile(draft.editingBookPath);
-					if (!existing) throw new Error('Plik książki nie istnieje w vaulcie.');
-					// Odczyt świeżej treści: plik książki jest źródłem prawdy.
+					if (!existing) throw new Error('Book file does not exist in the vault.');
+					// Read fresh content: book file is the source of truth.
 					const existingConfig = await this.plugin.bookConfigService.readConfig(existing);
 					finalModelName = this.resolveBeatModelLabel(draft, existingConfig);
 					const config = this.plugin.bookConfigService.configFromDraft(
@@ -1002,8 +1002,8 @@ export class BookSetupView {
 				}
 			}
 
-			// Pola systemowe bez klucza, oznaczone jako „utwórz", dodajemy do plików ról
-			// dopiero przy zapisie książki — tak jak pozostałe zatwierdzone poprawki.
+			// System fields without a key marked as "create" are added to role files
+			// only when saving the book — just like other approved fixes.
 			const creationPlans = buildFieldCreationPlan(
 				this.plugin.bookConfigService.scan(assignments),
 				draft.systemFieldDecisions,
@@ -1015,12 +1015,12 @@ export class BookSetupView {
 				addedFiles += await this.plugin.bookConfigService.applyFixes(plan, plan.files.map(item => item.path));
 			}
 
-			// Dopiero po udanym zapisie i ponownym odczycie ustawiamy książkę aktywną.
+			// Activate the book only after successful save and re-read.
 			await this.activateBook(file);
 			await this.finish(
 				addedFiles > 0
-					? `Książka "${name}" została zapisana. Dodano atrybuty w ${addedFiles} plikach.`
-					: `Książka "${name}" została zapisana.`,
+					? `Book "${name}" saved. Added attributes in ${addedFiles} files.`
+					: `Book "${name}" saved.`,
 			);
 		} catch (error) {
 			this.createError = error instanceof Error ? error.message : String(error);

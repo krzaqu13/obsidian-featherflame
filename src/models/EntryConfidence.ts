@@ -1,61 +1,72 @@
-/** Poziom pewności ustalenia — odpowiednik kolorów w arkuszu Legenda. */
-export type EntryConfidence = 'pewne' | 'czesciowo' | 'robocze' | 'puste';
+/** Confidence of an established fact — matches the legend colors. */
+export type EntryConfidence = 'approved' | 'partial' | 'proposed' | 'open';
 
 export const ENTRY_CONFIDENCE_ORDER: EntryConfidence[] = [
-	'pewne', 'czesciowo', 'robocze', 'puste',
+	'approved', 'partial', 'proposed', 'open',
 ];
 
 export const ENTRY_CONFIDENCE_LABELS: Record<EntryConfidence, string> = {
-	pewne: 'PEWNE',
-	czesciowo: 'CZĘŚCIOWO',
-	robocze: 'ROBOCZE',
-	puste: 'PUSTE',
+	approved: 'Approved',
+	partial: 'Partial',
+	proposed: 'Proposed',
+	open: 'Open',
 };
 
 export const ENTRY_CONFIDENCE_SHORT: Record<EntryConfidence, string> = {
-	pewne: 'P',
-	czesciowo: 'CZ',
-	robocze: 'R',
-	puste: '?',
+	approved: 'A',
+	partial: 'PT',
+	proposed: 'PR',
+	open: '?',
 };
 
-/** Prefiks statusu wpisu w sekcji notatki beatu (wariant B — nawiasy okrągłe). */
+export const ENTRY_CONFIDENCE_ICONS: Record<EntryConfidence, string> = {
+	approved: 'check-circle',
+	partial: 'contrast',
+	proposed: 'pencil',
+	open: 'help-circle',
+};
+
+/** Status prefix of an entry in a beat note section (round parentheses). */
 export const ENTRY_STATUS_PREFIX: Record<EntryConfidence, string> = {
-	pewne: '(P)',
-	czesciowo: '(CZ)',
-	robocze: '(R)',
-	puste: '(?)',
+	approved: '(A)',
+	partial: '(PT)',
+	proposed: '(PR)',
+	open: '(?)',
 };
 
 const CODE_TO_CONFIDENCE: Record<string, EntryConfidence> = {
-	P: 'pewne',
-	CZ: 'czesciowo',
-	R: 'robocze',
-	'?': 'puste',
+	A: 'approved',
+	PT: 'partial',
+	PR: 'proposed',
+	'?': 'open',
 };
 
-/** Rozpoznaje kod statusu z prefiksu `(P)`, `(CZ)`, `(R)` lub `(?)`. */
+/** Parses a status code from a `(A)`, `(PT)`, `(PR)` or `(?)` prefix. */
 export function parseEntryStatusCode(code: string): EntryConfidence | undefined {
 	return CODE_TO_CONFIDENCE[code.trim()];
 }
 
-const ALIASES: Record<string, EntryConfidence> = {
-	pewne: 'pewne', pewny: 'pewne', approved: 'pewne', zatw: 'pewne', zielone: 'pewne',
-	czesciowo: 'czesciowo', 'częściowo': 'czesciowo', partial: 'czesciowo', częściowy: 'czesciowo',
-	robocze: 'robocze', roboczy: 'robocze', proposed: 'robocze', prop: 'robocze', żółte: 'robocze', zolte: 'robocze',
-	puste: 'puste', pusty: 'puste', open: 'puste', otwarte: 'puste', puste_do_wymyslenia: 'puste',
+const VALUES: Record<string, EntryConfidence> = {
+	approved: 'approved',
+	partial: 'partial',
+	proposed: 'proposed',
+	open: 'open',
+	a: 'approved',
+	pt: 'partial',
+	pr: 'proposed',
+	'?': 'open',
 };
 
-/** Domyślny poziom dla wpisu, który nie ma jeszcze oznaczenia. */
-export const DEFAULT_ENTRY_CONFIDENCE: EntryConfidence = 'robocze';
+/** Default level for an entry that has no marker yet. */
+export const DEFAULT_ENTRY_CONFIDENCE: EntryConfidence = 'proposed';
 
 export function parseEntryConfidence(raw: unknown): EntryConfidence | undefined {
 	if (typeof raw !== 'string' && typeof raw !== 'number' && typeof raw !== 'boolean') return undefined;
 	const key = String(raw).trim().toLowerCase().replace(/\s+/g, '_');
-	return ALIASES[key] ?? ALIASES[String(raw).trim().toLowerCase()];
+	return VALUES[key];
 }
 
-/** Najsłabszy (najmniej pewny) poziom z listy — reguła „najsłabszy stan wygrywa". */
+/** Weakest (least certain) level in the list — weakest wins. */
 export function weakestConfidence(values: EntryConfidence[]): EntryConfidence | undefined {
 	let weakest: EntryConfidence | undefined;
 	for (const value of values) {

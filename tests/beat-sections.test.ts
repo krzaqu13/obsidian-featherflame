@@ -4,95 +4,91 @@ import assert from 'node:assert/strict';
 import {
 	buildSectionId,
 	fillMissingBeatSections,
-	formatPodkolumnaEntry,
+	formatSubcolumnEntry,
 	mergeBeatSections,
 	normalizeSubcolumnName,
 	parseBeatSections,
-	parsePodkolumnyList,
+	parseSubcolumnList,
 	removeBeatSection,
 	renameBeatSectionHeading,
 	toSubcolumnSlug,
 	uniqueSubcolumnSlug,
 	upsertBeatSectionContent,
 } from '../src/services/beatSectionsLogic.ts';
-import {
-	applyBeatMigrationToContent,
-	buildPlotGridMigrationPlan,
-} from '../src/services/plotGridMigrationLogic.ts';
 import { PlotGridReader, cellValue, hasUnassignedSectionEntries } from '../src/services/PlotGridReader.ts';
 import { validatePlotGrid } from '../src/areas/writing/PlotGridValidator.ts';
 import { collectOpenQuestions } from '../src/services/openQuestionsLogic.ts';
 
-test('slugi podkolumn poprawnie zamieniają polskie znaki (w tym ł) i rozwiązują kolizje', () => {
+test('subcolumn slugs transliterate Polish characters (including ł) and resolve collisions', () => {
 	assert.equal(toSubcolumnSlug('Kłamstwo aktywne'), 'klamstwo-aktywne');
 	assert.equal(toSubcolumnSlug('Łąka / Świat'), 'laka-swiat');
 	assert.equal(uniqueSubcolumnSlug('Kłamstwo', ['klamstwo', 'duch']), 'klamstwo-2');
-	assert.equal(normalizeSubcolumnName('  Kłamstwo   Aktywne '), normalizeSubcolumnName('klamstwo aktywne'));
+	assert.equal(normalizeSubcolumnName('  Lie   Active '), normalizeSubcolumnName('lie active'));
 });
 
-test('parsePodkolumnyList obsługuje zapis slug | Nazwa, zachowuje pozycję ukrytych i obsługuje legacy', () => {
-	const parsed = parsePodkolumnyList(
-		['klamstwo | Kłamstwo', 'duch | Duch', 'Czyn i cel'],
-		['duch'],
+test('parseSubcolumnList supports slug | Label format, preserves hidden order, and handles plain strings', () => {
+	const parsed = parseSubcolumnList(
+		['lie | Lie', 'ghost | Ghost', 'Deed and Goal'],
+		['ghost'],
 	);
 	assert.deepEqual(parsed.subcolumns, [
-		{ slug: 'klamstwo', label: 'Kłamstwo' },
-		{ slug: 'duch', label: 'Duch' },
-		{ slug: 'czyn-i-cel', label: 'Czyn i cel' },
+		{ slug: 'lie', label: 'Lie' },
+		{ slug: 'ghost', label: 'Ghost' },
+		{ slug: 'deed-and-goal', label: 'Deed and Goal' },
 	]);
-	assert.deepEqual(parsed.hiddenSlugs, ['duch']);
-	assert.equal(formatPodkolumnaEntry(parsed.subcolumns[0]!), 'klamstwo | Kłamstwo');
+	assert.deepEqual(parsed.hiddenSlugs, ['ghost']);
+	assert.equal(formatSubcolumnEntry(parsed.subcolumns[0]!), 'lie | Lie');
 });
 
-test('parseBeatSections czyta statusy (P)/(CZ)/(R)/(?), wielolinijkowe wpisy i tekst poza sekcjami', () => {
+test('parseBeatSections reads (A)/(PT)/(PR)/(?) prefixes, multiline entries, and prose outside markers', () => {
 	const md = [
 		'---',
 		'Class: Beat',
 		'Order: 1',
 		'---',
 		'',
-		'Wolne notatki autora przed sekcjami.',
+		'Free author notes before sections.',
 		'',
-		'## Łuk Merharina',
+		'## Merharin Arc',
 		'',
-		'### Dowolny nagłówek ignorowany przez parser',
-		'<!-- firefly:section:arc_merharin_klamstwo:start -->',
-		'- (P) Pierwszy wpis pewny.',
-		'- (CZ) Wpis wielolinijkowy',
-		'  druga linia wpisu.',
-		'- (?) Do wymyślenia.',
-		'- Bez prefiksu (powinno być ROBOCZE).',
-		'- (później) Proza zaczynająca się od nawiasu.',
-		'- [link](https://example.com) Wpis z linkiem.',
-		'<!-- firefly:section:arc_merharin_klamstwo:end -->',
+		'### Any heading ignored by parser',
+		'<!-- firefly:section:arc_merharin_lie:start -->',
+		'- (A) First approved entry.',
+		'- (PT) Multiline entry',
+		'  second line of entry.',
+		'- (?) To be decided.',
+		'- Without prefix (defaults to PROPOSED).',
+		'- (later) Prose starting with parentheses.',
+		'- [link](https://example.com) Entry with markdown link.',
+		'<!-- firefly:section:arc_merharin_lie:end -->',
 		'',
-		'Notatka końcowa poza markerami.',
+		'Closing note outside markers.',
 	].join('\n');
 
 	const parsed = parseBeatSections(md);
 	assert.equal(parsed.issues.length, 0);
-	assert.deepEqual(parsed.sectionOrder, ['arc_merharin_klamstwo']);
-	assert.deepEqual(parsed.sections['arc_merharin_klamstwo'], [
-		{ text: 'Pierwszy wpis pewny.', status: 'pewne' },
-		{ text: 'Wpis wielolinijkowy\ndruga linia wpisu.', status: 'czesciowo' },
-		{ text: 'Do wymyślenia.', status: 'puste' },
-		{ text: 'Bez prefiksu (powinno być ROBOCZE).', status: 'robocze' },
-		{ text: '(później) Proza zaczynająca się od nawiasu.', status: 'robocze' },
-		{ text: '[link](https://example.com) Wpis z linkiem.', status: 'robocze' },
+	assert.deepEqual(parsed.sectionOrder, ['arc_merharin_lie']);
+	assert.deepEqual(parsed.sections['arc_merharin_lie'], [
+		{ text: 'First approved entry.', status: 'approved' },
+		{ text: 'Multiline entry\nsecond line of entry.', status: 'partial' },
+		{ text: 'To be decided.', status: 'open' },
+		{ text: 'Without prefix (defaults to PROPOSED).', status: 'proposed' },
+		{ text: '(later) Prose starting with parentheses.', status: 'proposed' },
+		{ text: '[link](https://example.com) Entry with markdown link.', status: 'proposed' },
 	]);
 });
 
-test('parseBeatSections zgłasza uszkodzone markery, duplikaty oraz niepoznawalne prefiksy statusu', () => {
+test('parseBeatSections reports broken markers, duplicates, and unknown status prefixes', () => {
 	const md = [
-		'<!-- firefly:section:arc_merharin_klamstwo:start -->',
-		'- [P] Stary prefiks w nawiasie kwadratowym',
-		'- (X) Nieznany kod statusu',
-		'<!-- firefly:section:arc_merharin_klamstwo:end -->',
-		'<!-- firefly:section:arc_merharin_klamstwo:start -->',
-		'- (R) Duplikat',
-		'<!-- firefly:section:arc_merharin_klamstwo:end -->',
-		'<!-- firefly:section:subplot_bractwo:start -->',
-		'<!-- firefly:section:inne_id:end -->',
+		'<!-- firefly:section:arc_merharin_lie:start -->',
+		'- [A] Bracket prefix instead of parens',
+		'- (X) Unknown status code',
+		'<!-- firefly:section:arc_merharin_lie:end -->',
+		'<!-- firefly:section:arc_merharin_lie:start -->',
+		'- (PR) Duplicate',
+		'<!-- firefly:section:arc_merharin_lie:end -->',
+		'<!-- firefly:section:subplot_brotherhood:start -->',
+		'<!-- firefly:section:other_id:end -->',
 	].join('\n');
 
 	const parsed = parseBeatSections(md);
@@ -103,81 +99,81 @@ test('parseBeatSections zgłasza uszkodzone markery, duplikaty oraz niepoznawaln
 	assert.ok(kinds.includes('orphan-end'));
 });
 
-test('operacje na sekcjach (upsert, rename, merge, remove, fill) nie naruszają tekstu poza markerami', () => {
+test('section operations (upsert, rename, merge, remove, fill) preserve prose outside markers', () => {
 	const initial = [
 		'---',
 		'Class: Beat',
 		'---',
-		'Moja własna notatka przed.',
+		'My note before.',
 		'',
-		'## Łuk Merharina',
+		'## Merharin Arc',
 		'',
-		'### Kłamstwo',
-		'<!-- firefly:section:arc_merharin_klamstwo:start -->',
-		'- (P) Wpis A',
-		'<!-- firefly:section:arc_merharin_klamstwo:end -->',
+		'### Lie',
+		'<!-- firefly:section:arc_merharin_lie:start -->',
+		'- (A) Entry A',
+		'<!-- firefly:section:arc_merharin_lie:end -->',
 		'',
-		'### Duch',
-		'<!-- firefly:section:arc_merharin_duch:start -->',
-		'- (R) Wpis B',
-		'<!-- firefly:section:arc_merharin_duch:end -->',
+		'### Ghost',
+		'<!-- firefly:section:arc_merharin_ghost:start -->',
+		'- (PR) Entry B',
+		'<!-- firefly:section:arc_merharin_ghost:end -->',
 		'',
-		'Moja własna notatka po.',
+		'My note after.',
 	].join('\n');
 
-	const renamed = renameBeatSectionHeading(initial, 'arc_merharin_klamstwo', 'Kłamstwo aktywne');
-	assert.ok(renamed.includes('### Kłamstwo aktywne'));
-	assert.ok(renamed.includes('Moja własna notatka przed.'));
-	assert.ok(renamed.includes('Moja własna notatka po.'));
+	const renamed = renameBeatSectionHeading(initial, 'arc_merharin_lie', 'Active Lie');
+	assert.ok(renamed.includes('### Active Lie'));
+	assert.ok(renamed.includes('My note before.'));
+	assert.ok(renamed.includes('My note after.'));
 
-	const merged = mergeBeatSections(renamed, 'arc_merharin_duch', 'arc_merharin_klamstwo', {
-		ownerLabel: 'Łuk Merharina',
-		subLabel: 'Kłamstwo aktywne',
+	const merged = mergeBeatSections(renamed, 'arc_merharin_ghost', 'arc_merharin_lie', {
+		ownerLabel: 'Merharin Arc',
+		subLabel: 'Active Lie',
 	});
 	const parsedMerged = parseBeatSections(merged);
-	assert.deepEqual(parsedMerged.sections['arc_merharin_klamstwo'], [
-		{ text: 'Wpis A', status: 'pewne' },
-		{ text: 'Wpis B', status: 'robocze' },
+	assert.deepEqual(parsedMerged.sections['arc_merharin_lie'], [
+		{ text: 'Entry A', status: 'approved' },
+		{ text: 'Entry B', status: 'proposed' },
 	]);
-	assert.equal(parsedMerged.sections['arc_merharin_duch'], undefined);
-	assert.ok(merged.includes('Moja własna notatka przed.'));
-	assert.ok(merged.includes('Moja własna notatka po.'));
+	assert.equal(parsedMerged.sections['arc_merharin_ghost'], undefined);
+	assert.ok(merged.includes('My note before.'));
+	assert.ok(merged.includes('My note after.'));
 
 	const filled = fillMissingBeatSections(merged, [
-		{ sectionId: 'arc_merharin_klamstwo', ownerLabel: 'Łuk Merharina', subLabel: 'Kłamstwo aktywne' },
-		{ sectionId: 'subplot_bractwo', ownerLabel: 'Bractwo' },
+		{ sectionId: 'arc_merharin_lie', ownerLabel: 'Merharin Arc', subLabel: 'Active Lie' },
+		{ sectionId: 'subplot_brotherhood', ownerLabel: 'Brotherhood' },
 	]);
-	assert.ok(filled.includes('<!-- firefly:section:subplot_bractwo:start -->'));
-	assert.ok(filled.includes('<!-- firefly:section:subplot_bractwo:end -->'));
+	assert.ok(filled.includes('<!-- firefly:section:subplot_brotherhood:start -->'));
+	assert.ok(filled.includes('<!-- firefly:section:subplot_brotherhood:end -->'));
 
-	const removed = removeBeatSection(filled, 'subplot_bractwo');
-	assert.ok(!removed.includes('subplot_bractwo'));
-	assert.ok(removed.includes('Moja własna notatka po.'));
+	const removed = removeBeatSection(filled, 'subplot_brotherhood');
+	assert.ok(!removed.includes('subplot_brotherhood'));
+	assert.ok(removed.includes('My note after.'));
 
 	const updated = upsertBeatSectionContent(
 		removed,
-		'arc_merharin_klamstwo',
-		[{ text: 'Nowa treść', status: 'czesciowo' }],
-		{ ownerLabel: 'Łuk Merharina', subLabel: 'Kłamstwo aktywne' },
+		'arc_merharin_lie',
+		[{ text: 'Updated text', status: 'partial' }],
+		{ ownerLabel: 'Merharin Arc', subLabel: 'Active Lie' },
 	);
-	assert.ok(updated.includes('- (CZ) Nowa treść'));
+	assert.ok(updated.includes('- (PT) Updated text'));
 });
 
-test('cellValue w nowym modelu dopasowuje wyłącznie po dokładnym slugu (bez rozmytego dopasowania B5)', async () => {
+test('cellValue matches strictly by exact slug (no fuzzy matching)', async () => {
 	const files = [
 		{
-			path: 'K/Arcy/Merharin.md',
+			path: 'K/Arcs/Merharin.md',
 			basename: 'Merharin',
 			frontmatter: {
 				Class: 'Arc',
 				id: 'merharin',
-				nazwa: 'Łuk Merharina',
-				podkolumny: ['klamstwo | Kłamstwo', 'klamstwo-2 | Kłamstwo_2'],
+				name: 'Merharin Arc',
+				subcolumns: ['lie | Lie', 'lie-2 | Lie_2'],
 			},
 			content: '',
 		},
 		{
-			path: 'K/Beaty/01 - Hook.md',
+			path: 'K/Beats/01 - Hook.md',
 			basename: '01 - Hook',
 			frontmatter: { Class: 'Beat', Order: 1, Act: 1 },
 			content: [
@@ -186,14 +182,14 @@ test('cellValue w nowym modelu dopasowuje wyłącznie po dokładnym slugu (bez r
 				'Order: 1',
 				'Act: 1',
 				'---',
-				'<!-- firefly:section:arc_merharin_klamstwo:start -->',
-				'- (P) Pierwsza',
-				'<!-- firefly:section:arc_merharin_klamstwo:end -->',
-				'<!-- firefly:section:arc_merharin_klamstwo-2:start -->',
-				'- (R) Druga',
-				'<!-- firefly:section:arc_merharin_klamstwo-2:end -->',
+				'<!-- firefly:section:arc_merharin_lie:start -->',
+				'- (A) First',
+				'<!-- firefly:section:arc_merharin_lie:end -->',
+				'<!-- firefly:section:arc_merharin_lie-2:start -->',
+				'- (PR) Second',
+				'<!-- firefly:section:arc_merharin_lie-2:end -->',
 				'<!-- firefly:section:arc_merharin:start -->',
-				'- (CZ) Wpis bez podkolumny',
+				'- (PT) Unassigned entry',
 				'<!-- firefly:section:arc_merharin:end -->',
 			].join('\n'),
 		},
@@ -212,100 +208,52 @@ test('cellValue w nowym modelu dopasowuje wyłącznie po dokładnym slugu (bez r
 	const beats = await reader.readBeats();
 	const beat = beats[0]!;
 
-	assert.deepEqual(cellValue(beat, arc!.id, 'klamstwo', 'arc'), ['Pierwsza']);
-	assert.deepEqual(cellValue(beat, arc!.id, 'klamstwo-2', 'arc'), ['Druga']);
-	assert.deepEqual(cellValue(beat, arc!.id, 'Kłamstwo', 'arc'), []);
+	assert.deepEqual(cellValue(beat, arc!.id, 'lie', 'arc'), ['First']);
+	assert.deepEqual(cellValue(beat, arc!.id, 'lie-2', 'arc'), ['Second']);
+	assert.deepEqual(cellValue(beat, arc!.id, 'Lie', 'arc'), []);
 	assert.equal(hasUnassignedSectionEntries(beats, arc!.id, 'arc'), true);
 });
 
-test('reader zachowuje równoległe wpisy frontmattera i treści beatu do migracji', async () => {
-	const files = [
-		{
-			path: 'K/Arcy/Merharin.md',
-			basename: 'Merharin',
-			frontmatter: {
-				Class: 'Arc',
-				id: 'merharin',
-				nazwa: 'Merharin',
-				podkolumny: ['Kłamstwo'],
-			},
-			content: '',
-		},
-		{
-			path: 'K/Beaty/01 - Hook.md',
-			basename: '01 - Hook',
-			frontmatter: {
-				Class: 'Beat',
-				Order: 1,
-				arc_merharin: ['Legacy entry'],
-				arc_merharin_stan: ['PEWNE'],
-			},
-			content: [
-				'<!-- firefly:section:arc_merharin:start -->',
-				'- (P) Body entry',
-				'<!-- firefly:section:arc_merharin:end -->',
-			].join('\n'),
-		},
-	];
-	const fakeApp = {
-		vault: {
-			getMarkdownFiles: () => files,
-			read: async (file: { content: string }) => file.content,
-		},
-		metadataCache: {
-			getFileCache: (file: { frontmatter: Record<string, unknown> }) => ({ frontmatter: file.frontmatter }),
-		},
-	};
-	const reader = new PlotGridReader(fakeApp as never, 'K');
-	const beats = await reader.readBeats();
-	const beat = beats[0]!;
-	assert.deepEqual(cellValue(beat, 'merharin', null, 'arc'), ['Body entry', 'Legacy entry']);
-	assert.deepEqual(beat.legacyCells?.arc_merharin, ['Legacy entry']);
-	assert.equal(hasUnassignedSectionEntries(beats, 'merharin', 'arc'), true);
-});
-
-test('walidator zgłasza błędy sekcji (pkt 8) i stare klucze, a Przegląd zbiera wpisy (?)', () => {
+test('validator reports section errors and Overview collects (?) entries', () => {
 	const arc = {
-		filePath: 'K/Arcy/Merharin.md',
+		filePath: 'K/Arcs/Merharin.md',
 		id: 'merharin',
-		nazwa: 'Merharin',
-		kolor: '#c9a24a',
+		name: 'Merharin',
+		color: '#c9a24a',
 		columnOrder: 1,
-		podkolumny: ['Kłamstwo'],
-		subcolumns: [{ slug: 'klamstwo', label: 'Kłamstwo' }],
-		stan: 'otwarte' as const,
-		definitions: { Kłamstwo: 'Def' },
+		subcolumnNames: ['Lie'],
+		subcolumns: [{ slug: 'lie', label: 'Lie' }],
+		status: 'open' as const,
+		definitions: { Lie: 'Def' },
 	};
 	const beat = {
-		filePath: 'K/Beaty/01.md',
+		filePath: 'K/Beats/01.md',
 		name: '01',
 		act: 1,
 		order: 1,
-		stan: 'otwarte' as const,
-		sekretZasiew: [],
-		sekretCzesciowo: [],
-		sekretPelne: [],
-		sekretPodwazenie: [],
+		status: 'open' as const,
+		secretSeed: [],
+		secretPartial: [],
+		secretReveal: [],
+		secretUndermine: [],
 		cells: {
-			[buildSectionId('arc', 'merharin', 'klamstwo')]: ['Wątek otwarty'],
+			[buildSectionId('arc', 'merharin', 'lie')]: ['Open thread'],
 		},
 		entryStatuses: {
-			[buildSectionId('arc', 'merharin', 'klamstwo')]: ['puste' as const],
+			[buildSectionId('arc', 'merharin', 'lie')]: ['open' as const],
 		},
-		bodySectionIds: ['arc_merharin_klamstwo', 'arc_merharin_usunieta'],
+		bodySectionIds: ['arc_merharin_lie', 'arc_merharin_deleted'],
 		sectionIssues: [
-			{ kind: 'unclosed-start' as const, sectionId: 'subplot_x', line: 12, detail: 'Brak end' },
-			{ kind: 'unknown-status-prefix' as const, sectionId: 'arc_merharin_klamstwo', line: 8, detail: 'Prefiks (X)' },
+			{ kind: 'unclosed-start' as const, sectionId: 'subplot_x', line: 12, detail: 'Missing end' },
+			{ kind: 'unknown-status-prefix' as const, sectionId: 'arc_merharin_lie', line: 8, detail: 'Prefix (X)' },
 		],
-		legacyCellKeys: ['arc_merharin_Stara'],
 	};
 
 	const validation = validatePlotGrid([beat], [arc], [], [], [], []);
 	const titles = validation.issues.map(i => i.title);
-	assert.ok(titles.some(t => t.includes('Uszkodzony marker sekcji')));
-	assert.ok(titles.some(t => t.includes('Nierozpoznany prefiks statusu')));
-	assert.ok(titles.some(t => t.includes('Nieznany identyfikator sekcji: arc_merharin_usunieta')));
-	assert.ok(titles.some(t => t.includes('Stary format we frontmatterze')));
+	assert.ok(titles.some(t => t.includes('Broken section marker')));
+	assert.ok(titles.some(t => t.includes('Unknown status prefix')));
+	assert.ok(titles.some(t => t.includes('Unknown section identifier: arc_merharin_deleted')));
 
 	const questions = collectOpenQuestions({
 		arcs: [arc],
@@ -314,164 +262,5 @@ test('walidator zgłasza błędy sekcji (pkt 8) i stare klucze, a Przegląd zbie
 		secrets: [],
 		decisions: [],
 	});
-	assert.ok(questions.some(q => q.kind === 'beat' && q.detail.includes('Wątek otwarty')));
-});
-
-test('buildPlotGridMigrationPlan jest idempotentny, usuwa osierocone *_stan i nie rusza nierozpoznanych kluczy', () => {
-	const owners = [
-		{
-			filePath: 'K/Arcy/Merharin.md',
-			kind: 'arc' as const,
-			id: 'merharin',
-			label: 'Łuk Merharina',
-			rawPodkolumny: ['Kłamstwo'],
-			rawHidden: [],
-		},
-	];
-	const beatContent = '---\nClass: Beat\n---\nNotatka autora.\n';
-	const beatFm: Record<string, unknown> = {
-		Class: 'Beat',
-		arc_merharin_Kłamstwo: ['Wpis 1', 'Wpis 2'],
-		arc_merharin_Kłamstwo_stan: ['PEWNE', 'CZĘŚCIOWO'],
-		arc_duch_stan: ['ROBOCZE'], // osierocony *_stan
-		arc_nieistniejacy_test: ['Zostaw mnie'], // nierozpoznany
-		WplywMapa: 'Zmapowany wpis',
-	};
-	const fieldMappings = [
-		{ pole: 'WplywMapa', typ: 'cell' as const, cel: 'merharin', kolumna: 'arc' as const, podkolumna: 'Kłamstwo' },
-		{ pole: 'FazaLokacja', typ: 'attribute' as const, cel: 'FazaLokacja' },
-	];
-
-	const plan = buildPlotGridMigrationPlan({
-		owners,
-		beats: [{ filePath: 'K/Beaty/01.md', name: '01', fm: beatFm, content: beatContent }],
-		fieldMappings,
-	});
-
-	assert.equal(plan.summary.alreadyClean, false);
-	assert.equal(plan.ownerUpdates.length, 1);
-	assert.deepEqual(plan.ownerUpdates[0]!.podkolumnyStrings, ['klamstwo | Kłamstwo']);
-	assert.equal(plan.summary.affectedBeats, 1);
-	assert.equal(plan.summary.totalEntries, 3);
-	assert.equal(plan.summary.orphanedStatusKeys, 1);
-	assert.deepEqual(plan.unrecognizedKeys.map(k => k.key), ['arc_nieistniejacy_test']);
-	assert.deepEqual(plan.mappedCellPolesToDrop, ['WplywMapa']);
-
-	const migratedContent = applyBeatMigrationToContent(beatContent, plan.beatPlans[0]!);
-	assert.ok(migratedContent.includes('Notatka autora.'));
-	assert.ok(migratedContent.includes('<!-- firefly:section:arc_merharin_klamstwo:start -->'));
-	assert.ok(migratedContent.includes('- (P) Wpis 1'));
-	assert.ok(migratedContent.includes('- (CZ) Wpis 2'));
-	assert.ok(migratedContent.includes('- (R) Zmapowany wpis'));
-
-	// Symulujemy wyczyszczone FM po migracji — drugie uruchomienie nic nie zmienia (idempotentność)
-	const cleanFm: Record<string, unknown> = {
-		Class: 'Beat',
-		arc_nieistniejacy_test: ['Zostaw mnie'],
-	};
-	const secondPlan = buildPlotGridMigrationPlan({
-		owners: [{
-			...owners[0]!,
-			rawPodkolumny: plan.ownerUpdates[0]!.podkolumnyStrings,
-		}],
-		beats: [{ filePath: 'K/Beaty/01.md', name: '01', fm: cleanFm, content: migratedContent }],
-		fieldMappings: fieldMappings.filter(m => m.typ === 'attribute'),
-	});
-	assert.equal(secondPlan.summary.alreadyClean, true);
-	assert.equal(secondPlan.beatPlans.length, 0);
-	assert.equal(secondPlan.ownerUpdates.length, 0);
-});
-
-test('migracja rozróżnia definicje łuku od jawnych podkolumn i proponuje bezpieczny wybór', () => {
-	const plan = buildPlotGridMigrationPlan({
-		owners: [
-			{
-				filePath: 'K/Arcy/Merharin.md',
-				kind: 'arc',
-				id: 'merharin',
-				label: 'Łuk Merharina',
-				rawPodkolumny: [],
-				rawHidden: [],
-				hasExplicitSubcolumns: false,
-				aspectNames: ['Wzrost', 'Izolacja'],
-			},
-			{
-				filePath: 'K/Arcy/Vaelthar.md',
-				kind: 'arc',
-				id: 'vaelthar',
-				label: 'Łuk Vaelthara',
-				rawPodkolumny: [],
-				rawHidden: [],
-				hasExplicitSubcolumns: true,
-				aspectNames: ['Cena'],
-			},
-		],
-		beats: [{
-			filePath: 'K/Beaty/01.md',
-			name: 'Hook',
-			fm: {},
-			content: [
-				'<!-- firefly:section:arc_merharin_wzrost:start -->',
-				'- (P) Zmienia się.',
-				'<!-- firefly:section:arc_merharin_wzrost:end -->',
-			].join('\n'),
-		}],
-		fieldMappings: [],
-	});
-
-	assert.equal(plan.legacyArcAspects.length, 1);
-	assert.deepEqual(plan.legacyArcAspects[0]?.definitionNames, ['Wzrost', 'Izolacja']);
-	assert.equal(plan.legacyArcAspects[0]?.hasEntries, true);
-	assert.equal(plan.legacyArcAspects[0]?.defaultAction, 'keep');
-	assert.equal(plan.summary.alreadyClean, false);
-});
-
-test('migracja proponuje pozostawienie definicji jako aspektów, gdy beaty nie mają wpisów', () => {
-	const plan = buildPlotGridMigrationPlan({
-		owners: [{
-			filePath: 'K/Arcy/Merharin.md',
-			kind: 'arc',
-			id: 'merharin',
-			label: 'Łuk Merharina',
-			rawPodkolumny: [],
-			rawHidden: [],
-			hasExplicitSubcolumns: false,
-			aspectNames: ['Rana', 'Izolacja'],
-		}],
-		beats: [{
-			filePath: 'K/Beaty/01.md',
-			name: 'Hook',
-			fm: {},
-			content: '',
-		}],
-		fieldMappings: [],
-	});
-
-	assert.equal(plan.legacyArcAspects[0]?.hasEntries, false);
-	assert.equal(plan.legacyArcAspects[0]?.defaultAction, 'aspects');
-});
-
-test('migracja rozpoznaje wpisy frontmattera nawet przy różnej wielkości liter i polskich znakach', () => {
-	const plan = buildPlotGridMigrationPlan({
-		owners: [{
-			filePath: 'K/Arcy/Merharin.md',
-			kind: 'arc',
-			id: 'merharin',
-			label: 'Łuk Merharina',
-			rawPodkolumny: [],
-			rawHidden: [],
-			hasExplicitSubcolumns: false,
-			aspectNames: ['Wzrost'],
-		}],
-		beats: [{
-			filePath: 'K/Beaty/01.md',
-			name: 'Hook',
-			fm: { 'ARC_merharin_Wzrost': ['Wpis'] },
-			content: '',
-		}],
-		fieldMappings: [],
-	});
-
-	assert.equal(plan.legacyArcAspects[0]?.hasEntries, true);
-	assert.equal(plan.legacyArcAspects[0]?.defaultAction, 'keep');
+	assert.ok(questions.some(q => q.kind === 'beat' && q.detail.includes('Open thread')));
 });

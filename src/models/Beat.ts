@@ -1,6 +1,6 @@
 import type { EntryConfidence } from './EntryConfidence';
 
-export type BeatStan = 'zatw' | 'prop' | 'otwarte';
+export type BeatStatus = 'approved' | 'proposed' | 'open';
 
 export type BeatSectionIssueKind =
 	| 'unclosed-start'
@@ -16,69 +16,61 @@ export interface BeatSectionIssue {
 }
 
 export interface BeatMappedAttribute {
-	/** Etykieta kolumny/atrybutu (np. „Faza / Lokacja"). */
+	/** Column/attribute label (e.g. “Phase / Location”). */
 	label: string;
-	/** Surowy tekst wartości z frontmattera. */
+	/** Raw frontmatter value text. */
 	value: string;
-	/** Klucz źródłowy w frontmatterze beatu (do zapisu inline). */
+	/** Source key in the beat frontmatter (for inline writes). */
 	sourceKey: string;
-	/** Czy wyświetlać jako osobną kolumnę w tabeli `Beats`. */
+	/** Whether to show as a separate column in the Beats table. */
 	showInTable: boolean;
 }
 
 export interface Beat {
-	/** Pełna ścieżka pliku w vaulcie. */
+	/** Full vault file path. */
 	filePath: string;
-	/** Wyświetlana nazwa (basename lub pole title/name z FM). */
+	/** Display name (basename or title/name from frontmatter). */
 	name: string;
-	/** Akt (pole Act w FM). */
+	/** Act (Act field in frontmatter). */
 	act: number;
-	/** Kolejność w ramach aktu (pole Order). */
+	/** Order within the act (Order field). */
 	order: number;
-	/** Zakres procentowy napięcia, np. "0-8" (pole Range). */
+	/** Tension range, e.g. "0-8" (Range field). */
 	range?: string;
-	/** Cel narracyjny beatu (pole Purpose / Opis). */
+	/** Narrative purpose of the beat (Purpose field). */
 	purpose?: string;
-	/** Napięcie narracyjne 1–10 (pole StoryTension). */
+	/** Narrative tension 1–10 (StoryTension). */
 	tension?: number;
-	/** Tempo narracyjne 1–10 (pole StoryPacing). */
+	/** Narrative pacing 1–10 (StoryPacing). */
 	pacing?: number;
-	/** Alias linka do postaci POV, np. "Merharin". */
+	/** POV character wiki-link alias, e.g. "Merharin". */
 	pov?: string;
-	/** Stawka 0–5. */
-	stawka?: number;
-	/** Stan beatu (stary klucz polski). Domyślnie 'otwarte'. */
-	stan: BeatStan;
-	/** Status beatu: 'approved' | 'proposed' | 'open' lub polskie 'pewne'/'częściowo'/'robocze'/'puste'. */
-	status?: string;
+	/** Stakes 0–5. */
+	stakes?: number;
+	/** Beat status. Default 'open'. */
+	status: BeatStatus;
 	/**
-	 * Zdarzenia sekretów — klucze `secret_seed` / `secret_partial` /
-	 * `secret_reveal` / `secret_undermine` z frontmattera (lub stare polskie
-	 * aliasy `sekret_zasiew` itd.). Każda tablica zawiera id sekretów
-	 * (basename pliku Sekretu), wyodrębniony z linku [[Sekrety/S1|S1]] → "S1".
+	 * Secret events — `secret_seed` / `secret_partial` /
+	 * `secret_reveal` / `secret_undermine`. Each array holds secret ids
+	 * (Secret file basename), extracted from [[Secrets/S1|S1]] → "S1".
 	 */
-	sekretZasiew: string[];
-	sekretCzesciowo: string[];
-	sekretPelne: string[];
-	sekretPodwazenie: string[];
+	secretSeed: string[];
+	secretPartial: string[];
+	secretReveal: string[];
+	secretUndermine: string[];
 	/**
-	 * Komórki siatki z sekcji w treści beatu (oraz fallback z frontmattera przed migracją).
-	 * Klucz = `<kind>_<ownerId>[_<subSlug>]`.
+	 * Grid cells from beat body sections.
+	 * Key = `<kind>_<ownerId>[_<subSlug>]`.
 	 */
 	cells: Record<string, string[]>;
-	/** Poziomy pewności wpisów, klucz wg `cells`. */
+	/** Entry confidence levels, keyed like `cells`. */
 	entryStatuses: Record<string, EntryConfidence[]>;
-	/** Identyfikatory sekcji obecnych w treści notatki (markery firefly:section). */
+	/** Section ids present in the note body (firefly:section markers). */
 	bodySectionIds?: string[];
-	/** Problemy składniowe wykryte podczas parsowania sekcji w treści beatu. */
+	/** Syntax issues found while parsing beat body sections. */
 	sectionIssues?: BeatSectionIssue[];
-	/** Pozostałości starego formatu we frontmatterze (`arc_*`, `subplot_*`, `mechanic_*`, `kom_*`, `*_stan`). */
-	legacyCellKeys?: string[];
-	/** Wartości legacy zachowane osobno, aby migracja nie zgubiła ich przy nakładaniu na treść beatu. */
-	legacyCells?: Record<string, string[]>;
-	legacyEntryStatuses?: Record<string, EntryConfidence[]>;
-	/** Atrybuty wiersza beatu zmapowane przez `plotgrid_field_map` (`typ: 'attribute'`). */
+	/** Row attributes mapped by `plotgrid_field_map` (`type: 'attribute'`). */
 	mappedAttributes?: Record<string, BeatMappedAttribute>;
-	/** Dodatkowe pola frontmattera nieobsługiwane wbudowanie (do wglądu w inspektorze). */
+	/** Extra frontmatter fields not handled built-in (inspector). */
 	extraFields?: Record<string, string>;
 }
