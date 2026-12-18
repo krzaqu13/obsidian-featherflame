@@ -1,709 +1,709 @@
 {
   "src/areas/AreaRouter.ts": {
     "mtime": 1797586341.38057,
-    "seen": 1797594073.6042118,
+    "seen": 1797594133.8931594,
     "ast_hash": "af3dd854d1954fdaf6f79e4d8c4c54bb",
     "semantic_hash": ""
   },
   "src/areas/connections/PlotlinesView.ts": {
     "mtime": 1797586341.7369945,
-    "seen": 1797594073.6042175,
+    "seen": 1797594133.8931634,
     "ast_hash": "3bbb4bc1e283d83ea00cc1446c4d137e",
     "semantic_hash": ""
   },
   "src/areas/plotgrid/PlotGridArea.ts": {
     "mtime": 1796989593.698434,
-    "seen": 1797594073.6042209,
+    "seen": 1797594133.8931653,
     "ast_hash": "8652238560a632d2102a456f087fff3d",
     "semantic_hash": "8652238560a632d2102a456f087fff3d"
   },
   "src/areas/worldbuilding/CharactersView.ts": {
     "mtime": 1797586369.0908139,
-    "seen": 1797594073.604223,
+    "seen": 1797594133.8931665,
     "ast_hash": "e6aabbdf0bb28b8081736c71a993d5e0",
     "semantic_hash": ""
   },
   "src/areas/worldbuilding/WorldbuildingArea.ts": {
     "mtime": 1797593831.3742654,
-    "seen": 1797594073.604225,
+    "seen": 1797594133.8931677,
     "ast_hash": "8f0c0cb7e19e530d53274b71c995c1c5",
     "semantic_hash": ""
   },
   "src/areas/writing/FormattingToolbar.ts": {
     "mtime": 1797267766.0737782,
-    "seen": 1797594073.6042264,
+    "seen": 1797594133.8931687,
     "ast_hash": "0e9584eee0c29e1bbbed061790a5c04a",
     "semantic_hash": ""
   },
   "src/areas/writing/ManuscriptView.ts": {
     "mtime": 1797593831.5664186,
-    "seen": 1797594073.6042275,
+    "seen": 1797594133.8931694,
     "ast_hash": "e78bed60a226a4235c2f6be93626617a",
     "semantic_hash": ""
   },
   "src/areas/writing/PlotGridValidator.ts": {
     "mtime": 1797584787.622409,
-    "seen": 1797594073.6042285,
+    "seen": 1797594133.89317,
     "ast_hash": "a9bb1bf989136dffd8a6cf3f6fbc2ae6",
     "semantic_hash": ""
   },
   "src/areas/writing/PlotGridView.ts": {
     "mtime": 1797586286.3811772,
-    "seen": 1797594073.60423,
+    "seen": 1797594133.8931708,
     "ast_hash": "c984b68434a6cf873dbba4e165024487",
     "semantic_hash": ""
   },
   "src/areas/writing/SceneDetails.ts": {
     "mtime": 1797586415.1389196,
-    "seen": 1797594073.604231,
+    "seen": 1797594133.8931718,
     "ast_hash": "64e393d74da9eedcfbf84c6a133a8ed9",
     "semantic_hash": ""
   },
   "src/areas/writing/StoryGraphView.ts": {
     "mtime": 1797593831.9869905,
-    "seen": 1797594073.604232,
+    "seen": 1797594133.8931725,
     "ast_hash": "ac55be9aee4bd9e2cf09b9a971afd01f",
     "semantic_hash": ""
   },
   "src/areas/writing/TimelineView.ts": {
     "mtime": 1797585056.6630871,
-    "seen": 1797594073.6042335,
+    "seen": 1797594133.8931735,
     "ast_hash": "f5b542f1347eec0913d07e15164c629d",
     "semantic_hash": ""
   },
   "src/areas/writing/WritingArea.ts": {
     "mtime": 1797267783.211533,
-    "seen": 1797594073.6042345,
+    "seen": 1797594133.8931742,
     "ast_hash": "dbd853c3f737a677fb4ad0f59130c291",
     "semantic_hash": ""
   },
   "src/areas/writing/WritingBoard.ts": {
     "mtime": 1797585056.7548409,
-    "seen": 1797594073.604236,
+    "seen": 1797594133.8931751,
     "ast_hash": "f0356fa1547e46e1855196064f6b2ada",
     "semantic_hash": ""
   },
   "src/areas/writing/actChapter.ts": {
     "mtime": 1797267755.802893,
-    "seen": 1797594073.6042368,
+    "seen": 1797594133.8931758,
     "ast_hash": "47408b4f66811cafb1112a6374dd878f",
     "semantic_hash": ""
   },
   "src/areas/writing/beatSectionEditorExtension.ts": {
     "mtime": 1797584999.3814821,
-    "seen": 1797594073.6042378,
+    "seen": 1797594133.8931766,
     "ast_hash": "438b9fdc45367a5d95d4a83060c7157a",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/ArcDefinitionModal.ts": {
     "mtime": 1797586286.8943408,
-    "seen": 1797594073.6042395,
+    "seen": 1797594133.8931773,
     "ast_hash": "7096e4544f51dd863f451ad2506f3398",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/ArcFoundationCards.ts": {
     "mtime": 1797586288.234406,
-    "seen": 1797594073.6042404,
+    "seen": 1797594133.8931782,
     "ast_hash": "5417e159c09ef6bf2713e10fdfa5a41a",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/ArcMirrorTable.ts": {
     "mtime": 1797586287.903238,
-    "seen": 1797594073.6042418,
+    "seen": 1797594133.8931787,
     "ast_hash": "b63f3fc4b87dfb8b0aeb162d40b8df65",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/CellEntryRenderer.ts": {
     "mtime": 1797586288.0666761,
-    "seen": 1797594073.6042433,
+    "seen": 1797594133.8931794,
     "ast_hash": "0200dbc7d5dd1cdafdf3e6e90f4696f5",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/ColumnHeaderMenu.ts": {
     "mtime": 1797077536.2414,
-    "seen": 1797594073.6042447,
+    "seen": 1797594133.8931801,
     "ast_hash": "d9fbd32f54443864c53e57bf9cb74ba3",
     "semantic_hash": "d9fbd32f54443864c53e57bf9cb74ba3"
   },
   "src/areas/writing/plotgrid/components/ColumnResizer.ts": {
     "mtime": 1797586288.3937218,
-    "seen": 1797594073.6042464,
+    "seen": 1797594133.8931806,
     "ast_hash": "8ce07db5fee98919443e3121b242b809",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/ConfidenceCounters.ts": {
     "mtime": 1797584931.265648,
-    "seen": 1797594073.6042476,
+    "seen": 1797594133.8931813,
     "ast_hash": "ffb6f9e919956622716b5eabb596fbf0",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/CreateAreaModal.ts": {
     "mtime": 1797586287.401227,
-    "seen": 1797594073.6042485,
+    "seen": 1797594133.8931823,
     "ast_hash": "7e81fb15c762969b5c28944a8348938a",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/CreateEntityModal.ts": {
     "mtime": 1797584583.9537578,
-    "seen": 1797594073.60425,
+    "seen": 1797594133.8931828,
     "ast_hash": "8c85d617e27a498d50b2d6e2046e8122",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/DecisionModal.ts": {
     "mtime": 1797585287.0018928,
-    "seen": 1797594073.604251,
+    "seen": 1797594133.8931832,
     "ast_hash": "35ab47722b57f8e42c1053cb39bd5164",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/EditableEntryList.ts": {
     "mtime": 1797584931.426339,
-    "seen": 1797594073.6042519,
+    "seen": 1797594133.893184,
     "ast_hash": "e9e457d8ac0a6f4f7b677b888ce99f4f",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/EditableFieldRow.ts": {
     "mtime": 1797586287.7360947,
-    "seen": 1797594073.6042533,
+    "seen": 1797594133.8931844,
     "ast_hash": "cb9c0b6367273514f3c8e13b35902075",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/FieldMappingModal.ts": {
     "mtime": 1797585287.0994925,
-    "seen": 1797594073.6042542,
+    "seen": 1797594133.8931854,
     "ast_hash": "87537c90ad878b85b24d809090bc65a1",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/FillBeatSectionsModal.ts": {
     "mtime": 1797586287.0686743,
-    "seen": 1797594073.6042554,
+    "seen": 1797594133.893186,
     "ast_hash": "60acd7e706dc9b82b4d36880c903988f",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/LinkSecretBeatsModal.ts": {
     "mtime": 1797586286.7173388,
-    "seen": 1797594073.6042566,
+    "seen": 1797594133.8931868,
     "ast_hash": "46234335251b0f3e93d5eb4831349f8d",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/MoveUnassignedEntriesModal.ts": {
     "mtime": 1797586287.232639,
-    "seen": 1797594073.6042588,
+    "seen": 1797594133.8931882,
     "ast_hash": "5da8bc51605d9cd27345a68f1ef90d8f",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/NotionTableHeader.ts": {
     "mtime": 1796897789.3623295,
-    "seen": 1797594073.6042595,
+    "seen": 1797594133.8931892,
     "ast_hash": "f348d63e78e9d95909d2795236eb9ee1",
     "semantic_hash": "f348d63e78e9d95909d2795236eb9ee1"
   },
   "src/areas/writing/plotgrid/components/PlotGridHeader.ts": {
     "mtime": 1797584930.808666,
-    "seen": 1797594073.604261,
+    "seen": 1797594133.8931897,
     "ast_hash": "edffeb9819dc0b6ceb560754c258a544",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/PlotGridOverview.ts": {
     "mtime": 1797584930.9818723,
-    "seen": 1797594073.6042624,
+    "seen": 1797594133.8931904,
     "ast_hash": "a9a6e656eef1cfafd8672fd8c102d518",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/QuickEditModal.ts": {
     "mtime": 1797586313.81645,
-    "seen": 1797594073.6042633,
+    "seen": 1797594133.8931909,
     "ast_hash": "8ba533b98345da4e1443e263877bb8be",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/SecretChip.ts": {
     "mtime": 1797585056.8503435,
-    "seen": 1797594073.6042647,
+    "seen": 1797594133.8931916,
     "ast_hash": "98d46049505c30f86310ea071c4126e7",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/SubcolumnModal.ts": {
     "mtime": 1797586287.569289,
-    "seen": 1797594073.604266,
+    "seen": 1797594133.8931925,
     "ast_hash": "53c61d30118c5088c4f7935990fbc9d1",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/components/TensionTempoBars.ts": {
     "mtime": 1794679542.3264227,
-    "seen": 1797594073.6042671,
+    "seen": 1797594133.8931932,
     "ast_hash": "b4cc62cd81749a460fa4ef9cfc31b155",
     "semantic_hash": "b4cc62cd81749a460fa4ef9cfc31b155"
   },
   "src/areas/writing/plotgrid/components/ValidationBadge.ts": {
     "mtime": 1797585840.2123218,
-    "seen": 1797594073.6042683,
+    "seen": 1797594133.8931937,
     "ast_hash": "6c61622da243a33ff6cdef67cd9d0084",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/drawer/PlotGridDrawer.ts": {
     "mtime": 1797585489.2393718,
-    "seen": 1797594073.6042693,
+    "seen": 1797594133.8931944,
     "ast_hash": "1bf170ea216b47b4bf9e82b03532a3cd",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/entitySpecs.ts": {
     "mtime": 1797586286.2071595,
-    "seen": 1797594073.6042707,
+    "seen": 1797594133.8931952,
     "ast_hash": "66d556ec17de4fceca539dfb4f2bf1c2",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/state/PlotGridState.ts": {
     "mtime": 1797585682.472606,
-    "seen": 1797594073.6042717,
+    "seen": 1797594133.893196,
     "ast_hash": "efac1f2f3d63a0bcce9609c3424998ed",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/tabRegistry.ts": {
     "mtime": 1797593847.3711188,
-    "seen": 1797594073.6042726,
+    "seen": 1797594133.8931968,
     "ast_hash": "e18fd34c56906f7a6f3f59f66be9b864",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/views/PlotGridArcsView.ts": {
     "mtime": 1797585187.7687483,
-    "seen": 1797594073.604274,
+    "seen": 1797594133.8931973,
     "ast_hash": "a005a135c5f6165de38b80832fd62e85",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/views/PlotGridBeatsView.ts": {
     "mtime": 1797585188.5672092,
-    "seen": 1797594073.604275,
+    "seen": 1797594133.893198,
     "ast_hash": "51897e90677d676f57336c55238481e4",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/views/PlotGridCharactersView.ts": {
     "mtime": 1797585286.7542403,
-    "seen": 1797594073.6042762,
+    "seen": 1797594133.8931985,
     "ast_hash": "463e2b2a4b1e8a0f16f66983e9c40808",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/views/PlotGridCustomAreaView.ts": {
     "mtime": 1797585188.2609966,
-    "seen": 1797594073.6042776,
+    "seen": 1797594133.8931994,
     "ast_hash": "fd17d295fab85fbbccbf03b8ba363b58",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/views/PlotGridDecisionsView.ts": {
     "mtime": 1797585286.9049625,
-    "seen": 1797594073.6042786,
+    "seen": 1797594133.8932,
     "ast_hash": "197f834b8707444917d25fb95153d457",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/views/PlotGridMatrixView.ts": {
     "mtime": 1797585188.4144125,
-    "seen": 1797594073.6042795,
+    "seen": 1797594133.8932006,
     "ast_hash": "3ac7fab043e128bb2504dccf85638fd0",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/views/PlotGridMechanicsView.ts": {
     "mtime": 1797585830.4546142,
-    "seen": 1797594073.604281,
+    "seen": 1797594133.8932014,
     "ast_hash": "0ea24bf5b1f184e5937669ecbe86b059",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/views/PlotGridScenesView.ts": {
     "mtime": 1797593853.4940436,
-    "seen": 1797594073.604282,
+    "seen": 1797594133.893202,
     "ast_hash": "49c5f20a1584f11c2e2ddaf6c82ac3d3",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/views/PlotGridSecretsView.ts": {
     "mtime": 1797585286.623837,
-    "seen": 1797594073.6042829,
+    "seen": 1797594133.8932028,
     "ast_hash": "313bd53ada6d2604f93eef574a7ca3c0",
     "semantic_hash": ""
   },
   "src/areas/writing/plotgrid/views/PlotGridSubplotsView.ts": {
     "mtime": 1797585187.9298565,
-    "seen": 1797594073.6042845,
+    "seen": 1797594133.8932033,
     "ast_hash": "5e0796914436c3ccbbcfecdf6f800721",
     "semantic_hash": ""
   },
   "src/constants.ts": {
     "mtime": 1797166262.3735077,
-    "seen": 1797594073.6042855,
+    "seen": 1797594133.893204,
     "ast_hash": "e656d6876933607442c44b70e3817d02",
     "semantic_hash": ""
   },
   "src/layout/FeatherFlameLayout.ts": {
     "mtime": 1795782408.3627765,
-    "seen": 1797594073.6042883,
+    "seen": 1797594133.8932054,
     "ast_hash": "4ac652a5fd56fb1d30d14ad502c28f53",
     "semantic_hash": "4ac652a5fd56fb1d30d14ad502c28f53"
   },
   "src/main.ts": {
     "mtime": 1797585056.9513803,
-    "seen": 1797594073.6042895,
+    "seen": 1797594133.8932064,
     "ast_hash": "cb629c47f946b248aa1abadcc9b9beb8",
     "semantic_hash": ""
   },
   "src/models/Arc.ts": {
     "mtime": 1797166240.6013045,
-    "seen": 1797594073.6042905,
+    "seen": 1797594133.8932068,
     "ast_hash": "55e3846690c11d5befc4c11e19d03bcd",
     "semantic_hash": ""
   },
   "src/models/Area.ts": {
     "mtime": 1789501287.1305525,
-    "seen": 1797594073.6042917,
+    "seen": 1797594133.8932078,
     "ast_hash": "369bbe2ba9bb3ef590c69aebbbbe3eec",
     "semantic_hash": "369bbe2ba9bb3ef590c69aebbbbe3eec"
   },
   "src/models/Beat.ts": {
     "mtime": 1797166252.7615442,
-    "seen": 1797594073.6042926,
+    "seen": 1797594133.8932083,
     "ast_hash": "dbbf6546e96fb4c4db55851aea4376d4",
     "semantic_hash": ""
   },
   "src/models/BookConfig.ts": {
     "mtime": 1797166272.1387477,
-    "seen": 1797594073.6042936,
+    "seen": 1797594133.8932087,
     "ast_hash": "44b1fcedcd98175fa725a441d009f297",
     "semantic_hash": ""
   },
   "src/models/Character.ts": {
     "mtime": 1797166243.4643004,
-    "seen": 1797594073.6042945,
+    "seen": 1797594133.8932097,
     "ast_hash": "587c023bc0d7b9ffc05b01777ba4cc0d",
     "semantic_hash": ""
   },
   "src/models/Decision.ts": {
     "mtime": 1797166233.1916628,
-    "seen": 1797594073.6042957,
+    "seen": 1797594133.8932102,
     "ast_hash": "e06a6b861c45a85d3ca9c302702e7142",
     "semantic_hash": ""
   },
   "src/models/EntryConfidence.ts": {
     "mtime": 1797166228.9256299,
-    "seen": 1797594073.6042967,
+    "seen": 1797594133.893211,
     "ast_hash": "976184bfcb734062284f5e97d10c3ee7",
     "semantic_hash": ""
   },
   "src/models/Mechanic.ts": {
     "mtime": 1797166242.5615418,
-    "seen": 1797594073.6042979,
+    "seen": 1797594133.8932116,
     "ast_hash": "bf7e7b99121ecbf58e731e5e64598499",
     "semantic_hash": ""
   },
   "src/models/PlotGridMapping.ts": {
     "mtime": 1797166256.4211938,
-    "seen": 1797594073.6042993,
+    "seen": 1797594133.893212,
     "ast_hash": "3dafa45fa85f382e2756882693a566a3",
     "semantic_hash": ""
   },
   "src/models/Project.ts": {
     "mtime": 1796988711.4431436,
-    "seen": 1797594073.6043003,
+    "seen": 1797594133.893213,
     "ast_hash": "f44b47199be81d3e20648cde0a5b5165",
     "semantic_hash": "f44b47199be81d3e20648cde0a5b5165"
   },
   "src/models/Scene.ts": {
     "mtime": 1797166265.621454,
-    "seen": 1797594073.6043012,
+    "seen": 1797594133.8932135,
     "ast_hash": "40fe2c60e12d2a11e022649572a4a22b",
     "semantic_hash": ""
   },
   "src/models/Secret.ts": {
     "mtime": 1797166237.0951133,
-    "seen": 1797594073.6043026,
+    "seen": 1797594133.8932142,
     "ast_hash": "6f84984aba4f9c2102eb9b6cc72d2e7d",
     "semantic_hash": ""
   },
   "src/models/StoryBeats.ts": {
     "mtime": 1796988694.7993896,
-    "seen": 1797594073.6043036,
+    "seen": 1797594133.893215,
     "ast_hash": "e4dc2011b6b7d73915bf99617923e491",
     "semantic_hash": "e4dc2011b6b7d73915bf99617923e491"
   },
   "src/models/StoryBeatsPresets.ts": {
     "mtime": 1796988694.933441,
-    "seen": 1797594073.6043048,
+    "seen": 1797594133.8932157,
     "ast_hash": "8c56a6d159f5ba415a5a4afeb06cfe2e",
     "semantic_hash": "8c56a6d159f5ba415a5a4afeb06cfe2e"
   },
   "src/models/StoryGraph.ts": {
     "mtime": 1790801797.4725115,
-    "seen": 1797594073.604306,
+    "seen": 1797594133.8932166,
     "ast_hash": "508d0da7ac2046007acb16e7af8b9283",
     "semantic_hash": "508d0da7ac2046007acb16e7af8b9283"
   },
   "src/models/StructurePresets.ts": {
     "mtime": 1797166283.542261,
-    "seen": 1797594073.6043072,
+    "seen": 1797594133.8932173,
     "ast_hash": "651a779a795d6e982a90da94ba952883",
     "semantic_hash": ""
   },
   "src/models/StructureProfile.ts": {
     "mtime": 1792946764.872567,
-    "seen": 1797594073.6043081,
+    "seen": 1797594133.893218,
     "ast_hash": "def6037bcf6bc86854d74326ffa04d8a",
     "semantic_hash": "def6037bcf6bc86854d74326ffa04d8a"
   },
   "src/models/Subplot.ts": {
     "mtime": 1797166241.6715503,
-    "seen": 1797594073.6043096,
+    "seen": 1797594133.8932188,
     "ast_hash": "47602b182e3fbff939c1557b5de27b5e",
     "semantic_hash": ""
   },
   "src/services/AreaManager.ts": {
     "mtime": 1797586568.726696,
-    "seen": 1797594073.6043105,
+    "seen": 1797594133.8932192,
     "ast_hash": "dff9416c328b18e6030550685e905512",
     "semantic_hash": ""
   },
   "src/services/BookConfigService.ts": {
     "mtime": 1797593832.1847854,
-    "seen": 1797594073.6043115,
+    "seen": 1797594133.8932202,
     "ast_hash": "58405e83917f843556e41a49325024ea",
     "semantic_hash": ""
   },
   "src/services/BookService.ts": {
     "mtime": 1797584744.4937048,
-    "seen": 1797594073.604313,
+    "seen": 1797594133.893221,
     "ast_hash": "8a52ea29e5b5edda05ea74895f6776eb",
     "semantic_hash": ""
   },
   "src/services/PlotGridReader.ts": {
     "mtime": 1797584638.8589265,
-    "seen": 1797594073.604314,
+    "seen": 1797594133.8932219,
     "ast_hash": "60be3fb650cd6372eec91a1ce569273a",
     "semantic_hash": ""
   },
   "src/services/ProjectManager.ts": {
     "mtime": 1796988711.3195903,
-    "seen": 1797594073.604315,
+    "seen": 1797594133.8932223,
     "ast_hash": "8c13151ea4e7a06db647b6f6be1aba65",
     "semantic_hash": "8c13151ea4e7a06db647b6f6be1aba65"
   },
   "src/services/SceneReader.ts": {
     "mtime": 1797584744.7858407,
-    "seen": 1797594073.6043165,
+    "seen": 1797594133.8932233,
     "ast_hash": "3375e7f7daf7df384aa6599ed3ed999d",
     "semantic_hash": ""
   },
   "src/services/StoryGraphReader.ts": {
     "mtime": 1797586554.9167228,
-    "seen": 1797594073.6043174,
+    "seen": 1797594133.893224,
     "ast_hash": "57c5edcb7ae9ac51893a3aedd7688582",
     "semantic_hash": ""
   },
   "src/services/StructureManager.ts": {
     "mtime": 1797593867.213728,
-    "seen": 1797594073.6043184,
+    "seen": 1797594133.8932247,
     "ast_hash": "db843b8c255b2809209b5336588901c5",
     "semantic_hash": ""
   },
   "src/services/arcDefinitionLogic.ts": {
     "mtime": 1797593832.7836363,
-    "seen": 1797594073.6043196,
+    "seen": 1797594133.8932252,
     "ast_hash": "b05a9720859854166b1a5efb0b3401bd",
     "semantic_hash": ""
   },
   "src/services/arcDefinitionWriter.ts": {
     "mtime": 1797584583.686277,
-    "seen": 1797594073.6043205,
+    "seen": 1797594133.893226,
     "ast_hash": "084c7db9777abf60d7fdb68113265fb1",
     "semantic_hash": ""
   },
   "src/services/beatSectionsLogic.ts": {
     "mtime": 1797584583.406201,
-    "seen": 1797594073.6043215,
+    "seen": 1797594133.8932269,
     "ast_hash": "f097cdc501dde622be433dbe391ef1f0",
     "semantic_hash": ""
   },
   "src/services/bookSetupLogic.ts": {
     "mtime": 1797584744.6336462,
-    "seen": 1797594073.6043227,
+    "seen": 1797594133.8932273,
     "ast_hash": "8bf94d41273f09eaafe8bb53b6afa9c1",
     "semantic_hash": ""
   },
   "src/services/dataJsonHygieneLogic.ts": {
     "mtime": 1797586555.2881107,
-    "seen": 1797594073.6043234,
+    "seen": 1797594133.8932278,
     "ast_hash": "00b3f4cc60e5c8fcbdcde92d92c77cd8",
     "semantic_hash": ""
   },
   "src/services/decisionWriter.ts": {
     "mtime": 1797593832.9793072,
-    "seen": 1797594073.6043243,
+    "seen": 1797594133.8932285,
     "ast_hash": "f1d509118e3aed8f742ae4837acfeca2",
     "semantic_hash": ""
   },
   "src/services/frontmatterFieldWriter.ts": {
     "mtime": 1797584436.8676546,
-    "seen": 1797594073.6043253,
+    "seen": 1797594133.8932292,
     "ast_hash": "a078f6052bf4c382d87090d1085cf16c",
     "semantic_hash": ""
   },
   "src/services/frontmatterKeys.ts": {
     "mtime": 1797584436.7422674,
-    "seen": 1797594073.6043265,
+    "seen": 1797594133.89323,
     "ast_hash": "527879687924358be8fb7e5b87128c00",
     "semantic_hash": ""
   },
   "src/services/openQuestionsLogic.ts": {
     "mtime": 1797584699.6319396,
-    "seen": 1797594073.6043274,
+    "seen": 1797594133.893231,
     "ast_hash": "92b962a1ae3c311d5b44af46b27ac38b",
     "semantic_hash": ""
   },
   "src/services/plotGridMappingLogic.ts": {
     "mtime": 1797584699.7733927,
-    "seen": 1797594073.6043284,
+    "seen": 1797594133.8932316,
     "ast_hash": "5bc0407d59f011dd1bde62217db5b5fe",
     "semantic_hash": ""
   },
   "src/services/plotGridWriter.ts": {
     "mtime": 1797584583.820932,
-    "seen": 1797594073.6043296,
+    "seen": 1797594133.893232,
     "ast_hash": "fa80a0cfcc2ae39b1f0d56622a46c709",
     "semantic_hash": ""
   },
   "src/services/secretMatchingLogic.ts": {
     "mtime": 1797584583.5444958,
-    "seen": 1797594073.6043305,
+    "seen": 1797594133.8932328,
     "ast_hash": "e32a16112ac99b973c1753eb553ca00d",
     "semantic_hash": ""
   },
   "src/services/worldCharactersLogic.ts": {
     "mtime": 1797584699.905538,
-    "seen": 1797594073.6043315,
+    "seen": 1797594133.8932333,
     "ast_hash": "8d88d2c88225343ba78fff5329812ca3",
     "semantic_hash": ""
   },
   "src/settings.ts": {
     "mtime": 1797586555.4693165,
-    "seen": 1797594073.6043322,
+    "seen": 1797594133.8932343,
     "ast_hash": "46028c818592f245fd36ff9765b8c111",
     "semantic_hash": ""
   },
   "src/views/DataJsonHygieneModal.ts": {
     "mtime": 1797586555.0873144,
-    "seen": 1797594073.6043348,
+    "seen": 1797594133.8932352,
     "ast_hash": "8cb7217dfa4c260e5465cc7c1de14eca",
     "semantic_hash": ""
   },
   "src/views/FeatherFlameFileBrowserView.ts": {
     "mtime": 1795782408.3793874,
-    "seen": 1797594073.604336,
+    "seen": 1797594133.893236,
     "ast_hash": "bb76406ed9598698d26b2cec66dfc18f",
     "semantic_hash": "bb76406ed9598698d26b2cec66dfc18f"
   },
   "src/views/FeatherFlameInnerSidebarView.ts": {
     "mtime": 1795782408.3793874,
-    "seen": 1797594073.6043375,
+    "seen": 1797594133.8932364,
     "ast_hash": "65b87f2a84ce3bd3a1692aad46f25718",
     "semantic_hash": "65b87f2a84ce3bd3a1692aad46f25718"
   },
   "src/views/FeatherFlameMainView.ts": {
     "mtime": 1797593832.3847053,
-    "seen": 1797594073.6043384,
+    "seen": 1797594133.8932374,
     "ast_hash": "0f1111487695ac86afb922c6973b4b3d",
     "semantic_hash": ""
   },
   "src/views/FeatherFlameSidebarView.ts": {
     "mtime": 1797585057.0469189,
-    "seen": 1797594073.6043394,
+    "seen": 1797594133.8932378,
     "ast_hash": "e192836ebc453d9c9560c91f5281af04",
     "semantic_hash": ""
   },
   "src/views/PlotGridDetailsView.ts": {
     "mtime": 1797584931.1248946,
-    "seen": 1797594073.6043406,
+    "seen": 1797594133.8932385,
     "ast_hash": "2904c5641763f4d6d56fb2905daef20e",
     "semantic_hash": ""
   },
   "src/views/ProjectSelector.ts": {
     "mtime": 1797586555.6552773,
-    "seen": 1797594073.6043415,
+    "seen": 1797594133.8932393,
     "ast_hash": "0f5297b1c35f48d5c668e74cbc8996d7",
     "semantic_hash": ""
   },
   "src/views/ProjectStructureSettingSection.ts": {
     "mtime": 1797593640.4978142,
-    "seen": 1797594073.6043425,
+    "seen": 1797594133.89324,
     "ast_hash": "af398fd5149bdd3db463eeac6d476bca",
     "semantic_hash": ""
   },
   "src/views/StoryBeatsSettingSection.ts": {
     "mtime": 1797593832.6039772,
-    "seen": 1797594073.6043437,
+    "seen": 1797594133.8932407,
     "ast_hash": "9bf6b3539417e661d301bab95084c536",
     "semantic_hash": ""
   },
   "src/views/books/BeatSystemConfirmModal.ts": {
     "mtime": 1797593713.8513455,
-    "seen": 1797594073.6043446,
+    "seen": 1797594133.8932412,
     "ast_hash": "d0801e2edb02e914adff3ae442631622",
     "semantic_hash": ""
   },
   "src/views/books/BeatsPreviewHelper.ts": {
     "mtime": 1797593713.641749,
-    "seen": 1797594073.6043456,
+    "seen": 1797594133.893242,
     "ast_hash": "f99c17237d71fba7acd9f316047fc458",
     "semantic_hash": ""
   },
   "src/views/books/BookCustomizeInlineView.ts": {
     "mtime": 1797594050.9165354,
-    "seen": 1797594073.6043465,
+    "seen": 1797594133.8932424,
     "ast_hash": "c01c3e3f5400f53a77074da23be1287b",
     "semantic_hash": ""
   },
   "src/views/books/BookSetupView.ts": {
     "mtime": 1797593812.416443,
-    "seen": 1797594073.6043477,
+    "seen": 1797594133.893243,
     "ast_hash": "4c58f26fba387084c8a058a4b5bbf951",
     "semantic_hash": ""
   },
   "src/views/books/BooksSettingSection.ts": {
     "mtime": 1797593713.4585693,
-    "seen": 1797594073.604349,
+    "seen": 1797594133.8932436,
     "ast_hash": "a600768aa5e782b0989cf7d89a65207e",
     "semantic_hash": ""
   },
   "src/views/books/CustomBeatsEditor.ts": {
     "mtime": 1797593751.766134,
-    "seen": 1797594073.6043499,
+    "seen": 1797594133.8932445,
     "ast_hash": "6a1163811b1997cb4ddf941d6b6f4e2b",
     "semantic_hash": ""
   },
   "src/views/books/FixPreviewModal.ts": {
     "mtime": 1797593752.0893114,
-    "seen": 1797594073.604351,
+    "seen": 1797594133.893245,
     "ast_hash": "7dfd21e52b2f4305a995b57c07f35088",
     "semantic_hash": ""
   },
   "src/views/books/FolderSuggest.ts": {
     "mtime": 1794660158.4646146,
-    "seen": 1797594073.604352,
+    "seen": 1797594133.8932457,
     "ast_hash": "341176834ad7d97a992bc6dde3b898cf",
     "semantic_hash": "341176834ad7d97a992bc6dde3b898cf"
   },
   "src/views/books/scrollUtils.ts": {
     "mtime": 1795436041.7169623,
-    "seen": 1797594073.6043532,
+    "seen": 1797594133.8932462,
     "ast_hash": "35cafd4569b3a8b972a090f1899e93f6",
     "semantic_hash": "35cafd4569b3a8b972a090f1899e93f6"
   },
   "src/areas/writing/plotgrid/components/ModalShell.ts": {
     "mtime": 1797593853.2461486,
-    "seen": 1797594073.6042576,
+    "seen": 1797594133.8931875,
     "ast_hash": "8f835017b1bf63ad8de0fa0dfebaca82",
     "semantic_hash": ""
   },
   "src/i18n.ts": {
     "mtime": 1797166225.2246659,
-    "seen": 1797594073.6042867,
+    "seen": 1797594133.8932047,
     "ast_hash": "4513a98e8e6b93dc55ef03ba3cfac23c",
     "semantic_hash": ""
   },
   "src/ui/confidenceIcon.ts": {
     "mtime": 1797166230.0151322,
-    "seen": 1797594073.6043339,
+    "seen": 1797594133.8932347,
     "ast_hash": "33dfc9f8f6cb36ed93634f0f773b7c2f",
     "semantic_hash": ""
   }
