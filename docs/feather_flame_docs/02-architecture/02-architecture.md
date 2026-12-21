@@ -12,4 +12,6 @@ Stan globalny, system kart/nawigacji, warstwa Electron/IPC, serwisy współdziel
 ![[Indexs.base#architecture]]
 
 %% Begin Waypoint %%
+
+
 %% End Waypoint %%

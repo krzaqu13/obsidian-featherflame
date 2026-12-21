@@ -9,6 +9,8 @@ export const FEATHER_FLAME_EVENT_TAB_CHANGED = 'feather-flame:tab-changed';
 export const FEATHER_FLAME_EVENT_DATA_CHANGED = 'feather-flame:data-changed';
 /** Selects a PlotGrid column from a file path. */
 export const FEATHER_FLAME_EVENT_SELECT_COLUMN = 'feather-flame:select-column';
+/** Notifies the left sidebar when Character Arc Studio data or selection changes. */
+export const FEATHER_FLAME_EVENT_ARC_STUDIO_CHANGED = 'feather-flame:arc-studio-changed';
 export const FEATHER_FLAME_PLOTGRID_DETAILS_VIEW_TYPE = 'feather-flame-plotgrid-details';
 
 export type AreaId = 'home' | 'writing' | 'worldbuilding' | 'plotgrid' | 'connections' | 'dashboard';

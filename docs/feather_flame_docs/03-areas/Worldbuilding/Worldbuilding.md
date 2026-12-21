@@ -12,4 +12,6 @@ Postacie, lokacje, organizacje, rasa/klasy, systemy magii, encyklopedia świata.
 ![[Indexs.base#worldbuilding]]
 
 %% Begin Waypoint %%
+
+
 %% End Waypoint %%

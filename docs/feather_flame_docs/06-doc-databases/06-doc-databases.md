@@ -12,6 +12,6 @@ Bazy danych dokumentacyjnych, format .base, zapytania Dataview/Waypoint.
 ![[Indexs.base#doc-databases]]
 
 %% Begin Waypoint %%
-- [[Indexs.base|Indexs]]
+
 
 %% End Waypoint %%

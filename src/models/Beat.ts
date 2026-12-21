@@ -49,6 +49,10 @@ export interface Beat {
 	stakes?: number;
 	/** Beat status. Default 'open'. */
 	status: BeatStatus;
+	/** Arc axis positions keyed by arc id, integers in range -5..+5 (0 = turning point). */
+	arcPositions?: Record<string, number>;
+	/** Arc anchor keys keyed by arc id (keys from StructureProfile.arcElements). */
+	arcAnchors?: Record<string, string[]>;
 	/**
 	 * Secret events — `secret_seed` / `secret_partial` /
 	 * `secret_reveal` / `secret_undermine`. Each array holds secret ids

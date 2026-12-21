@@ -1,35 +1,42 @@
 import { Notice, setIcon } from 'obsidian';
 import type FeatherFlamePlugin from '../../main';
 import type { Arc } from '../../models/Arc';
+import type { Beat } from '../../models/Beat';
 import { BOOK_ROLES } from '../../models/BookConfig';
 import type { Character } from '../../models/Character';
-import { ENTRY_CONFIDENCE_LABELS } from '../../models/EntryConfidence';
+import type { ArcElementDef, StructureProfile } from '../../models/StructureProfile';
+import {
+	FEATHER_FLAME_EVENT_ARC_STUDIO_CHANGED,
+	FEATHER_FLAME_EVENT_DATA_CHANGED,
+} from '../../constants';
 import { PlotGridReader } from '../../services/PlotGridReader';
 import {
-	collectArcAspectNames,
-	resolveArcFoundationValue,
-} from '../../services/arcDefinitionLogic';
+	getArcFoundationFieldText,
+	getProfileAnchors,
+	sortBeatsForAxis,
+	toggleArcAnchor,
+	validateArcAxis,
+	type ArcFoundationFieldMeta,
+} from '../../services/arcAxisLogic';
+import { collectArcAspectNames } from '../../services/arcDefinitionLogic';
 import { ArcDefinitionWriter } from '../../services/arcDefinitionWriter';
-import { saveFrontmatterField } from '../../services/frontmatterFieldWriter';
-import { plural } from '../../i18n';
 import {
-	arcHasOpenQuestions,
+	saveBeatArcAnchors,
+	saveBeatArcPosition,
+	saveFrontmatterField,
+} from '../../services/frontmatterFieldWriter';
+import {
 	findCharacterOwnedArcs,
-	findUnownedArcs,
 	resolveCharactersFocus,
-	statusClassSlug,
-	type CharactersSelection,
+	type CharactersFocusTarget,
 } from '../../services/worldCharactersLogic';
 import { ArcDefinitionModal } from '../writing/plotgrid/components/ArcDefinitionModal';
-import { renderArcFoundationCards } from '../writing/plotgrid/components/ArcFoundationCards';
 import { CreateEntityModal } from '../writing/plotgrid/components/CreateEntityModal';
-import {
-	renderEditableFieldBox,
-	type EditableFieldSpec,
-	type EditableFieldType,
-} from '../writing/plotgrid/components/EditableFieldRow';
 import { getEntitySpec } from '../writing/plotgrid/entitySpecs';
-import { FEATHER_FLAME_EVENT_DATA_CHANGED } from '../../constants';
+import { renderArcStudioLayout } from './characterArcs/ArcStudioLayout';
+import type { ArcStudioMode } from './characterArcs/StudioHeaderBar';
+import type { CharactersStudioSelection } from './characterArcs/arcStudioTypes';
+import { downloadArcChartSvg } from './characterArcs/arcChartExport';
 
 export class CharactersView {
 	private plugin: FeatherFlamePlugin;
@@ -39,12 +46,19 @@ export class CharactersView {
 
 	private characters: Character[] = [];
 	private arcs: Arc[] = [];
-	private selection: CharactersSelection | null = null;
-	private selectedArcByCharacter = new Map<string, string>();
-	private searchQuery = '';
-	private rosterFilter: 'all' | 'questions' = 'all';
-	private defsFilter: 'all' | 'questions' | 'uncertain' = 'all';
-	private shouldScrollToDefs = false;
+	private beats: Beat[] = [];
+	private activeProfile?: StructureProfile;
+
+	// Session state (not persisted in data.json)
+	private selection: CharactersStudioSelection | null = null;
+	private selectedBeatPath?: string;
+	private studioMode: ArcStudioMode = 'chart';
+	private showTension = false;
+	private showPacing = false;
+	private comparisonArcId?: string;
+	private pendingFocus: CharactersFocusTarget | null = null;
+	private didAutoOpenRightSidebar = false;
+
 	public isLoaded = false;
 	private loading = false;
 
@@ -70,12 +84,8 @@ export class CharactersView {
 	render(): void {
 		const focus = this.plugin.consumePendingCharactersFocus();
 		if (focus) {
-			this.shouldScrollToDefs = true;
 			if (this.isLoaded) {
-				const resolved = resolveCharactersFocus(this.characters, this.arcs, focus);
-				if (resolved) {
-					this.applySelection(resolved);
-				}
+				this.applyFocus(focus);
 			} else {
 				this.pendingFocus = focus;
 			}
@@ -86,6 +96,8 @@ export class CharactersView {
 
 		const project = this.plugin.projectManager.getActiveProject();
 		if (!project?.rootFolder) {
+			this.plugin.setArcStudioSidebarBridge(null);
+			this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_ARC_STUDIO_CHANGED as any);
 			this.renderSetupNotice('Select an active book in settings to browse characters and their arcs.');
 			return;
 		}
@@ -103,8 +115,6 @@ export class CharactersView {
 		this.renderContent();
 	}
 
-	private pendingFocus: { ownerName?: string; arcId?: string } | null = null;
-
 	async reload(): Promise<void> {
 		this.isLoaded = false;
 		if (this.loading) return;
@@ -119,7 +129,7 @@ export class CharactersView {
 	buildTopbarControls(rightEl: HTMLElement): void {
 		rightEl.empty();
 
-		const activeArc = this.getActiveArcForSelection();
+		const activeArc = this.getActiveArc();
 		const plotgridBtn = rightEl.createEl('button', {
 			cls: 'feather-flame-topbar-mode-btn',
 			attr: {
@@ -133,12 +143,25 @@ export class CharactersView {
 			void this.plugin.openPlotGridArc(activeArc?.id);
 		});
 
+		const inspectorBtn = rightEl.createEl('button', {
+			cls: 'feather-flame-topbar-icon-btn',
+			attr: {
+				type: 'button',
+				'aria-label': 'FeatherFlame sidebar',
+				title: 'Otwórz prawy panel FeatherFlame sidebar',
+			},
+		});
+		setIcon(inspectorBtn, 'panel-right');
+		inspectorBtn.addEventListener('click', () => {
+			void this.plugin.openPlotGridDetails().then(() => this.syncRightSidebar());
+		});
+
 		const refreshBtn = rightEl.createEl('button', {
 			cls: 'feather-flame-topbar-icon-btn',
 			attr: {
 				type: 'button',
 				'aria-label': 'Rescan',
-				title: 'Refresh characters and arcs',
+				title: 'Refresh characters, arcs, and beats',
 			},
 		});
 		setIcon(refreshBtn, 'refresh-cw');
@@ -149,13 +172,13 @@ export class CharactersView {
 
 		rightEl.createDiv('feather-flame-topbar-separator');
 
-		const newBtn = rightEl.createEl('button', {
+		const newCharBtn = rightEl.createEl('button', {
 			cls: 'feather-flame-topbar-btn-primary',
 			attr: { type: 'button' },
 		});
-		setIcon(newBtn.createSpan(), 'plus');
-		newBtn.createSpan({ text: 'New character' });
-		newBtn.addEventListener('click', () => this.openCreateEntity('Character'));
+		setIcon(newCharBtn.createSpan(), 'plus');
+		newCharBtn.createSpan({ text: 'Nowa postać' });
+		newCharBtn.addEventListener('click', () => this.openCreateEntity('Character'));
 	}
 
 	private async loadData(): Promise<void> {
@@ -179,14 +202,14 @@ export class CharactersView {
 
 		this.characters = reader.readCharacters();
 		this.arcs = await reader.readArcs();
+		this.beats = sortBeatsForAxis(await reader.readBeats());
+		this.activeProfile = this.plugin.structureManager?.getActiveProfile();
 		this.isLoaded = true;
 
 		if (this.pendingFocus) {
-			const resolved = resolveCharactersFocus(this.characters, this.arcs, this.pendingFocus);
+			const focus = this.pendingFocus;
 			this.pendingFocus = null;
-			if (resolved) {
-				this.applySelection(resolved);
-			}
+			this.applyFocus(focus);
 		}
 
 		this.ensureValidSelection();
@@ -194,600 +217,346 @@ export class CharactersView {
 		this.onStateChange?.();
 	}
 
-	private applySelection(next: CharactersSelection): void {
-		this.selection = next;
-		if (next.kind === 'character' && next.arcId) {
-			this.selectedArcByCharacter.set(next.filePath, next.arcId);
+	private applyFocus(focus: CharactersFocusTarget): void {
+		const resolved = resolveCharactersFocus(this.characters, this.arcs, focus);
+		if (!resolved) return;
+		if (resolved.kind === 'arc') {
+			this.selection = { kind: 'arc', arcId: resolved.arcId };
+			return;
+		}
+		if (resolved.arcId) {
+			this.selection = { kind: 'arc', arcId: resolved.arcId };
+			return;
+		}
+		const ch = this.characters.find(c => c.filePath === resolved.filePath);
+		if (!ch) return;
+		const owned = findCharacterOwnedArcs(ch, this.arcs);
+		if (owned[0]) {
+			this.selection = { kind: 'arc', arcId: owned[0].id };
+		} else {
+			this.selection = { kind: 'character', filePath: ch.filePath };
 		}
 	}
 
 	private ensureValidSelection(): void {
 		const sel = this.selection;
-		if (sel?.kind === 'character') {
-			if (this.characters.some(c => c.filePath === sel.filePath)) return;
-		} else if (sel?.kind === 'arc') {
-			if (this.arcs.some(a => a.id === sel.arcId)) return;
+		if (sel?.kind === 'arc' && this.arcs.some(a => a.id === sel.arcId)) {
+			// Valid arc selection
+		} else if (sel?.kind === 'character' && this.characters.some(c => c.filePath === sel.filePath)) {
+			// Valid character-without-arc selection
+		} else if (this.arcs[0]) {
+			this.selection = { kind: 'arc', arcId: this.arcs[0].id };
+		} else if (this.characters[0]) {
+			this.selection = { kind: 'character', filePath: this.characters[0].filePath };
+		} else {
+			this.selection = null;
 		}
 
-		const firstChar = this.characters[0];
-		if (firstChar) {
-			this.selection = { kind: 'character', filePath: firstChar.filePath };
-			return;
+		const activeArcId = this.selection?.kind === 'arc' ? this.selection.arcId : undefined;
+		if (this.comparisonArcId === activeArcId || !this.arcs.some(a => a.id === this.comparisonArcId)) {
+			this.comparisonArcId = undefined;
 		}
-		const unowned = findUnownedArcs(this.characters, this.arcs);
-		if (unowned[0]) {
-			this.selection = { kind: 'arc', arcId: unowned[0].id };
-			return;
+		if (!this.selectedBeatPath || !this.beats.some(b => b.filePath === this.selectedBeatPath)) {
+			this.selectedBeatPath = this.beats[0]?.filePath;
 		}
-		this.selection = null;
 	}
 
-	private getActiveArcForSelection(): Arc | undefined {
+	private getActiveArc(): Arc | undefined {
 		const sel = this.selection;
-		if (sel?.kind === 'arc') {
-			return this.arcs.find(a => a.id === sel.arcId);
+		if (sel?.kind !== 'arc') return undefined;
+		return this.arcs.find(a => a.id === sel.arcId);
+	}
+
+	private getActiveCharacter(): Character | undefined {
+		const sel = this.selection;
+		if (sel?.kind !== 'character') return undefined;
+		return this.characters.find(c => c.filePath === sel.filePath);
+	}
+
+	private publishLeftSidebar(): void {
+		this.plugin.setArcStudioSidebarBridge({
+			arcs: this.arcs,
+			characters: this.characters,
+			beats: this.beats,
+			profile: this.activeProfile,
+			selection: this.selection,
+			onSelectArc: (arcId) => {
+				this.selection = { kind: 'arc', arcId };
+				this.studioMode = 'chart';
+				if (this.comparisonArcId === arcId) this.comparisonArcId = undefined;
+				this.renderContent();
+			},
+			onSelectCharacter: (filePath) => {
+				this.selection = { kind: 'character', filePath };
+				this.studioMode = 'chart';
+				this.renderContent();
+			},
+			onCreateArcForCharacter: (name) => {
+				this.openCreateEntity('Arc', name);
+			},
+		});
+		this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_ARC_STUDIO_CHANGED as any);
+	}
+
+	private syncRightSidebar(): void {
+		const detailsView = this.plugin.getPlotGridDetailsView();
+		if (!detailsView) {
+			if (!this.didAutoOpenRightSidebar) {
+				this.didAutoOpenRightSidebar = true;
+				void this.plugin.openPlotGridDetails().then(opened => {
+					if (opened) this.populateRightSidebar(opened);
+				});
+			}
+			return;
 		}
-		if (sel?.kind === 'character') {
-			const ch = this.characters.find(c => c.filePath === sel.filePath);
-			if (!ch) return undefined;
-			const owned = findCharacterOwnedArcs(ch, this.arcs);
-			const pickedId = this.selectedArcByCharacter.get(ch.filePath);
-			return owned.find(a => a.id === pickedId) ?? owned[0];
+		this.didAutoOpenRightSidebar = true;
+		this.populateRightSidebar(detailsView);
+	}
+
+	private populateRightSidebar(detailsView: NonNullable<ReturnType<FeatherFlamePlugin['getPlotGridDetailsView']>>): void {
+		const activeArc = this.getActiveArc();
+		if (activeArc) {
+			const activeBeat = this.beats.find(b => b.filePath === this.selectedBeatPath) ?? this.beats[0];
+			const anchors = getProfileAnchors(this.activeProfile);
+			const validations = validateArcAxis(activeArc, this.beats, this.activeProfile);
+
+			detailsView.updateArcInspector({
+				arc: activeArc,
+				beat: activeBeat,
+				anchors,
+				validations,
+				onSetPosition: (beatFilePath, val) => {
+					void this.handleSetBeatPosition(beatFilePath, val);
+				},
+				onClearPosition: (beatFilePath) => {
+					void this.handleClearBeatPosition(beatFilePath);
+				},
+				onToggleAnchor: (beatFilePath, anchorDef) => {
+					void this.handleToggleAnchor(beatFilePath, anchorDef);
+				},
+				onJumpToBeat: (beatFilePath) => {
+					this.selectedBeatPath = beatFilePath;
+					this.renderContent();
+					this.scrollSelectedBeatIntoView();
+				},
+			});
+			return;
 		}
-		return this.arcs[0];
+
+		const activeChar = this.getActiveCharacter();
+		if (activeChar) {
+			detailsView.updateCharacterSummary(activeChar, {
+				onOpenFile: (filePath) => {
+					void this.plugin.app.workspace.openLinkText(filePath, '', false);
+				},
+				onCreateArc: (name) => this.openCreateEntity('Arc', name),
+			});
+			return;
+		}
+
+		detailsView.showEmptyState(
+			'FeatherFlame sidebar',
+			'Wybierz łuk w lewym panelu, aby zobaczyć inspektor beatu i walidacje.',
+		);
 	}
 
 	private renderContent(): void {
+		const scrollTop = this.container.querySelector('.ff-wb-arc-studio')?.scrollTop ?? 0;
 		this.container.empty();
 		this.container.addClass('ff-wb-characters-root');
 
-		const unownedArcs = findUnownedArcs(this.characters, this.arcs);
-		if (this.characters.length === 0 && unownedArcs.length === 0) {
-			const empty = this.container.createDiv('feather-flame-placeholder');
-			setIcon(empty.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'users');
-			empty.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'No characters or arcs' });
-			empty.createEl('p', {
-				cls: 'feather-flame-placeholder-subtitle',
-				text: 'Add your first character (Class: Character) or arc (Class: Arc) to manage foundations, definitions, and aspects.',
-			});
-			const btnRow = empty.createDiv('ff-wb-empty-actions');
-			const addCharBtn = btnRow.createEl('button', {
-				cls: 'mod-cta',
-				text: '+ New character',
-				attr: { type: 'button' },
-			});
-			addCharBtn.addEventListener('click', () => this.openCreateEntity('Character'));
-			const addArcBtn = btnRow.createEl('button', {
-				cls: 'ff-pg-action-btn',
-				text: '+ New arc',
-				attr: { type: 'button' },
-			});
-			addArcBtn.addEventListener('click', () => this.openCreateEntity('Arc'));
-			return;
-		}
-
-		const layout = this.container.createDiv('ff-wb-characters-layout');
-		const sidebar = layout.createDiv('ff-wb-characters-sidebar');
-		const detail = layout.createDiv('ff-wb-characters-detail');
-
-		this.renderRoster(sidebar, unownedArcs);
-		this.renderDetail(detail);
-
-		if (this.shouldScrollToDefs) {
-			this.shouldScrollToDefs = false;
-			const defsEl = detail.querySelector('#ff-wb-arc-defs-section');
-			if (defsEl instanceof HTMLElement) {
-				requestAnimationFrame(() => defsEl.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-			}
-		}
-	}
-
-	private renderRoster(sidebar: HTMLElement, unownedArcs: Arc[]): void {
-		const controls = sidebar.createDiv('ff-wb-roster-controls');
-		const search = controls.createEl('input', {
-			cls: 'ff-wb-search-input',
-			attr: { type: 'search', placeholder: 'Search characters or arcs…' },
-		});
-		search.value = this.searchQuery;
-		search.addEventListener('input', () => {
-			this.searchQuery = search.value;
-			this.renderRosterList(listWrap, unownedArcs);
-		});
-
-		const filterRow = controls.createDiv('ff-wb-roster-filter-row');
-		filterRow.createSpan({
-			cls: 'ff-pg-badge',
-			text: `${this.characters.length} ${plural(this.characters.length, 'character')}`,
-		});
-
-		const filterBtns = filterRow.createDiv('ff-pg-arc-defs-filters');
-		for (const [id, label] of [
-			['all', 'All'],
-			['questions', '[?]'],
-		] as const) {
-			const btn = filterBtns.createEl('button', {
-				cls: `ff-pg-pill-btn${this.rosterFilter === id ? ' is-active' : ''}`,
-				text: label,
-				attr: { type: 'button' },
-			});
-			btn.addEventListener('click', () => {
-				this.rosterFilter = id;
+		const studioEl = renderArcStudioLayout(this.container, {
+			arcs: this.arcs,
+			characters: this.characters,
+			beats: this.beats,
+			profile: this.activeProfile,
+			selection: this.selection,
+			selectedBeatPath: this.selectedBeatPath,
+			mode: this.studioMode,
+			showTension: this.showTension,
+			showPacing: this.showPacing,
+			comparisonArcId: this.comparisonArcId,
+			onModeChange: (mode) => {
+				this.studioMode = mode;
 				this.renderContent();
-			});
-		}
-
-		const listWrap = sidebar.createDiv('ff-wb-roster-list');
-		this.renderRosterList(listWrap, unownedArcs);
-	}
-
-	private renderRosterList(listWrap: HTMLElement, unownedArcs: Arc[]): void {
-		listWrap.empty();
-		const query = this.searchQuery.trim().toLowerCase();
-
-		const filteredChars = this.characters.filter(ch => {
-			const owned = findCharacterOwnedArcs(ch, this.arcs);
-			const hasQ = Boolean(ch.openQuestions)
-				|| (ch.approvedFacts?.includes('[?]') ?? false)
-				|| Object.values(ch.arcRoles).some(v => (v as string).includes('[?]'))
-				|| owned.some(arcHasOpenQuestions);
-			if (this.rosterFilter === 'questions' && !hasQ) return false;
-			if (query) {
-				const hay = [
-					ch.name,
-					ch.approvedFacts ?? '',
-					ch.openQuestions ?? '',
-					...owned.map(a => a.name),
-				].join(' ').toLowerCase();
-				if (!hay.includes(query)) return false;
-			}
-			return true;
-		});
-
-		for (const ch of filteredChars) {
-			const owned = findCharacterOwnedArcs(ch, this.arcs);
-			const isSelected = this.selection?.kind === 'character' && this.selection.filePath === ch.filePath;
-			const item = listWrap.createDiv({
-				cls: `ff-wb-roster-item${isSelected ? ' is-active' : ''}`,
-			});
-
-			const top = item.createDiv('ff-wb-roster-item-top');
-			top.createSpan({ cls: 'ff-wb-roster-name', text: ch.name });
-			const hasQ = Boolean(ch.openQuestions) || owned.some(arcHasOpenQuestions);
-			if (hasQ) {
-				top.createSpan({ cls: 'ff-pg-q-badge', text: '[?]' });
-			}
-
-			if (owned.length > 0 || ch.sourceConfidence) {
-				const meta = item.createDiv('ff-wb-roster-item-meta');
-				if (ch.sourceConfidence) {
-					meta.createSpan({
-						cls: `ff-pg-status-pill is-${ch.sourceConfidence}`,
-						text: ENTRY_CONFIDENCE_LABELS[ch.sourceConfidence],
-					});
-				}
-				for (const arc of owned) {
-					const chip = meta.createSpan({ cls: 'ff-wb-arc-chip' });
-					const dot = chip.createSpan({ cls: 'ff-pg-col-dot' });
-					dot.style.background = arc.color;
-					chip.createSpan({ text: arc.name });
-				}
-			}
-
-			item.addEventListener('click', () => {
-				this.selection = { kind: 'character', filePath: ch.filePath };
-				this.renderContent();
-			});
-		}
-
-		const filteredUnowned = unownedArcs.filter(arc => {
-			if (this.rosterFilter === 'questions' && !arcHasOpenQuestions(arc)) return false;
-			if (query) {
-				const hay = `${arc.name} ${arc.owner ?? ''}`.toLowerCase();
-				if (!hay.includes(query)) return false;
-			}
-			return true;
-		});
-
-		if (filteredUnowned.length > 0) {
-			listWrap.createDiv({
-				cls: 'ff-wb-roster-section-title',
-				text: 'Unassigned arcs',
-			});
-			for (const arc of filteredUnowned) {
-				const isSelected = this.selection?.kind === 'arc' && this.selection.arcId === arc.id;
-				const item = listWrap.createDiv({
-					cls: `ff-wb-roster-item${isSelected ? ' is-active' : ''}`,
-				});
-				const top = item.createDiv('ff-wb-roster-item-top');
-				const nameRow = top.createDiv('ff-wb-roster-arc-title');
-				const dot = nameRow.createSpan({ cls: 'ff-pg-col-dot' });
-				dot.style.background = arc.color;
-				nameRow.createSpan({ cls: 'ff-wb-roster-name', text: arc.name });
-				if (arcHasOpenQuestions(arc)) {
-					top.createSpan({ cls: 'ff-pg-q-badge', text: '[?]' });
-				}
-				item.createDiv({
-					cls: 'ff-wb-roster-item-sub',
-					text: arc.owner ? `owner: ${arc.owner}` : 'no owner',
-				});
-				item.addEventListener('click', () => {
-					this.selection = { kind: 'arc', arcId: arc.id };
-					this.renderContent();
-				});
-			}
-		}
-
-		if (filteredChars.length === 0 && filteredUnowned.length === 0) {
-			listWrap.createDiv({
-				cls: 'ff-pg-arc-defs-empty',
-				text: 'No results match the filter.',
-			});
-		}
-	}
-
-	private renderDetail(detail: HTMLElement): void {
-		if (!this.selection) {
-			detail.createDiv({
-				cls: 'ff-pg-empty-panel',
-				text: 'Select a character or arc from the list on the left.',
-			});
-			return;
-		}
-
-		const sel = this.selection;
-		if (sel.kind === 'arc') {
-			const arc = this.arcs.find(a => a.id === sel.arcId);
-			if (!arc) return;
-			const head = detail.createDiv('ff-wb-detail-header');
-			const titleSide = head.createDiv('ff-wb-detail-title-group');
-			const dot = titleSide.createSpan({ cls: 'ff-pg-col-dot ff-wb-dot-lg' });
-			dot.style.background = arc.color;
-			const titleText = titleSide.createDiv();
-			titleText.createEl('h2', { cls: 'ff-wb-detail-title', text: arc.name });
-			titleText.createDiv({
-				cls: 'ff-wb-detail-subtitle',
-				text: arc.owner
-					? `Owner “${arc.owner}” does not have a Character file yet`
-					: 'Arc without an assigned character (owner field)',
-			});
-
-			const actions = head.createDiv('ff-wb-detail-actions');
-			if (arc.filePath) {
-				const openArcBtn = actions.createEl('button', {
-					cls: 'ff-pg-action-btn',
-					text: 'Open arc file',
-					attr: { type: 'button' },
-				});
-				openArcBtn.addEventListener('click', () => {
-					void this.plugin.app.workspace.openLinkText(arc.filePath, '', false);
-				});
-			}
-			const gridBtn = actions.createEl('button', {
-				cls: 'ff-pg-action-btn mod-cta',
-				attr: { type: 'button', title: 'Show this arc’s table in PlotGrid → Arcs' },
-			});
-			setIcon(gridBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'trending-up');
-			gridBtn.createSpan({ text: 'Show table in Arcs' });
-			gridBtn.addEventListener('click', () => {
-				void this.plugin.openPlotGridArc(arc.id);
-			});
-
-			this.renderArcDetailsBlock(detail, arc, false);
-			return;
-		}
-
-		const ch = this.characters.find(c => c.filePath === sel.filePath);
-		if (!ch) return;
-
-		const head = detail.createDiv('ff-wb-detail-header');
-		const titleSide = head.createDiv('ff-wb-detail-title-group');
-		titleSide.createEl('h2', { cls: 'ff-wb-detail-title', text: ch.name });
-		if (ch.sourceConfidence) {
-			titleSide.createSpan({
-				cls: `ff-pg-status-pill is-${ch.sourceConfidence}`,
-				text: ENTRY_CONFIDENCE_LABELS[ch.sourceConfidence],
-			});
-		}
-
-		const actions = head.createDiv('ff-wb-detail-actions');
-		const openCharBtn = actions.createEl('button', {
-			cls: 'ff-pg-action-btn',
-			text: 'Open character file',
-			attr: { type: 'button' },
-		});
-		openCharBtn.addEventListener('click', () => {
-			void this.plugin.app.workspace.openLinkText(ch.filePath, '', false);
-		});
-
-		// Section 1: Character profile & attributes
-		const profileSection = detail.createDiv('ff-wb-section');
-		profileSection.createDiv({ cls: 'ff-wb-section-title', text: 'Character profile & arc roles' });
-		const fields: EditableFieldSpec[] = [
-			{ label: 'Name', fmKey: 'name', value: ch.name },
-			{
-				label: 'Source confidence',
-				fmKey: 'source_confidence',
-				value: ch.sourceConfidence ? ENTRY_CONFIDENCE_LABELS[ch.sourceConfidence] : undefined,
-				hint: 'Approved | Partial | Proposed | Open',
 			},
-			{ label: 'Approved facts', fmKey: 'approved_facts', value: ch.approvedFacts, type: 'textarea' },
-			{ label: 'Open questions [?]', fmKey: 'open_questions', value: ch.openQuestions, type: 'textarea' },
-		];
-		for (const [roleKey, roleText] of Object.entries(ch.arcRoles)) {
-			fields.push({ label: roleKey, fmKey: roleKey, value: roleText as string, type: 'textarea' });
-		}
-		for (const arc of this.arcs) {
-			const hasRole = Object.keys(ch.arcRoles).some(k => k.toLowerCase().includes(arc.id.toLowerCase()));
-			if (!hasRole) {
-				const suggestedKey = `arc_role_${arc.id}`;
-				fields.push({ label: suggestedKey, fmKey: suggestedKey, value: '', type: 'textarea' });
-			}
-		}
-		renderEditableFieldBox(
-			profileSection,
-			ch.filePath,
-			fields,
-			{ onSaveField: (path, key, val, type) => this.handleSaveField(path, key, val, type) },
-			{ className: 'is-attributes' },
-		);
-
-		// Sekcja 2: Powiązany łuk — fundamenty, definicje i aspekty
-		const ownedArcs = findCharacterOwnedArcs(ch, this.arcs);
-		const arcSection = detail.createDiv({
-			cls: 'ff-wb-section',
-			attr: { id: 'ff-wb-arc-defs-section' },
-		});
-
-		if (ownedArcs.length === 0) {
-			arcSection.createDiv({ cls: 'ff-wb-section-title', text: 'Character arc — foundations, definitions & aspects' });
-			const emptyArcBox = arcSection.createDiv('ff-wb-empty-arc-box');
-			emptyArcBox.createDiv({
-				cls: 'ff-pg-arc-defs-empty',
-				text: `Character “${ch.name}” does not have an assigned arc yet (owner field in a Class: Arc file).`,
-			});
-			const emptyActions = emptyArcBox.createDiv('ff-wb-empty-actions');
-			const createArcBtn = emptyActions.createEl('button', {
-				cls: 'ff-pg-action-btn mod-cta',
-				text: '+ Create arc for character',
-				attr: { type: 'button' },
-			});
-			createArcBtn.addEventListener('click', () => this.openCreateEntity('Arc', ch.name));
-			const goPlotGridBtn = emptyActions.createEl('button', {
-				cls: 'ff-pg-action-btn',
-				text: 'Open PlotGrid → Arcs',
-				attr: { type: 'button' },
-			});
-			goPlotGridBtn.addEventListener('click', () => void this.plugin.openPlotGridArc());
-			return;
-		}
-
-		const pickedArcId = this.selectedArcByCharacter.get(ch.filePath);
-		const activeArc = ownedArcs.find(a => a.id === pickedArcId) ?? ownedArcs[0]!;
-		this.selectedArcByCharacter.set(ch.filePath, activeArc.id);
-
-		if (ownedArcs.length > 1) {
-			const switcher = arcSection.createDiv('ff-wb-arc-switcher');
-			for (const arc of ownedArcs) {
-				const btn = switcher.createEl('button', {
-					cls: `ff-pg-pill-btn${arc.id === activeArc.id ? ' is-active' : ''}`,
-					text: arc.name,
-					attr: { type: 'button' },
-				});
-				btn.addEventListener('click', () => {
-					this.selectedArcByCharacter.set(ch.filePath, arc.id);
-					this.renderContent();
-				});
-			}
-		}
-
-		this.renderArcDetailsBlock(arcSection, activeArc, true);
-	}
-
-	private renderArcDetailsBlock(parent: HTMLElement, arc: Arc, showHeader: boolean): void {
-		if (showHeader) {
-			const subBar = parent.createDiv('ff-wb-arc-subbar');
-			const left = subBar.createDiv('ff-wb-arc-subbar-left');
-			const dot = left.createSpan({ cls: 'ff-pg-col-dot' });
-			dot.style.background = arc.color;
-			left.createSpan({ cls: 'ff-wb-section-title', text: `Arc: ${arc.name}` });
-
-			const right = subBar.createDiv('ff-wb-detail-actions');
-			if (arc.filePath) {
-				const openBtn = right.createEl('button', {
-					cls: 'ff-pg-action-btn',
-					text: 'Open arc file',
-					attr: { type: 'button' },
-				});
-				openBtn.addEventListener('click', () => {
-					void this.plugin.app.workspace.openLinkText(arc.filePath, '', false);
-				});
-			}
-			const gridBtn = right.createEl('button', {
-				cls: 'ff-pg-action-btn',
-				attr: { type: 'button', title: 'Go to this arc’s table in PlotGrid → Arcs' },
-			});
-			setIcon(gridBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'trending-up');
-			gridBtn.createSpan({ text: 'Show table in Arcs' });
-			gridBtn.addEventListener('click', () => {
-				void this.plugin.openPlotGridArc(arc.id);
-			});
-		}
-
-		// Arc foundations (8 editable cards)
-		const foundationWrap = parent.createDiv('ff-wb-subsection');
-		foundationWrap.createDiv({ cls: 'ff-wb-subsection-label', text: 'Arc foundations' });
-		renderArcFoundationCards(
-			foundationWrap,
-			arc,
-			(path, key, val, type) => this.handleSaveField(path, key, val, type),
-		);
-
-		// Definitions & aspects
-		const defSection = parent.createDiv({
-			cls: 'ff-pg-arc-defs-section ff-wb-defs-section',
-			attr: showHeader ? {} : { id: 'ff-wb-arc-defs-section' },
-		});
-		const head = defSection.createDiv('ff-pg-arc-defs-head');
-		head.createSpan({ cls: 'ff-pg-arc-defs-title', text: 'Definitions & aspects' });
-
-		const filters = head.createDiv('ff-pg-arc-defs-filters');
-		for (const [id, label] of [
-			['all', 'All'],
-			['questions', 'Notes / [?]'],
-			['uncertain', 'Uncertain'],
-		] as const) {
-			const fBtn = filters.createEl('button', {
-				cls: `ff-pg-pill-btn${this.defsFilter === id ? ' is-active' : ''}`,
-				text: label,
-				attr: { type: 'button' },
-			});
-			fBtn.addEventListener('click', () => {
-				this.defsFilter = id;
+			onSelectBeat: (beatFilePath) => {
+				this.selectedBeatPath = beatFilePath;
 				this.renderContent();
-			});
+				this.scrollSelectedBeatIntoView();
+			},
+			onSetBeatPosition: (beatFilePath, value) => {
+				void this.handleSetBeatPosition(beatFilePath, value);
+			},
+			onToggleAnchor: (beatFilePath, anchorDef) => {
+				void this.handleToggleAnchor(beatFilePath, anchorDef);
+			},
+			onEditFoundationField: (arc, field) => {
+				this.openFoundationModal(arc, field);
+			},
+			onCreateArc: (defaultOwner) => {
+				this.openCreateEntity('Arc', defaultOwner);
+			},
+			onOpenCharacterFile: (filePath) => {
+				void this.plugin.app.workspace.openLinkText(filePath, '', false);
+			},
+			onToggleTension: () => {
+				this.showTension = !this.showTension;
+				this.renderContent();
+			},
+			onTogglePacing: () => {
+				this.showPacing = !this.showPacing;
+				this.renderContent();
+			},
+			onComparisonChange: (arcId) => {
+				this.comparisonArcId = arcId;
+				this.renderContent();
+			},
+			onExportChart: () => {
+				this.handleExportChart();
+			},
+		});
+
+		if (scrollTop > 0) {
+			studioEl.scrollTop = scrollTop;
 		}
 
-		const addBtn = head.createEl('button', {
-			cls: 'ff-pg-action-btn ff-pg-arc-add-def-btn',
-			text: '+ Add definition',
-			attr: { type: 'button' },
-		});
-		addBtn.addEventListener('click', () => this.openArcDefinitionModal(arc));
+		this.publishLeftSidebar();
+		this.syncRightSidebar();
+	}
 
-		const list = defSection.createDiv('ff-pg-arc-defs-list');
-		const allAspects = collectArcAspectNames(arc);
-		const subSet = new Set(arc.subcolumnNames);
-		const hiddenSet = new Set(arc.hiddenSubcolumns ?? []);
-
-		const visibleAspects = allAspects.filter(sub => {
-			const meta = arc.definitionMeta?.[sub];
-			const status = meta?.status ?? arc.definitionStatus?.[sub];
-			const note = meta?.notes ?? arc.notes?.[sub];
-			const text = arc.definitions?.[sub] ?? resolveArcFoundationValue(arc, sub)?.value ?? '';
-			if (this.defsFilter === 'questions') {
-				return Boolean(note) || text.includes('[?]');
-			}
-			if (this.defsFilter === 'uncertain') {
-				return !status || statusClassSlug(status) !== 'approved';
-			}
-			return true;
-		});
-
-		if (visibleAspects.length === 0) {
-			list.createDiv({
-				cls: 'ff-pg-arc-defs-empty',
-				text: allAspects.length === 0
-					? 'No definitions yet. Use “+ Add definition” to define a custom arc aspect.'
-					: 'No definitions match the selected filter.',
-			});
-		}
-
-		for (const sub of visibleAspects) {
-			const row = list.createDiv('ff-pg-arc-defs-row');
-			const info = row.createDiv('ff-pg-arc-defs-info');
-			info.createSpan({ cls: 'ff-pg-arc-defs-name', text: sub });
-
-			if (!subSet.has(sub)) {
-				info.createSpan({
-					cls: 'ff-pg-arc-defs-badge',
-					text: hiddenSet.has(sub) ? 'hidden' : 'definition only',
-				});
-			}
-
-			const meta = arc.definitionMeta?.[sub];
-			const status = meta?.status ?? arc.definitionStatus?.[sub];
-			if (status) {
-				info.createSpan({
-					cls: `ff-pg-arc-defs-stan is-${statusClassSlug(status)}`,
-					text: status,
-				});
-			}
-
-			const directText = arc.definitions?.[sub] ?? '';
-			const foundation = !directText ? resolveArcFoundationValue(arc, sub) : null;
-			const displayText = directText || foundation?.value || '';
-			if (foundation) {
-				info.createSpan({
-					cls: 'ff-pg-arc-defs-badge',
-					text: `foundation: ${foundation.key}`,
-				});
-			}
-			info.createSpan({
-				cls: `ff-pg-arc-defs-text${displayText ? '' : ' is-empty'}`,
-				text: displayText || 'No definitions',
-			});
-
-			const note = meta?.notes ?? arc.notes?.[sub];
-			if (note) info.createSpan({ cls: 'ff-pg-arc-defs-note', text: note });
-			if (arc.mirror?.[sub]) {
-				info.createSpan({ cls: 'ff-pg-arc-defs-mirror', text: `Mirror: ${arc.mirror[sub]}` });
-			}
-
-			const edit = row.createEl('button', {
-				cls: 'ff-pg-action-btn',
-				text: 'Edit',
-				attr: { type: 'button', 'aria-label': `Edit definition ${sub}` },
-			});
-			edit.addEventListener('click', (event) => {
-				event.stopPropagation();
-				this.openArcDefinitionModal(arc, sub);
-			});
+	private scrollSelectedBeatIntoView(): void {
+		const selectedX = this.container.querySelector('.ff-arc-x-btn.is-selected');
+		if (selectedX instanceof HTMLElement) {
+			selectedX.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
 		}
 	}
 
-	private async handleSaveField(
-		filePath: string,
-		key: string,
-		rawValue: string,
-		type: EditableFieldType,
-	): Promise<void> {
-		const saved = await saveFrontmatterField(this.plugin.app, filePath, key, rawValue, type);
-		if (!saved) return;
+	private async handleSetBeatPosition(beatFilePath: string, value: number): Promise<void> {
+		const arc = this.getActiveArc();
+		const beat = this.beats.find(b => b.filePath === beatFilePath);
+		if (!arc || !beat) return;
+
+		this.selectedBeatPath = beat.filePath;
+		const clamped = Math.max(-5, Math.min(5, Math.round(value)));
+		beat.arcPositions = { ...(beat.arcPositions ?? {}), [arc.id]: clamped };
+		this.renderContent();
+
+		const result = await saveBeatArcPosition(this.plugin.app, beat.filePath, arc.id, value);
+		if (result.clamped) {
+			new Notice('Wartość poza zakresem — przycięto do przedziału −5…+5.');
+		}
+		if (result.file) {
+			this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_DATA_CHANGED as any);
+		}
+	}
+
+	private async handleClearBeatPosition(beatFilePath: string): Promise<void> {
+		const arc = this.getActiveArc();
+		const beat = this.beats.find(b => b.filePath === beatFilePath);
+		if (!arc || !beat) return;
+
+		if (beat.arcPositions) {
+			const next = { ...beat.arcPositions };
+			delete next[arc.id];
+			beat.arcPositions = Object.keys(next).length > 0 ? next : undefined;
+		}
+		this.renderContent();
+
+		const result = await saveBeatArcPosition(this.plugin.app, beat.filePath, arc.id, undefined);
+		if (result.file) {
+			this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_DATA_CHANGED as any);
+		}
+	}
+
+	private async handleToggleAnchor(beatFilePath: string, anchorDef: ArcElementDef): Promise<void> {
+		const arc = this.getActiveArc();
+		if (!arc) return;
+
+		const result = toggleArcAnchor(this.beats, arc.id, beatFilePath, anchorDef);
+		if (result.updates.length === 0) return;
+
+		for (const upd of result.updates) {
+			const beat = this.beats.find(b => b.filePath === upd.filePath);
+			if (!beat) continue;
+			const nextMap = { ...(beat.arcAnchors ?? {}) };
+			if (upd.anchors.length === 0) {
+				delete nextMap[arc.id];
+			} else {
+				nextMap[arc.id] = upd.anchors;
+			}
+			beat.arcAnchors = Object.keys(nextMap).length > 0 ? nextMap : undefined;
+		}
+		this.selectedBeatPath = beatFilePath;
+		this.renderContent();
+
+		for (const upd of result.updates) {
+			await saveBeatArcAnchors(this.plugin.app, upd.filePath, arc.id, upd.anchors);
+		}
+		if (result.transferredFrom) {
+			new Notice(`${anchorDef.name || anchorDef.key} przeniesiony z beatu „${result.transferredFrom.beatName}”.`);
+		}
 		this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_DATA_CHANGED as any);
-		await this.reload();
 	}
 
-	private openArcDefinitionModal(arc: Arc, sub?: string): void {
+	private handleExportChart(): void {
+		const arc = this.getActiveArc();
+		if (!arc) return;
+		const comparisonArc = this.comparisonArcId
+			? this.arcs.find(a => a.id === this.comparisonArcId && a.id !== arc.id)
+			: undefined;
+		downloadArcChartSvg({
+			arc,
+			beats: this.beats,
+			profileName: this.activeProfile?.name ?? 'Domyślny',
+			showTension: this.showTension,
+			showPacing: this.showPacing,
+			comparisonArc,
+		});
+		new Notice(`Wyeksportowano wykres „${arc.name}” jako SVG.`);
+	}
+
+	private openFoundationModal(arc: Arc, field: ArcFoundationFieldMeta): void {
 		if (!arc.filePath) {
-			new Notice('Arc file not found.');
+			new Notice('Nie znaleziono pliku łuku.');
 			return;
 		}
-		const isCreate = !sub;
-		const meta = sub ? arc.definitionMeta?.[sub] : undefined;
+		const currentText = getArcFoundationFieldText(arc, field);
+		const meta = arc.definitionMeta?.[field.label] ?? arc.definitionMeta?.[field.key];
 		const existingNames = collectArcAspectNames(arc);
+		const isSubcolumn = arc.subcolumnNames.includes(field.label) || arc.subcolumnNames.includes(field.key);
 
 		new ArcDefinitionModal(this.plugin.app, {
 			arcName: arc.name,
-			mode: isCreate ? 'create' : 'edit',
-			sub: sub ?? '',
-			text: sub ? (arc.definitions?.[sub] ?? '') : '',
-			status: sub ? (meta?.status ?? arc.definitionStatus?.[sub] ?? '') : '',
-			notes: sub ? (meta?.notes ?? arc.notes?.[sub] ?? '') : '',
-			mirror: sub ? (arc.mirror?.[sub] ?? '') : '',
-			isSubcolumn: sub ? arc.subcolumnNames.includes(sub) : true,
+			mode: 'edit',
+			sub: field.label,
+			text: currentText,
+			status: meta?.status ?? arc.definitionStatus?.[field.label] ?? '',
+			notes: meta?.notes ?? arc.notes?.[field.label] ?? '',
+			mirror: arc.mirror?.[field.label] ?? '',
+			isSubcolumn,
 			existingNames,
 			onSubmit: async (payload) => {
-				await this.arcDefinitionWriter.setDefinition(arc.filePath, payload.name, {
-					text: payload.text,
-					status: payload.status,
-					notes: payload.notes,
-					mirror: payload.mirror,
-					addAsSubcolumn: payload.addAsSubcolumn,
-				});
+				await saveFrontmatterField(this.plugin.app, arc.filePath, field.key, payload.text ?? '', 'textarea');
+				const hasMeta = Boolean(
+					payload.status?.trim()
+					|| payload.notes?.trim()
+					|| payload.mirror?.trim()
+					|| payload.addAsSubcolumn
+					|| arc.definitions?.[field.label] !== undefined,
+				);
+				if (hasMeta) {
+					await this.arcDefinitionWriter.setDefinition(arc.filePath, field.label, {
+						...(arc.definitions?.[field.label] !== undefined ? { text: payload.text } : {}),
+						status: payload.status,
+						notes: payload.notes,
+						mirror: payload.mirror,
+						addAsSubcolumn: payload.addAsSubcolumn,
+					});
+				}
 				this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_DATA_CHANGED as any);
 				await this.reload();
-				new Notice(isCreate
-					? `Added definition “${payload.name}”.`
-					: `Saved definition “${payload.name}”.`);
 			},
-			onDelete: !isCreate && sub
-				? async () => {
-					await this.arcDefinitionWriter.removeDefinition(arc.filePath, sub);
-					this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_DATA_CHANGED as any);
-					await this.reload();
-					new Notice(`Removed definition “${sub}”.`);
-				}
-				: undefined,
 		}).open();
 	}
 
@@ -817,10 +586,7 @@ export class CharactersView {
 				const name = raw.replace(/[\\/:*?"<>|]/g, '-').trim() || `New ${className}`;
 				return `${folder}/${name}.md`;
 			},
-			onCreated: (path) => {
-				if (className === 'Character') {
-					this.selection = { kind: 'character', filePath: path };
-				}
+			onCreated: (_path) => {
 				this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_DATA_CHANGED as any);
 				void this.reload();
 			},
