@@ -16,6 +16,10 @@ const STYLE_ASSIGN_RE = /\.style\.\w+\s*=/g;
 
 /* ── Czyszczenie helperów ── */
 
+function normalizeSep(p) {
+	return p.replace(/\\/g, '/');
+}
+
 function readRel(rel) {
 	return fs.readFileSync(path.join(ROOT, rel), 'utf8');
 }
@@ -72,7 +76,7 @@ function listTsFiles() {
 			const full = path.join(dir, entry.name);
 			if (entry.isDirectory()) walk(full);
 			else if (entry.isFile() && entry.name.endsWith('.ts')) {
-				files.push(path.relative(ROOT, full));
+				files.push(normalizeSep(path.relative(ROOT, full)));
 			}
 		}
 	}
@@ -81,15 +85,15 @@ function listTsFiles() {
 }
 
 function isUiFile(rel) {
-	return rel.startsWith('ui' + path.sep) || rel === 'ui';
+	return rel.startsWith('src/ui/') || rel === 'src/ui';
 }
 
 /* Które reguły stosować do danego pliku. */
 function rulesFor(rel) {
-	if (rel === 'styles.css') {
+	if (rel === 'src/styles.css') {
 		return { hexColors: true, borderRadiusPx: true, fontSizePx: true };
 	}
-	if (rel.startsWith('src' + path.sep + 'styles.css')) {
+	if (rel.startsWith('src/styles/')) {
 		return { hexColors: true, borderRadiusPx: true, fontSizePx: true };
 	}
 	if (rel.endsWith('.ts')) {
@@ -169,7 +173,7 @@ for (const [rel, counts] of Object.entries(current)) {
 }
 
 if (failures > 0) {
-	console.log(`\n${failures} reguła(e) naruszona(e). Uruchom: node scripts/check-ui.mjs --update`);
+	console.log(`\n${failures} reguła(e) naruszona(e). Popraw kod.`);
 	process.exit(1);
 }
 

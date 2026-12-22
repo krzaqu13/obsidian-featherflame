@@ -57,4 +57,7 @@ Git hooks auto-update the main graph on commit (runs in background, no LLM neede
 - Edit `src/styles.css`, never the root `styles.css`.
 - No matching component? Ask before creating one.
 - Run `npm run gates` before finishing.
+- New view: before any code, show a table "element -> existing component or MISSING" and wait for approval.
+- A new shared component goes to `src/ui/` with a line in `UI.md`.
+- Run `npm run build`, `npm test`, `npm run gates` before finishing. Never update the baseline to silence an error.
 

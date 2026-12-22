@@ -12,7 +12,7 @@ używaj zmiennych CSS Obsidiana i edytuj `src/styles.css` (nie rootowego `styles
 | Wspólna powłoka modala (nagłówek z breadcrumbs/X, przewijane ciało, przypięta stopka) | `buildModalShell(modal, options)` z `src/ui/modalShell.ts` | `QuickEditModal.ts`, `SubcolumnModal.ts`, `ArcDefinitionModal.ts`, `DecisionModal.ts`, `CreateEntityModal.ts`, `FieldMappingModal.ts`, `SceneDetails.ts` |
 | Sekcja modala z podziałem i nagłówkiem wielkimi literami | `createModalSection(container, title, options)` z `src/ui/modalShell.ts` | Wszystkie modale powyżej |
 | Siatka 2-kolumnowa dla właściwości | `createPropertyGrid(container)` z `src/ui/propertyGrid.ts` | `FieldMappingModal.ts`, `SubcolumnModal.ts`, `CreateAreaModal.ts` |
-| Wiersz właściwości: [ikona + etykieta] | [slot wartości] | `createPropertyRow(grid, spec)` z `src/ui/propertyGrid.ts` | `FieldMappingModal.ts`, `SubcolumnModal.ts` |
+| Wiersz właściwości: [ikona + etykieta] oraz [slot wartości] | `createPropertyRow(grid, spec)` z `src/ui/propertyGrid.ts` | `FieldMappingModal.ts`, `SubcolumnModal.ts` |
 | Klikalna wartość tekstowa/liczbowa/kolorowa w siatce właściwości | `renderInlinePropValue(slot, opts)` z `src/ui/propertyGrid.ts` | `FieldMappingModal.ts`, `SubcolumnModal.ts` |
 | Niestandardowe menu rozwijane (pływające, opcjonalna wyszukiwarka, grupy) | `renderStyledSelect(slot, options)` z `src/ui/select.ts` | `FieldMappingModal.ts`, `MoveUnassignedEntriesModal.ts` |
 | Pigułka wyboru (dropdown) w wierszu właściwości | `renderPropSelect(slot, options)` z `src/ui/select.ts` | `FieldMappingModal.ts` |
