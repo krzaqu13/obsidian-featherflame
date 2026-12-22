@@ -1,0 +1,563 @@
+/* ═══════════════════════════════════════════════════════
+   FEATHER_FLAME PLUGIN STYLES
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Wrapper widoku ─────────────────────────────────────────────── */
+
+.feather-flame-leaf-content .view-header,
+.workspace-leaf:has(.feather-flame-main-view) .view-header,
+.workspace-leaf:has(.feather-flame-sidebar) .view-header {
+	display: none !important;
+}
+
+.feather-flame-leaf-content .view-content {
+	padding: 0;
+	background-color: var(--background-primary);
+}
+
+.feather-flame-main-view {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	overflow: hidden;
+	background-color: var(--background-primary);
+}
+
+/* ── Root: główny panel na całą szerokość ───────────────────────── */
+
+.feather-flame-root {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	width: 100%;
+	overflow: hidden;
+	padding: 8px;
+	background-color: var(--background-primary);
+}
+
+/* ── Inner sidebar: w lewym panelu bocznym ──────────────────────── */
+/* Zawiera wewnątrz: project-selector → area-sidebar → tabs         */
+
+.feather-flame-inner-sidebar {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	flex-shrink: 0;
+	background-color: var(--background-secondary);
+}
+
+.feather-flame-project-selector-wrapper {
+	flex-shrink: 0;
+	width: 100%;
+}
+
+/* ── Project selector (header) ──────────────────────────────────── */
+
+.feather-flame-project-selector {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 12px;
+	cursor: pointer;
+	flex-shrink: 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+	transition: background-color 100ms ease;
+	user-select: none;
+}
+
+.feather-flame-project-selector:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.feather-flame-project-selector:active {
+	background-color: var(--background-modifier-active-hover);
+}
+
+.feather-flame-project-selector .feather-flame-settings-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 4px;
+	border-radius: 6px;
+	color: var(--text-muted);
+	cursor: pointer;
+	flex-shrink: 0;
+	margin-left: 2px;
+	transition: background-color 120ms ease, color 120ms ease;
+}
+
+.feather-flame-project-selector .feather-flame-settings-btn:hover {
+	background-color: var(--background-modifier-hover-extra);
+	color: var(--text-normal);
+}
+
+.feather-flame-project-selector-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-size: 16px;
+	flex-shrink: 0;
+}
+
+.feather-flame-project-selector-icon svg {
+	width: 16px;
+	height: 16px;
+	stroke-width: 1.4;
+}
+
+.feather-flame-project-selector-text {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	flex: 1;
+	min-width: 0;
+}
+
+.feather-flame-project-selector-title {
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+	color: var(--text-normal);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.feather-flame-project-selector-subtitle {
+	font-size: 10px;
+	color: var(--text-faint);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.feather-flame-project-selector-chevron {
+	display: flex;
+	align-items: center;
+	color: var(--text-faint);
+	flex-shrink: 0;
+}
+
+.feather-flame-project-selector-chevron svg {
+	width: 14px;
+	height: 14px;
+	stroke-width: 1.4;
+}
+
+/* ── Area sidebar (ikony obszarów, pod selectorem) ──────────────── */
+
+.feather-flame-area-sidebar {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 2px;
+	padding: 8px;
+	flex-shrink: 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.feather-flame-area-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 8px;
+	cursor: pointer;
+	color: var(--text-muted);
+	transition: background-color 120ms ease, color 120ms ease;
+}
+
+.feather-flame-area-btn:hover {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.feather-flame-area-btn.is-active {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.feather-flame-area-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.feather-flame-area-icon svg {
+	width: 17px;
+	height: 17px;
+	stroke-width: 1.4;
+}
+
+/* ── Zakładki obszaru (pod area sidebar) ────────────────────────── */
+
+.feather-flame-inner-sidebar-tabs {
+	display: flex;
+	flex-direction: column;
+	padding: 6px 8px;
+	gap: 2px;
+	overflow-y: auto;
+	flex-shrink: 0;
+	max-height: 220px;
+}
+
+.feather-flame-inner-tab {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 12px;
+	border-radius: 7px;
+	cursor: pointer;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	user-select: none;
+	transition: background-color 100ms ease, color 100ms ease;
+}
+
+.feather-flame-inner-tab:hover {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.feather-flame-inner-tab.is-active {
+	background-color: var(--background-modifier-active-hover);
+	color: var(--text-normal);
+}
+
+.feather-flame-inner-tab-icon {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.feather-flame-inner-tab-icon svg {
+	width: 16px;
+	height: 16px;
+	stroke-width: 1.4;
+}
+
+.feather-flame-inner-tab-label {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: var(--font-ui-small);
+}
+
+/* ── Panel prawy: topbar i main jako OSOBNE karty z przerwą ─────── */
+
+.feather-flame-panel {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	gap: 8px;
+	background: transparent;
+}
+
+.feather-flame-topbar {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	height: 52px;
+	flex-shrink: 0;
+	padding: 0 16px;
+	gap: 12px;
+	background-color: var(--background-secondary);
+	border-radius: 10px;
+}
+
+.feather-flame-topbar.is-hidden {
+	display: none;
+}
+
+.feather-flame-panel:has(> .feather-flame-topbar.is-hidden) {
+	gap: 0;
+}
+
+.feather-flame-topbar-left {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 8px;
+	flex: 1;
+	min-width: 0;
+}
+
+.feather-flame-topbar-title {
+	font-size: var(--font-ui-medium);
+	font-weight: 600;
+	color: var(--text-normal);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.feather-flame-topbar-nav {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 4px;
+	overflow-x: auto;
+}
+
+.feather-flame-topbar-tab-btn {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 10px;
+	border-radius: 7px;
+	cursor: pointer;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: 500;
+	user-select: none;
+	transition: background-color 100ms ease, color 100ms ease;
+	white-space: nowrap;
+}
+
+.feather-flame-topbar-tab-btn:hover {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.feather-flame-topbar-tab-btn.is-active {
+	background-color: var(--background-modifier-active-hover);
+	color: var(--interactive-accent);
+	font-weight: 600;
+}
+
+.feather-flame-topbar-tab-icon {
+	display: flex;
+	align-items: center;
+}
+
+.feather-flame-topbar-tab-icon svg {
+	width: 15px;
+	height: 15px;
+	stroke-width: 1.5;
+}
+
+.feather-flame-topbar-right {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+}
+
+.feather-flame-topbar-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 7px;
+	border: none;
+	background: none;
+	cursor: pointer;
+	color: var(--text-muted);
+	transition: background-color 100ms ease, color 100ms ease;
+}
+
+.feather-flame-topbar-btn:hover {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.feather-flame-topbar-btn svg {
+	width: 16px;
+	height: 16px;
+	stroke-width: 1.4;
+}
+
+/* ── Topbar Board: kontrolki ────────────────────────────────────── */
+
+.feather-flame-topbar-separator {
+	width: 1px;
+	height: 20px;
+	background-color: var(--background-modifier-border);
+	flex-shrink: 0;
+	margin: 0 6px;
+}
+
+.feather-flame-topbar-group {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.feather-flame-topbar-group-label {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+
+.feather-flame-topbar-select {
+	appearance: none;
+	-webkit-appearance: none;
+	background-color: var(--background-modifier-hover);
+	border: none;
+	border-radius: 6px;
+	padding: 4px 24px 4px 10px;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-normal);
+	cursor: pointer;
+	outline: none;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 7px center;
+	transition: background-color 100ms ease;
+}
+
+.feather-flame-topbar-select:hover {
+	background-color: var(--background-modifier-active-hover);
+}
+
+.feather-flame-topbar-mode-toggle {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 2px;
+	background-color: var(--background-modifier-hover);
+	border-radius: 8px;
+	padding: 3px;
+}
+
+.feather-flame-topbar-mode-btn {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 10px;
+	border-radius: 6px;
+	border: none;
+	background: none;
+	cursor: pointer;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	white-space: nowrap;
+	transition: background-color 100ms ease, color 100ms ease;
+}
+
+.feather-flame-topbar-mode-btn svg {
+	width: 14px;
+	height: 14px;
+	stroke-width: 1.4;
+}
+
+.feather-flame-topbar-mode-btn:hover {
+	color: var(--text-normal);
+}
+
+.feather-flame-topbar-mode-btn.is-active {
+	background-color: var(--background-secondary);
+	color: var(--text-normal);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.feather-flame-topbar-btn-primary {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 0 14px;
+	width: auto;
+	height: 30px;
+	border-radius: 7px;
+	border: none;
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-size: var(--font-ui-smaller);
+	font-weight: 600;
+	cursor: pointer;
+	white-space: nowrap;
+	transition: opacity 100ms ease;
+}
+
+.feather-flame-topbar-btn-primary:hover {
+	opacity: 0.88;
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.feather-flame-topbar-btn-primary svg {
+	width: 14px;
+	height: 14px;
+	stroke-width: 2;
+}
+
+/* ── Main section ───────────────────────────────────────────────── */
+
+.feather-flame-main {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: 16px;
+	position: relative;
+	background-color: var(--background-secondary);
+	border-radius: 10px;
+}
+
+.feather-flame-main:has(.feather-flame-manuscript-container) {
+	padding: 0;
+	overflow: hidden;
+}
+
+/* Obsidian wstrzykuje kontenery z background-color: --background-primary.
+   Wymuszamy przezroczystosc, zeby ciemne tlo .feather-flame-main bylo widoczne. */
+.feather-flame-main .workspace-split,
+.feather-flame-main .workspace-tabs,
+.feather-flame-main .workspace-tab-container,
+.feather-flame-main .workspace-leaf,
+.feather-flame-main .workspace-leaf-content,
+.feather-flame-main .view-content {
+	background: transparent !important;
+}
+
+/* ── Placeholder ────────────────────────────────────────────────── */
+
+.feather-flame-placeholder {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	gap: 12px;
+	text-align: center;
+}
+
+.feather-flame-placeholder-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 4px;
+}
+
+.feather-flame-placeholder-icon svg {
+	width: 40px;
+	height: 40px;
+	stroke-width: 1;
+	color: var(--text-faint);
+}
+
+.feather-flame-placeholder-title {
+	font-size: var(--font-ui-large);
+	font-weight: 600;
+	color: var(--text-muted);
+	margin: 0;
+}
+
+.feather-flame-placeholder-subtitle {
+	font-size: var(--font-ui-small);
+	color: var(--text-faint);
+	margin: 0;
+}
+

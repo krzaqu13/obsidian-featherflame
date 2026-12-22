@@ -24,5 +24,5 @@ używaj zmiennych CSS Obsidiana i edytuj `src/styles.css` (nie rootowego `styles
 
 - Nie twórz nowego komponentu bez zapytania — najpierw sprawdź powyższą tabelę.
 - Brak nowych kolorów hex ani wartości `border-radius`/`font-size` w px w TS/CSS. Używaj `var(--*)` Obsidiana.
-- Edytuj `src/styles.css`; plik `styles.css` w katalogu głównym jest nadpisywany przy buildzie.
+- Edytuj pliki w `src/styles/`; plik `styles.css` w katalogu głównym jest nadpisywany przy buildzie.
 - Uruchom `npm run gates` przed zakończeniem pracy.

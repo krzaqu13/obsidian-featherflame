@@ -1,0 +1,494 @@
+/* ═══════════════════════════════════════════════════════
+   FEATHER_FLAME — Settings (Projekty)
+   ═══════════════════════════════════════════════════════ */
+
+.feather-flame-project-structure-wrapper,
+.feather-flame-story-beats-wrapper {
+	display: block;
+	margin-top: 20px;
+}
+
+.feather-flame-project-structure-section {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 18px 18px 16px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--background-secondary) 74%, var(--background-primary));
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+}
+
+.feather-flame-project-structure-header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding-bottom: 4px;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.feather-flame-project-structure-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--text-normal);
+}
+
+.feather-flame-project-structure-icon svg {
+	width: 18px;
+	height: 18px;
+	stroke-width: 2;
+}
+
+.feather-flame-project-structure-title {
+	font-size: var(--font-ui-large);
+	font-weight: 600;
+	color: var(--text-normal);
+}
+
+.feather-flame-project-structure-content {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.feather-flame-project-structure-summary {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+	line-height: 1.4;
+}
+
+.feather-flame-project-structure-beats-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 8px;
+}
+
+.feather-flame-project-structure-map-beats {
+	font-size: var(--font-ui-smaller);
+}
+
+.feather-flame-project-structure-presets {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 10px;
+}
+
+.feather-flame-project-structure-card {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 12px 12px 10px;
+	border-radius: 10px;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary-alt);
+	cursor: pointer;
+	transition: border-color 120ms ease, transform 120ms ease, background 120ms ease;
+}
+
+.feather-flame-project-structure-card:hover {
+	border-color: var(--interactive-accent);
+	transform: translateY(-1px);
+}
+
+.feather-flame-project-structure-card.is-active {
+	border-color: var(--interactive-accent);
+	background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary-alt));
+}
+
+.feather-flame-project-structure-card-name {
+	font-size: var(--font-ui-medium);
+	font-weight: 600;
+	color: var(--text-normal);
+}
+
+.feather-flame-project-structure-card-desc {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	line-height: 1.45;
+}
+
+.feather-flame-project-structure-form {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.feather-flame-project-structure-tabs {
+	display: flex;
+	gap: 8px;
+	padding: 4px;
+	border-radius: 10px;
+	background: var(--background-primary-alt);
+	border: 1px solid var(--background-modifier-border);
+}
+
+.feather-flame-project-structure-tab {
+	appearance: none;
+	border: none;
+	background: transparent;
+	color: var(--text-muted);
+	padding: 8px 12px;
+	border-radius: 8px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: all 120ms ease;
+}
+
+.feather-flame-project-structure-tab.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.feather-flame-project-structure-panel {
+	display: none;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.feather-flame-project-structure-panel.is-visible {
+	display: flex;
+}
+
+.feather-flame-project-structure-row {
+	display: grid;
+	grid-template-columns: 140px minmax(0, 1fr);
+	align-items: center;
+	gap: 10px;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.feather-flame-project-structure-row input {
+	width: 100%;
+	box-sizing: border-box;
+	min-height: 32px;
+	border-radius: 8px;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	color: var(--text-normal);
+	padding: 6px 10px;
+}
+
+.feather-flame-project-structure-section-label {
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+	color: var(--text-normal);
+	margin-bottom: 8px;
+}
+
+.feather-flame-project-structure-beats {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px 12px 10px;
+	border-radius: 10px;
+	border: 1px solid var(--background-modifier-border);
+	background: color-mix(in srgb, var(--background-secondary) 62%, var(--background-primary));
+}
+
+.feather-flame-project-structure-empty {
+	padding: 12px 8px;
+	font-size: var(--font-ui-small);
+	color: var(--text-faint);
+}
+
+.feather-flame-project-structure-beat-row {
+	display: grid;
+	grid-template-columns: 38px minmax(120px, 1.8fr) 92px 110px 90px;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px;
+	border-radius: 10px;
+	background: linear-gradient(180deg, rgba(98, 74, 33, 0.18), rgba(40, 30, 20, 0.06));
+	border: 1px solid rgba(176, 140, 82, 0.35);
+}
+
+.feather-flame-project-structure-toggle-wrap {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+}
+
+.feather-flame-project-structure-checkbox {
+	display: block;
+	width: 18px;
+	height: 18px;
+	min-width: 18px;
+	min-height: 18px;
+	max-width: 18px;
+	max-height: 18px;
+	margin: 0;
+	padding: 0;
+	border-radius: 5px;
+	cursor: pointer;
+	accent-color: var(--interactive-accent);
+	background: rgba(16, 12, 10, 0.9);
+	align-self: center;
+	justify-self: center;
+	box-sizing: border-box;
+	line-height: 1;
+}
+
+.feather-flame-project-structure-checkbox:focus {
+	outline: 2px solid rgba(214, 164, 83, 0.7);
+	outline-offset: 2px;
+}
+
+.feather-flame-project-structure-beat-row input,
+.feather-flame-project-structure-beat-row button {
+	min-height: 30px;
+	border-radius: 6px;
+}
+
+.feather-flame-project-structure-beat-row input {
+	padding: 0 8px;
+	border: 1px solid var(--background-modifier-border);
+	background: rgba(18, 16, 12, 0.56);
+	color: var(--text-normal);
+}
+
+.feather-flame-project-structure-beat-row button {
+	cursor: pointer;
+	border: 1px solid rgba(176, 140, 82, 0.5);
+	background: rgba(105, 77, 33, 0.18);
+	color: var(--text-muted);
+}
+
+.feather-flame-project-structure-preview {
+	display: flex;
+	flex-direction: column;
+	padding: 12px 12px 8px;
+	border-radius: 10px;
+	border: 1px solid var(--background-modifier-border);
+	background: color-mix(in srgb, var(--background-secondary) 60%, var(--background-primary));
+}
+
+.feather-flame-project-structure-entry {
+	padding: 4px 0;
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.feather-flame-project-structure-actions {
+	display: flex;
+	justify-content: flex-start;
+	gap: 8px;
+	margin-top: 4px;
+}
+
+.feather-flame-settings-projects-section {
+	margin-top: 16px;
+	border-top: 1px solid var(--background-modifier-border);
+	padding-top: 24px;
+}
+
+.feather-flame-settings-projects-header {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-start;
+	justify-content: space-between;
+	margin-bottom: 16px;
+}
+
+.feather-flame-projects-header-left {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.feather-flame-projects-title-wrap {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.feather-flame-projects-title {
+	font-size: var(--font-ui-large);
+	font-weight: 600;
+	color: var(--text-normal);
+}
+
+.feather-flame-projects-title-icon {
+	color: var(--interactive-accent);
+}
+
+.feather-flame-projects-title-icon svg {
+	width: 20px;
+	height: 20px;
+	stroke-width: 2;
+}
+
+.feather-flame-projects-subtitle {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.feather-flame-btn-add {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	border: none;
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	cursor: pointer;
+	transition: opacity 150ms ease;
+}
+
+.feather-flame-btn-add:hover {
+	opacity: 0.85;
+}
+
+.feather-flame-btn-add svg {
+	width: 16px;
+	height: 16px;
+	stroke-width: 2;
+}
+
+.feather-flame-settings-projects-list {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.feather-flame-settings-project-card {
+	display: flex;
+	flex-direction: column;
+	padding: 12px 14px;
+	border-radius: 10px;
+	border: 1px solid var(--background-modifier-border);
+	background-color: var(--background-primary);
+	gap: 12px;
+}
+
+.feather-flame-project-card-top {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 10px;
+}
+
+.feather-flame-project-drag-icon {
+	color: var(--text-faint);
+	cursor: grab;
+	display: flex;
+	align-items: center;
+}
+
+.feather-flame-project-drag-icon svg {
+	width: 16px;
+	height: 16px;
+}
+
+.feather-flame-project-check-icon {
+	color: var(--text-muted);
+	cursor: pointer;
+	transition: color 150ms ease;
+	display: flex;
+	align-items: center;
+}
+
+.feather-flame-project-check-icon:hover {
+	color: var(--text-normal);
+}
+
+.feather-flame-project-check-icon.is-active {
+	color: var(--interactive-accent);
+}
+
+.feather-flame-project-check-icon svg {
+	width: 16px;
+	height: 16px;
+	stroke-width: 2;
+}
+
+.feather-flame-project-title-container {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	flex: 1;
+	justify-content: center;
+}
+
+.feather-flame-project-title-input {
+	border: none !important;
+	background: transparent !important;
+	padding: 0 !important;
+	margin: 0 !important;
+	font-size: var(--font-ui-medium);
+	font-weight: 600;
+	color: var(--text-normal);
+	box-shadow: none !important;
+}
+
+.feather-flame-project-title-input:focus {
+	outline: none;
+	border-bottom: 1px dashed var(--interactive-accent) !important;
+}
+
+.feather-flame-project-meta {
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: var(--text-muted);
+}
+
+.feather-flame-project-card-bottom {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 8px;
+
+}
+
+.feather-flame-project-icon-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 6px;
+	border: 1px solid var(--background-modifier-border);
+	background-color: var(--background-primary-alt);
+	color: var(--text-muted);
+	cursor: pointer;
+	transition: all 150ms ease;
+}
+
+.feather-flame-project-icon-btn:hover {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.feather-flame-project-icon-btn svg {
+	width: 14px;
+	height: 14px;
+	stroke-width: 1.5;
+}
+
+.feather-flame-project-path-input {
+	flex: 1;
+	border-radius: 6px;
+	border: 1px solid var(--background-modifier-border);
+	background-color: var(--background-primary-alt);
+	padding: 4px 10px;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-normal);
+}
+
+.feather-flame-project-btn-delete:hover {
+	background-color: var(--background-modifier-error-hover);
+	border-color: var(--background-modifier-error);
+	color: var(--text-error);
+}
+

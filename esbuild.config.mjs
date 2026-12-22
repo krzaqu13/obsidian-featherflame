@@ -48,10 +48,20 @@ const context = await esbuild.context({
 					const fs = await import('node:fs');
 					const vaultDir = "C:\\Users\\krzza\\Obsidian-vaults\\Kopie zapasowe\\Kopia nr 9\\.obsidian\\plugins\\featherflame";
 					try {
-						// Utrzymuj styles.css w root w synchronizacji z src/styles.css
-						if (fs.existsSync("src/styles.css")) {
-							fs.copyFileSync("src/styles.css", "styles.css");
-						}
+						// Sklej styles.css z części w src/styles/
+						const styleParts = [
+							'src/styles/base.css',
+							'src/styles/layout.css',
+							'src/styles/settings.css',
+							'src/styles/timeline.css',
+							'src/styles/plotlines.css',
+							'src/styles/writing.css',
+							'src/styles/story-graph.css',
+							'src/styles/plotgrid.css',
+							'src/styles/arcs.css',
+						];
+						const css = styleParts.map((p) => fs.readFileSync(p, 'utf8')).join('');
+						fs.writeFileSync('styles.css', css);
 						fs.copyFileSync("main.js", `${vaultDir}\\main.js`);
 						fs.copyFileSync("manifest.json", `${vaultDir}\\manifest.json`);
 						fs.copyFileSync("styles.css", `${vaultDir}\\styles.css`);

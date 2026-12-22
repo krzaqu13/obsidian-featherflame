@@ -1,0 +1,521 @@
+/* ═══════════════════════════════════════════════════════
+   FEATHER_FLAME — Board (WritingBoard)
+   ═══════════════════════════════════════════════════════ */
+
+.feather-flame-board-root {
+	height: 100%;
+	min-height: 0;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+.feather-flame-board {
+	display: flex;
+	flex-direction: row;
+	align-items: stretch;
+	gap: 12px;
+	height: 100%;
+	min-height: 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 4px 2px 8px;
+}
+
+.feather-flame-board::-webkit-scrollbar {
+	height: 6px;
+}
+
+.feather-flame-board::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.feather-flame-board::-webkit-scrollbar-thumb {
+	background: var(--background-modifier-border);
+	border-radius: 3px;
+}
+
+.feather-flame-board-column {
+	display: flex;
+	flex-direction: column;
+	width: 260px;
+	flex-shrink: 0;
+	height: 100%;
+	max-height: 100%;
+	min-height: 0;
+	background-color: var(--background-primary);
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+.feather-flame-board-column-header {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding: 10px 14px 8px;
+	flex-shrink: 0;
+}
+
+.feather-flame-board-column-title {
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+	color: var(--text-normal);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.feather-flame-board-column-count {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+	background-color: var(--background-modifier-hover);
+	border-radius: 10px;
+	padding: 1px 7px;
+}
+
+.feather-flame-board-column-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 0 8px 10px;
+	overflow-y: auto;
+	overflow-x: hidden;
+	flex: 1 1 0%;
+	min-height: 0;
+}
+
+.feather-flame-board-column-list::-webkit-scrollbar {
+	width: 4px;
+}
+
+.feather-flame-board-column-list::-webkit-scrollbar-thumb {
+	background: var(--background-modifier-border);
+	border-radius: 2px;
+}
+
+.feather-flame-scene-card {
+	flex-shrink: 0;
+	background-color: var(--background-secondary);
+	border-radius: 8px;
+	border-left: 3px solid var(--card-status-color, var(--text-faint));
+	cursor: pointer;
+	transition: transform 80ms ease, box-shadow 80ms ease;
+	overflow: hidden;
+}
+
+.feather-flame-scene-card:hover {
+	transform: translateY(-1px);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.feather-flame-scene-card-body {
+	padding: 10px 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	box-sizing: border-box;
+}
+
+.feather-flame-scene-card-header {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.feather-flame-scene-card-seq {
+	font-size: 10px;
+	color: var(--text-faint);
+	font-family: var(--font-monospace);
+	letter-spacing: 0.04em;
+}
+
+.feather-flame-scene-card-status-icon {
+	display: flex;
+	align-items: center;
+}
+
+.feather-flame-scene-card-status-icon svg {
+	width: 13px;
+	height: 13px;
+	stroke-width: 1.6;
+}
+
+.feather-flame-scene-card-title {
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+	color: var(--text-normal);
+	line-height: 1.35;
+}
+
+.feather-flame-scene-card-synopsis {
+	font-size: 11px;
+	color: var(--text-muted);
+	line-height: 1.4;
+}
+
+.feather-flame-scene-card-footer {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 2px;
+	gap: 6px;
+}
+
+.feather-flame-scene-card-wordcount {
+	font-size: 10px;
+	color: var(--text-faint);
+}
+
+.feather-flame-scene-card-pov {
+	font-size: 10px;
+	color: var(--text-faint);
+	background-color: var(--background-modifier-hover);
+	border-radius: 10px;
+	padding: 1px 7px;
+	max-width: 90px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* ── Modal: tworzenie projektu ──────────────────────────────────── */
+
+.feather-flame-modal-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 16px;
+}
+
+.feather-flame-modal-field label {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+	font-weight: 500;
+}
+
+.feather-flame-modal-input {
+	width: 100%;
+	padding: 8px 12px;
+	border-radius: 7px;
+	border: 1px solid var(--background-modifier-border);
+	background-color: var(--background-modifier-hover);
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	outline: none;
+	transition: border-color 100ms ease;
+}
+
+.feather-flame-modal-input:focus {
+	border-color: var(--interactive-accent);
+}
+
+.feather-flame-modal-input.feather-flame-input-error {
+	border-color: var(--text-error);
+}
+
+.feather-flame-modal-input-sm {
+	width: 80px;
+}
+
+.feather-flame-modal-btn-row {
+	display: flex;
+	flex-direction: row;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.feather-flame-modal-btn {
+	padding: 7px 16px;
+	border-radius: 7px;
+	border: none;
+	background-color: var(--background-modifier-hover);
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	cursor: pointer;
+	transition: background-color 100ms ease;
+}
+
+.feather-flame-modal-btn:hover {
+	background-color: var(--background-modifier-active-hover);
+}
+
+.feather-flame-modal-btn-primary {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-weight: 600;
+}
+
+.feather-flame-modal-btn-primary:hover {
+	opacity: 0.88;
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+/* ═══════════════════════════════════════════════════════
+   FEATHER_FLAME — Sidebar View & Drzewo plików
+   ═══════════════════════════════════════════════════════ */
+
+.feather-flame-sidebar,
+.feather-flame-inner-sidebar-view,
+.feather-flame-file-browser {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	overflow: hidden;
+	background-color: var(--background-secondary);
+}
+
+.feather-flame-browser-section {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+	background-color: var(--background-secondary);
+}
+
+.feather-flame-browser-header {
+	display: flex;
+	align-items: center;
+	height: 28px;
+	min-height: 28px;
+	max-height: 28px;
+	padding: 0 10px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	flex-shrink: 0;
+	background-color: var(--background-secondary);
+}
+
+.feather-flame-browser-title {
+	font-size: var(--font-ui-smaller);
+	font-weight: 600;
+	color: var(--text-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+.feather-flame-browser-list {
+	flex: 1;
+	overflow-y: auto;
+	padding: 6px 0;
+	min-height: 0;
+	background-color: var(--background-secondary);
+}
+
+.feather-flame-folder-item {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 4px 10px;
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+	color: var(--text-muted);
+	cursor: pointer;
+	border-radius: 6px;
+	margin: 1px 6px;
+	user-select: none;
+	transition: background-color 80ms ease;
+}
+
+.feather-flame-folder-item:hover {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.feather-flame-folder-chevron {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.feather-flame-folder-chevron svg,
+.feather-flame-folder-icon svg {
+	width: 13px;
+	height: 13px;
+	stroke-width: 1.4;
+}
+
+.feather-flame-folder-children {
+	padding-left: 12px;
+}
+
+.feather-flame-file-item {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 10px;
+	margin: 1px 6px;
+	border-radius: 6px;
+	cursor: pointer;
+	font-size: var(--font-ui-small);
+	color: var(--text-normal);
+	transition: background-color 80ms ease;
+	user-select: none;
+}
+
+.feather-flame-file-item:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.feather-flame-file-item.is-active {
+	background-color: var(--background-modifier-active-hover);
+	color: var(--interactive-accent);
+}
+
+.feather-flame-file-icon svg {
+	width: 13px;
+	height: 13px;
+	stroke-width: 1.4;
+	flex-shrink: 0;
+}
+
+.feather-flame-file-name {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.feather-flame-browser-empty {
+	padding: 24px 12px;
+	font-size: var(--font-ui-small);
+	color: var(--text-faint);
+	text-align: center;
+	line-height: 1.5;
+}
+
+/* Nawigacja po folderach: wstecz + breadcrumbs */
+.feather-flame-browser-nav {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	flex: 1;
+}
+
+.feather-flame-browser-back {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	padding: 0;
+	background: none;
+	border: none;
+	border-radius: 4px;
+	color: var(--text-muted);
+	cursor: pointer;
+	flex-shrink: 0;
+}
+
+.feather-flame-browser-back.is-hidden {
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.feather-flame-browser-back:hover {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.feather-flame-browser-back-chevron svg {
+	width: 14px;
+	height: 14px;
+	stroke-width: 1.8;
+	flex-shrink: 0;
+}
+
+.feather-flame-browser-crumbs {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+}
+
+.feather-flame-browser-crumb {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 130px;
+}
+
+.feather-flame-browser-crumb-sep {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+.feather-flame-browser-crumb:first-child {
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+.feather-flame-folder-count {
+	margin-left: auto;
+	font-size: 10px;
+	color: var(--text-faint);
+}
+
+/* Karty plików w podglądzie folderu */
+.feather-flame-file-card {
+	display: block;
+	padding: 10px 12px;
+	margin: 6px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	background: var(--background-primary);
+	cursor: pointer;
+	transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.feather-flame-file-card:hover {
+	border-color: var(--background-modifier-border);
+	background: var(--background-modifier-hover);
+}
+
+.feather-flame-file-card.is-active {
+	border-color: var(--interactive-accent);
+	background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
+}
+
+.feather-flame-file-card-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 4px;
+}
+
+.feather-flame-file-card-color {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	flex-shrink: 0;
+}
+
+.feather-flame-file-card-title {
+	font-weight: 600;
+	font-size: var(--font-ui-small);
+	color: var(--text-normal);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.feather-flame-file-card-subinfo {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	line-height: 1.5;
+}
+
+.feather-flame-file-card-progress {
+	font-size: 11px;
+	color: var(--text-faint);
+	margin-top: 4px;
+}
+
+

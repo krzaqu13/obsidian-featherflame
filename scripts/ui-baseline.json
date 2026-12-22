@@ -657,9 +657,49 @@
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/styles.css": {
-    "hexColors": 215,
-    "borderRadiusPx": 405,
-    "fontSizePx": 397
+  "src/styles/arcs.css": {
+    "hexColors": 32,
+    "borderRadiusPx": 68,
+    "fontSizePx": 108
+  },
+  "src/styles/base.css": {
+    "hexColors": 0,
+    "borderRadiusPx": 12,
+    "fontSizePx": 2
+  },
+  "src/styles/layout.css": {
+    "hexColors": 0,
+    "borderRadiusPx": 12,
+    "fontSizePx": 6
+  },
+  "src/styles/plotgrid.css": {
+    "hexColors": 72,
+    "borderRadiusPx": 208,
+    "fontSizePx": 183
+  },
+  "src/styles/plotlines.css": {
+    "hexColors": 0,
+    "borderRadiusPx": 6,
+    "fontSizePx": 4
+  },
+  "src/styles/settings.css": {
+    "hexColors": 0,
+    "borderRadiusPx": 14,
+    "fontSizePx": 1
+  },
+  "src/styles/story-graph.css": {
+    "hexColors": 91,
+    "borderRadiusPx": 35,
+    "fontSizePx": 52
+  },
+  "src/styles/timeline.css": {
+    "hexColors": 0,
+    "borderRadiusPx": 6,
+    "fontSizePx": 3
+  },
+  "src/styles/writing.css": {
+    "hexColors": 20,
+    "borderRadiusPx": 44,
+    "fontSizePx": 38
   }
 }

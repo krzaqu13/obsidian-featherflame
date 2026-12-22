@@ -54,7 +54,7 @@ Git hooks auto-update the main graph on commit (runs in background, no LLM neede
 
 - Before writing UI, read `src/ui/UI.md` and reuse what is there.
 - No new hex colors or px radius/font-size. Use Obsidian CSS variables.
-- Edit `src/styles.css`, never the root `styles.css`.
+- Edit `src/styles/`, never the root `styles.css`.
 - No matching component? Ask before creating one.
 - Run `npm run gates` before finishing.
 - New view: before any code, show a table "element -> existing component or MISSING" and wait for approval.

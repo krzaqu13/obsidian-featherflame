@@ -88,6 +88,22 @@ function isUiFile(rel) {
 	return rel.startsWith('src/ui/') || rel === 'src/ui';
 }
 
+function listCssFiles() {
+	const files = [];
+	function walk(dir) {
+		for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+			const full = path.join(dir, entry.name);
+			if (entry.isDirectory()) walk(full);
+			else if (entry.isFile() && entry.name.endsWith('.css')) {
+				files.push(normalizeSep(path.relative(ROOT, full)));
+			}
+		}
+	}
+	const stylesDir = path.join(ROOT, 'src', 'styles');
+	if (fs.existsSync(stylesDir)) walk(stylesDir);
+	return files.sort();
+}
+
 /* Które reguły stosować do danego pliku. */
 function rulesFor(rel) {
 	if (rel === 'src/styles.css') {
@@ -136,8 +152,8 @@ function saveBaseline(data) {
 /* ── Główny przepływ ── */
 
 const tsFiles = listTsFiles();
-const cssExists = fs.existsSync(path.join(ROOT, 'src', 'styles.css'));
-const scanTargets = tsFiles.concat(cssExists ? ['src/styles.css'] : []);
+const cssFiles = listCssFiles();
+const scanTargets = tsFiles.concat(cssFiles);
 
 const current = {};
 for (const rel of scanTargets) {
