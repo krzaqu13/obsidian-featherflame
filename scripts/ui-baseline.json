@@ -658,9 +658,9 @@
     "styleAssignment": 0
   },
   "src/styles/arcs.css": {
-    "hexColors": 32,
-    "borderRadiusPx": 68,
-    "fontSizePx": 108
+    "hexColors": 16,
+    "borderRadiusPx": 34,
+    "fontSizePx": 54
   },
   "src/styles/base.css": {
     "hexColors": 0,
