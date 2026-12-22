@@ -50,3 +50,11 @@ graphify extract src/areas/connections src/models src/services src/layout src/vi
 
 Git hooks auto-update the main graph on commit (runs in background, no LLM needed).
 
+## UI: reuse first
+
+- Before writing UI, read `src/ui/UI.md` and reuse what is there.
+- No new hex colors or px radius/font-size. Use Obsidian CSS variables.
+- Edit `src/styles.css`, never the root `styles.css`.
+- No matching component? Ask before creating one.
+- Run `npm run gates` before finishing.
+
