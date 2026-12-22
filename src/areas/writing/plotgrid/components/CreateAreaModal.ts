@@ -1,6 +1,7 @@
 import { App, Modal, Notice } from 'obsidian';
 import { slugifyAreaName } from '../tabRegistry';
 import { buildModalShell } from '../../../../ui/modalShell';
+import { createButton } from '../../../../ui/button';
 import { createPropertyGrid, createPropertyRow } from '../../../../ui/propertyGrid';
 
 export { slugifyAreaName };
@@ -61,12 +62,10 @@ export class CreateAreaModal extends Modal {
 			text: 'The tab gets its own folder in the book. You can add column owners (Class: Arc) with “+ New owner”.',
 		});
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Cancel', attr: { type: 'button' } })
-			.addEventListener('click', () => this.close());
-		const createBtn = footerActionsEl.createEl('button', {
+		createButton(footerActionsEl, 'modal', { text: 'Cancel', onClick: () => this.close() });
+		const createBtn = createButton(footerActionsEl, 'modal', {
 			text: 'Create (Shift+Enter)',
-			cls: 'ff-modal-btn mod-cta',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 
 		submit = (): void => {

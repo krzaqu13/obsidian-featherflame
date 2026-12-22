@@ -18,6 +18,7 @@ używaj zmiennych CSS Obsidiana i edytuj `src/styles.css` (nie rootowego `styles
 | Pigułka wyboru (dropdown) w wierszu właściwości | `renderPropSelect(slot, options)` z `src/ui/select.ts` | `FieldMappingModal.ts` |
 | Zamknięcie wszystkich otwartych menu rozwijanych | `closeActiveSelectMenus()` z `src/ui/select.ts` | Wywoływane w `buildModalShell` przy zamykaniu modala |
 | Edytor wielolinijkowy w stylu sekcji OPIS (auto-wysokość, zapis po blur / Ctrl+Enter) | `renderNarrativeTextarea(container, options)` z `src/ui/textarea.ts` | `QuickEditModal.ts` |
+| Przycisk (ff-modal-btn / ff-pg-action-btn) z wariantem domyślnym, cta lub warning | `createButton(parent, kind, options)` z `src/ui/button.ts` | `CreateAreaModal.ts` |
 
 ## Zasady
 

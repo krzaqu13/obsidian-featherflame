@@ -171,7 +171,7 @@
   },
   "src/areas/writing/plotgrid/components/CreateAreaModal.ts": {
     "hexColors": 3,
-    "createElButton": 2,
+    "createElButton": 0,
     "styleAssignment": 0
   },
   "src/areas/writing/plotgrid/components/CreateEntityModal.ts": {
@@ -548,6 +548,9 @@
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
+  },
+  "src/ui/button.ts": {
+    "hexColors": 0
   },
   "src/ui/confidenceIcon.ts": {
     "hexColors": 0
