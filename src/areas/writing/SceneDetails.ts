@@ -7,7 +7,7 @@ import {
 	setIcon,
 } from 'obsidian';
 import { plural } from '../../i18n';
-import { buildModalShell } from './plotgrid/components/ModalShell';
+import { buildModalShell } from '../../ui/modalShell';
 import type FeatherFlamePlugin from '../../main';
 import {
 	Scene,

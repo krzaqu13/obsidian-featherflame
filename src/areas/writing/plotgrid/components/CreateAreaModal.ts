@@ -1,10 +1,7 @@
 import { App, Modal, Notice } from 'obsidian';
 import { slugifyAreaName } from '../tabRegistry';
-import {
-	buildModalShell,
-	createPropertyGrid,
-	createPropertyRow,
-} from './ModalShell';
+import { buildModalShell } from '../../../../ui/modalShell';
+import { createPropertyGrid, createPropertyRow } from '../../../../ui/propertyGrid';
 
 export { slugifyAreaName };
 

@@ -9,15 +9,9 @@ import type {
 } from '../../../../models/PlotGridMapping';
 import type { SecretEventKind } from '../../../../models/Secret';
 import { suggestBeatMappings } from '../../../../services/plotGridMappingLogic';
-import {
-	buildModalShell,
-	createPropertyGrid,
-	createPropertyRow,
-	renderStyledSelect,
-	type ModalHeaderButton,
-	type ModalShellRefs,
-	type PropSelectOption,
-} from './ModalShell';
+import { buildModalShell, type ModalHeaderButton, type ModalShellRefs } from '../../../../ui/modalShell';
+import { createPropertyGrid, createPropertyRow } from '../../../../ui/propertyGrid';
+import { renderStyledSelect, type PropSelectOption } from '../../../../ui/select';
 
 export interface FieldMappingColumnOption {
 	id: string;

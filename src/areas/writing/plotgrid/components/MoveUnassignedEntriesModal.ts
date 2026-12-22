@@ -1,6 +1,8 @@
 import { App, Modal, Notice } from 'obsidian';
 import { plural } from '../../../../i18n';
-import { buildModalShell, createModalSection, createPropertyGrid, createPropertyRow, renderStyledSelect } from './ModalShell';
+import { buildModalShell, createModalSection } from '../../../../ui/modalShell';
+import { createPropertyGrid, createPropertyRow } from '../../../../ui/propertyGrid';
+import { renderStyledSelect } from '../../../../ui/select';
 
 export interface UnassignedBeatPreview {
 	beatName: string;

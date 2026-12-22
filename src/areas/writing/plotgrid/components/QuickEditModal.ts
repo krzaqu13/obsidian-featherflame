@@ -25,16 +25,17 @@ import type { EditableFieldType } from './EditableFieldRow';
 import {
 	buildModalShell,
 	createModalSection,
-	createPropertyGrid,
-	createPropertyRow,
-	renderInlinePropValue,
-	renderNarrativeTextarea,
-	renderPropSelect,
-	renderStyledSelect,
 	type ModalHeaderButton,
 	type ModalSegmentItem,
 	type ModalShellRefs,
-} from './ModalShell';
+} from '../../../../ui/modalShell';
+import {
+	createPropertyGrid,
+	createPropertyRow,
+	renderInlinePropValue,
+} from '../../../../ui/propertyGrid';
+import { renderPropSelect, renderStyledSelect } from '../../../../ui/select';
+import { renderNarrativeTextarea } from '../../../../ui/textarea';
 
 export interface QuickEditModalOptions {
 	state: PlotGridState;

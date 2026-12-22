@@ -1,11 +1,7 @@
 import { App, Modal, Notice } from 'obsidian';
 import { formatSubcolumnEntry, parseSubcolumnList } from '../../../../services/beatSectionsLogic';
-import {
-	buildModalShell,
-	createModalSection,
-	createPropertyGrid,
-	createPropertyRow,
-} from './ModalShell';
+import { buildModalShell, createModalSection } from '../../../../ui/modalShell';
+import { createPropertyGrid, createPropertyRow } from '../../../../ui/propertyGrid';
 
 export interface CreateEntityField {
 	/** Klucz w frontmatterze. */

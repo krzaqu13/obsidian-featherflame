@@ -2,13 +2,9 @@ import { Modal, Notice } from 'obsidian';
 import type { App } from 'obsidian';
 import { ConfirmModal } from '../../SceneDetails';
 import type { ArcDefinitionUpdate } from '../../../../services/arcDefinitionWriter';
-import {
-	buildModalShell,
-	createModalSection,
-	createPropertyGrid,
-	createPropertyRow,
-	renderStyledSelect,
-} from './ModalShell';
+import { buildModalShell, createModalSection } from '../../../../ui/modalShell';
+import { createPropertyGrid, createPropertyRow } from '../../../../ui/propertyGrid';
+import { renderStyledSelect } from '../../../../ui/select';
 
 export interface ArcDefinitionSubmitPayload extends ArcDefinitionUpdate {
 	name: string;

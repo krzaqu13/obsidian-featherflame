@@ -1,6 +1,6 @@
 import { App, Modal, Notice } from 'obsidian';
 import { plural } from '../../../../i18n';
-import { buildModalShell, createModalSection } from './ModalShell';
+import { buildModalShell, createModalSection } from '../../../../ui/modalShell';
 
 export interface BeatSectionFillTarget {
 	filePath: string;

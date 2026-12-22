@@ -209,11 +209,6 @@
     "createElButton": 2,
     "styleAssignment": 0
   },
-  "src\\areas\\writing\\plotgrid\\components\\ModalShell.ts": {
-    "hexColors": 1,
-    "createElButton": 6,
-    "styleAssignment": 15
-  },
   "src\\areas\\writing\\plotgrid\\components\\MoveUnassignedEntriesModal.ts": {
     "hexColors": 0,
     "createElButton": 2,
@@ -558,6 +553,26 @@
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
+  },
+  "src\\ui\\modalShell.ts": {
+    "hexColors": 0,
+    "createElButton": 4,
+    "styleAssignment": 4
+  },
+  "src\\ui\\propertyGrid.ts": {
+    "hexColors": 1,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\ui\\select.ts": {
+    "hexColors": 0,
+    "createElButton": 2,
+    "styleAssignment": 9
+  },
+  "src\\ui\\textarea.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 2
   },
   "src\\views\\DataJsonHygieneModal.ts": {
     "hexColors": 0,

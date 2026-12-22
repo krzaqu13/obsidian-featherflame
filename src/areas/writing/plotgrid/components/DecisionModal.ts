@@ -4,13 +4,9 @@ import {
 	DECISION_STATUS_ORDER,
 	type DecisionForm,
 } from '../../../../models/Decision';
-import {
-	buildModalShell,
-	createModalSection,
-	createPropertyGrid,
-	createPropertyRow,
-	renderStyledSelect,
-} from './ModalShell';
+import { buildModalShell, createModalSection } from '../../../../ui/modalShell';
+import { createPropertyGrid, createPropertyRow } from '../../../../ui/propertyGrid';
+import { renderStyledSelect } from '../../../../ui/select';
 
 /** Creator and editor for a single plot decision. */
 export class DecisionModal extends Modal {

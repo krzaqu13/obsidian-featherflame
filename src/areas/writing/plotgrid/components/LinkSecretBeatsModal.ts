@@ -1,6 +1,6 @@
 import { App, Modal, Notice } from 'obsidian';
 import type { Beat } from '../../../../models/Beat';
-import { buildModalShell, createModalSection } from './ModalShell';
+import { buildModalShell, createModalSection } from '../../../../ui/modalShell';
 
 export class LinkSecretBeatsModal extends Modal {
 	constructor(

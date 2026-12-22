@@ -1,10 +1,7 @@
 import { App, Modal, Notice } from 'obsidian';
-import {
-	buildModalShell,
-	createPropertyGrid,
-	createPropertyRow,
-	renderStyledSelect,
-} from './ModalShell';
+import { buildModalShell } from '../../../../ui/modalShell';
+import { createPropertyGrid, createPropertyRow } from '../../../../ui/propertyGrid';
+import { renderStyledSelect } from '../../../../ui/select';
 
 export interface SubcolumnModalChoice {
 	value: string;
