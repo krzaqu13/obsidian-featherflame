@@ -1,0 +1,653 @@
+{
+  "src\\areas\\AreaRouter.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\connections\\PlotlinesView.ts": {
+    "hexColors": 0,
+    "createElButton": 6,
+    "styleAssignment": 7
+  },
+  "src\\areas\\plotgrid\\PlotGridArea.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\worldbuilding\\CharactersView.ts": {
+    "hexColors": 0,
+    "createElButton": 5,
+    "styleAssignment": 0
+  },
+  "src\\areas\\worldbuilding\\WorldbuildingArea.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\worldbuilding\\characterArcs\\ArcAnchorsGrid.ts": {
+    "hexColors": 0,
+    "createElButton": 1,
+    "styleAssignment": 3
+  },
+  "src\\areas\\worldbuilding\\characterArcs\\ArcChartSVG.ts": {
+    "hexColors": 0,
+    "createElButton": 3,
+    "styleAssignment": 13
+  },
+  "src\\areas\\worldbuilding\\characterArcs\\ArcInspectorStepper.ts": {
+    "hexColors": 0,
+    "createElButton": 2,
+    "styleAssignment": 1
+  },
+  "src\\areas\\worldbuilding\\characterArcs\\ArcStudioLayout.ts": {
+    "hexColors": 0,
+    "createElButton": 5,
+    "styleAssignment": 1
+  },
+  "src\\areas\\worldbuilding\\characterArcs\\StudioArcSidebar.ts": {
+    "hexColors": 0,
+    "createElButton": 2,
+    "styleAssignment": 5
+  },
+  "src\\areas\\worldbuilding\\characterArcs\\StudioBeatInspector.ts": {
+    "hexColors": 0,
+    "createElButton": 2,
+    "styleAssignment": 2
+  },
+  "src\\areas\\worldbuilding\\characterArcs\\StudioFoundationStrip.ts": {
+    "hexColors": 0,
+    "createElButton": 1,
+    "styleAssignment": 0
+  },
+  "src\\areas\\worldbuilding\\characterArcs\\StudioHeaderBar.ts": {
+    "hexColors": 0,
+    "createElButton": 6,
+    "styleAssignment": 7
+  },
+  "src\\areas\\worldbuilding\\characterArcs\\arcChartExport.ts": {
+    "hexColors": 27,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\worldbuilding\\characterArcs\\arcStudioColors.ts": {
+    "hexColors": 6,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\worldbuilding\\characterArcs\\arcStudioTypes.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\FormattingToolbar.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\ManuscriptView.ts": {
+    "hexColors": 2,
+    "createElButton": 14,
+    "styleAssignment": 6
+  },
+  "src\\areas\\writing\\PlotGridValidator.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\PlotGridView.ts": {
+    "hexColors": 0,
+    "createElButton": 1,
+    "styleAssignment": 6
+  },
+  "src\\areas\\writing\\SceneDetails.ts": {
+    "hexColors": 0,
+    "createElButton": 8,
+    "styleAssignment": 2
+  },
+  "src\\areas\\writing\\StoryGraphView.ts": {
+    "hexColors": 32,
+    "createElButton": 7,
+    "styleAssignment": 38
+  },
+  "src\\areas\\writing\\TimelineView.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 2
+  },
+  "src\\areas\\writing\\WritingArea.ts": {
+    "hexColors": 0,
+    "createElButton": 4,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\WritingBoard.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 1
+  },
+  "src\\areas\\writing\\actChapter.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\beatSectionEditorExtension.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\ArcDefinitionModal.ts": {
+    "hexColors": 4,
+    "createElButton": 3,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\ArcFoundationCards.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\ArcMirrorTable.ts": {
+    "hexColors": 0,
+    "createElButton": 1,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\CellEntryRenderer.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 1
+  },
+  "src\\areas\\writing\\plotgrid\\components\\ColumnHeaderMenu.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\ColumnResizer.ts": {
+    "hexColors": 0,
+    "createElButton": 1,
+    "styleAssignment": 3
+  },
+  "src\\areas\\writing\\plotgrid\\components\\ConfidenceCounters.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\CreateAreaModal.ts": {
+    "hexColors": 3,
+    "createElButton": 2,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\CreateEntityModal.ts": {
+    "hexColors": 2,
+    "createElButton": 2,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\DecisionModal.ts": {
+    "hexColors": 3,
+    "createElButton": 2,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\EditableEntryList.ts": {
+    "hexColors": 0,
+    "createElButton": 3,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\EditableFieldRow.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\FieldMappingModal.ts": {
+    "hexColors": 0,
+    "createElButton": 5,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\FillBeatSectionsModal.ts": {
+    "hexColors": 0,
+    "createElButton": 3,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\LinkSecretBeatsModal.ts": {
+    "hexColors": 0,
+    "createElButton": 2,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\ModalShell.ts": {
+    "hexColors": 1,
+    "createElButton": 6,
+    "styleAssignment": 15
+  },
+  "src\\areas\\writing\\plotgrid\\components\\MoveUnassignedEntriesModal.ts": {
+    "hexColors": 0,
+    "createElButton": 2,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\NotionTableHeader.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\PlotGridHeader.ts": {
+    "hexColors": 0,
+    "createElButton": 8,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\PlotGridOverview.ts": {
+    "hexColors": 0,
+    "createElButton": 6,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\QuickEditModal.ts": {
+    "hexColors": 12,
+    "createElButton": 19,
+    "styleAssignment": 3
+  },
+  "src\\areas\\writing\\plotgrid\\components\\SecretChip.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\SubcolumnModal.ts": {
+    "hexColors": 0,
+    "createElButton": 5,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\components\\TensionTempoBars.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 2
+  },
+  "src\\areas\\writing\\plotgrid\\components\\ValidationBadge.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\drawer\\PlotGridDrawer.ts": {
+    "hexColors": 0,
+    "createElButton": 21,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\entitySpecs.ts": {
+    "hexColors": 2,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\state\\PlotGridState.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\tabRegistry.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\views\\PlotGridArcsView.ts": {
+    "hexColors": 0,
+    "createElButton": 6,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\views\\PlotGridBeatsView.ts": {
+    "hexColors": 0,
+    "createElButton": 1,
+    "styleAssignment": 1
+  },
+  "src\\areas\\writing\\plotgrid\\views\\PlotGridCharactersView.ts": {
+    "hexColors": 0,
+    "createElButton": 1,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\views\\PlotGridCustomAreaView.ts": {
+    "hexColors": 0,
+    "createElButton": 2,
+    "styleAssignment": 1
+  },
+  "src\\areas\\writing\\plotgrid\\views\\PlotGridDecisionsView.ts": {
+    "hexColors": 0,
+    "createElButton": 8,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\views\\PlotGridMatrixView.ts": {
+    "hexColors": 0,
+    "createElButton": 3,
+    "styleAssignment": 3
+  },
+  "src\\areas\\writing\\plotgrid\\views\\PlotGridMechanicsView.ts": {
+    "hexColors": 0,
+    "createElButton": 1,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\views\\PlotGridScenesView.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\views\\PlotGridSecretsView.ts": {
+    "hexColors": 0,
+    "createElButton": 1,
+    "styleAssignment": 0
+  },
+  "src\\areas\\writing\\plotgrid\\views\\PlotGridSubplotsView.ts": {
+    "hexColors": 0,
+    "createElButton": 1,
+    "styleAssignment": 0
+  },
+  "src\\constants.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\i18n.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\layout\\FeatherFlameLayout.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\main.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\Arc.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\Area.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\Beat.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\BookConfig.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\Character.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\Decision.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\EntryConfidence.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\Mechanic.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\PlotGridMapping.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\Project.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\Scene.ts": {
+    "hexColors": 10,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\Secret.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\StoryBeats.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\StoryBeatsPresets.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\StoryGraph.ts": {
+    "hexColors": 6,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\StructurePresets.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\StructureProfile.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\models\\Subplot.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\AreaManager.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\BookConfigService.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\BookService.ts": {
+    "hexColors": 4,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\PlotGridReader.ts": {
+    "hexColors": 4,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\ProjectManager.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\SceneReader.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\StoryGraphReader.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\StructureManager.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\arcAxisLogic.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\arcDefinitionLogic.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\arcDefinitionWriter.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\beatSectionsLogic.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\bookSetupLogic.ts": {
+    "hexColors": 1,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\dataJsonHygieneLogic.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\decisionWriter.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\frontmatterFieldWriter.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\frontmatterKeys.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\openQuestionsLogic.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\plotGridMappingLogic.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\plotGridWriter.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\secretMatchingLogic.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\services\\worldCharactersLogic.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\settings.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\ui\\confidenceIcon.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\views\\DataJsonHygieneModal.ts": {
+    "hexColors": 0,
+    "createElButton": 2,
+    "styleAssignment": 0
+  },
+  "src\\views\\FeatherFlameFileBrowserView.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\views\\FeatherFlameInnerSidebarView.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\views\\FeatherFlameMainView.ts": {
+    "hexColors": 0,
+    "createElButton": 2,
+    "styleAssignment": 1
+  },
+  "src\\views\\FeatherFlameSidebarView.ts": {
+    "hexColors": 1,
+    "createElButton": 1,
+    "styleAssignment": 2
+  },
+  "src\\views\\PlotGridDetailsView.ts": {
+    "hexColors": 0,
+    "createElButton": 2,
+    "styleAssignment": 1
+  },
+  "src\\views\\ProjectSelector.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\views\\ProjectStructureSettingSection.ts": {
+    "hexColors": 0,
+    "createElButton": 6,
+    "styleAssignment": 1
+  },
+  "src\\views\\StoryBeatsSettingSection.ts": {
+    "hexColors": 0,
+    "createElButton": 10,
+    "styleAssignment": 0
+  },
+  "src\\views\\books\\BeatSystemConfirmModal.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\views\\books\\BeatsPreviewHelper.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\views\\books\\BookCustomizeInlineView.ts": {
+    "hexColors": 3,
+    "createElButton": 5,
+    "styleAssignment": 3
+  },
+  "src\\views\\books\\BookSetupView.ts": {
+    "hexColors": 0,
+    "createElButton": 7,
+    "styleAssignment": 0
+  },
+  "src\\views\\books\\BooksSettingSection.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\views\\books\\CustomBeatsEditor.ts": {
+    "hexColors": 0,
+    "createElButton": 5,
+    "styleAssignment": 0
+  },
+  "src\\views\\books\\FixPreviewModal.ts": {
+    "hexColors": 0,
+    "createElButton": 3,
+    "styleAssignment": 0
+  },
+  "src\\views\\books\\FolderSuggest.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src\\views\\books\\scrollUtils.ts": {
+    "hexColors": 0,
+    "createElButton": 0,
+    "styleAssignment": 0
+  },
+  "src/styles.css": {}
+}
