@@ -9,7 +9,9 @@
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"lint": "eslint .",
 		"gates": "node scripts/check-ui.mjs",
-		"test": "node --test --import tsx"
+		"test": "node --test --import tsx",
+		"preview": "node preview/build.mjs",
+		"preview:build": "node preview/build.mjs build"
 	},
 	"keywords": [],
 	"license": "MIT",
@@ -21,6 +23,7 @@
 		"@types/node": "^22.15.17",
 		"esbuild": "0.25.5",
 		"esbuild-plugin-copy": "^2.1.1",
+		"lucide": "^1.96.0",
 		"obsidian": "latest",
 		"tsx": "^4.23.15",
 		"typescript": "^5.8.3"

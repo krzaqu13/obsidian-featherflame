@@ -33,3 +33,5 @@ Thumbs.db
 .idea/
 .vscode/
 .vs/
+
+preview/dist/
