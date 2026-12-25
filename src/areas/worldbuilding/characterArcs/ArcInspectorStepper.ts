@@ -24,7 +24,7 @@ export function renderArcInspectorStepper(
 	const section = container.createDiv();
 
 	const head = section.createDiv('ff-arc-stepper-head');
-	head.createSpan({ cls: 'ff-arc-eyebrow', text: 'Pozycja na osi' });
+	head.createSpan({ cls: 'ff-arc-eyebrow', text: 'Axis position' });
 	head.createSpan({
 		cls: 'ff-arc-stepper-val',
 		text: opts.value === undefined ? '—' : formatSignedAxisValue(opts.value),
@@ -46,7 +46,7 @@ export function renderArcInspectorStepper(
 			attr: {
 				type: 'button',
 				'aria-pressed': String(isSelected),
-				title: isZero ? '0 — punkt zwrotny' : `Ustaw pozycję ${label}`,
+				title: isZero ? '0 — turning point' : `Set position ${label}`,
 			},
 		});
 
@@ -57,11 +57,11 @@ export function renderArcInspectorStepper(
 	}
 
 	const footer = section.createDiv('ff-arc-stepper-footer');
-	footer.createSpan({ cls: 'ff-arc-stepper-lie', text: 'Kłamstwo' });
+	footer.createSpan({ cls: 'ff-arc-stepper-lie', text: 'Lie' });
 
 	const clearBtn = footer.createEl('button', {
 		cls: 'ff-arc-stepper-clear',
-		text: 'Wyczyść pozycję',
+		text: 'Clear position',
 		attr: { type: 'button' },
 	});
 	clearBtn.disabled = opts.value === undefined;
@@ -69,7 +69,7 @@ export function renderArcInspectorStepper(
 		if (opts.value !== undefined) opts.onClearPosition();
 	});
 
-	footer.createSpan({ cls: 'ff-arc-stepper-truth', text: 'Prawda' });
+	footer.createSpan({ cls: 'ff-arc-stepper-truth', text: 'Truth' });
 
 	return section;
 }

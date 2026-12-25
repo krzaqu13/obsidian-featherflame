@@ -140,6 +140,40 @@ function fmStringMap(fm: Record<string, unknown>, key: string): Record<string, s
 	return result;
 }
 
+/** Parses `arc_positions` frontmatter map: arcId -> integer clamped to [-5, 5]. */
+function parseArcPositions(raw: unknown): Record<string, number> | undefined {
+	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+	const result: Record<string, number> = {};
+	for (const [arcId, val] of Object.entries(raw as Record<string, unknown>)) {
+		const id = normalizeOwnerId(arcId);
+		if (!id) continue;
+		const num = typeof val === 'number'
+			? val
+			: (typeof val === 'string' && val.trim() !== '' ? Number(val.trim()) : NaN);
+		if (!Number.isFinite(num)) continue;
+		result[id] = Math.max(-5, Math.min(5, Math.round(num)));
+	}
+	return Object.keys(result).length > 0 ? result : undefined;
+}
+
+/** Parses `arc_anchors` frontmatter map: arcId -> deduplicated non-empty string[]. */
+function parseArcAnchors(raw: unknown): Record<string, string[]> | undefined {
+	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+	const result: Record<string, string[]> = {};
+	for (const [arcId, val] of Object.entries(raw as Record<string, unknown>)) {
+		const id = normalizeOwnerId(arcId);
+		if (!id) continue;
+		const arr = Array.isArray(val)
+			? val
+			: (typeof val === 'string' && val.trim() !== '' ? [val] : []);
+		const cleaned = [...new Set(arr.map(v => String(v).trim()).filter(Boolean))];
+		if (cleaned.length > 0) {
+			result[id] = cleaned;
+		}
+	}
+	return Object.keys(result).length > 0 ? result : undefined;
+}
+
 /** Reads `definitions:` map — entries can be strings or metadata objects. */
 function parseDefinitionMap(value: unknown): Record<string, { text: string; status?: string; notes?: string }> {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
@@ -573,6 +607,8 @@ export class PlotGridReader {
 		const manualStatus = statusRaw ? parseEntryConfidence(statusRaw) : undefined;
 		const derivedStatus = weakestConfidence(Object.values(entryStatuses).flat());
 		const status = (manualStatus ?? derivedStatus ?? 'open') as Beat['status'];
+		const arcPositions = parseArcPositions(frontmatterValue(fm, ['arc_positions', 'arcPositions']));
+		const arcAnchors = parseArcAnchors(frontmatterValue(fm, ['arc_anchors', 'arcAnchors']));
 
 		return {
 			filePath: file.path,
@@ -586,6 +622,8 @@ export class PlotGridReader {
 			pov,
 			stakes: this.fmBeatNumber(fm, ['stakes']),
 			status,
+			...(arcPositions ? { arcPositions } : {}),
+			...(arcAnchors ? { arcAnchors } : {}),
 			secretSeed: extractSecretIds(fm, 'secret_seed').filter((v, i, a) => a.indexOf(v) === i),
 			secretPartial: extractSecretIds(fm, 'secret_partial').filter((v, i, a) => a.indexOf(v) === i),
 			secretReveal: extractSecretIds(fm, 'secret_reveal').filter((v, i, a) => a.indexOf(v) === i),

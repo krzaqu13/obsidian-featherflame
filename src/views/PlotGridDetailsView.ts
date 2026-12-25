@@ -109,24 +109,24 @@ export class PlotGridDetailsView extends ItemView {
 		const host = this.bodyEl.createDiv('ff-wb-arc-studio ff-wb-arc-studio-inspector-host');
 		const aside = host.createEl('aside', { cls: 'ff-arc-inspector is-in-right-sidebar' });
 
-		aside.createDiv({ cls: 'ff-arc-eyebrow', text: 'Postać bez łuku' });
+		aside.createDiv({ cls: 'ff-arc-eyebrow', text: 'Character without arc' });
 		aside.createEl('h2', { cls: 'ff-arc-beat-title', text: character.name });
 		aside.createDiv({
 			cls: 'ff-arc-beat-stats',
-			text: 'Ta postać nie ma jeszcze przypisanego łuku.',
+			text: 'This character does not have an arc yet.',
 		});
 
 		const actions = aside.createDiv('ff-arc-char-sidebar-actions');
 		const openBtn = actions.createEl('button', {
 			cls: 'ff-arc-btn-secondary',
-			text: 'Otwórz plik postaci',
+			text: 'Open character file',
 			attr: { type: 'button' },
 		});
 		openBtn.addEventListener('click', () => callbacks.onOpenFile(character.filePath));
 
 		const createBtn = actions.createEl('button', {
 			cls: 'ff-arc-btn-primary',
-			text: 'Utwórz łuk',
+			text: 'Create arc',
 			attr: { type: 'button' },
 		});
 		createBtn.addEventListener('click', () => callbacks.onCreateArc(character.name));

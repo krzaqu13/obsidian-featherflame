@@ -311,8 +311,8 @@ export function validateArcAxis(
 		items.push({
 			code: 'incomplete-definition',
 			severity: 'info',
-			title: 'Definicja łuku niepełna',
-			message: `${completeness.filled} z ${completeness.total} pól: ${completeness.missingLabels.join(', ')}.`,
+			title: 'Incomplete arc definition',
+			message: `${completeness.filled} of ${completeness.total} fields: ${completeness.missingLabels.join(', ')}.`,
 		});
 	}
 
@@ -321,8 +321,8 @@ export function validateArcAxis(
 		items.push({
 			code: 'missing-ghost',
 			severity: 'warning',
-			title: 'Duch bez kotwicy',
-			message: 'Żaden beat nie pokazuje, skąd bierze się Kłamstwo.',
+			title: 'Ghost without anchor',
+			message: 'No beat shows where the Lie comes from.',
 			...(sorted[0] ? { targetBeatPath: sorted[0].filePath } : {}),
 		});
 	}
@@ -333,8 +333,8 @@ export function validateArcAxis(
 		items.push({
 			code: 'missing-truth-accepted',
 			severity: 'warning',
-			title: 'Brak kotwicy „Prawda przyjęta”',
-			message: 'Łuk nie ma beatu, w którym bohater przyjmuje Prawdę (albo ostatecznie ją odrzuca).',
+			title: 'Missing "Truth accepted" anchor',
+			message: 'The arc has no beat where the character accepts the Truth (or ultimately rejects it).',
 			...(lastBeat ? { targetBeatPath: lastBeat.filePath } : {}),
 		});
 	}
@@ -348,16 +348,16 @@ export function validateArcAxis(
 				items.push({
 					code: 'anchor-order-ok',
 					severity: 'ok',
-					title: 'Kolejność kotwic zachowana',
-					message: 'Kłamstwo jest testowane przed pierwszym kontaktem z Prawdą.',
+					title: 'Anchor order preserved',
+					message: 'The Lie is tested before the first contact with Truth.',
 				});
 			} else {
 				const target = sorted[firstLieTestedIdx];
 				items.push({
 					code: 'anchor-order-invalid',
 					severity: 'warning',
-					title: 'Kolejność kotwic zaburzona',
-					message: `Kłamstwo jest testowane dopiero po pierwszym kontakcie z Prawdą (${sorted[firstTruthContactIdx]?.name ?? ''} → ${target?.name ?? ''}).`,
+					title: 'Anchor order out of sequence',
+					message: `The Lie is tested only after the first contact with Truth (${sorted[firstTruthContactIdx]?.name ?? ''} → ${target?.name ?? ''}).`,
 					...(target ? { targetBeatPath: target.filePath } : {}),
 				});
 			}
@@ -370,8 +370,8 @@ export function validateArcAxis(
 		items.push({
 			code: 'position-jump',
 			severity: 'warning',
-			title: `Skok pozycji o ${jump.delta}`,
-			message: `${jump.fromBeat.name} → ${jump.toBeat.name}. Brakuje beatu przejściowego albo zmiana jest zbyt nagła.`,
+			title: `Position jump of ${jump.delta}`,
+			message: `${jump.fromBeat.name} → ${jump.toBeat.name}. Missing a transitional beat or the shift is too abrupt.`,
 			targetBeatPath: jump.toBeat.filePath,
 		});
 	}
@@ -391,10 +391,10 @@ export function formatSignedAxisValue(value: number): string {
 }
 
 export function formatAxisStateLabel(value: number | undefined): string {
-	if (value === undefined) return 'Brak pozycji';
-	if (value < 0) return 'W Kłamstwie';
-	if (value === 0) return 'Punkt zwrotny';
-	return 'W Prawdzie';
+	if (value === undefined) return 'No position';
+	if (value < 0) return 'In the Lie';
+	if (value === 0) return 'Turning point';
+	return 'In the Truth';
 }
 
 /** Sparkline bar height percentage for an axis position (-5..+5 -> 10%..100%). */

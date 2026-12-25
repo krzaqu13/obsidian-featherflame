@@ -19,6 +19,7 @@ import { frontmatterValue } from './services/frontmatterKeys';
 import { FeatherFlameMainView } from './views/FeatherFlameMainView';
 import { FeatherFlameSidebarView } from './views/FeatherFlameSidebarView';
 import { PlotGridDetailsView } from './views/PlotGridDetailsView';
+import type { ArcStudioSidebarBridge } from './areas/worldbuilding/characterArcs/arcStudioTypes';
 import {
 	FEATHER_FLAME_MAIN_VIEW_TYPE,
 	FEATHER_FLAME_SIDEBAR_VIEW_TYPE,
@@ -43,6 +44,7 @@ export default class FeatherFlamePlugin extends Plugin {
 	beatSectionLabels = new Map<string, string>();
 	private pendingCharactersFocus: CharactersFocusTarget | null = null;
 	private pendingPlotGridArcId: string | null = null;
+	private arcStudioSidebarBridge: ArcStudioSidebarBridge | null = null;
 
 	async onload() {
 		await this.loadSettings();
@@ -211,6 +213,14 @@ export default class FeatherFlamePlugin extends Plugin {
 		const arcId = this.pendingPlotGridArcId;
 		this.pendingPlotGridArcId = null;
 		return arcId;
+	}
+
+	setArcStudioSidebarBridge(bridge: ArcStudioSidebarBridge | null): void {
+		this.arcStudioSidebarBridge = bridge;
+	}
+
+	getArcStudioSidebarBridge(): ArcStudioSidebarBridge | null {
+		return this.arcStudioSidebarBridge;
 	}
 
 	async openFeatherFlameSidebar(): Promise<void> {

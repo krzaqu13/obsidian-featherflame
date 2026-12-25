@@ -2,7 +2,7 @@ import type { Arc } from '../../../models/Arc';
 import type { Beat } from '../../../models/Beat';
 import type { Character } from '../../../models/Character';
 import type { StructureProfile } from '../../../models/StructureProfile';
-import { pluralPl } from '../../../i18n';
+import { plural } from '../../../i18n';
 import {
 	computeArcBeatCoverage,
 	computeSparklinePercent,
@@ -30,19 +30,19 @@ export interface StudioArcSidebarOptions {
 export function renderStudioArcSidebar(container: HTMLElement, opts: StudioArcSidebarOptions): HTMLElement {
 	const nav = container.createEl('nav', {
 		cls: `ff-arc-sidebar${opts.inLeftSidebar ? ' is-in-left-sidebar' : ''}`,
-		attr: { 'aria-label': 'Lista łuków i postaci' },
+		attr: { 'aria-label': 'Arcs and characters list' },
 	});
 
 	// 1. Arc cards at the very top
 	nav.createDiv({
 		cls: 'ff-arc-eyebrow',
-		text: `Łuki (${opts.arcs.length})`,
+		text: `Arcs (${opts.arcs.length})`,
 	});
 
 	if (opts.arcs.length === 0) {
 		nav.createDiv({
 			cls: 'ff-arc-sidebar-empty',
-			text: 'Brak łuków — utwórz pierwszy łuk dla postaci poniżej lub przyciskiem Nowy łuk.',
+			text: 'No arcs yet — create the first arc for a character below or click New arc.',
 		});
 	} else {
 		for (const arc of opts.arcs) {
@@ -62,8 +62,8 @@ export function renderStudioArcSidebar(container: HTMLElement, opts: StudioArcSi
 			top.createSpan({ cls: 'ff-arc-card-name', text: arc.name });
 
 			const subCount = arc.subcolumnNames.length;
-			const ownerText = arc.owner ? `owner: ${arc.owner}` : 'bez właściciela';
-			const subText = subCount > 0 ? `podkolumny: ${subCount}` : 'bez podkolumn';
+			const ownerText = arc.owner ? `owner: ${arc.owner}` : 'no owner';
+			const subText = subCount > 0 ? `subcolumns: ${subCount}` : 'no subcolumns';
 			card.createDiv({ cls: 'ff-arc-card-meta', text: `${ownerText} · ${subText}` });
 
 			if (opts.beats.length > 0) {
@@ -91,13 +91,13 @@ export function renderStudioArcSidebar(container: HTMLElement, opts: StudioArcSi
 
 			footer.createSpan({
 				cls: 'ff-arc-card-count',
-				text: `${coverage.filled} z ${coverage.total}`,
+				text: `${coverage.filled} of ${coverage.total}`,
 			});
 
 			if (warnings > 0) {
 				footer.createSpan({
 					cls: 'ff-arc-pill-badge is-warning',
-					text: pluralPl(warnings, 'uwaga', 'uwagi', 'uwag'),
+					text: plural(warnings, 'warning'),
 				});
 			}
 
@@ -116,15 +116,15 @@ export function renderStudioArcSidebar(container: HTMLElement, opts: StudioArcSi
 	const unassigned = opts.characters.filter(ch => findCharacterOwnedArcs(ch, opts.arcs).length === 0);
 	nav.createDiv({
 		cls: 'ff-arc-eyebrow ff-arc-sidebar-unassigned-heading',
-		text: `Postacie bez łuku (${unassigned.length})`,
+		text: `Characters without arc (${unassigned.length})`,
 	});
 
 	if (unassigned.length === 0) {
 		nav.createDiv({
 			cls: 'ff-arc-sidebar-empty',
 			text: opts.characters.length === 0
-				? 'Brak postaci w projekcie.'
-				: 'Wszystkie postacie mają swój łuk.',
+				? 'No characters in project.'
+				: 'All characters have an arc.',
 		});
 	} else {
 		for (const character of unassigned) {
@@ -143,7 +143,7 @@ export function renderStudioArcSidebar(container: HTMLElement, opts: StudioArcSi
 			});
 			const btn = row.createEl('button', {
 				cls: 'ff-arc-btn-mini',
-				text: 'Utwórz łuk',
+				text: 'Create arc',
 				attr: { type: 'button' },
 			});
 			btn.addEventListener('click', (ev: MouseEvent) => {

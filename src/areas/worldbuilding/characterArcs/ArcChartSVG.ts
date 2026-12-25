@@ -53,7 +53,7 @@ export function renderArcChartCanvas(container: HTMLElement, opts: ArcChartCanva
 	for (const group of groupBeatsByAct(beats)) {
 		const band = actsRow.createDiv({
 			cls: 'ff-arc-act-band',
-			text: `AKT ${group.act}`,
+			text: `ACT ${group.act}`,
 		});
 		band.style.flex = String(group.count);
 	}
@@ -61,9 +61,9 @@ export function renderArcChartCanvas(container: HTMLElement, opts: ArcChartCanva
 	// Plot row (Y-axis + canvas)
 	const plotRow = container.createDiv('ff-arc-plot-row');
 	const yAxis = plotRow.createDiv('ff-arc-y-axis');
-	yAxis.createDiv({ cls: 'ff-arc-y-label is-truth', text: 'Prawda\n+5' });
-	yAxis.createDiv({ cls: 'ff-arc-y-label is-zero', text: 'punkt zwrotny\n0' });
-	yAxis.createDiv({ cls: 'ff-arc-y-label is-lie', text: 'Kłamstwo\n−5' });
+	yAxis.createDiv({ cls: 'ff-arc-y-label is-truth', text: 'Truth\n+5' });
+	yAxis.createDiv({ cls: 'ff-arc-y-label is-zero', text: 'turning point\n0' });
+	yAxis.createDiv({ cls: 'ff-arc-y-label is-lie', text: 'Lie\n−5' });
 
 	const canvas = plotRow.createDiv('ff-arc-canvas');
 	canvas.createDiv('ff-arc-zone-truth');
@@ -89,8 +89,8 @@ export function renderArcChartCanvas(container: HTMLElement, opts: ArcChartCanva
 			cls: `ff-arc-col-hit${isSelected ? ' is-selected' : ''}`,
 			attr: {
 				type: 'button',
-				'aria-label': `Beat ${beat.order} ${beat.name} — kliknij, aby ustawić pozycję`,
-				title: `${beat.name} — kliknij na wykresie, aby ustawić pozycję`,
+				'aria-label': `Beat ${beat.order} ${beat.name} — click to set position`,
+				title: `${beat.name} — click on the chart to set position`,
 			},
 		});
 		hit.style.left = `${idx * colWidthPct}%`;
@@ -191,7 +191,7 @@ export function renderArcChartCanvas(container: HTMLElement, opts: ArcChartCanva
 	if (mainPts.length === 0) {
 		canvas.createDiv({
 			cls: 'ff-arc-chart-empty-hint',
-			text: 'Brak beatów z ustawioną pozycją — kliknij wybrane miejsce na wykresie lub użyj steppera po prawej.',
+			text: 'No beats with a position yet — click a spot on the chart or use the stepper in the right sidebar.',
 		});
 	}
 
@@ -206,7 +206,7 @@ export function renderArcChartCanvas(container: HTMLElement, opts: ArcChartCanva
 			cls: `ff-arc-point-btn${isSelected ? ' is-selected' : ''}`,
 			attr: {
 				type: 'button',
-				'aria-label': `Beat ${beat.order} ${beat.name}, pozycja ${label}`,
+				'aria-label': `Beat ${beat.order} ${beat.name}, position ${label}`,
 				title: `${beat.name}: ${label}`,
 			},
 		});

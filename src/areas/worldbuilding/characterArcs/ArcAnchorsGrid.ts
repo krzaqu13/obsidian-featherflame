@@ -18,18 +18,18 @@ export function renderArcAnchorsGrid(container: HTMLElement, opts: ArcAnchorsGri
 	const wrap = container.createDiv('ff-arc-anchors');
 
 	const head = wrap.createDiv('ff-arc-anchors-head');
-	head.createSpan({ cls: 'ff-arc-eyebrow', text: 'Kotwice łuku' });
+	head.createSpan({ cls: 'ff-arc-eyebrow', text: 'Arc anchors' });
 	head.createSpan({
 		cls: 'ff-arc-anchors-hint',
-		text: 'Kliknij komórkę, żeby postawić lub zdjąć kotwicę.',
+		text: 'Click a cell to add or remove an anchor.',
 	});
 
 	if (opts.beats.length === 0 || opts.anchors.length === 0) {
 		wrap.createDiv({
 			cls: 'ff-arc-anchors-hint',
 			text: opts.anchors.length === 0
-				? 'Brak zdefiniowanych kotwic w aktywnym szablonie struktury.'
-				: 'Brak beatów do pokazania.',
+				? 'No anchors defined in the active structure profile.'
+				: 'No beats to display.',
 		});
 		return wrap;
 	}
@@ -37,7 +37,7 @@ export function renderArcAnchorsGrid(container: HTMLElement, opts: ArcAnchorsGri
 	const counts = countTotalEnabledAnchors(opts.beats, opts.arcId, opts.anchors);
 	head.createSpan({
 		cls: 'ff-arc-anchors-summary',
-		text: `${counts.enabled} z ${counts.total} kotwic włączonych`,
+		text: `${counts.enabled} of ${counts.total} anchors active`,
 	});
 
 	for (const anchorDef of opts.anchors) {
@@ -51,7 +51,7 @@ export function renderArcAnchorsGrid(container: HTMLElement, opts: ArcAnchorsGri
 		});
 		label.style.color = labelColor;
 		if (!anchorDef.multi) {
-			label.setAttribute('title', `${anchorDef.name || anchorDef.key} — maksymalnie jeden beat na łuk (przenoszenie)`);
+			label.setAttribute('title', `${anchorDef.name || anchorDef.key} — at most one beat per arc (moves when reassigned)`);
 		}
 
 		for (const beat of opts.beats) {
@@ -63,7 +63,7 @@ export function renderArcAnchorsGrid(container: HTMLElement, opts: ArcAnchorsGri
 				attr: {
 					type: 'button',
 					'aria-pressed': String(active),
-					'aria-label': `${anchorDef.name || anchorDef.key}, beat ${beat.order} ${beat.name}, ${active ? 'ustawiona' : 'pusta'}`,
+					'aria-label': `${anchorDef.name || anchorDef.key}, beat ${beat.order} ${beat.name}, ${active ? 'active' : 'empty'}`,
 					title: `${anchorDef.name || anchorDef.key} · ${beat.name}`,
 				},
 			});

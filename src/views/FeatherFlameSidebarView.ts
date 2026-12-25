@@ -5,11 +5,13 @@ import {
 	FEATHER_FLAME_EVENT_AREA_CHANGED,
 	FEATHER_FLAME_EVENT_TAB_CHANGED,
 	FEATHER_FLAME_EVENT_SELECT_COLUMN,
+	FEATHER_FLAME_EVENT_ARC_STUDIO_CHANGED,
 	AREA_ORDER,
 	TAB_FOLDER_MAP,
 	type AreaId,
 } from '../constants';
 import { getActiveTab } from '../areas/AreaRouter';
+import { renderStudioArcSidebar } from '../areas/worldbuilding/characterArcs/StudioArcSidebar';
 import { renderProjectSelector } from './ProjectSelector';
 import { FeatherFlameMainView } from './FeatherFlameMainView';
 import { PlotGridReader, cellValue, visibleColumnSubcolumns } from '../services/PlotGridReader';
@@ -150,6 +152,16 @@ export class FeatherFlameSidebarView extends ItemView {
 		);
 
 		this.registerEvent(
+			this.app.workspace.on(FEATHER_FLAME_EVENT_ARC_STUDIO_CHANGED as any, () => {
+				const areaId = this.plugin.areaManager.getCurrentAreaId();
+				const tabId = this.plugin.areaManager.getActiveTabForArea(areaId);
+				if (areaId === 'worldbuilding' && tabId === 'characters') {
+					void this.refreshFileTree();
+				}
+			}),
+		);
+
+		this.registerEvent(
 			this.app.workspace.on('feather-flame:project-changed' as any, () => {
 				this.resetNavigation();
 				this.renderProjectSelector();
@@ -286,6 +298,93 @@ export class FeatherFlameSidebarView extends ItemView {
 		const baseRelPath = this.getAssignedFolderForTab(projectRoot, activeTab?.id ?? '');
 
 		this.renderBreadcrumbs(baseRelPath);
+
+		// In Worldbuilding -> Characters (root level), show Arc cards at the very top
+		// and characters without arcs (plus any remaining files/subfolders) below.
+		if (
+			currentAreaId === 'worldbuilding'
+			&& currentTabId === 'characters'
+			&& !this.currentFolderPath
+		) {
+			const bridge = this.plugin.getArcStudioSidebarBridge();
+			if (bridge) {
+				this.listEl.empty();
+				this.listEl.addClass('ff-wb-arc-studio-sidebar-host');
+				const knownPaths = new Set<string>();
+				for (const arc of bridge.arcs) {
+					if (arc.filePath) knownPaths.add(normalizePath(arc.filePath));
+				}
+				for (const ch of bridge.characters) {
+					knownPaths.add(normalizePath(ch.filePath));
+				}
+
+				const selectedArcId = bridge.selection?.kind === 'arc' ? bridge.selection.arcId : undefined;
+				const selectedCharPath = bridge.selection?.kind === 'character' ? bridge.selection.filePath : undefined;
+
+				renderStudioArcSidebar(this.listEl, {
+					arcs: bridge.arcs,
+					characters: bridge.characters,
+					beats: bridge.beats,
+					profile: bridge.profile,
+					selectedArcId,
+					selectedCharacterPath: selectedCharPath,
+					inLeftSidebar: true,
+					onSelectArc: (arcId) => bridge.onSelectArc(arcId),
+					onSelectCharacter: (filePath) => bridge.onSelectCharacter(filePath),
+					onCreateArcForCharacter: (name) => bridge.onCreateArcForCharacter(name),
+					onArcContextMenu: (ev, arc) => {
+						const file = this.app.vault.getAbstractFileByPath(arc.filePath);
+						if (file instanceof TFile) {
+							this.showFileMenu(ev, file, {
+								title: arc.name,
+								color: arc.color,
+								owner: arc.owner,
+								subcolumns: arc.subcolumnNames.length,
+								definitions: Object.keys(arc.definitions ?? {}).length,
+								filled: 0,
+								total: 0,
+								columnType: 'arc',
+							});
+						}
+					},
+					onCharacterContextMenu: (ev, ch) => {
+						const file = this.app.vault.getAbstractFileByPath(ch.filePath);
+						if (file instanceof TFile) {
+							this.showFileMenu(ev, file, this.getGenericCardData(file));
+						}
+					},
+				});
+
+				// Keep any subfolders and non-character/non-arc files accessible below.
+				const basePath = baseRelPath ? `${projectRoot}/${baseRelPath}` : projectRoot;
+				const currentNorm = normalizePath(basePath);
+				const extraFolders = this.app.vault.getAllLoadedFiles()
+					.filter((item): item is TFolder =>
+						item instanceof TFolder && normalizePath(item.parent?.path ?? '') === currentNorm)
+					.sort((a, b) => a.name.localeCompare(b.name));
+				const extraFiles = this.app.vault.getMarkdownFiles()
+					.filter(file =>
+						normalizePath(file.parent?.path ?? '') === currentNorm
+						&& !knownPaths.has(normalizePath(file.path)))
+					.sort((a, b) => a.basename.localeCompare(b.basename));
+
+				if (extraFolders.length > 0 || extraFiles.length > 0) {
+					this.listEl.createDiv({
+						cls: 'ff-arc-eyebrow ff-arc-sidebar-extra-heading',
+						text: 'Other files',
+					});
+					for (const folder of extraFolders) {
+						this.renderFolderItem(folder, folder.name);
+					}
+					for (const file of extraFiles) {
+						this.renderFileCard(file);
+					}
+				}
+				return;
+			}
+		}
+
+		this.listEl.removeClass('ff-wb-arc-studio-sidebar-host');
 
 		// Statystyki kolumn (owner, podkolumny, definicje, komórki) liczymy
 		// tym samym readerem co PlotGrid — karty są z nimi spójne.

@@ -81,7 +81,7 @@ export function buildStandaloneArcChartSvg(opts: ArcChartExportOptions): string 
 		`<text x="${plotX + 22}" y="40" fill="#EFE6D3" font-family="Newsreader, Georgia, serif" font-size="22" font-weight="600">${escapeXml(arc.name)}</text>`,
 	);
 	parts.push(
-		`<text x="${plotX}" y="60" fill="#B3A488" font-size="12">Pozycja na osi Kłamstwo ↔ Prawda · Szablon: ${escapeXml(profileName)}</text>`,
+		`<text x="${plotX}" y="60" fill="#B3A488" font-size="12">Position on the Lie ↔ Truth axis · Profile: ${escapeXml(profileName)}</text>`,
 	);
 
 	// Act bands
@@ -91,7 +91,7 @@ export function buildStandaloneArcChartSvg(opts: ArcChartExportOptions): string 
 		const ax = plotX + (cursorIdx / n) * plotW;
 		parts.push(`<line x1="${ax}" y1="${plotY - 22}" x2="${ax}" y2="${plotY}" stroke="#2E2516" stroke-width="1"/>`);
 		parts.push(
-			`<text x="${ax + 8}" y="${plotY - 8}" fill="#8F8168" font-size="10.5" font-weight="600" letter-spacing="1">AKT ${act.act}</text>`,
+			`<text x="${ax + 8}" y="${plotY - 8}" fill="#8F8168" font-size="10.5" font-weight="600" letter-spacing="1">ACT ${act.act}</text>`,
 		);
 		cursorIdx += act.count;
 	}
@@ -123,11 +123,11 @@ export function buildStandaloneArcChartSvg(opts: ArcChartExportOptions): string 
 	}
 
 	// Y axis labels
-	parts.push(`<text x="${plotX - 14}" y="${yForPct(8) - 2}" fill="#5CCB8F" font-size="11" font-weight="600" text-anchor="end">Prawda</text>`);
+	parts.push(`<text x="${plotX - 14}" y="${yForPct(8) - 2}" fill="#5CCB8F" font-size="11" font-weight="600" text-anchor="end">Truth</text>`);
 	parts.push(`<text x="${plotX - 14}" y="${yForPct(8) + 12}" fill="#5CCB8F" font-size="11" font-weight="600" text-anchor="end">+5</text>`);
-	parts.push(`<text x="${plotX - 14}" y="${yForPct(50) - 2}" fill="#8F8168" font-size="11" text-anchor="end">punkt zwrotny</text>`);
+	parts.push(`<text x="${plotX - 14}" y="${yForPct(50) - 2}" fill="#8F8168" font-size="11" text-anchor="end">turning point</text>`);
 	parts.push(`<text x="${plotX - 14}" y="${yForPct(50) + 12}" fill="#8F8168" font-size="11" text-anchor="end">0</text>`);
-	parts.push(`<text x="${plotX - 14}" y="${yForPct(92) - 2}" fill="#E8A93C" font-size="11" font-weight="600" text-anchor="end">Kłamstwo</text>`);
+	parts.push(`<text x="${plotX - 14}" y="${yForPct(92) - 2}" fill="#E8A93C" font-size="11" font-weight="600" text-anchor="end">Lie</text>`);
 	parts.push(`<text x="${plotX - 14}" y="${yForPct(92) + 12}" fill="#E8A93C" font-size="11" font-weight="600" text-anchor="end">−5</text>`);
 
 	// Overlays

@@ -148,7 +148,7 @@ export class CharactersView {
 			attr: {
 				type: 'button',
 				'aria-label': 'FeatherFlame sidebar',
-				title: 'Otwórz prawy panel FeatherFlame sidebar',
+				title: 'Open FeatherFlame right sidebar',
 			},
 		});
 		setIcon(inspectorBtn, 'panel-right');
@@ -177,7 +177,7 @@ export class CharactersView {
 			attr: { type: 'button' },
 		});
 		setIcon(newCharBtn.createSpan(), 'plus');
-		newCharBtn.createSpan({ text: 'Nowa postać' });
+		newCharBtn.createSpan({ text: 'New character' });
 		newCharBtn.addEventListener('click', () => this.openCreateEntity('Character'));
 	}
 
@@ -356,7 +356,7 @@ export class CharactersView {
 
 		detailsView.showEmptyState(
 			'FeatherFlame sidebar',
-			'Wybierz łuk w lewym panelu, aby zobaczyć inspektor beatu i walidacje.',
+			'Select an arc in the left sidebar to inspect beat details and validations.',
 		);
 	}
 
@@ -444,7 +444,7 @@ export class CharactersView {
 
 		const result = await saveBeatArcPosition(this.plugin.app, beat.filePath, arc.id, value);
 		if (result.clamped) {
-			new Notice('Wartość poza zakresem — przycięto do przedziału −5…+5.');
+			new Notice('Value out of range — clamped to −5…+5.');
 		}
 		if (result.file) {
 			this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_DATA_CHANGED as any);
@@ -494,7 +494,7 @@ export class CharactersView {
 			await saveBeatArcAnchors(this.plugin.app, upd.filePath, arc.id, upd.anchors);
 		}
 		if (result.transferredFrom) {
-			new Notice(`${anchorDef.name || anchorDef.key} przeniesiony z beatu „${result.transferredFrom.beatName}”.`);
+			new Notice(`${anchorDef.name || anchorDef.key} moved from beat “${result.transferredFrom.beatName}”.`);
 		}
 		this.plugin.app.workspace.trigger(FEATHER_FLAME_EVENT_DATA_CHANGED as any);
 	}
@@ -508,17 +508,17 @@ export class CharactersView {
 		downloadArcChartSvg({
 			arc,
 			beats: this.beats,
-			profileName: this.activeProfile?.name ?? 'Domyślny',
+			profileName: this.activeProfile?.name ?? 'Default',
 			showTension: this.showTension,
 			showPacing: this.showPacing,
 			comparisonArc,
 		});
-		new Notice(`Wyeksportowano wykres „${arc.name}” jako SVG.`);
+		new Notice(`Exported chart “${arc.name}” as SVG.`);
 	}
 
 	private openFoundationModal(arc: Arc, field: ArcFoundationFieldMeta): void {
 		if (!arc.filePath) {
-			new Notice('Nie znaleziono pliku łuku.');
+			new Notice('Arc file not found.');
 			return;
 		}
 		const currentText = getArcFoundationFieldText(arc, field);

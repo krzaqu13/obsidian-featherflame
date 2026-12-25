@@ -1,7 +1,7 @@
 import type { Arc } from '../../../models/Arc';
 import type { Beat } from '../../../models/Beat';
 import type { ArcElementDef } from '../../../models/StructureProfile';
-import { pluralPl } from '../../../i18n';
+import { plural } from '../../../i18n';
 import {
 	countArcWarnings,
 	getBeatArcPosition,
@@ -17,6 +17,7 @@ export interface StudioBeatInspectorOptions {
 	beat?: Beat;
 	anchors: ArcElementDef[];
 	validations: ArcValidationItem[];
+	inRightSidebar?: boolean;
 	onSetPosition: (beatFilePath: string, value: number) => void;
 	onClearPosition: (beatFilePath: string) => void;
 	onToggleAnchor: (beatFilePath: string, anchorDef: ArcElementDef) => void;
@@ -56,7 +57,7 @@ function getBeatEntryGroups(arc: Arc, beat: Beat): Array<{ label: string; entrie
 function severityLabel(severity: ArcValidationItem['severity']): string {
 	switch (severity) {
 		case 'info': return 'Info';
-		case 'warning': return 'Do poprawy';
+		case 'warning': return 'Needs work';
 		case 'ok': return 'OK';
 	}
 }
@@ -65,26 +66,28 @@ export function renderStudioBeatInspector(
 	container: HTMLElement,
 	opts: StudioBeatInspectorOptions,
 ): HTMLElement {
-	const aside = container.createEl('aside', { cls: 'ff-arc-inspector' });
+	const aside = container.createEl('aside', {
+		cls: `ff-arc-inspector${opts.inRightSidebar ? ' is-in-right-sidebar' : ''}`,
+	});
 	const { arc, beat, anchors, validations } = opts;
 
 	if (!beat) {
 		const emptyBeat = aside.createDiv();
-		emptyBeat.createDiv({ cls: 'ff-arc-eyebrow', text: 'Inspektor beatu' });
+		emptyBeat.createDiv({ cls: 'ff-arc-eyebrow', text: 'Beat inspector' });
 		emptyBeat.createDiv({
 			cls: 'ff-arc-beat-stats',
-			text: 'Wybierz beat na wykresie lub pod osią X.',
+			text: 'Select a beat on the chart or below the X-axis.',
 		});
 	} else {
 		// 1. Beat header
 		const header = aside.createDiv();
 		const metaRow = header.createDiv('ff-arc-beat-meta');
 		metaRow.createSpan({ cls: 'ff-arc-beat-order', text: `Beat ${beat.order}` });
-		metaRow.createSpan({ cls: 'ff-arc-act-pill', text: `Akt ${beat.act}` });
+		metaRow.createSpan({ cls: 'ff-arc-act-pill', text: `Act ${beat.act}` });
 		header.createEl('h2', { cls: 'ff-arc-beat-title', text: beat.name });
 		header.createDiv({
 			cls: 'ff-arc-beat-stats',
-			text: `Napięcie ${beat.tension ?? '—'}/10 · Tempo ${beat.pacing ?? '—'}/10`,
+			text: `Tension ${beat.tension ?? '—'}/10 · Pacing ${beat.pacing ?? '—'}/10`,
 		});
 
 		// 2. Stepper (-5..+5)
@@ -97,7 +100,7 @@ export function renderStudioBeatInspector(
 		// 3. Anchor pills in this beat
 		if (anchors.length > 0) {
 			const pillsSec = aside.createDiv();
-			pillsSec.createDiv({ cls: 'ff-arc-eyebrow', text: 'Kotwice w tym beacie' });
+			pillsSec.createDiv({ cls: 'ff-arc-eyebrow', text: 'Anchors in this beat' });
 			const pillsWrap = pillsSec.createDiv('ff-arc-pills-wrap');
 			for (const anchorDef of anchors) {
 				const active = hasAnchorOnBeat(beat, arc.id, anchorDef.key);
@@ -121,13 +124,13 @@ export function renderStudioBeatInspector(
 
 		// 4. Read-only beat entries from PlotGrid cells
 		const entriesSec = aside.createDiv();
-		entriesSec.createDiv({ cls: 'ff-arc-eyebrow', text: 'Zapis z beatu' });
+		entriesSec.createDiv({ cls: 'ff-arc-eyebrow', text: 'Beat notes' });
 		const groupsWrap = entriesSec.createDiv('ff-arc-entries-list');
 		for (const group of getBeatEntryGroups(arc, beat)) {
 			const groupEl = groupsWrap.createDiv();
 			groupEl.createDiv({ cls: 'ff-arc-entry-group-label', text: group.label });
 			if (group.entries.length === 0) {
-				groupEl.createDiv({ cls: 'ff-arc-entry-empty', text: 'Brak wpisu' });
+				groupEl.createDiv({ cls: 'ff-arc-entry-empty', text: 'No entry' });
 			} else {
 				const cards = groupEl.createDiv('ff-arc-entry-cards');
 				for (const entry of group.entries) {
@@ -140,18 +143,18 @@ export function renderStudioBeatInspector(
 	// 5. Validations panel (always visible for the active arc)
 	const valSec = aside.createDiv();
 	const valHead = valSec.createDiv('ff-arc-validations-head');
-	valHead.createSpan({ cls: 'ff-arc-eyebrow', text: 'Walidacje łuku' });
+	valHead.createSpan({ cls: 'ff-arc-eyebrow', text: 'Arc validations' });
 	const warnCount = countArcWarnings(validations);
 	if (warnCount > 0) {
 		valHead.createSpan({
 			cls: 'ff-arc-pill-badge is-warning',
-			text: pluralPl(warnCount, 'uwaga', 'uwagi', 'uwag'),
+			text: plural(warnCount, 'warning'),
 		});
 	}
 
 	const valList = valSec.createDiv('ff-arc-validations-list');
 	if (validations.length === 0) {
-		valList.createDiv({ cls: 'ff-arc-entry-empty', text: 'Brak uwag walidacyjnych.' });
+		valList.createDiv({ cls: 'ff-arc-entry-empty', text: 'No validation issues.' });
 	} else {
 		for (const item of validations) {
 			const card = valList.createDiv('ff-arc-validation-card');
@@ -167,7 +170,7 @@ export function renderStudioBeatInspector(
 				const target = item.targetBeatPath;
 				const jumpBtn = card.createEl('button', {
 					cls: 'ff-arc-btn-mini',
-					text: 'Pokaż beat',
+					text: 'Show beat',
 					attr: { type: 'button' },
 				});
 				jumpBtn.addEventListener('click', () => opts.onJumpToBeat(target));

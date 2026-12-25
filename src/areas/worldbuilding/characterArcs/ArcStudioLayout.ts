@@ -51,7 +51,7 @@ export interface ArcStudioLayoutOptions {
  */
 export function renderArcStudioLayout(container: HTMLElement, opts: ArcStudioLayoutOptions): HTMLElement {
 	const root = container.createDiv('ff-wb-arc-studio');
-	const profileName = opts.profile?.name ?? 'Domyślny';
+	const profileName = opts.profile?.name ?? 'Default';
 	const sel = opts.selection;
 	const activeArc = sel?.kind === 'arc'
 		? opts.arcs.find(a => a.id === sel.arcId)
@@ -79,14 +79,14 @@ export function renderArcStudioLayout(container: HTMLElement, opts: ArcStudioLay
 	if (opts.mode === 'graph') {
 		const ph = main.createDiv('ff-arc-empty-state');
 		setIcon(ph.createDiv('feather-flame-placeholder-icon'), 'share-2');
-		ph.createEl('h2', { cls: 'ff-arc-empty-state-title', text: 'Graf relacji — w przygotowaniu' });
+		ph.createEl('h2', { cls: 'ff-arc-empty-state-title', text: 'Relationship graph — coming soon' });
 		ph.createEl('p', {
 			cls: 'ff-arc-empty-state-desc',
-			text: 'Ten widok pokaże powiązania między łukami postaci i ich punktami wspólnymi. Wróć do widoku wykresu, aby edytować pozycje i kotwice.',
+			text: 'This view will show connections between character arcs and their shared story points. Switch back to the arc chart to edit positions and anchors.',
 		});
 		const backBtn = ph.createEl('button', {
 			cls: 'ff-arc-btn-secondary',
-			text: 'Wróć do wykresu łuku',
+			text: 'Back to arc chart',
 			attr: { type: 'button' },
 		});
 		backBtn.addEventListener('click', () => opts.onModeChange('chart'));
@@ -96,11 +96,11 @@ export function renderArcStudioLayout(container: HTMLElement, opts: ArcStudioLay
 	// Character without an arc — opens cleanly WITHOUT any arc content
 	if (activeCharacter && !activeArc) {
 		const card = main.createDiv('ff-arc-panel ff-arc-char-only-card');
-		card.createDiv({ cls: 'ff-arc-eyebrow', text: 'Postać bez łuku' });
+		card.createDiv({ cls: 'ff-arc-eyebrow', text: 'Character without arc' });
 		card.createEl('h2', { cls: 'ff-arc-char-only-title', text: activeCharacter.name });
 		card.createDiv({
 			cls: 'ff-arc-char-only-desc',
-			text: 'Ta postać nie ma jeszcze utworzonego łuku. Możesz otworzyć jej plik notatki albo utworzyć dla niej nowy łuk.',
+			text: 'This character does not have an arc yet. You can open its note file or create a new arc for it.',
 		});
 		const actions = card.createDiv('ff-arc-char-only-actions');
 		const openBtn = actions.createEl('button', {
@@ -108,7 +108,7 @@ export function renderArcStudioLayout(container: HTMLElement, opts: ArcStudioLay
 			attr: { type: 'button' },
 		});
 		setIcon(openBtn.createSpan('ff-arc-btn-icon'), 'file-text');
-		openBtn.createSpan({ text: 'Otwórz plik postaci' });
+		openBtn.createSpan({ text: 'Open character file' });
 		openBtn.addEventListener('click', () => opts.onOpenCharacterFile(activeCharacter.filePath));
 
 		const createBtn = actions.createEl('button', {
@@ -116,7 +116,7 @@ export function renderArcStudioLayout(container: HTMLElement, opts: ArcStudioLay
 			attr: { type: 'button' },
 		});
 		setIcon(createBtn.createSpan('ff-arc-btn-icon'), 'plus');
-		createBtn.createSpan({ text: 'Utwórz łuk' });
+		createBtn.createSpan({ text: 'Create arc' });
 		createBtn.addEventListener('click', () => opts.onCreateArc(activeCharacter.name));
 		return root;
 	}
@@ -124,14 +124,14 @@ export function renderArcStudioLayout(container: HTMLElement, opts: ArcStudioLay
 	if (!activeArc) {
 		const empty = main.createDiv('ff-arc-empty-state');
 		setIcon(empty.createDiv('feather-flame-placeholder-icon'), 'trending-up');
-		empty.createEl('h2', { cls: 'ff-arc-empty-state-title', text: 'Wybierz łuk z lewego panelu' });
+		empty.createEl('h2', { cls: 'ff-arc-empty-state-title', text: 'Select an arc from the left sidebar' });
 		empty.createEl('p', {
 			cls: 'ff-arc-empty-state-desc',
-			text: 'Dodaj pierwszy łuk postaci przyciskiem „Nowy łuk” albo przy wybranej postaci w lewym sidebarze.',
+			text: 'Add your first character arc with the “New arc” button or next to a character in the left sidebar.',
 		});
 		const cta = empty.createEl('button', {
 			cls: 'ff-arc-btn-primary',
-			text: 'Nowy łuk',
+			text: 'New arc',
 			attr: { type: 'button' },
 		});
 		cta.addEventListener('click', () => opts.onCreateArc());
@@ -174,8 +174,8 @@ export function renderArcStudioLayout(container: HTMLElement, opts: ArcStudioLay
 			const ownerRow = chartCard.createDiv({ attr: { style: 'margin-top:-10px;margin-bottom:12px;' } });
 			const ownerBtn = ownerRow.createEl('button', {
 				cls: 'ff-arc-owner-link',
-				text: `Właściciel: ${activeArc.owner}`,
-				attr: { type: 'button', title: 'Otwórz plik postaci' },
+				text: `Owner: ${activeArc.owner}`,
+				attr: { type: 'button', title: 'Open character file' },
 			});
 			ownerBtn.addEventListener('click', () => opts.onOpenCharacterFile(ownerChar.filePath));
 		}
@@ -188,10 +188,10 @@ export function renderArcStudioLayout(container: HTMLElement, opts: ArcStudioLay
 	const anchors = getProfileAnchors(opts.profile);
 	if (opts.beats.length === 0) {
 		const emptyBeats = chartCard.createDiv('ff-arc-empty-state');
-		emptyBeats.createEl('h3', { cls: 'ff-arc-empty-state-title', text: 'Brak beatów w projekcie' });
+		emptyBeats.createEl('h3', { cls: 'ff-arc-empty-state-title', text: 'No beats in project' });
 		emptyBeats.createEl('p', {
 			cls: 'ff-arc-empty-state-desc',
-			text: 'Dodaj pliki beatów (Class: Beat), aby rysować wykres pozycji na osi Kłamstwo–Prawda i ustawiać kotwice.',
+			text: 'Add beat files (Class: Beat) to plot positions on the Lie–Truth axis and manage anchors.',
 		});
 	} else {
 		const scroll = chartCard.createDiv('ff-arc-chart-scroll');

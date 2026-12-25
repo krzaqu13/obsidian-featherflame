@@ -63,14 +63,17 @@ export async function saveBeatArcPosition(
 		clamped = normalized !== position;
 	}
 
+	const normalizedArcId = normalizeOwnerId(arcId);
+	if (!normalizedArcId) return { file: null, clamped: false };
+
 	await app.fileManager.processFrontMatter(file, (fm: Record<string, any>) => {
 		const existing = fm['arc_positions'] && typeof fm['arc_positions'] === 'object' && !Array.isArray(fm['arc_positions'])
 			? { ...(fm['arc_positions'] as Record<string, unknown>) }
 			: {};
 		if (normalized === undefined) {
-			delete existing[arcId];
+			delete existing[normalizedArcId];
 		} else {
-			existing[arcId] = normalized;
+			existing[normalizedArcId] = normalized;
 		}
 		if (Object.keys(existing).length > 0) {
 			fm['arc_positions'] = existing;
@@ -95,6 +98,9 @@ export async function saveBeatArcAnchors(
 	const file = app.vault.getAbstractFileByPath(filePath);
 	if (!(file instanceof TFile)) return null;
 
+	const normalizedArcId = normalizeOwnerId(arcId);
+	if (!normalizedArcId) return null;
+
 	const cleaned = [...new Set(anchors.map(a => a.trim()).filter(Boolean))];
 
 	await app.fileManager.processFrontMatter(file, (fm: Record<string, any>) => {
@@ -102,9 +108,9 @@ export async function saveBeatArcAnchors(
 			? { ...(fm['arc_anchors'] as Record<string, unknown>) }
 			: {};
 		if (cleaned.length === 0) {
-			delete existing[arcId];
+			delete existing[normalizedArcId];
 		} else {
-			existing[arcId] = cleaned;
+			existing[normalizedArcId] = cleaned;
 		}
 		if (Object.keys(existing).length > 0) {
 			fm['arc_anchors'] = existing;
@@ -115,3 +121,5 @@ export async function saveBeatArcAnchors(
 
 	return file;
 }
+
+

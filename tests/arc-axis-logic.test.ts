@@ -21,7 +21,7 @@ function makeArc(partial: Partial<Arc> = {}): Arc {
 	return {
 		filePath: 'Arcs/Merharin.md',
 		id: 'merharin',
-		name: 'Łuk Merharina',
+		name: 'Merharin Arc',
 		color: '#D9AE55',
 		columnOrder: 1,
 		subcolumnNames: [],
@@ -45,11 +45,11 @@ function makeBeat(partial: Partial<Beat> & { filePath: string; name: string; act
 }
 
 const DEFAULT_ANCHORS: ArcElementDef[] = [
-	{ key: 'ghost', name: 'Duch', kind: 'anchor', multi: false },
-	{ key: 'lieActive', name: 'Kłamstwo aktywne', kind: 'anchor', multi: true },
-	{ key: 'lieTested', name: 'Kłamstwo testowane', kind: 'anchor', multi: true },
-	{ key: 'truthContact', name: 'Pierwszy kontakt z Prawdą', kind: 'anchor', multi: true },
-	{ key: 'truthAccepted', name: 'Prawda przyjęta', kind: 'anchor', multi: true },
+	{ key: 'ghost', name: 'Ghost', kind: 'anchor', multi: false },
+	{ key: 'lieActive', name: 'Lie active', kind: 'anchor', multi: true },
+	{ key: 'lieTested', name: 'Lie tested', kind: 'anchor', multi: true },
+	{ key: 'truthContact', name: 'First contact with Truth', kind: 'anchor', multi: true },
+	{ key: 'truthAccepted', name: 'Truth accepted', kind: 'anchor', multi: true },
 ];
 
 const PROFILE: Pick<StructureProfile, 'arcElements'> = { arcElements: DEFAULT_ANCHORS };
@@ -200,10 +200,10 @@ test('formatting helpers match mockup conventions', () => {
 	assert.equal(formatSignedAxisValue(-3), '−3');
 	assert.equal(formatSignedAxisValue(2), '+2');
 	assert.equal(formatSignedAxisValue(0), '0');
-	assert.equal(formatAxisStateLabel(undefined), 'Brak pozycji');
-	assert.equal(formatAxisStateLabel(-3), 'W Kłamstwie');
-	assert.equal(formatAxisStateLabel(0), 'Punkt zwrotny');
-	assert.equal(formatAxisStateLabel(2), 'W Prawdzie');
+	assert.equal(formatAxisStateLabel(undefined), 'No position');
+	assert.equal(formatAxisStateLabel(-3), 'In the Lie');
+	assert.equal(formatAxisStateLabel(0), 'Turning point');
+	assert.equal(formatAxisStateLabel(2), 'In the Truth');
 	assert.equal(computeSparklinePercent(-5), 10);
 	assert.equal(computeSparklinePercent(-4), 10);
 	assert.equal(computeSparklinePercent(-3), 20);
