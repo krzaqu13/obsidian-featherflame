@@ -188,6 +188,24 @@ for (const [rel, counts] of Object.entries(current)) {
 	}
 }
 
+/* Instrukcje dla agentów: wskazane ścieżki muszą istnieć, a UI.md musi wymieniać całe src/ui. */
+for (const doc of ['AGENTS.md', 'src/ui/UI.md']) {
+	for (const [, ref] of readRel(doc).matchAll(/\b((?:src|scripts|graphify-out)\/[\w./-]*)/g)) {
+		const target = ref.replace(/\.$/, '');
+		if (!fs.existsSync(path.join(ROOT, target))) {
+			failures++;
+			console.log(`GATES FAIL: ${doc} wskazuje nieistniejącą ścieżkę "${target}".`);
+		}
+	}
+}
+const uiDoc = readRel('src/ui/UI.md');
+for (const rel of tsFiles.filter(isUiFile)) {
+	if (!uiDoc.includes(rel)) {
+		failures++;
+		console.log(`GATES FAIL: ${rel} nie jest opisany w src/ui/UI.md.`);
+	}
+}
+
 if (failures > 0) {
 	console.log(`\n${failures} reguła(e) naruszona(e). Popraw kod.`);
 	process.exit(1);
