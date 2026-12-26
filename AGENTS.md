@@ -18,11 +18,11 @@ Only use Read/Grep/Glob when graphify has oriented you or the graph doesn't exis
 
 ## Graph Routing
 
-- **writing/scene/beat/manuscript/timeline** → `graphify-out/writing/graph.json` (289 nodes)
-- **plotgrid/column/row/entry/mechanic** → `graphify-out/plotgrid/graph.json` (261 nodes)
-- **worldbuilding/character/entity** → `graphify-out/worldbuilding/graph.json` (29 nodes)
-- **connections/plotline/subplot** → `graphify-out/connections/graph.json` (15 nodes)
-- Cross-area questions → `graphify-out/graph.json` (main, 1424 nodes)
+- **writing/scene/beat/manuscript/timeline** → `graphify-out/writing/graph.json`
+- **plotgrid/column/row/entry/mechanic** → `graphify-out/plotgrid/graph.json`
+- **worldbuilding/character/entity** → `graphify-out/worldbuilding/graph.json`
+- **connections/plotline/subplot** → `graphify-out/connections/graph.json`
+- Cross-area questions → `graphify-out/graph.json`
 
 ## Quick Rules
 
@@ -39,16 +39,14 @@ Only use Read/Grep/Glob when graphify has oriented you or the graph doesn't exis
 
 ## Graph Maintenance
 
-```bash
-graphify update .                                  # after code changes (main graph)
-# Re-extract area graphs after significant changes to that area
-graphify extract src/areas/writing src/models src/services src/layout src/views src/main.ts --code-only --out graphify-out/writing && graphify cluster-only graphify-out/writing --graph graphify-out/writing/graph.json
-graphify extract src/areas/writing/plotgrid src/models src/services src/layout src/views src/main.ts --code-only --out graphify-out/plotgrid && graphify cluster-only graphify-out/plotgrid --graph graphify-out/plotgrid/graph.json
-graphify extract src/areas/worldbuilding src/models src/services src/layout src/views src/main.ts --code-only --out graphify-out/worldbuilding && graphify cluster-only graphify-out/worldbuilding --graph graphify-out/worldbuilding/graph.json
-graphify extract src/areas/connections src/models src/services src/layout src/views src/main.ts --code-only --out graphify-out/connections && graphify cluster-only graphify-out/connections --graph graphify-out/connections/graph.json
-```
+- `npm run graphs` rebuilds all graphs. Do not run `graphify extract` by hand.
+- `npm run graphs:hook` (once per clone) rebuilds area graphs after every commit.
+- Which files belong to an area is defined in `scripts/graphs.mjs`.
 
-Git hooks auto-update the main graph on commit (runs in background, no LLM needed).
+## Keeping instructions current
+
+- This file holds lasting rules only: no counts, feature status or descriptions of what exists now.
+- `npm run gates` fails when this file or `src/ui/UI.md` points to a missing path.
 
 ## UI: reuse first
 

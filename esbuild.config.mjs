@@ -11,6 +11,19 @@ Source: https://github.com/krzaqu13/featherflame-plugin
 
 const prod = process.argv[2] === 'production';
 
+// Części, z których powstaje styles.css (kolejność ma znaczenie).
+const styleParts = [
+	'src/styles/base.css',
+	'src/styles/layout.css',
+	'src/styles/settings.css',
+	'src/styles/timeline.css',
+	'src/styles/plotlines.css',
+	'src/styles/writing.css',
+	'src/styles/story-graph.css',
+	'src/styles/plotgrid.css',
+	'src/styles/arcs.css',
+];
+
 const context = await esbuild.context({
 	banner: {
 		js: banner,
@@ -42,6 +55,22 @@ const context = await esbuild.context({
 	minify: prod,
 	plugins: [
 		{
+			// CSS nie jest importowany z TS, więc esbuild sam by go nie obserwował.
+			name: 'watch-styles',
+			setup(build) {
+				build.onLoad({ filter: /[\\/]src[\\/]main\.ts$/ }, async (args) => {
+					const fs = await import('node:fs/promises');
+					const path = await import('node:path');
+					return {
+						contents: await fs.readFile(args.path, 'utf8'),
+						loader: 'ts',
+						resolveDir: path.dirname(args.path),
+						watchFiles: styleParts.map((p) => path.resolve(p)),
+					};
+				});
+			},
+		},
+		{
 			name: 'sync-to-vault',
 			setup(build) {
 				build.onEnd(async () => {
@@ -49,17 +78,6 @@ const context = await esbuild.context({
 					const vaultDir = "C:\\Users\\krzza\\Obsidian-vaults\\Kopie zapasowe\\Kopia nr 9\\.obsidian\\plugins\\featherflame";
 					try {
 						// Sklej styles.css z części w src/styles/
-						const styleParts = [
-							'src/styles/base.css',
-							'src/styles/layout.css',
-							'src/styles/settings.css',
-							'src/styles/timeline.css',
-							'src/styles/plotlines.css',
-							'src/styles/writing.css',
-							'src/styles/story-graph.css',
-							'src/styles/plotgrid.css',
-							'src/styles/arcs.css',
-						];
 						const css = styleParts.map((p) => fs.readFileSync(p, 'utf8')).join('');
 						fs.writeFileSync('styles.css', css);
 						fs.copyFileSync("main.js", `${vaultDir}\\main.js`);

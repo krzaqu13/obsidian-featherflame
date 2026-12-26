@@ -2,7 +2,7 @@
 
 Zanim napiszesz nowy element UI, sprawdź tutaj, czy czegoś nie można reuse'ować.
 Nie dodawaj nowych kolorów hex ani wartości px dla `border-radius`/`font-size` —
-używaj zmiennych CSS Obsidiana i edytuj `src/styles.css` (nie rootowego `styles.css`).
+używaj zmiennych CSS Obsidiana i edytuj pliki w `src/styles/` (nie rootowy `styles.css`).
 
 ## Spis funkcji
 

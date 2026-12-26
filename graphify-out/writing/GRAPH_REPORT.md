@@ -1,94 +1,91 @@
-# Graph Report - writing  (2026-12-13)
+# Graph Report - featherflame-writing-hIutZL  (2026-12-26)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
 
 ## Summary
-- 289 nodes · 666 edges · 14 communities (8 shown, 6 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 2 edges (avg confidence: 0.8)
+- 334 nodes · 776 edges · 10 communities (5 shown, 5 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
-## Graph Freshness
-- Built from commit: `c6c7d22e`
-- Run `git rev-parse HEAD` and compare to check if the graph is stale.
-- Run `graphify update .` after code changes (no API cost).
-
 ## Community Hubs (Navigation)
-- PlotGridView
-- ManuscriptView
-- SceneDetails
-- StoryGraphView
-- actChapter.ts
-- WritingBoard
-- beatSectionEditorExtension.ts
-- TimelineView
-- PlotGridValidator.ts
-- WritingArea
+- Community 0
+- Community 1
+- Community 2
+- Community 3
+- Community 4
+- Community 5
+- Community 6
+- Community 7
+- Community 8
+- Community 9
 
 ## God Nodes (most connected - your core abstractions)
-1. `StoryGraphView` - 75 edges
-2. `PlotGridView` - 57 edges
-3. `ManuscriptView` - 40 edges
-4. `WritingBoard` - 20 edges
-5. `TimelineView` - 19 edges
-6. `SceneDetails` - 16 edges
-7. `WritingArea` - 12 edges
-8. `buildFormattingToolbar()` - 10 edges
-9. `getActDisplayLabel()` - 7 edges
-10. `compareActChapter()` - 6 edges
+1. `StoryGraphView` - 77 edges
+2. `ManuscriptView` - 42 edges
+3. `SceneReader` - 30 edges
+4. `StoryGraphReader` - 26 edges
+5. `WritingBoard` - 22 edges
+6. `TimelineView` - 21 edges
+7. `SceneDetails` - 18 edges
+8. `WritingArea` - 12 edges
+9. `buildFormattingToolbar()` - 12 edges
+10. `upsertBeatSectionContent()` - 9 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `WritingArea` --references--> `ManuscriptView`  [EXTRACTED]
-  WritingArea.ts → ManuscriptView.ts
+- `StoryGraphView` --references--> `StoryGraphReader`  [EXTRACTED]
+  src/areas/writing/StoryGraphView.ts → src/services/StoryGraphReader.ts
 - `WritingArea` --references--> `StoryGraphView`  [EXTRACTED]
-  WritingArea.ts → StoryGraphView.ts
-- `WritingArea` --references--> `TimelineView`  [EXTRACTED]
-  WritingArea.ts → TimelineView.ts
-- `TimelineView` --references--> `SceneDetails`  [EXTRACTED]
-  TimelineView.ts → SceneDetails.ts
-- `WritingBoard` --references--> `SceneDetails`  [EXTRACTED]
-  WritingBoard.ts → SceneDetails.ts
+  src/areas/writing/WritingArea.ts → src/areas/writing/StoryGraphView.ts
+- `ManuscriptView` --references--> `SceneReader`  [EXTRACTED]
+  src/areas/writing/ManuscriptView.ts → src/services/SceneReader.ts
+- `WritingArea` --references--> `ManuscriptView`  [EXTRACTED]
+  src/areas/writing/WritingArea.ts → src/areas/writing/ManuscriptView.ts
+- `TimelineView` --references--> `SceneReader`  [EXTRACTED]
+  src/areas/writing/TimelineView.ts → src/services/SceneReader.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (14 total, 6 thin omitted)
+## Communities (10 total, 5 thin omitted)
 
-### Community 2 - "SceneDetails"
-Cohesion: 0.11
-Nodes (12): renderAutocompleteInput(), renderTagPillInput(), SceneDetails, SceneDetailsCallbacks, ACT_COLORS, ConnectionItem, LayerFlag, MARGIN (+4 more)
+### Community 3 - "Community 3"
+Cohesion: 0.10
+Nodes (18): buildFormattingToolbar(), clearFormatting(), indentLines(), outdentLines(), setLinePrefix(), toggleLinePrefix(), toggleNumberedList(), wrapSelection() (+10 more)
 
-### Community 4 - "actChapter.ts"
-Cohesion: 0.17
-Nodes (18): ActChapterValue, compareActChapter(), compareScenesByActChapter(), EPILOGUE_ACT, getActDisplayLabel(), isEpilogueAct(), isPrologueAct(), isPureNumericActChapter() (+10 more)
+### Community 4 - "Community 4"
+Cohesion: 0.12
+Nodes (26): buildSectionId(), escapeRegExp(), ExpectedBeatSection, fillMissingBeatSections(), findSectionMarkerRange(), foldPolishAscii(), formatSectionEntry(), formatSectionMarker() (+18 more)
 
-### Community 7 - "beatSectionEditorExtension.ts"
-Cohesion: 0.14
-Nodes (8): allowBeatMarkerMutation, buildBeatSectionDecorations(), collectMarkerLines(), createBeatSectionEditorExtension(), EmptySectionPlaceholderWidget, formatFallbackLabel(), MarkerLineInfo, SectionMarkerWidget
+### Community 5 - "Community 5"
+Cohesion: 0.10
+Nodes (10): allowBeatMarkerMutation, buildBeatSectionDecorations(), collectMarkerLines(), ConfidenceIconWidget, createBeatSectionEditorExtension(), EmptySectionPlaceholderWidget, formatFallbackLabel(), MarkerLineInfo (+2 more)
 
-### Community 9 - "PlotGridValidator.ts"
-Cohesion: 0.21
-Nodes (7): allSecretIds(), AnyColumn, kindsOfSecret(), validatePlotGrid(), ValidationIssue, ValidationResult, ConfirmModal
+### Community 8 - "Community 8"
+Cohesion: 0.13
+Nodes (6): ConfirmModal, renderAutocompleteInput(), renderTagPillInput(), renderPills(), SceneDetails, updateIntensityColor()
+
+### Community 9 - "Community 9"
+Cohesion: 0.29
+Nodes (10): ActChapterValue, compareActChapter(), compareScenesByActChapter(), EPILOGUE_ACT, getActDisplayLabel(), isEpilogueAct(), isPrologueAct(), isPureNumericActChapter() (+2 more)
 
 ## Knowledge Gaps
-- **17 isolated node(s):** `SceneDetailsCallbacks`, `ConnectionItem`, `LayerFlag`, `SwimlaneGroupBy`, `TimelineOrder` (+12 more)
-  These have ≤1 connection - possible missing edges or undocumented components.
-- **6 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `StoryGraphView` connect `StoryGraphView` to `SceneDetails`, `.buildChart`, `.renderBars`, `.applyFilters`, `WritingArea`, `.selectBeat`?**
-  _High betweenness centrality (0.398) - this node is a cross-community bridge._
-- **Why does `PlotGridView` connect `PlotGridView` to `PlotGridValidator.ts`?**
-  _High betweenness centrality (0.316) - this node is a cross-community bridge._
-- **Why does `ManuscriptView` connect `ManuscriptView` to `SceneDetails`, `actChapter.ts`, `WritingArea`?**
-  _High betweenness centrality (0.218) - this node is a cross-community bridge._
-- **What connects `SceneDetailsCallbacks`, `ConnectionItem`, `LayerFlag` to the rest of the system?**
-  _17 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `PlotGridView` be split into smaller, more focused modules?**
-  _Cohesion score 0.09586466165413533 - nodes in this community are weakly interconnected._
-- **Should `ManuscriptView` be split into smaller, more focused modules?**
-  _Cohesion score 0.1422475106685633 - nodes in this community are weakly interconnected._
-- **Should `SceneDetails` be split into smaller, more focused modules?**
-  _Cohesion score 0.10582010582010581 - nodes in this community are weakly interconnected._
+- **Why does `StoryGraphView` connect `Community 0` to `Community 3`, `Community 6`, `Community 7`?**
+  _High betweenness centrality (0.419) - this node is a cross-community bridge._
+- **Should `Community 0` be split into smaller, more focused modules?**
+  _Cohesion score 0.0687719298245614 - nodes in this community are weakly interconnected._
+- **Why does `ManuscriptView` connect `Community 2` to `Community 1`, `Community 3`, `Community 6`?**
+  _High betweenness centrality (0.204) - this node is a cross-community bridge._
+- **Should `Community 1` be split into smaller, more focused modules?**
+  _Cohesion score 0.10609756097560975 - nodes in this community are weakly interconnected._
+- **Why does `SceneReader` connect `Community 1` to `Community 2`, `Community 3`, `Community 6`?**
+  _High betweenness centrality (0.128) - this node is a cross-community bridge._
+- **Should `Community 2` be split into smaller, more focused modules?**
+  _Cohesion score 0.13630229419703105 - nodes in this community are weakly interconnected._
+- **Should `Community 3` be split into smaller, more focused modules?**
+  _Cohesion score 0.10384068278805121 - nodes in this community are weakly interconnected._
