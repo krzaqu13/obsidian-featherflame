@@ -5660,18 +5660,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	background: var(--background-primary);
 }
 
-.ff-plotgrid-root {
-	display: flex;
-	flex: 1 1 0;
-	flex-direction: column;
-	min-width: 0;
-	min-height: 0;
-	width: 100%;
-	height: 100%;
-	padding: 14px 18px 18px;
-	box-sizing: border-box;
-}
-
 .ff-plotgrid-shell {
 	display: flex;
 	flex: 1 1 0;
@@ -5725,25 +5713,17 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .ff-plotgrid-scroll {
-	flex: 1 1 0;
 	min-width: 0;
 	min-height: 0;
-	width: 100%;
-	overflow: auto;
 	border: 1px solid var(--background-modifier-border);
 	border-radius: 12px;
-	background: var(--background-primary);
 	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
 }
 
 .ff-plotgrid-workspace {
-	position: relative;
-	display: flex;
-	flex: 1 1 0;
 	flex-direction: row;
 	gap: 12px;
 	min-width: 0;
-	min-height: 0;
 }
 
 .ff-plotgrid-workspace .ff-plotgrid-scroll {
@@ -5887,18 +5867,8 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .ff-plotgrid-open-file-btn {
-	display: inline-flex;
-	align-items: center;
 	justify-content: center;
-	gap: 8px;
 	min-height: 34px;
-	padding: 0 11px;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 7px;
-	background: var(--background-primary);
-	color: var(--text-normal);
-	cursor: pointer;
-	font-size: var(--font-ui-small);
 }
 
 .ff-plotgrid-open-file-btn:hover {
@@ -5916,21 +5886,10 @@ button.feather-flame-beat-stage-btn.is-active {
 	height: 14px;
 }
 
-.ff-plotgrid-table {
-	width: 100%;
-	min-width: max-content;
-	border-collapse: separate;
-	border-spacing: 0;
-	table-layout: fixed;
-}
-
 .ff-plotgrid-table th,
 .ff-plotgrid-table td {
 	width: 250px;
 	min-width: 250px;
-	border-right: 1px solid var(--background-modifier-border);
-	border-bottom: 1px solid var(--background-modifier-border);
-	vertical-align: top;
 }
 
 .ff-plotgrid-table thead th {
@@ -5994,29 +5953,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	color: var(--text-normal);
 	font-size: var(--font-ui-medium);
 	font-weight: 650;
-}
-
-.ff-plotgrid-mapping-type {
-	margin: 0 30px 6px 8px;
-	color: var(--text-faint);
-	font-size: 9px;
-	font-weight: 750;
-	letter-spacing: .09em;
-}
-
-.ff-plotgrid-column-title {
-	margin: 0 30px 0 8px;
-	color: var(--text-normal);
-	font-size: var(--font-ui-medium);
-	font-weight: 650;
-}
-
-.ff-plotgrid-column-header:has(.ff-plotgrid-mapping-type) {
-	border-top: 2px solid color-mix(in srgb, var(--interactive-accent) 55%, transparent);
-}
-
-.ff-plotgrid-column-header:has(.ff-plotgrid-mapping-type) .ff-plotgrid-delete-btn {
-	top: 27px;
 }
 
 .ff-plotgrid-column-name {
@@ -6094,7 +6030,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	border-radius: 5px;
 	background: transparent;
 	color: var(--text-normal);
-	font-weight: 650;
 }
 
 .ff-plotgrid-beat-meta {
@@ -6120,13 +6055,7 @@ button.feather-flame-beat-stage-btn.is-active {
 	background: color-mix(in srgb, var(--interactive-accent) 7%, var(--background-primary));
 }
 
-.ff-plotgrid-cell.is-selected {
-	background: color-mix(in srgb, var(--interactive-accent) 11%, var(--background-primary));
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--interactive-accent) 42%, transparent);
-}
-
 .ff-plotgrid-cell {
-	padding: 8px;
 	background: var(--background-primary);
 }
 
@@ -6192,32 +6121,22 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .ff-plotgrid-no-system {
-	display: flex;
 	flex: 1 1 0;
-	align-items: center;
-	justify-content: center;
 	min-width: 0;
 	min-height: 0;
-	padding: 24px;
 }
 
 .ff-plotgrid-no-system-card {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	max-width: 480px;
 	padding: 38px 42px;
 	border: 1px solid var(--background-modifier-border);
 	border-radius: 18px;
 	background: color-mix(in srgb, var(--background-secondary) 76%, transparent);
 	box-shadow: 0 18px 54px rgba(0, 0, 0, .12);
-	text-align: center;
 }
 
 .ff-plotgrid-empty-icon {
 	display: flex;
 	margin-bottom: 16px;
-	color: var(--interactive-accent);
 }
 
 .ff-plotgrid-empty-icon svg {
@@ -6335,10 +6254,6 @@ button.feather-flame-beat-stage-btn.is-active {
 /* ── Kontener główny ───────────────────────────────────── */
 
 .ff-plotgrid-root {
-	display: flex;
-	flex-direction: column;
-	height: 100%;
-	overflow: hidden;
 	font-size: 11.5px;
 	line-height: 1.35;
 }
@@ -6704,6 +6619,7 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .ff-plotgrid-table {
+	table-layout: fixed;
 	border-collapse: separate;
 	border-spacing: 0;
 	width: max-content;
@@ -6758,7 +6674,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	position: sticky;
 	top: 0;
 	left: 0;
-	z-index: 30;
 	background: var(--ff-pg-panel-2);
 	vertical-align: middle;
 	padding: 2px 5px;
@@ -6768,8 +6683,6 @@ button.feather-flame-beat-stage-btn.is-active {
 .ff-plotgrid-table tbody th.ff-plotgrid-beat-cell {
 	position: sticky;
 	left: 0;
-	z-index: 28;
-	background: var(--ff-pg-panel);
 }
 
 /* W trybie cols: thead tr th */
@@ -6921,7 +6834,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	align-items: flex-start;
 	gap: 5px;
 	width: 100%;
-	padding: 8px 9px;
 	box-sizing: border-box;
 }
 
@@ -6970,11 +6882,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	min-width: 85px;
 	max-width: 115px;
 	padding: 2px 5px;
-}
-
-.ff-plotgrid-small {
-	font-size: 8px;
-	color: var(--ff-pg-muted);
 }
 
 .ff-plotgrid-band-inner {
@@ -8462,9 +8369,7 @@ button.feather-flame-beat-stage-btn.is-active {
 	min-height: 0;
 	width: 100%;
 	height: 100%;
-	padding: 12px 20px 16px;
 	box-sizing: border-box;
-	background: var(--background-primary);
 	color: var(--text-normal);
 	overflow: hidden;
 }
@@ -8809,12 +8714,7 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .ff-pg-drawer-entry-item {
-	display: flex;
-	align-items: flex-start;
-	gap: 6px;
-	padding: 4px 6px;
 	border-left: 2px solid transparent;
-	border-radius: 4px;
 }
 
 .ff-pg-drawer-entry-item.is-approved {
@@ -8899,9 +8799,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	min-width: 22px;
 	height: 22px;
 	padding: 0 5px;
-	border-radius: 4px;
-	font-size: 11px;
-	font-weight: 700;
 	line-height: 1;
 	box-sizing: border-box;
 }
@@ -8957,23 +8854,11 @@ button.feather-flame-beat-stage-btn.is-active {
 
 .ff-pg-bar-track {
 	flex: 1 1 0;
-	height: 4px;
-	background: var(--background-modifier-border);
-	border-radius: 2px;
 	overflow: hidden;
 }
 
 .ff-pg-bar-fill {
 	height: 100%;
-	border-radius: 2px;
-}
-
-.ff-pg-fill-tension {
-	background: #ef4444;
-}
-
-.ff-pg-fill-pacing {
-	background: #f59e0b;
 }
 
 .ff-pg-bar-val {
@@ -8992,7 +8877,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	position: relative;
 	min-width: 0;
 	min-height: 0;
-	gap: 12px;
 	overflow: hidden;
 }
 
@@ -9007,11 +8891,6 @@ button.feather-flame-beat-stage-btn.is-active {
 .ff-pg-scroll-wrap {
 	flex: 1 1 0;
 	width: 100%;
-	height: 100%;
-	overflow: auto;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 8px;
-	background: var(--background-secondary);
 }
 
 /* Plus po ostatniej kolumnie (wybór klasy pliku). */
@@ -9060,9 +8939,6 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 /* Plus pod ostatnim beatem. */
-.ff-pg-tr-add-beat td {
-	padding: 4px 8px !important;
-}
 
 .ff-pg-td-add-filler {
 	background: transparent;
@@ -9145,7 +9021,6 @@ button.feather-flame-beat-stage-btn.is-active {
 
 .ff-pg-scroll-wrap {
 	overflow: auto;
-	max-height: calc(100vh - 200px);
 }
 
 .ff-pg-matrix-table {
@@ -9159,19 +9034,8 @@ button.feather-flame-beat-stage-btn.is-active {
 
 .ff-pg-matrix-table th,
 .ff-pg-matrix-table td {
-	border-right: 1px solid color-mix(in srgb, var(--text-muted) 28%, var(--background-modifier-border));
-	border-bottom: 1px solid var(--background-modifier-border);
-	padding: 8px 10px;
 	vertical-align: top;
 	box-sizing: border-box;
-}
-
-.ff-pg-matrix-table tr > :first-child {
-	border-left: 1px solid var(--background-modifier-border);
-}
-
-.ff-pg-matrix-table thead tr:first-child th {
-	border-top: 1px solid var(--background-modifier-border);
 }
 
 .ff-pg-matrix-table .ff-pg-th-sticky-beat,
@@ -9243,10 +9107,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	position: relative;
 }
 
-.ff-pg-resizable-table tr > :first-child {
-	border-left: 1px solid var(--background-modifier-border);
-}
-
 .ff-pg-tr-beat.is-draggable {
 	cursor: grab;
 }
@@ -9306,12 +9166,8 @@ button.feather-flame-beat-stage-btn.is-active {
 
 .ff-pg-th-group {
 	background: var(--background-primary);
-	text-align: center;
-	font-weight: 600;
-	font-size: 11px;
 	cursor: pointer;
 	user-select: none;
-	padding: 6px 10px;
 }
 
 .ff-pg-group-inner {
@@ -9353,26 +9209,10 @@ button.feather-flame-beat-stage-btn.is-active {
 	cursor: pointer;
 }
 
-.ff-pg-tr-act-sep {
-	background: color-mix(in srgb, var(--background-modifier-border) 40%, var(--background-primary));
-}
-
-.ff-pg-td-act-sep {
-	font-weight: 800;
-	font-size: 11px;
-	letter-spacing: 0.08em;
-	color: var(--text-muted);
-	padding: 4px 12px !important;
-}
-
 .ff-pg-td-num {
 	width: 40px;
 	min-width: 40px;
 	max-width: 40px;
-	text-align: center;
-	font-weight: 700;
-	color: var(--text-faint);
-	background: var(--background-secondary);
 	position: sticky;
 	left: 0;
 	z-index: 2;
@@ -9391,33 +9231,18 @@ button.feather-flame-beat-stage-btn.is-active {
 
 .ff-pg-beat-title-row {
 	display: flex;
-	align-items: flex-start;
-	gap: 5px;
-	margin-bottom: 2px;
 }
 
 .ff-pg-beat-order-badge {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 17px;
-	height: 17px;
-	padding: 0 3px;
 	border-radius: 3px;
-	font-size: 9.5px;
-	font-weight: 700;
-	color: var(--text-faint);
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
 	flex-shrink: 0;
 	margin-top: 1px;
 }
 
 .ff-pg-beat-name {
-	font-weight: 600;
-	color: var(--text-normal);
-	line-height: 1.25;
-	font-size: 11px;
 	word-break: break-word;
 }
 
@@ -9450,9 +9275,7 @@ button.feather-flame-beat-stage-btn.is-active {
 	width: 200px;
 	min-width: 180px;
 	max-width: 260px;
-	background: var(--background-primary);
 	cursor: pointer;
-	min-height: 48px;
 	transition: background 0.12s ease;
 }
 
@@ -9522,7 +9345,6 @@ button.feather-flame-beat-stage-btn.is-active {
 .ff-pg-cell-placeholder {
 	display: inline-block;
 	color: var(--text-faint);
-	opacity: 0.3;
 	font-weight: 700;
 }
 
@@ -9624,7 +9446,6 @@ button.feather-flame-beat-stage-btn.is-active {
 .ff-pg-two-col-layout {
 	display: flex;
 	flex: 1 1 0;
-	gap: 14px;
 	width: 100%;
 	height: 100%;
 	min-width: 0;
@@ -9632,43 +9453,14 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .ff-pg-sidebar-list {
-	width: 260px;
-	flex: 0 0 260px;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 8px;
-	background: var(--background-secondary);
 	overflow-y: auto;
-	padding: 8px;
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-}
-
-.ff-pg-sidebar-header {
-	font-size: 10px;
-	font-weight: 700;
-	letter-spacing: 0.06em;
-	color: var(--text-faint);
-	padding: 6px 8px;
 }
 
 .ff-pg-sidebar-item {
-	padding: 10px 12px;
-	border-radius: 6px;
-	border: 1px solid transparent;
 	cursor: pointer;
-	background: var(--background-primary);
 	transition: all 0.15s ease;
-}
-
-.ff-pg-sidebar-item:hover {
-	border-color: var(--background-modifier-border);
-	background: var(--background-modifier-hover);
-}
-
-.ff-pg-sidebar-item.is-selected {
-	border-color: var(--interactive-accent);
-	background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
 }
 
 .ff-pg-item-head {
@@ -9679,9 +9471,6 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .ff-pg-color-square {
-	width: 10px;
-	height: 10px;
-	border-radius: 2px;
 	display: inline-block;
 }
 
@@ -9706,7 +9495,6 @@ button.feather-flame-beat-stage-btn.is-active {
 	display: flex;
 	flex: 1 1 0;
 	flex-direction: column;
-	gap: 12px;
 	min-width: 0;
 	min-height: 0;
 	overflow: hidden;
@@ -9717,24 +9505,7 @@ button.feather-flame-beat-stage-btn.is-active {
 .ff-pg-arc-foundation-grid {
 	display: grid;
 	grid-template-columns: repeat(4, 1fr);
-	gap: 8px;
 	flex: 0 0 auto;
-}
-
-.ff-pg-arc-foundation-card {
-	padding: 10px 12px;
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 6px;
-	min-height: 54px;
-}
-
-.ff-pg-arc-card-label {
-	font-size: 10px;
-	font-weight: 700;
-	color: var(--text-faint);
-	text-transform: uppercase;
-	margin-bottom: 4px;
 }
 
 .ff-pg-arc-card-value {
@@ -9769,13 +9540,11 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .ff-pg-arc-cell {
-	background: var(--background-primary);
 	cursor: pointer;
 	min-height: 40px;
 }
 
 .ff-pg-arc-cell.is-selected {
-	outline: 2px solid var(--interactive-accent);
 	outline-offset: -2px;
 }
 
@@ -9788,10 +9557,6 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .ff-pg-subplot-banner {
-	padding: 12px 16px;
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 8px;
 	flex: 0 0 auto;
 }
 
@@ -9829,9 +9594,7 @@ button.feather-flame-beat-stage-btn.is-active {
 
 .ff-pg-th-beat-num {
 	width: 36px;
-	text-align: center;
 	background: var(--background-secondary);
-	font-weight: 700;
 }
 
 .ff-pg-secret-tr {
@@ -9874,51 +9637,20 @@ button.feather-flame-beat-stage-btn.is-active {
 	border: 2px solid #ef4444 !important;
 }
 
-.ff-pg-table-footnote {
-	font-size: 11px;
-	color: var(--text-faint);
-	padding: 8px 12px;
-	font-style: italic;
-}
-
-.ff-pg-validations-section {
-	margin-top: 14px;
-	padding: 12px 16px;
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 8px;
-}
-
-.ff-pg-section-title {
-	font-size: 11px;
-	font-weight: 700;
-	letter-spacing: 0.06em;
-	color: var(--text-faint);
-	margin-bottom: 8px;
-}
-
 .ff-pg-validations-list {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
 }
 
 .ff-pg-validation-row {
 	display: flex;
 	align-items: flex-start;
 	gap: 10px;
-	padding: 6px 10px;
-	border-radius: 6px;
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
 }
 
 .ff-pg-val-pill {
 	display: inline-block;
 	padding: 2px 6px;
-	border-radius: 4px;
-	font-size: 10px;
-	font-weight: 700;
 	margin-top: 1px;
 }
 
@@ -10009,7 +9741,6 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .ff-pg-decision-id {
-	font-weight: 700;
 	white-space: nowrap;
 }
 
@@ -10042,31 +9773,14 @@ button.feather-flame-beat-stage-btn.is-active {
 	color: #6ee7b7;
 }
 
-.ff-pg-decision-actions {
-	display: flex;
-	gap: 4px;
-	white-space: nowrap;
-}
-
 .ff-pg-decision-refs {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 4px;
 }
 
-.ff-pg-decision-ref {
-	font-size: 10px;
-	padding: 2px 6px;
-	border-radius: 4px;
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-secondary);
-	color: var(--text-muted);
-	cursor: pointer;
-}
-
 .ff-pg-decision-ref:hover {
 	border-color: var(--interactive-accent);
-	color: var(--interactive-accent);
 }
 
 .ff-pg-decision-ref.is-open {
@@ -10083,7 +9797,6 @@ button.feather-flame-beat-stage-btn.is-active {
 
 .ff-pg-decision-ref.is-missing {
 	border-style: dashed;
-	color: var(--text-faint);
 }
 
 .ff-pg-decision-blocked {
@@ -11113,17 +10826,8 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 /* Zaznaczenie beata: ten sam charakter co kolumna — tło, bez obramowania. */
-.ff-pg-td-beat-info.is-selected {
-	background: color-mix(in srgb, var(--interactive-accent) 18%, var(--background-secondary)) !important;
-}
-
-.ff-pg-th-subcol {
-	cursor: pointer;
-}
 
 .ff-pg-th-subcol.is-selected {
-	background: color-mix(in srgb, var(--interactive-accent) 18%, var(--background-secondary)) !important;
-	color: var(--text-normal);
 	box-shadow: inset 0 -2px 0 var(--interactive-accent);
 }
 
@@ -11912,22 +11616,12 @@ button.feather-flame-beat-stage-btn.is-active {
 .ff-pg-arc-defs-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 6px 0 10px;
 }
 
 .ff-pg-arc-defs-head {
   display: flex;
-  align-items: baseline;
   gap: 10px;
   flex-wrap: wrap;
-}
-
-.ff-pg-arc-defs-title {
-  font-size: var(--font-ui-smaller);
-  font-weight: var(--font-semibold);
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
 }
 
 .ff-pg-arc-defs-hint {
@@ -11938,7 +11632,6 @@ button.feather-flame-beat-stage-btn.is-active {
 .ff-pg-arc-defs-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
 .ff-pg-arc-defs-empty {
@@ -11950,9 +11643,6 @@ button.feather-flame-beat-stage-btn.is-active {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 5px 8px;
-  border-radius: var(--radius-s);
-  background: var(--background-secondary);
 }
 
 .ff-pg-arc-defs-info {
@@ -11964,12 +11654,7 @@ button.feather-flame-beat-stage-btn.is-active {
   flex-wrap: wrap;
 }
 
-.ff-pg-arc-defs-name {
-  font-weight: var(--font-medium);
-}
-
 .ff-pg-arc-defs-stan {
-  font-size: var(--font-ui-smaller);
   color: var(--text-accent);
 }
 
@@ -12003,7 +11688,6 @@ button.feather-flame-beat-stage-btn.is-active {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
 }
 
 .ff-pg-arc-topbar-left {
@@ -12013,19 +11697,7 @@ button.feather-flame-beat-stage-btn.is-active {
   flex-wrap: wrap;
 }
 
-.ff-pg-arc-topbar-title {
-  font-size: var(--font-ui-medium);
-  font-weight: var(--font-semibold);
-  color: var(--text-normal);
-}
-
 .ff-pg-arc-owner-btn {
-  font-size: var(--font-ui-smaller);
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
-  color: var(--text-accent);
   cursor: pointer;
 }
 
@@ -12053,29 +11725,9 @@ button.feather-flame-beat-stage-btn.is-active {
   color: var(--text-muted);
 }
 
-.ff-pg-arc-defs-stan.is-approved {
-  color: #6ee7b7;
-}
-
-.ff-pg-arc-defs-stan.is-partial {
-  color: #93c5fd;
-}
-
-.ff-pg-arc-defs-stan.is-proposed {
-  color: #fcd34d;
-}
-
-.ff-pg-arc-defs-stan.is-open {
-  color: var(--text-faint);
-}
-
 .ff-pg-arc-foundation-card.is-editable {
   cursor: pointer;
   transition: border-color 120ms ease;
-}
-
-.ff-pg-arc-foundation-card.is-editable:hover {
-  border-color: var(--interactive-accent);
 }
 
 .ff-pg-arc-card-editor {
@@ -12180,11 +11832,6 @@ button.feather-flame-beat-stage-btn.is-active {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 8px 12px;
-  margin-bottom: 10px;
-  border-radius: var(--radius-s);
-  background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-secondary));
-  border: 1px solid color-mix(in srgb, var(--interactive-accent) 30%, var(--background-modifier-border));
 }
 
 .ff-pg-detected-banner-text {
@@ -12282,15 +11929,8 @@ button.feather-flame-beat-stage-btn.is-active {
   cursor: pointer;
 }
 
-.ff-pg-secret-event-cell.is-referenced-cell {
-  background: color-mix(in srgb, var(--interactive-accent) 6%, var(--background-primary));
-}
-
 .ff-pg-secret-ref-dot {
   display: inline-block;
-  padding: 1px 5px;
-  border-radius: 4px;
-  border: 1px dashed var(--text-faint);
   color: var(--text-muted);
   font-size: 10px;
 }
@@ -12301,11 +11941,6 @@ button.feather-flame-beat-stage-btn.is-active {
   gap: 10px;
   flex-wrap: wrap;
   margin-bottom: 10px;
-}
-
-.ff-pg-obsada-search {
-  margin-left: auto;
-  min-width: 220px;
 }
 
 .ff-pg-obsada-table {
@@ -12458,21 +12093,6 @@ button.feather-flame-beat-stage-btn.is-active {
 .ff-pg-question-detail {
   font-size: var(--font-ui-smaller);
   color: var(--text-muted);
-}
-
-.ff-pg-decision-target-tag {
-  display: inline-block;
-  padding: 2px 6px;
-  border-radius: 999px;
-  font-size: 11px;
-  background: var(--background-modifier-hover);
-  border: 1px solid var(--background-modifier-border);
-  color: var(--text-muted);
-}
-
-.ff-pg-decision-target-tag.is-link {
-  color: var(--text-accent);
-  cursor: pointer;
 }
 
 .ff-pg-decision-target-tag.is-link:hover {
