@@ -1,0 +1,675 @@
+/* �� Books: kreator ksi��ki w ustawieniach (Class: Book) ��������������� */
+.feather-flame-book-config {
+  margin: 12px 0 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+}
+
+.feather-flame-book-config h3 {
+  margin: 0 0 4px;
+}
+
+.feather-flame-book-config-actions,
+.feather-flame-book-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.feather-flame-book-config-active {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+}
+
+.feather-flame-book-config-active-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+.feather-flame-book-config-active-lines {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.feather-flame-book-config-actions {
+  margin: 0 0 0 auto;
+}
+
+.feather-flame-book-config-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 0;
+}
+
+.feather-flame-book-config-count {
+  padding: 2px 6px;
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-hover);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.feather-flame-book-setup {
+  margin-top: 12px;
+}
+
+.feather-flame-book-setup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.feather-flame-book-setup-title {
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+}
+
+.feather-flame-book-setup-mode,
+.feather-flame-book-setup-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.feather-flame-book-setup-mode-btn,
+.feather-flame-book-setup-tab {
+  padding: 4px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+
+.feather-flame-book-setup-mode-btn:hover,
+.feather-flame-book-setup-tab:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.feather-flame-book-setup-mode-btn.is-active,
+.feather-flame-book-setup-tab.is-active {
+  background: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.feather-flame-book-setup-tab.is-confirm.is-active {
+  background: var(--interactive-accent-hover);
+}
+
+.feather-flame-book-setup-muted {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.feather-flame-book-setup-error {
+  color: var(--text-error);
+  font-size: var(--font-ui-smaller);
+  min-height: 1em;
+}
+
+.feather-flame-book-setup-empty {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  font-style: italic;
+}
+
+.feather-flame-book-setup-panel {
+  padding-top: 4px;
+}
+
+.feather-flame-book-setup-folder-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.feather-flame-book-setup-folder-row .setting-item {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+.feather-flame-book-setup-folder-row .setting-item-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.feather-flame-book-setup-auto-badge {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.feather-flame-book-setup-beats {
+  margin: 12px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+}
+
+.feather-flame-book-setup-beats-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.feather-flame-book-setup-beats-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.feather-flame-book-setup-beats-toggle:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.feather-flame-book-setup-beats-body {
+  margin-top: 8px;
+}
+
+.feather-flame-book-setup-file-beats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.feather-flame-book-setup-file-beat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  font-size: var(--font-ui-smaller);
+}
+
+.feather-flame-book-setup-beat-order,
+.feather-flame-book-setup-beat-act,
+.feather-flame-book-setup-beat-tension {
+  color: var(--text-muted);
+}
+
+.feather-flame-book-setup-fm {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.feather-flame-book-setup-fm-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.feather-flame-book-setup-fm-heading h4 {
+  flex: 1 1 auto;
+}
+
+.feather-flame-book-setup-fm-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.feather-flame-book-setup-fm-toggle:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.feather-flame-book-setup-fm-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.feather-flame-book-setup-fm h4,
+.feather-flame-book-setup-fm h5 {
+  margin: 6px 0;
+}
+
+.feather-flame-book-setup-fm-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.feather-flame-book-setup-status {
+  padding: 1px 6px;
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-hover);
+}
+
+.feather-flame-book-setup-status.is-ready {
+  color: var(--text-success);
+}
+
+.feather-flame-book-setup-status.is-needs-update {
+  color: var(--text-warning);
+}
+
+.feather-flame-book-setup-status.is-decision {
+  color: var(--text-error);
+}
+
+.feather-flame-book-setup-fm-files {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.feather-flame-book-setup-fm-file {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  font-size: var(--font-ui-smaller);
+}
+
+.feather-flame-book-setup-fm-file-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.feather-flame-book-setup-fm-name {
+  min-width: 0;
+  font-weight: 500;
+}
+
+.feather-flame-book-setup-fm-status {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.feather-flame-book-setup-fm-path {
+  overflow-wrap: anywhere;
+  color: var(--text-faint);
+}
+
+.feather-flame-book-setup-fm-issue {
+  color: var(--text-muted);
+}
+
+.feather-flame-book-setup-fm-fields {
+  margin-bottom: 8px;
+}
+
+/* Kompaktowe mapowanie pól systemowych: status + wąski wybór klucza. */
+.feather-flame-field-map-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+
+.feather-flame-field-map-header h5 {
+  margin: 0;
+  font-size: var(--font-ui-small);
+}
+
+.feather-flame-field-map-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--font-ui-smaller);
+}
+
+.feather-flame-field-map-counts span {
+  padding: 1px 6px;
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-hover);
+}
+
+.feather-flame-field-map-counts .is-matched,
+.feather-flame-field-map-row.is-matched .feather-flame-field-map-state,
+.feather-flame-field-map-row.is-matched .feather-flame-field-map-badge {
+  color: var(--text-success);
+}
+
+.feather-flame-field-map-counts .is-create,
+.feather-flame-field-map-row.is-create .feather-flame-field-map-state,
+.feather-flame-field-map-row.is-create .feather-flame-field-map-badge {
+  color: var(--text-warning);
+}
+
+.feather-flame-field-map-counts .is-ignored,
+.feather-flame-field-map-row.is-ignored .feather-flame-field-map-state,
+.feather-flame-field-map-row.is-ignored .feather-flame-field-map-badge {
+  color: var(--text-faint);
+}
+
+.feather-flame-field-map-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.feather-flame-field-map-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 4px 8px;
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  font-size: var(--font-ui-smaller);
+}
+
+.feather-flame-field-map-state {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.feather-flame-field-map-state svg {
+  width: 14px;
+  height: 14px;
+}
+
+.feather-flame-field-map-name {
+  flex: 1 1 110px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.feather-flame-field-map-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.feather-flame-field-map-select {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 96px;
+  max-width: min(180px, 50%);
+  padding: 2px 4px;
+  font-size: var(--font-ui-smaller);
+}
+
+.feather-flame-book-setup-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+}
+
+.feather-flame-book-setup-summary-row {
+  display: flex;
+  gap: 8px;
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+}
+
+.feather-flame-book-setup-fix-modal {
+  width: min(860px, 92vw);
+  max-width: 92vw;
+}
+
+.feather-flame-fix-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: min(58vh, 520px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.feather-flame-book-setup-fix-file {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+}
+
+.feather-flame-fix-preview-changed {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.feather-flame-fix-preview-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 6px 0;
+  font-size: var(--font-ui-smaller);
+}
+
+.feather-flame-fix-preview-legend span::before {
+  content: '■';
+  margin-right: 4px;
+}
+
+.feather-flame-fix-preview-legend .is-removed,
+.feather-flame-fix-preview-diff .is-removed {
+  color: var(--text-error);
+}
+
+.feather-flame-fix-preview-legend .is-added,
+.feather-flame-fix-preview-diff .is-added {
+  color: var(--text-success);
+}
+
+.feather-flame-fix-preview-legend .is-used,
+.feather-flame-fix-preview-diff .is-used {
+  color: var(--text-warning);
+}
+
+.feather-flame-fix-preview-legend .is-unused,
+.feather-flame-fix-preview-diff .is-unused {
+  color: var(--text-faint);
+}
+
+.feather-flame-fix-preview-diff {
+  margin: 8px 0 0;
+  padding: 8px;
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  font-size: var(--font-ui-smaller);
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow: auto;
+}
+
+.feather-flame-fix-preview-diff span {
+  display: block;
+}
+
+.feather-flame-fix-preview-diff .is-removed {
+  background: color-mix(in srgb, var(--text-error) 12%, transparent);
+}
+
+.feather-flame-fix-preview-diff .is-added {
+  background: color-mix(in srgb, var(--text-success) 12%, transparent);
+}
+
+.feather-flame-fix-preview-diff .is-used {
+  background: color-mix(in srgb, var(--text-warning) 10%, transparent);
+}
+
+.feather-flame-book-setup-fix-file-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.feather-flame-book-setup-fix-file-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+}
+
+.feather-flame-book-setup-diff {
+  margin: 8px 0 0;
+  padding: 8px;
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+  white-space: pre-wrap;
+}
+
+/* Podsumowanie zmian w ostatniej zak�adce kreatora */
+.feather-flame-book-setup-changes {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+}
+
+.feather-flame-book-setup-changes h4 {
+  margin: 0 0 6px;
+  font-size: var(--font-ui-small);
+}
+
+.feather-flame-book-setup-change-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.feather-flame-book-setup-change-line {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Podzak�adki podsumowania i lista wszystkich ksi��ek */
+.feather-flame-book-setup-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.feather-flame-book-setup-subtab {
+  padding: 3px 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+
+.feather-flame-book-setup-subtab:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.feather-flame-book-setup-subtab.is-active {
+  background: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.feather-flame-book-config-all {
+  margin: 10px 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.feather-flame-book-config-all h4 {
+  margin: 4px 0 6px;
+}
+
+.feather-flame-book-config-book-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  font-size: var(--font-ui-smaller);
+}
+
+.feather-flame-book-config-book-row.is-active {
+  background: var(--background-modifier-hover);
+}
+
+.feather-flame-book-config-book-name {
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+}
+
+.feather-flame-book-config-book-path {
+  flex: 1 1 auto;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+

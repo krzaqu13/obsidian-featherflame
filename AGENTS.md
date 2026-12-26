@@ -53,6 +53,7 @@ Only use Read/Grep/Glob when graphify has oriented you or the graph doesn't exis
 - Before writing UI, read `src/ui/UI.md` and reuse what is there.
 - No new hex colors or px radius/font-size. Use Obsidian CSS variables.
 - Edit `src/styles/`, never the root `styles.css`.
+- PlotGrid styles live in `src/styles/plotgrid/`: search for the class name and open only the matching file. Order of files in `esbuild.config.mjs` matters.
 - No matching component? Ask before creating one.
 - Run `npm run gates` before finishing.
 - New view: before any code, show a table "element -> existing component or MISSING" and wait for approval.

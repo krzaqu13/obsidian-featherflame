@@ -1,0 +1,660 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   PLOTGRID V3 — TARGET 7-VIEW MATRIX & INSPECTOR DRAWER
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.ff-plotgrid-root {
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	width: 100%;
+	height: 100%;
+	box-sizing: border-box;
+	color: var(--text-normal);
+	overflow: hidden;
+}
+
+/* ── Header: Breadcrumbs & Tabs ───────────────────────────────────────── */
+
+.ff-pg-header {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	flex: 0 0 auto;
+	margin-bottom: 12px;
+}
+
+.ff-pg-header-compact {
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 8px;
+	padding-bottom: 6px;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.ff-pg-header-compact .ff-pg-tabs-bar {
+	border-bottom: none;
+	padding-bottom: 0;
+}
+
+.ff-pg-header-right-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-left: auto;
+}
+
+.ff-pg-header-right-actions .ff-pg-badges-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.ff-pg-breadcrumbs {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+}
+
+.ff-pg-crumb {
+	color: var(--text-muted);
+}
+
+.ff-pg-crumb.is-current {
+	color: var(--text-normal);
+	font-weight: 600;
+}
+
+.ff-pg-crumb-sep {
+	color: var(--text-faint);
+	opacity: 0.6;
+}
+
+.ff-pg-tabs-bar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	padding-bottom: 6px;
+}
+
+.ff-pg-tab-btn {
+	background: transparent;
+	border: none;
+	border-radius: 6px;
+	color: var(--text-muted);
+	padding: 6px 14px;
+	font-size: var(--font-ui-small);
+	font-weight: 500;
+	cursor: pointer;
+	transition: all 0.15s ease;
+}
+
+.ff-pg-tab-btn:hover {
+	color: var(--text-normal);
+	background: var(--background-modifier-hover);
+}
+
+.ff-pg-tab-btn.is-active {
+	color: var(--text-normal);
+	font-weight: 600;
+	background: var(--background-modifier-active-hover, var(--background-secondary));
+	box-shadow: inset 0 -2px 0 0 var(--interactive-accent);
+}
+
+/* ── Subheader ────────────────────────────────────────────────────────── */
+
+.ff-pg-subheader {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+	padding-top: 4px;
+}
+
+.ff-pg-subhead-left {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.ff-pg-book-eyebrow {
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	color: var(--text-faint);
+	text-transform: uppercase;
+}
+
+.ff-pg-main-title {
+	margin: 0;
+	font-size: 1.5rem;
+	font-weight: 700;
+	color: var(--text-normal);
+	line-height: 1.2;
+}
+
+.ff-pg-subtitle {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	margin-bottom: 4px;
+}
+
+.ff-pg-subhead-right {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 6px;
+}
+
+.ff-pg-controls-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.ff-pg-badges-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+/* ── Pill Buttons & Controls ─────────────────────────────────────────── */
+
+.ff-pg-control-label {
+	font-size: 10px;
+	font-weight: 700;
+	color: var(--text-faint);
+	letter-spacing: 0.05em;
+	padding-left: 4px;
+}
+
+.ff-pg-pill-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 6px;
+	color: var(--text-muted);
+	padding: 4px 10px;
+	font-size: var(--font-ui-smaller);
+	cursor: pointer;
+	transition: all 0.15s ease;
+}
+
+.ff-pg-pill-btn:hover {
+	color: var(--text-normal);
+	border-color: var(--interactive-accent);
+}
+
+.ff-pg-pill-btn.is-active {
+	background: color-mix(in srgb, var(--interactive-accent) 15%, var(--background-secondary));
+	border-color: var(--interactive-accent);
+	color: var(--text-normal);
+	font-weight: 600;
+}
+
+.ff-pg-pill-btn.is-static {
+	cursor: default;
+	color: var(--text-normal);
+	background: var(--background-secondary);
+}
+
+.ff-pg-action-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 12px;
+	border-radius: 6px;
+	font-size: var(--font-ui-smaller);
+	font-weight: 500;
+	cursor: pointer;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	transition: all 0.15s ease;
+}
+
+.ff-pg-action-btn:hover {
+	background: var(--background-modifier-hover);
+}
+
+.ff-pg-action-btn.mod-cta {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	border-color: var(--interactive-accent);
+}
+
+.ff-pg-action-btn.mod-cta:hover {
+	opacity: 0.9;
+}
+
+.ff-pg-badges-group {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.ff-pg-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 3px 8px;
+	border-radius: 5px;
+	font-size: 11px;
+	background: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+	color: var(--text-muted);
+}
+
+.ff-pg-badge-validation {
+	cursor: pointer;
+}
+
+.ff-pg-badge-validation.is-clean {
+	background: rgba(16, 185, 129, 0.15);
+	color: #6ee7b7;
+	border-color: rgba(16, 185, 129, 0.3);
+}
+
+.ff-pg-badge-validation.has-warnings {
+	background: rgba(239, 68, 68, 0.15);
+	color: #fca5a5;
+	border-color: rgba(239, 68, 68, 0.3);
+}
+
+/* Liczniki pewności wpisów (PEWNE/CZĘŚCIOWO/ROBOCZE/PUSTE). */
+.ff-pg-confidence-counters {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.ff-pg-confidence-badge {
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	padding: 3px 6px;
+	border-radius: 5px;
+	border: 1px solid transparent;
+}
+
+.ff-pg-confidence-badge.is-approved {
+	background: rgba(16, 185, 129, 0.15);
+	color: #6ee7b7;
+	border-color: rgba(16, 185, 129, 0.3);
+}
+
+.ff-pg-confidence-badge.is-partial {
+	background: rgba(59, 130, 246, 0.15);
+	color: #93c5fd;
+	border-color: rgba(59, 130, 246, 0.3);
+}
+
+.ff-pg-confidence-badge.is-proposed {
+	background: rgba(245, 158, 11, 0.15);
+	color: #fcd34d;
+	border-color: rgba(245, 158, 11, 0.3);
+}
+
+.ff-pg-confidence-badge.is-open {
+	background: rgba(148, 163, 184, 0.12);
+	color: var(--text-muted);
+	border-color: rgba(148, 163, 184, 0.3);
+}
+
+/* Confidence icon/status indicator next to drawer entry. */
+.ff-pg-entry-status {
+	flex: 0 0 auto;
+	min-width: 18px;
+	text-align: center;
+	font-size: 9px;
+	font-weight: 700;
+	line-height: 16px;
+	padding: 0 3px;
+	border-radius: 4px;
+	border: 1px solid transparent;
+}
+
+.ff-pg-entry-status.is-approved {
+	background: rgba(16, 185, 129, 0.15);
+	color: #6ee7b7;
+	border-color: rgba(16, 185, 129, 0.3);
+}
+
+.ff-pg-entry-status.is-partial {
+	background: rgba(59, 130, 246, 0.15);
+	color: #93c5fd;
+	border-color: rgba(59, 130, 246, 0.3);
+}
+
+.ff-pg-entry-status.is-proposed {
+	background: rgba(245, 158, 11, 0.15);
+	color: #fcd34d;
+	border-color: rgba(245, 158, 11, 0.3);
+}
+
+.ff-pg-entry-status.is-open {
+	background: rgba(148, 163, 184, 0.12);
+	color: var(--text-muted);
+	border-color: rgba(148, 163, 184, 0.3);
+}
+
+
+.ff-pg-entry-status.is-clickable {
+	cursor: pointer;
+}
+
+.ff-pg-entry-status.is-clickable:hover {
+	filter: brightness(1.25);
+}
+
+.ff-pg-drawer-entry-item {
+	border-left: 2px solid transparent;
+}
+
+.ff-pg-drawer-entry-item.is-approved {
+	background: rgba(16, 185, 129, 0.08);
+	border-left-color: rgba(16, 185, 129, 0.7);
+}
+
+.ff-pg-drawer-entry-item.is-partial {
+	background: rgba(59, 130, 246, 0.08);
+	border-left-color: rgba(59, 130, 246, 0.7);
+}
+
+.ff-pg-drawer-entry-item.is-proposed {
+	background: rgba(245, 158, 11, 0.08);
+	border-left-color: rgba(245, 158, 11, 0.7);
+}
+
+.ff-pg-drawer-entry-item.is-open {
+	background: rgba(148, 163, 184, 0.08);
+	border-left-color: rgba(148, 163, 184, 0.6);
+}
+
+
+/* Grid cells and entries adopt the confidence level background color. */
+/* Entry text stays in the default theme color;
+   cell background and detail labels indicate confidence. */
+
+.ff-pg-matrix-cell.is-confidence-approved,
+.ff-pg-arc-cell.is-confidence-approved,
+.ff-pg-subplot-cell.is-confidence-approved,
+.ff-pg-mechanic-cell.is-confidence-approved {
+	background: rgba(16, 185, 129, 0.07);
+}
+
+.ff-pg-matrix-cell.is-confidence-partial,
+.ff-pg-arc-cell.is-confidence-partial,
+.ff-pg-subplot-cell.is-confidence-partial,
+.ff-pg-mechanic-cell.is-confidence-partial {
+	background: rgba(59, 130, 246, 0.07);
+}
+
+.ff-pg-matrix-cell.is-confidence-proposed,
+.ff-pg-arc-cell.is-confidence-proposed,
+.ff-pg-subplot-cell.is-confidence-proposed,
+.ff-pg-mechanic-cell.is-confidence-proposed {
+	background: rgba(245, 158, 11, 0.07);
+}
+
+/* ── Secret Legend & Chips ────────────────────────────────────────────── */
+
+.ff-pg-secret-legend {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-top: 6px;
+}
+
+.ff-pg-legend-title {
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	color: var(--text-faint);
+	text-transform: uppercase;
+}
+
+.ff-pg-legend-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.ff-pg-legend-label {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
+.ff-pg-secret-chip {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	min-width: 22px;
+	height: 22px;
+	padding: 0 5px;
+	line-height: 1;
+	box-sizing: border-box;
+}
+
+.ff-pg-secret-chip.is-interactive {
+	cursor: pointer;
+	transition: transform 0.1s ease;
+}
+
+.ff-pg-secret-chip.is-interactive:hover {
+	transform: scale(1.1);
+}
+
+.ff-pg-chip-seed {
+	background: rgba(37, 99, 235, 0.25);
+	color: #93c5fd;
+	border: 1px solid rgba(59, 130, 246, 0.45);
+}
+
+.ff-pg-chip-partial {
+	background: rgba(20, 184, 166, 0.2);
+	color: #5eead4;
+	border: 1px solid rgba(20, 184, 166, 0.45);
+}
+
+.ff-pg-chip-reveal {
+	background: #10b981;
+	color: #042f2e;
+	border: 1px solid #059669;
+	font-weight: 800;
+}
+
+.ff-pg-chip-undermine {
+	background: rgba(245, 158, 11, 0.22);
+	color: #fcd34d;
+	border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+/* ── Tension & Tempo Bars ─────────────────────────────────────────────── */
+
+.ff-pg-tension-tempo-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	width: 100px;
+}
+
+.ff-pg-bar-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.ff-pg-bar-track {
+	flex: 1 1 0;
+	overflow: hidden;
+}
+
+.ff-pg-bar-fill {
+	height: 100%;
+}
+
+.ff-pg-bar-val {
+	font-size: 10px;
+	font-weight: 700;
+	color: var(--text-faint);
+	width: 12px;
+	text-align: right;
+}
+
+/* ── Workspace & Layout ───────────────────────────────────────────────── */
+
+.ff-pg-workspace {
+	display: flex;
+	flex: 1 1 0;
+	position: relative;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.ff-pg-active-view-container {
+	display: flex;
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.ff-pg-scroll-wrap {
+	flex: 1 1 0;
+	width: 100%;
+}
+
+/* Plus po ostatniej kolumnie (wybór klasy pliku). */
+.ff-pg-th-add-file {
+	width: 32px;
+	padding: 4px !important;
+	text-align: center;
+	vertical-align: middle !important;
+}
+
+/* Komórki z plusami nie mają mieć żadnych kresek — tylko przycisk. */
+.ff-pg-th-add-file,
+.ff-pg-tr-add-beat td {
+	border: 0 !important;
+	box-shadow: none !important;
+	background: transparent !important;
+}
+
+.ff-pg-btn-add-file,
+.ff-pg-btn-add-beat {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 1px dashed var(--background-modifier-border);
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-faint);
+	cursor: pointer;
+}
+
+.ff-pg-btn-add-file:hover,
+.ff-pg-btn-add-beat:hover {
+	border-color: var(--interactive-accent);
+	border-style: solid;
+	color: var(--interactive-accent);
+	background: var(--background-modifier-hover);
+}
+
+.ff-pg-btn-add-file svg,
+.ff-pg-btn-add-beat svg {
+	width: 15px;
+	height: 15px;
+}
+
+/* Plus pod ostatnim beatem. */
+
+.ff-pg-td-add-filler {
+	background: transparent;
+}
+
+/* Pusta siatka — wskazówka zamiast komunikatu blokującego widok. */
+.ff-pg-td-empty-beats {
+	padding: 24px 12px !important;
+	text-align: center;
+	color: var(--text-muted);
+	border: 0 !important;
+	background: transparent !important;
+}
+
+.ff-pg-empty-beats-title {
+	font-weight: 600;
+	color: var(--text-normal);
+}
+
+.ff-pg-empty-beats-hint {
+	margin-top: 4px;
+	font-size: var(--font-ui-smaller);
+}
+
+/* Kreator nowego pliku z polami frontmattera. */
+.ff-pg-create-modal {
+	width: min(520px, 92vw);
+}
+
+/* Wyskakujący edytor szczegółów PlotGridu (używa zunifikowanego .ff-modal-container). */
+.ff-pg-quick-edit-modal {
+	width: min(980px, 95vw);
+}
+
+.ff-pg-create-modal-desc {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.ff-pg-create-modal-form {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 14px 0;
+	max-height: 55vh;
+	overflow-y: auto;
+}
+
+.ff-pg-create-modal-field {
+	display: grid;
+	grid-template-columns: 130px minmax(0, 1fr);
+	gap: 8px;
+	align-items: center;
+}
+
+.ff-pg-create-modal-field label {
+	font-weight: 600;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.ff-pg-create-modal-input {
+	width: 100%;
+	padding: 5px 7px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 4px;
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	font-size: var(--font-ui-smaller);
+	resize: vertical;
+}
+
+.ff-pg-create-modal-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+

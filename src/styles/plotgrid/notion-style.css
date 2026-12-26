@@ -1,0 +1,1264 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   PLOTGRID — NOTION-STYLE TABLE & HEADER LAYOUT
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.ff-plotgrid-root {
+  padding: 14px 20px 16px;
+  background: var(--background-primary);
+}
+
+.ff-pg-header.ff-pg-header-notion {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  padding: 0 0 6px;
+  border-bottom: none;
+}
+
+.ff-pg-header-notion .ff-pg-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  border-bottom: none;
+  padding-bottom: 0;
+  scrollbar-width: none;
+}
+
+.ff-pg-header-notion .ff-pg-tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.ff-pg-header-notion .ff-pg-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.ff-pg-header-notion .ff-pg-tab-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.ff-pg-header-notion .ff-pg-tab-btn.is-active {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.ff-pg-header-notion .ff-pg-tab-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px dashed var(--background-modifier-border);
+  color: var(--text-muted);
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.ff-pg-header-notion .ff-pg-tab-add-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.ff-pg-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.85;
+}
+
+.ff-pg-tab-icon svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.7;
+}
+
+.ff-pg-header-notion .ff-pg-header-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ff-pg-header-meta-pill {
+  padding: 3px 9px;
+  font-size: 11px;
+  border-radius: 999px;
+}
+
+.ff-pg-toolbar-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ff-pg-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.ff-pg-icon-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.ff-pg-icon-btn.is-active {
+  color: var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
+}
+
+.ff-pg-icon-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.7;
+}
+
+.ff-pg-new-split-btn {
+  display: inline-flex;
+  align-items: stretch;
+  height: 28px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #2383e2;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.ff-pg-new-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.ff-pg-new-caret-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  padding: 0;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 0;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.ff-pg-new-primary-btn:hover,
+.ff-pg-new-caret-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.ff-pg-new-caret-btn svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
+
+/* ── Tabela PlotGrid w stylu Notion ────────────────────────────────────── */
+
+.ff-pg-workspace {
+  gap: 0;
+}
+
+.ff-pg-scroll-wrap {
+  border: none;
+  border-radius: 0;
+  background: var(--background-primary);
+  max-height: none;
+  height: 100%;
+}
+
+.ff-pg-matrix-table {
+  background: var(--background-primary);
+}
+
+.ff-pg-matrix-table tr > :first-child {
+  border-left: none !important;
+}
+
+.ff-pg-matrix-table th,
+.ff-pg-matrix-table td {
+  border-right: 1px solid color-mix(in srgb, var(--background-modifier-border) 50%, transparent) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 70%, transparent);
+  padding: 8px 10px;
+}
+
+.ff-pg-matrix-table thead tr:first-child th {
+  background: var(--background-primary) !important;
+  border-top: 1px solid var(--background-modifier-border);
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 65%, transparent);
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 12px;
+  padding: 6px 10px;
+  height: 32px;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.ff-pg-matrix-table .ff-pg-tr-sub th {
+  background: var(--background-primary) !important;
+  border-bottom: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 11.5px;
+  padding: 5px 10px;
+  top: 32px;
+}
+
+.ff-pg-matrix-table .ff-pg-th-sticky-beat {
+  background: var(--background-primary) !important;
+  vertical-align: middle !important;
+  text-align: left;
+  border-right: 1px solid color-mix(in srgb, var(--background-modifier-border) 65%, transparent) !important;
+}
+
+.ff-pg-th-prop-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ff-pg-th-prop-icon {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.78;
+}
+
+.ff-pg-th-prop-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.ff-pg-th-group {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.ff-pg-th-group:hover,
+.ff-pg-th-leaf:hover {
+  background: color-mix(in srgb, var(--background-modifier-hover) 55%, var(--background-primary)) !important;
+}
+
+.ff-pg-th-group .ff-pg-group-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ff-pg-group-title {
+  color: var(--text-normal);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ff-pg-group-type-tag {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-faint);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--background-modifier-hover);
+  flex-shrink: 0;
+}
+
+.ff-pg-matrix-table .ff-pg-th-add-file {
+  border-top: 1px solid var(--background-modifier-border) !important;
+  border-bottom: 1px solid var(--background-modifier-border) !important;
+  border-right: none !important;
+  background: var(--background-primary) !important;
+  vertical-align: middle !important;
+  padding: 4px 6px !important;
+}
+
+.ff-pg-th-add-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ff-pg-th-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ff-pg-th-icon-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.ff-pg-th-icon-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ff-pg-matrix-table .ff-pg-td-beat-info {
+  background: var(--background-primary) !important;
+  border-right: 1px solid color-mix(in srgb, var(--background-modifier-border) 65%, transparent) !important;
+}
+
+.ff-pg-tr-beat:hover .ff-pg-td-beat-info {
+  background: color-mix(in srgb, var(--background-primary) 92%, var(--background-modifier-hover) 8%) !important;
+}
+
+.ff-pg-tr-beat:hover .ff-pg-matrix-cell,
+.ff-pg-tr-beat:hover .ff-pg-secret-cell {
+  background: color-mix(in srgb, var(--background-modifier-hover) 45%, transparent);
+}
+
+.ff-pg-td-beat-info.is-selected {
+  background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary)) !important;
+}
+
+.ff-pg-beat-title-row {
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.ff-pg-beat-row-icon {
+  display: inline-flex;
+  align-items: center;
+  color: #c47d5a;
+  opacity: 0.9;
+  flex-shrink: 0;
+}
+
+.ff-pg-beat-row-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ff-pg-beat-order-badge {
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 11px;
+  font-weight: 600;
+  min-width: auto;
+  height: auto;
+  padding: 0;
+  margin: 0;
+}
+
+.ff-pg-beat-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-normal);
+  line-height: 1.3;
+}
+
+.ff-pg-bar-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted) 22%, transparent);
+}
+
+.ff-pg-bar-fill {
+  border-radius: 999px;
+}
+
+.ff-pg-fill-tension {
+  background: #d97857;
+}
+
+.ff-pg-fill-pacing {
+  background: #d99b4e;
+}
+
+.ff-pg-matrix-cell {
+  background: transparent;
+  min-height: 44px;
+}
+
+.ff-pg-cell-placeholder {
+  opacity: 0;
+  transition: opacity 100ms ease;
+}
+
+.ff-pg-matrix-cell:hover .ff-pg-cell-placeholder {
+  opacity: 0.45;
+}
+
+.ff-pg-tr-act-sep {
+  background: color-mix(in srgb, var(--background-secondary) 45%, var(--background-primary));
+}
+
+.ff-pg-td-act-sep {
+  padding: 6px 10px !important;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  border-right: none !important;
+}
+
+.ff-pg-tr-add-beat td {
+  padding: 0 !important;
+  border-right: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 50%, transparent) !important;
+}
+
+.ff-pg-btn-add-beat-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: none;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.ff-pg-btn-add-beat-row:hover {
+  background: color-mix(in srgb, var(--background-modifier-hover) 55%, transparent);
+  color: var(--text-muted);
+}
+
+.ff-pg-btn-add-beat-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ff-pg-btn-add-beat-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ── Pozostałe tabele PlotGrid w stylu Notion (Beats, Scenes, Arcs, Subplots, Mechanics, Secrets, Obsada, Decyzje) ── */
+
+.ff-pg-list-table,
+.ff-pg-arc-table,
+.ff-pg-arc-mirror-table,
+.ff-pg-secrets-matrix-table,
+.ff-pg-obsada-table,
+.ff-pg-decisions-table {
+  width: 100%;
+  border-collapse: separate !important;
+  border-spacing: 0;
+  background: var(--background-primary);
+  font-size: var(--font-ui-smaller);
+}
+
+.ff-pg-resizable-table tr > :first-child {
+  border-left: none !important;
+}
+
+.ff-pg-list-table th,
+.ff-pg-arc-table th,
+.ff-pg-arc-mirror-table th,
+.ff-pg-secrets-matrix-table th,
+.ff-pg-obsada-table th,
+.ff-pg-decisions-table th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--background-primary) !important;
+  border-top: 1px solid var(--background-modifier-border) !important;
+  border-bottom: 1px solid var(--background-modifier-border) !important;
+  border-left: none !important;
+  border-right: 1px solid color-mix(in srgb, var(--background-modifier-border) 50%, transparent) !important;
+  padding: 6px 10px;
+  height: 32px;
+  box-sizing: border-box;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: normal;
+  color: var(--text-muted);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ff-pg-list-table th:last-child,
+.ff-pg-list-table td:last-child,
+.ff-pg-arc-table th:last-child,
+.ff-pg-arc-table td:last-child,
+.ff-pg-arc-mirror-table th:last-child,
+.ff-pg-arc-mirror-table td:last-child,
+.ff-pg-secrets-matrix-table th:last-child,
+.ff-pg-secrets-matrix-table td:last-child,
+.ff-pg-obsada-table th:last-child,
+.ff-pg-obsada-table td:last-child,
+.ff-pg-decisions-table th:last-child,
+.ff-pg-decisions-table td:last-child {
+  border-right: none !important;
+}
+
+.ff-pg-list-table td,
+.ff-pg-arc-table td,
+.ff-pg-arc-mirror-table td,
+.ff-pg-secrets-matrix-table td,
+.ff-pg-obsada-table td,
+.ff-pg-decisions-table td {
+  border-top: none !important;
+  border-left: none !important;
+  border-right: 1px solid color-mix(in srgb, var(--background-modifier-border) 50%, transparent) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 70%, transparent) !important;
+  padding: 8px 10px;
+  background: transparent;
+  vertical-align: top;
+}
+
+.ff-pg-list-table td {
+  vertical-align: middle;
+}
+
+.ff-pg-list-tr:hover td,
+.ff-pg-arc-tr:hover td,
+.ff-pg-arc-mirror-table tbody tr:hover td,
+.ff-pg-secret-tr:hover td,
+.ff-pg-obsada-row:hover td,
+.ff-pg-decision-row:hover td {
+  background: color-mix(in srgb, var(--background-modifier-hover) 45%, transparent);
+}
+
+.ff-pg-list-tr.is-selected td,
+.ff-pg-secret-tr.is-selected td,
+.ff-pg-obsada-row.is-selected td {
+  background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
+}
+
+.ff-pg-td-beat,
+.ff-pg-td-scene,
+.ff-pg-obsada-name-text,
+.ff-pg-secret-row-title,
+.ff-pg-decision-question {
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+.ff-pg-td-num {
+  background: transparent !important;
+  color: var(--text-faint);
+  font-weight: 600;
+  text-align: center;
+}
+
+.ff-pg-th-subcol {
+  cursor: pointer;
+}
+
+.ff-pg-th-subcol:hover {
+  background: color-mix(in srgb, var(--background-modifier-hover) 55%, var(--background-primary)) !important;
+  color: var(--text-normal);
+}
+
+.ff-pg-th-subcol.is-selected {
+  color: var(--text-normal);
+  background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary)) !important;
+}
+
+.ff-pg-arc-cell {
+  background: transparent;
+}
+
+.ff-pg-arc-cell.is-selected {
+  background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
+  box-shadow: inset 0 0 0 1.5px var(--interactive-accent);
+  outline: none;
+}
+
+.ff-pg-th-beat-num {
+  text-align: center !important;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ff-pg-th-beat-num:hover {
+  background: color-mix(in srgb, var(--background-modifier-hover) 55%, var(--background-primary)) !important;
+  color: var(--text-normal);
+}
+
+.ff-pg-secret-event-cell.is-referenced-cell {
+  background: color-mix(in srgb, var(--interactive-accent) 7%, transparent);
+}
+
+.ff-pg-secret-event-cell.is-reveal-target-cell {
+  box-shadow: inset 0 0 0 1.5px #ef4444;
+  border-color: #ef4444 !important;
+}
+
+.ff-pg-status-pill,
+.ff-pg-decision-status {
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* ── Two-column sidebar & toolbars dopasowane do powierzchni Notion ── */
+
+.ff-pg-two-col-layout {
+  gap: 0;
+}
+
+.ff-pg-sidebar-list {
+  width: 244px;
+  flex: 0 0 244px;
+  border: none;
+  border-top: 1px solid var(--background-modifier-border);
+  border-right: 1px solid var(--background-modifier-border);
+  border-radius: 0;
+  background: var(--background-primary);
+  padding: 8px 10px 8px 0;
+  gap: 4px;
+}
+
+.ff-pg-sidebar-item {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+.ff-pg-sidebar-item:hover {
+  border-color: transparent;
+  background: var(--background-modifier-hover);
+}
+
+.ff-pg-sidebar-item.is-selected {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-primary));
+  box-shadow: inset 2px 0 0 var(--interactive-accent);
+}
+
+.ff-pg-main-column {
+  padding-left: 16px;
+  padding-top: 2px;
+  gap: 10px;
+}
+
+/* ── Wspólne kontrolki Notion (pigułki, przyciski, odznaki, banery) ────── */
+
+.ff-plotgrid-root .ff-pg-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.ff-plotgrid-root .ff-pg-pill-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+  border-color: transparent;
+}
+
+.ff-plotgrid-root .ff-pg-pill-btn.is-active {
+  background: var(--background-modifier-hover);
+  border-color: transparent;
+  color: var(--text-normal);
+  font-weight: 600;
+}
+
+.ff-plotgrid-root .ff-pg-pill-btn.is-static {
+  background: var(--background-modifier-hover);
+  border-color: transparent;
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.ff-plotgrid-root .ff-pg-action-btn {
+  min-height: 26px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.ff-plotgrid-root .ff-pg-action-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.ff-plotgrid-root .ff-pg-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: none;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.ff-pg-detected-banner {
+  background: color-mix(in srgb, var(--background-secondary) 45%, var(--background-primary));
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 7px 12px;
+  margin-bottom: 8px;
+}
+
+.ff-pg-color-square {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ff-pg-sidebar-header {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  padding: 4px 10px 6px;
+}
+
+.ff-pg-inline-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ff-pg-inline-action-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* ── Arcs, Subplots & Mechanics UI ─────────────────────────────────────── */
+
+.ff-pg-arc-topbar {
+  padding: 4px 0 8px;
+  margin-bottom: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 70%, transparent);
+}
+
+.ff-pg-arc-topbar-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+.ff-pg-arc-owner-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: none;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.ff-pg-arc-owner-btn:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-active-hover, var(--background-modifier-hover));
+}
+
+.ff-pg-arc-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--background-modifier-hover) 55%, transparent);
+}
+
+.ff-pg-arc-foundation-grid {
+  gap: 6px;
+}
+
+.ff-pg-arc-foundation-card {
+  padding: 8px 10px;
+  min-height: 46px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--background-secondary) 35%, var(--background-primary));
+  border: 1px solid color-mix(in srgb, var(--background-modifier-border) 65%, transparent);
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.ff-pg-arc-foundation-card.is-editable:hover {
+  background: var(--background-modifier-hover);
+  border-color: var(--background-modifier-border);
+}
+
+.ff-pg-arc-card-label {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: capitalize;
+  letter-spacing: normal;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.ff-pg-arc-defs-section {
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+
+.ff-pg-arc-defs-head {
+  align-items: center;
+  padding-bottom: 4px;
+}
+
+.ff-pg-arc-defs-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--text-muted);
+}
+
+.ff-pg-arc-defs-list {
+  gap: 0;
+  border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 65%, transparent);
+}
+
+.ff-pg-arc-defs-row {
+  padding: 6px 8px;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 65%, transparent);
+  transition: background 120ms ease;
+}
+
+.ff-pg-arc-defs-row:hover {
+  background: color-mix(in srgb, var(--background-modifier-hover) 45%, transparent);
+}
+
+.ff-pg-arc-defs-name {
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+.ff-pg-arc-defs-stan {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ff-pg-arc-defs-stan.is-approved {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+.ff-pg-arc-defs-stan.is-partial {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+}
+
+.ff-pg-arc-defs-stan.is-proposed {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+
+.ff-pg-arc-defs-stan.is-open {
+  background: var(--background-modifier-hover);
+  color: var(--text-faint);
+}
+
+.ff-pg-arc-mirror-controls {
+  padding: 4px 0 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 65%, transparent);
+}
+
+.ff-pg-arc-mirror-select {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ff-pg-arc-mirror-select:focus {
+  border-color: var(--interactive-accent);
+  outline: none;
+}
+
+.ff-pg-subplot-banner {
+  background: color-mix(in srgb, var(--background-secondary) 35%, var(--background-primary));
+  border: 1px solid color-mix(in srgb, var(--background-modifier-border) 65%, transparent);
+  border-left: 3px solid var(--interactive-accent);
+  border-radius: 6px;
+  padding: 9px 12px;
+}
+
+/* ── Secrets & Walidacje UI ────────────────────────────────────────────── */
+
+.ff-pg-secret-chip {
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ff-pg-secret-ref-dot {
+  border-radius: 5px;
+  border: 1px dashed color-mix(in srgb, var(--text-faint) 60%, transparent);
+  padding: 1px 6px;
+}
+
+.ff-pg-table-footnote {
+  padding: 8px 10px;
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--text-faint);
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 50%, transparent);
+}
+
+.ff-pg-validations-section {
+  margin-top: 10px;
+  padding: 10px 0 4px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
+.ff-pg-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.ff-pg-validations-list {
+  gap: 0;
+  border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 65%, transparent);
+}
+
+.ff-pg-validation-row {
+  padding: 6px 8px;
+  border-radius: 0;
+  background: transparent !important;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 65%, transparent);
+}
+
+.ff-pg-val-pill {
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  border: none !important;
+}
+
+/* ── Obsada & Decyzje Toolbars, Tagi i Akcje ───────────────────────────── */
+
+.ff-pg-obsada-toolbar,
+.ff-pg-decisions-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0 10px;
+  margin-bottom: 0;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.ff-pg-decisions-toolbar .ff-pg-create-modal-check {
+  margin-top: 0;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ff-pg-obsada-search {
+  margin-left: auto;
+  height: 28px;
+  min-width: 220px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+  font-size: 12px;
+}
+
+.ff-pg-obsada-search:focus {
+  border-color: var(--interactive-accent);
+  background: var(--background-primary);
+  outline: none;
+}
+
+.ff-pg-decision-id {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.ff-pg-decision-ref {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: none;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.ff-pg-decision-ref:hover {
+  filter: brightness(1.15);
+  color: var(--text-normal);
+}
+
+.ff-pg-decision-ref.is-open {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+
+.ff-pg-decision-ref.is-partial {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+}
+
+.ff-pg-decision-ref.is-resolved {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+.ff-pg-decision-ref.is-missing {
+  background: transparent;
+  border: 1px dashed var(--background-modifier-border);
+  color: var(--text-faint);
+}
+
+.ff-pg-decision-target-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: none;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.ff-pg-decision-target-tag.is-link {
+  background: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
+  color: var(--text-accent);
+  cursor: pointer;
+}
+
+.ff-pg-decision-target-tag.is-link:hover {
+  background: color-mix(in srgb, var(--interactive-accent) 22%, transparent);
+}
+
+.ff-pg-decision-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ff-pg-inline-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: none;
+  opacity: 0.78;
+  transition: background 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+.ff-pg-inline-action-btn.is-icon-only {
+  width: 24px;
+  padding: 0;
+  justify-content: center;
+}
+
+.ff-pg-decision-row:hover .ff-pg-inline-action-btn,
+.ff-pg-inline-action-btn:hover {
+  opacity: 1;
+}
+
+.ff-pg-inline-action-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.ff-beat-confidence-widget,
+.ff-confidence-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.ff-confidence-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ff-confidence-icon.is-approved {
+  color: #6ee7b7;
+}
+
+.ff-confidence-icon.is-partial {
+  color: #93c5fd;
+}
+
+.ff-confidence-icon.is-proposed {
+  color: #fcd34d;
+}
+
+.ff-confidence-icon.is-open {
+  color: var(--text-faint);
+}
+
+/* Beat cell sections (Live Preview) */
+.ff-beat-section-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-faint);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  user-select: none;
+  vertical-align: middle;
+}
+
+.ff-beat-section-marker.is-end {
+  opacity: 0.72;
+  font-size: 10.5px;
+}
+
+.ff-beat-section-marker-icon {
+  display: inline-flex;
+  align-items: center;
+  width: 12px;
+  height: 12px;
+}
+
+.ff-beat-section-marker-icon svg {
+  width: 11px;
+  height: 11px;
+}
+
+.ff-beat-section-placeholder {
+  display: block;
+  margin: 4px 0;
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: var(--text-faint);
+  font-style: italic;
+  font-size: 13px;
+  cursor: text;
+  user-select: none;
+}
+
+.ff-beat-section-placeholder:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+}
+
+.ff-pg-migration-stats,
+.ff-pg-migration-unrecognized {
+  margin: 10px 0 14px;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ff-pg-migration-unrecognized {
+  max-height: 160px;
+  overflow-y: auto;
+  color: var(--text-muted);
+}
+
