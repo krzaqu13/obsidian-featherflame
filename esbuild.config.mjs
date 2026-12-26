@@ -20,7 +20,17 @@ const styleParts = [
 	'src/styles/plotlines.css',
 	'src/styles/writing.css',
 	'src/styles/story-graph.css',
-	'src/styles/plotgrid.css',
+	'src/styles/plotgrid/grid-base.css',
+	'src/styles/plotgrid/grid-v2.css',
+	'src/styles/plotgrid/books-settings.css',
+	'src/styles/plotgrid/views-layout.css',
+	'src/styles/plotgrid/views-tables.css',
+	'src/styles/plotgrid/details-sidebar.css',
+	'src/styles/plotgrid/books-wizard.css',
+	'src/styles/plotgrid/field-mapping.css',
+	'src/styles/plotgrid/notion-style.css',
+	'src/styles/plotgrid/characters.css',
+	'src/styles/plotgrid/modals.css',
 	'src/styles/arcs.css',
 ];
 

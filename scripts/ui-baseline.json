@@ -672,10 +672,60 @@
     "borderRadiusPx": 12,
     "fontSizePx": 6
   },
-  "src/styles/plotgrid.css": {
-    "hexColors": 72,
-    "borderRadiusPx": 208,
-    "fontSizePx": 183
+  "src/styles/plotgrid/books-settings.css": {
+    "hexColors": 0,
+    "borderRadiusPx": 35,
+    "fontSizePx": 6
+  },
+  "src/styles/plotgrid/books-wizard.css": {
+    "hexColors": 0,
+    "borderRadiusPx": 0,
+    "fontSizePx": 0
+  },
+  "src/styles/plotgrid/characters.css": {
+    "hexColors": 0,
+    "borderRadiusPx": 4,
+    "fontSizePx": 5
+  },
+  "src/styles/plotgrid/details-sidebar.css": {
+    "hexColors": 2,
+    "borderRadiusPx": 25,
+    "fontSizePx": 9
+  },
+  "src/styles/plotgrid/field-mapping.css": {
+    "hexColors": 4,
+    "borderRadiusPx": 3,
+    "fontSizePx": 8
+  },
+  "src/styles/plotgrid/grid-base.css": {
+    "hexColors": 2,
+    "borderRadiusPx": 15,
+    "fontSizePx": 10
+  },
+  "src/styles/plotgrid/grid-v2.css": {
+    "hexColors": 9,
+    "borderRadiusPx": 17,
+    "fontSizePx": 36
+  },
+  "src/styles/plotgrid/modals.css": {
+    "hexColors": 2,
+    "borderRadiusPx": 47,
+    "fontSizePx": 38
+  },
+  "src/styles/plotgrid/notion-style.css": {
+    "hexColors": 18,
+    "borderRadiusPx": 30,
+    "fontSizePx": 36
+  },
+  "src/styles/plotgrid/views-layout.css": {
+    "hexColors": 14,
+    "borderRadiusPx": 8,
+    "fontSizePx": 7
+  },
+  "src/styles/plotgrid/views-tables.css": {
+    "hexColors": 16,
+    "borderRadiusPx": 6,
+    "fontSizePx": 14
   },
   "src/styles/plotlines.css": {
     "hexColors": 0,

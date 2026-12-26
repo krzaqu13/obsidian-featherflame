@@ -1,0 +1,575 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   PLOTGRID — full-size editable beat matrix
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.feather-flame-main:has(.ff-plotgrid-root) {
+	padding: 0;
+	min-height: 0;
+	overflow: hidden;
+	background: var(--background-primary);
+}
+
+.ff-plotgrid-shell {
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	gap: 8px;
+}
+
+.ff-plotgrid-table-actions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	flex: 0 0 auto;
+	padding: 2px 2px 0;
+}
+
+.ff-plotgrid-action-btn,
+.ff-plotgrid-settings-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	min-height: 34px;
+	padding: 0 12px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 8px;
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	cursor: pointer;
+	font-size: var(--font-ui-small);
+	font-weight: 550;
+}
+
+.ff-plotgrid-action-btn:hover {
+	background: var(--background-modifier-hover);
+}
+
+.ff-plotgrid-action-btn svg,
+.ff-plotgrid-settings-btn svg {
+	width: 15px;
+	height: 15px;
+}
+
+.ff-plotgrid-action-btn.mod-cta,
+.ff-plotgrid-settings-btn.mod-cta {
+	border-color: var(--interactive-accent);
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.ff-plotgrid-scroll {
+	min-width: 0;
+	min-height: 0;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 12px;
+	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+}
+
+.ff-plotgrid-workspace {
+	flex-direction: row;
+	gap: 12px;
+	min-width: 0;
+}
+
+.ff-plotgrid-workspace .ff-plotgrid-scroll {
+	flex: 1 1 0;
+}
+
+.ff-plotgrid-inspector {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 8;
+	display: flex;
+	width: min(360px, 48%);
+	flex-direction: column;
+	min-width: 270px;
+	max-width: 380px;
+	min-height: 0;
+	overflow: hidden;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 12px;
+	background: var(--background-secondary);
+	box-shadow: -6px 0 24px rgba(0, 0, 0, .09);
+	animation: ff-plotgrid-inspector-in 180ms ease-out;
+}
+
+@keyframes ff-plotgrid-inspector-in {
+	from {
+		opacity: 0;
+		transform: translateX(10px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateX(0);
+	}
+}
+
+.ff-plotgrid-inspector-header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 18px 16px 14px;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.ff-plotgrid-inspector-heading {
+	min-width: 0;
+}
+
+.ff-plotgrid-inspector-eyebrow {
+	color: var(--text-faint);
+	font-size: 9px;
+	font-weight: 750;
+	letter-spacing: .1em;
+}
+
+.ff-plotgrid-inspector-heading h3 {
+	margin: 7px 0 0;
+	color: var(--text-normal);
+	font-size: var(--font-ui-large);
+	line-height: 1.3;
+}
+
+.ff-plotgrid-inspector-content {
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	gap: 18px;
+	min-height: 0;
+	padding: 16px;
+	overflow-y: auto;
+}
+
+.ff-plotgrid-inspector-stats {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.ff-plotgrid-inspector-stat {
+	padding: 10px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 8px;
+	background: var(--background-primary);
+}
+
+.ff-plotgrid-inspector-label {
+	color: var(--text-muted);
+	font-size: 10px;
+	font-weight: 650;
+	letter-spacing: .045em;
+	text-transform: uppercase;
+}
+
+.ff-plotgrid-inspector-stat-value {
+	margin-top: 5px;
+	color: var(--text-normal);
+	font-size: var(--font-ui-medium);
+	font-weight: 650;
+}
+
+.ff-plotgrid-inspector-section {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.ff-plotgrid-inspector-purpose {
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	line-height: 1.6;
+}
+
+.ff-plotgrid-inspector-mapped-group {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+
+.ff-plotgrid-inspector-mapped-title {
+	color: var(--text-faint);
+	font-size: 10px;
+	font-weight: 700;
+}
+
+.ff-plotgrid-inspector-mapped-item {
+	padding: 7px 9px;
+	border-left: 2px solid var(--interactive-accent);
+	border-radius: 0 6px 6px 0;
+	background: var(--background-primary);
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+}
+
+.ff-plotgrid-inspector-empty {
+	color: var(--text-faint);
+	font-size: var(--font-ui-small);
+	line-height: 1.5;
+}
+
+.ff-plotgrid-open-file-btn {
+	justify-content: center;
+	min-height: 34px;
+}
+
+.ff-plotgrid-open-file-btn:hover {
+	background: var(--background-modifier-hover);
+}
+
+.ff-plotgrid-open-file-btn.mod-cta {
+	border-color: var(--interactive-accent);
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.ff-plotgrid-open-file-btn svg {
+	width: 14px;
+	height: 14px;
+}
+
+.ff-plotgrid-table th,
+.ff-plotgrid-table td {
+	width: 250px;
+	min-width: 250px;
+}
+
+.ff-plotgrid-table thead th {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	height: 70px;
+	padding: 12px;
+	background: var(--background-secondary);
+	text-align: left;
+}
+
+.ff-plotgrid-table .ff-plotgrid-beat-header,
+.ff-plotgrid-table .ff-plotgrid-beat-cell {
+	position: sticky;
+	left: 0;
+	width: 265px;
+	min-width: 265px;
+	max-width: 265px;
+	background: var(--background-secondary);
+}
+
+.ff-plotgrid-table .ff-plotgrid-beat-header {
+	z-index: 5;
+}
+
+.ff-plotgrid-table .ff-plotgrid-beat-cell {
+	z-index: 2;
+	padding: 12px;
+	text-align: left;
+}
+
+.ff-plotgrid-col-label {
+	color: var(--text-faint);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: .09em;
+}
+
+.ff-plotgrid-beat-count {
+	margin-top: 7px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: 500;
+}
+
+.ff-plotgrid-column-header {
+	position: relative;
+}
+
+.ff-plotgrid-mapping-type {
+	margin: 0 30px 6px 8px;
+	color: var(--text-faint);
+	font-size: 9px;
+	font-weight: 750;
+	letter-spacing: .09em;
+}
+
+.ff-plotgrid-column-title {
+	margin: 0 30px 0 8px;
+	color: var(--text-normal);
+	font-size: var(--font-ui-medium);
+	font-weight: 650;
+}
+
+.ff-plotgrid-column-name {
+	width: calc(100% - 26px);
+	padding: 6px 8px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-normal);
+	font-size: var(--font-ui-medium);
+	font-weight: 650;
+}
+
+.ff-plotgrid-column-name:hover,
+.ff-plotgrid-column-name:focus {
+	border-color: var(--background-modifier-border);
+	background: var(--background-primary);
+}
+
+.ff-plotgrid-column-header:has(.ff-plotgrid-mapping-type) {
+	border-top: 2px solid color-mix(in srgb, var(--interactive-accent) 55%, transparent);
+}
+
+.ff-plotgrid-column-header:has(.ff-plotgrid-mapping-type) .ff-plotgrid-delete-btn {
+	top: 27px;
+}
+
+.ff-plotgrid-delete-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-faint);
+	cursor: pointer;
+}
+
+.ff-plotgrid-delete-btn:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-error);
+}
+
+.ff-plotgrid-delete-btn svg {
+	width: 14px;
+	height: 14px;
+}
+
+.ff-plotgrid-column-header>.ff-plotgrid-delete-btn {
+	position: absolute;
+	top: 10px;
+	right: 8px;
+}
+
+.ff-plotgrid-beat-label {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+}
+
+.ff-plotgrid-beat-index {
+	color: var(--text-faint);
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+}
+
+.ff-plotgrid-beat-name {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 4px 5px;
+	border: 1px solid transparent;
+	border-radius: 5px;
+	background: transparent;
+	color: var(--text-normal);
+}
+
+.ff-plotgrid-beat-meta {
+	margin: 5px 0 0 31px;
+	color: var(--text-muted);
+	font-size: 11px;
+}
+
+.ff-plotgrid-beat-cell {
+	cursor: pointer;
+}
+
+.ff-plotgrid-beat-cell:hover,
+.ff-plotgrid-beat-cell.is-selected {
+	background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-secondary));
+}
+
+.ff-plotgrid-cell.is-subplot {
+	cursor: pointer;
+}
+
+.ff-plotgrid-cell.is-subplot:hover {
+	background: color-mix(in srgb, var(--interactive-accent) 7%, var(--background-primary));
+}
+
+.ff-plotgrid-cell {
+	background: var(--background-primary);
+}
+
+.ff-plotgrid-table tbody tr:nth-child(even) .ff-plotgrid-cell {
+	background: var(--background-primary-alt);
+}
+
+.ff-plotgrid-mapped-list {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	padding: 2px 3px 7px;
+}
+
+.ff-plotgrid-mapped-item {
+	padding: 6px 8px;
+	border-left: 2px solid var(--interactive-accent);
+	border-radius: 0 5px 5px 0;
+	background: color-mix(in srgb, var(--interactive-accent) 9%, var(--background-primary));
+	color: var(--text-normal);
+	font-size: 11px;
+	line-height: 1.35;
+}
+
+.ff-plotgrid-cell.is-subplot .ff-plotgrid-mapped-item {
+	border-left-color: #7ea9c8;
+}
+
+.ff-plotgrid-cell.is-arc .ff-plotgrid-mapped-item {
+	border-left-color: #d4b483;
+}
+
+.ff-plotgrid-cell-note-preview {
+	margin: 5px 3px 2px;
+	padding: 7px 9px;
+	border-left: 2px solid var(--interactive-accent);
+	border-radius: 0 5px 5px 0;
+	color: var(--text-muted);
+	font-size: 11px;
+	line-height: 1.45;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.ff-plotgrid-cell-note-editor {
+	display: block;
+	width: 100%;
+	min-height: 150px;
+	resize: vertical;
+	box-sizing: border-box;
+	padding: 11px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 8px;
+	background: var(--background-primary);
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	line-height: 1.5;
+}
+
+.ff-plotgrid-cell-note-editor:focus {
+	border-color: var(--interactive-accent);
+	outline: none;
+}
+
+.ff-plotgrid-no-system {
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 0;
+}
+
+.ff-plotgrid-no-system-card {
+	padding: 38px 42px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 18px;
+	background: color-mix(in srgb, var(--background-secondary) 76%, transparent);
+	box-shadow: 0 18px 54px rgba(0, 0, 0, .12);
+}
+
+.ff-plotgrid-empty-icon {
+	display: flex;
+	margin-bottom: 16px;
+}
+
+.ff-plotgrid-empty-icon svg {
+	width: 30px;
+	height: 30px;
+}
+
+.ff-plotgrid-empty-eyebrow {
+	margin-bottom: 8px;
+	color: var(--text-faint);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+}
+
+.ff-plotgrid-no-system-card h2 {
+	margin: 0;
+	font-size: var(--font-ui-large);
+}
+
+.ff-plotgrid-no-system-card p {
+	margin: 10px 0 20px;
+	color: var(--text-muted);
+	line-height: 1.55;
+}
+
+.ff-plotgrid-settings-btn {
+	min-height: 38px;
+}
+
+@media (max-width: 700px) {
+	.ff-plotgrid-root {
+		padding: 10px;
+	}
+
+	.ff-plotgrid-table-actions {
+		gap: 8px;
+	}
+
+	.ff-plotgrid-action-btn {
+		flex: 1 1 auto;
+	}
+
+	.ff-plotgrid-workspace {
+		flex-direction: column;
+	}
+
+	.ff-plotgrid-workspace .ff-plotgrid-scroll {
+		flex: 1 1 0;
+	}
+
+	.ff-plotgrid-inspector {
+		top: auto;
+		left: 8px;
+		right: 8px;
+		bottom: 8px;
+		width: auto;
+		max-width: none;
+		min-width: 0;
+		height: min(70%, 420px);
+	}
+}
+
+
+
+@media (max-width: 960px) {
+	.sg-content {
+		flex-direction: column;
+		overflow-y: auto;
+	}
+
+	.sg-right-col {
+		width: 100%;
+		flex-shrink: 0;
+	}
+
+	.sg-bottom-panels {
+		flex-direction: column;
+	}
+
+	.sg-right-col>.sg-scene-panel,
+	.sg-right-col>.sg-connections-panel {
+		flex: 0 0 auto;
+	}
+}
+
