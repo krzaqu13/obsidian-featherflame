@@ -9,6 +9,7 @@
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"lint": "eslint .",
 		"gates": "node scripts/check-ui.mjs",
+		"review": "node scripts/review.mjs",
 		"graphs": "node scripts/graphs.mjs",
 		"graphs:hook": "node scripts/install-graphs-hook.mjs",
 		"test": "node --test --import tsx"
