@@ -10,15 +10,15 @@ import { StructureManager } from './services/StructureManager';
 import { BookService } from './services/BookService';
 import { BookConfigService } from './services/BookConfigService';
 import { PlotGridReader, columnSubcolumns } from './services/PlotGridReader';
-import { PlotGridWriter } from './services/plotGridWriter';
+import { PlotGridWriter } from './areas/plotgrid/plotGridWriter';
 import { buildSectionId, parseSectionId, type ExpectedBeatSection } from './services/beatSectionsLogic';
 import { BOOK_ROLES } from './models/BookConfig';
 import { createBeatSectionEditorExtension } from './areas/writing/beatSectionEditorExtension';
-import { FillBeatSectionsModal, type BeatSectionFillTarget } from './areas/writing/plotgrid/components/FillBeatSectionsModal';
+import { FillBeatSectionsModal, type BeatSectionFillTarget } from './areas/plotgrid/components/FillBeatSectionsModal';
 import { frontmatterValue } from './services/frontmatterKeys';
 import { FeatherFlameMainView } from './views/FeatherFlameMainView';
 import { FeatherFlameSidebarView } from './views/FeatherFlameSidebarView';
-import { PlotGridDetailsView } from './views/PlotGridDetailsView';
+import { PlotGridDetailsView } from './areas/plotgrid/PlotGridDetailsView';
 import type { ArcStudioSidebarBridge } from './areas/worldbuilding/characterArcs/arcStudioTypes';
 import {
 	FEATHER_FLAME_MAIN_VIEW_TYPE,

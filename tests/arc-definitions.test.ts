@@ -9,7 +9,7 @@ import {
 	renameRecordKey,
 	resolveArcFoundationValue,
 } from '../src/services/arcDefinitionLogic.ts';
-import { validatePlotGrid } from '../src/areas/writing/PlotGridValidator.ts';
+import { validatePlotGrid } from '../src/areas/plotgrid/PlotGridValidator.ts';
 import type { Arc } from '../src/models/Arc.ts';
 
 interface FakeFile {

@@ -16,7 +16,7 @@ import {
 	upsertBeatSectionContent,
 } from '../src/services/beatSectionsLogic.ts';
 import { PlotGridReader, cellValue, hasUnassignedSectionEntries } from '../src/services/PlotGridReader.ts';
-import { validatePlotGrid } from '../src/areas/writing/PlotGridValidator.ts';
+import { validatePlotGrid } from '../src/areas/plotgrid/PlotGridValidator.ts';
 import { collectOpenQuestions } from '../src/services/openQuestionsLogic.ts';
 
 test('subcolumn slugs transliterate Polish characters (including ł) and resolve collisions', () => {

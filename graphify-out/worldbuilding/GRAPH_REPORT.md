@@ -1,4 +1,4 @@
-# Graph Report - featherflame-worldbuilding-dh5HTD  (2026-12-26)
+# Graph Report - featherflame-worldbuilding-ivTRwZ  (2026-12-27)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
@@ -12,8 +12,8 @@
 - Community 0
 - Community 1
 - Community 3
+- Community 4
 - Community 5
-- Community 6
 - Community 8
 - Community 9
 
@@ -51,16 +51,16 @@ Cohesion: 0.19
 Nodes (19): ArcChartExportOptions, buildPixelPaths(), buildStandaloneArcChartSvg(), xForBeat(), downloadArcChartSvg(), escapeXml(), ArcChartCanvasOptions, createSvgPath() (+11 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.14
-Nodes (13): ArcAnchorsGridOptions, renderArcAnchorsGrid(), ArcInspectorStepperOptions, renderArcInspectorStepper(), STEP_VALUES, stepBackground(), getAnchorColorVar(), getAnchorHex() (+5 more)
+Cohesion: 0.21
+Nodes (12): ArcAnchorsGridOptions, renderArcAnchorsGrid(), ArcInspectorStepperOptions, renderArcInspectorStepper(), STEP_VALUES, stepBackground(), getAnchorColorVar(), getAnchorHex() (+4 more)
 
-### Community 5 - "Community 5"
-Cohesion: 0.43
-Nodes (4): ArcStudioLayoutOptions, ArcStudioSidebarBridge, CharactersStudioSelection, ArcStudioMode
+### Community 3 - "Community 3"
+Cohesion: 0.32
+Nodes (8): renderArcStudioLayout(), renderStudioFoundationStrip(), StudioFoundationStripOptions, ChartToolbarOptions, renderChartStatsRow(), renderChartToolbar(), renderStudioHeaderBar(), StudioHeaderBarOptions
 
-### Community 6 - "Community 6"
-Cohesion: 0.38
-Nodes (6): renderArcStudioLayout(), ChartToolbarOptions, renderChartStatsRow(), renderChartToolbar(), renderStudioHeaderBar(), StudioHeaderBarOptions
+### Community 9 - "Community 9"
+Cohesion: 0.67
+Nodes (3): ArcStudioLayoutOptions, CharactersStudioSelection, ArcStudioMode
 
 ## Knowledge Gaps
 - **6 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
@@ -68,11 +68,9 @@ Nodes (6): renderArcStudioLayout(), ChartToolbarOptions, renderChartStatsRow(), 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `CharactersView` connect `Community 3` to `Community 2`, `Community 4`, `Community 5`, `Community 7`, `Community 8`?**
+- **Why does `CharactersView` connect `Community 5` to `Community 2`, `Community 6`, `Community 7`, `Community 8`, `Community 9`?**
   _High betweenness centrality (0.357) - this node is a cross-community bridge._
-- **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `WorldbuildingArea` connect `Community 8` to `Community 2`, `Community 3`, `Community 7`?**
+- **Why does `WorldbuildingArea` connect `Community 8` to `Community 2`, `Community 5`, `Community 7`?**
   _High betweenness centrality (0.068) - this node is a cross-community bridge._
-- **Why does `renderArcStudioLayout()` connect `Community 6` to `Community 0`, `Community 1`, `Community 2`, `Community 4`, `Community 5`, `Community 9`?**
+- **Why does `renderArcStudioLayout()` connect `Community 3` to `Community 0`, `Community 1`, `Community 2`, `Community 6`?**
   _High betweenness centrality (0.059) - this node is a cross-community bridge._

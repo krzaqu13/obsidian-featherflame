@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { resolveSecretReferencedBeatPaths } from '../src/services/secretMatchingLogic.ts';
-import { validatePlotGrid } from '../src/areas/writing/PlotGridValidator.ts';
+import { validatePlotGrid } from '../src/areas/plotgrid/PlotGridValidator.ts';
 import type { Beat } from '../src/models/Beat.ts';
 import type { Secret } from '../src/models/Secret.ts';
 import type { Arc } from '../src/models/Arc.ts';

@@ -1,11 +1,11 @@
-# Graph Report - featherflame-plotgrid-MMcCp4  (2026-12-26)
+# Graph Report - featherflame-plotgrid-ZGEmPs  (2026-12-27)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
 
 ## Summary
-- 520 nodes · 1572 edges · 25 communities (14 shown, 11 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 55 edges (avg confidence: 0.85)
+- 557 nodes · 1663 edges · 31 communities (16 shown, 15 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 60 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -20,20 +20,25 @@
 - Community 8
 - Community 9
 - Community 10
+- Community 12
 - Community 13
-- Community 14
 - Community 15
-- Community 16
 - Community 17
 - Community 18
 - Community 19
 - Community 20
 - Community 21
 - Community 22
+- Community 23
+- Community 24
+- Community 25
+- Community 27
+- Community 28
+- Community 29
 
 ## God Nodes (most connected - your core abstractions)
-1. `PlotGridView` - 58 edges
-2. `PlotGridState` - 41 edges
+1. `PlotGridView` - 61 edges
+2. `PlotGridState` - 44 edges
 3. `cellValue()` - 35 edges
 4. `PlotGridWriter` - 30 edges
 5. `QuickEditModal` - 30 edges
@@ -44,95 +49,103 @@
 10. `renderNotionTh()` - 22 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `PlotGridDecisionsViewCallbacks` --references--> `PlotGridTabId`  [EXTRACTED]
-  src/areas/writing/plotgrid/views/PlotGridDecisionsView.ts → src/areas/writing/plotgrid/tabRegistry.ts
 - `register()` --calls--> `columnSubcolumns()`  [EXTRACTED]
-  src/areas/writing/PlotGridView.ts → src/services/PlotGridReader.ts
+  src/areas/plotgrid/PlotGridView.ts → src/services/PlotGridReader.ts
+- `PlotGridArea` --references--> `PlotGridView`  [EXTRACTED]
+  src/areas/plotgrid/PlotGridArea.ts → src/areas/plotgrid/PlotGridView.ts
 - `PlotGridView` --references--> `QuickEditModal`  [EXTRACTED]
-  src/areas/writing/PlotGridView.ts → src/areas/writing/plotgrid/components/QuickEditModal.ts
+  src/areas/plotgrid/PlotGridView.ts → src/areas/plotgrid/components/QuickEditModal.ts
+- `PlotGridView` --references--> `PlotGridWriter`  [EXTRACTED]
+  src/areas/plotgrid/PlotGridView.ts → src/areas/plotgrid/plotGridWriter.ts
 - `PlotGridView` --references--> `PlotGridState`  [EXTRACTED]
-  src/areas/writing/PlotGridView.ts → src/areas/writing/plotgrid/state/PlotGridState.ts
-- `PlotGridView` --references--> `PlotGridTabId`  [EXTRACTED]
-  src/areas/writing/PlotGridView.ts → src/areas/writing/plotgrid/tabRegistry.ts
+  src/areas/plotgrid/PlotGridView.ts → src/areas/plotgrid/state/PlotGridState.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (25 total, 11 thin omitted)
+## Communities (31 total, 15 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.13
-Nodes (43): ArcMirrorTableCallbacks, isUncertainStatus(), renderArcMirrorTable(), attachMenu(), CellEntryOptions, renderCellEntries(), renderCellEntriesInteractive(), draw() (+35 more)
+Cohesion: 0.11
+Nodes (47): ArcMirrorTableCallbacks, isUncertainStatus(), renderArcMirrorTable(), attachMenu(), CellEntryOptions, renderCellEntries(), renderCellEntriesInteractive(), draw() (+39 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.07
-Nodes (42): ArcFoundationField, FOUNDATION_FIELDS, FoundationSaveHandler, EntryEditCallbacks, EntryGroupSpec, EntryListOptions, renderAddEntryUI(), renderEditableEntryList() (+34 more)
+Cohesion: 0.09
+Nodes (22): register(), mappingCellKey(), toAttributeText(), toEntryValues(), beatBodyCache, CELL_PREFIXES, COLUMN_ORDER_KEYS, extractAlias() (+14 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.10
-Nodes (19): register(), beatBodyCache, CELL_PREFIXES, COLUMN_ORDER_KEYS, extractAlias(), extractSecretIds(), fmNumber(), fmString() (+11 more)
+Cohesion: 0.08
+Nodes (39): ArcFoundationField, FOUNDATION_FIELDS, FoundationSaveHandler, EntryEditCallbacks, EntryGroupSpec, EntryListOptions, renderAddEntryUI(), renderEditableEntryList() (+31 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.07
-Nodes (22): computeConfidenceCounts(), ConfidenceCounts, renderConfidenceCounters(), appendIssueActions(), QUESTION_KIND_LABELS, renderPlotGridOverview(), DrawerTabMode, PlotGridData (+14 more)
-
-### Community 4 - "Community 4"
-Cohesion: 0.10
-Nodes (18): PlotGridHeaderCallbacks, renderPlotGridHeader(), renderPlotGridTopbarControls(), showCreateMenu(), showOptionsMenu(), PlotGridOverviewCallbacks, PlotGridState, buildPlotGridTabs() (+10 more)
-
-### Community 5 - "Community 5"
 Cohesion: 0.15
 Nodes (6): QuickEditModal, commit(), submit(), submit(), PlotGridSelection, subcolumnLabelFor()
 
-### Community 8 - "Community 8"
+### Community 5 - "Community 5"
+Cohesion: 0.12
+Nodes (16): CreateAreaModal, renderPlotGridHeader(), renderPlotGridTopbarControls(), showCreateMenu(), showOptionsMenu(), buildPlotGridTabs(), CORE_TAB_DEFS, CorePlotGridTabId (+8 more)
+
+### Community 6 - "Community 6"
 Cohesion: 0.11
-Nodes (10): EVENTS, FieldMappingColumnOption, FieldMappingModalOptions, FieldMappingSecretOption, TEXT_MODES, TYPES, BeatSectionFillTarget, MoveUnassignedEntriesModal (+2 more)
+Nodes (11): ArcDefinitionModalOptions, ArcDefinitionSubmitPayload, CONFIDENCE_OPTIONS, CreateEntityOptions, HERO_KEYS, iconForField(), BeatCellMeta, PlotGridChangeResult (+3 more)
+
+### Community 7 - "Community 7"
+Cohesion: 0.14
+Nodes (8): allSecretIds(), AnyColumn, kindsOfSecret(), validatePlotGrid(), ValidationIssue, ValidationResult, DrawerTabMode, PlotGridData
+
+### Community 8 - "Community 8"
+Cohesion: 0.15
+Nodes (7): CreateAreaOptions, BeatSectionFillTarget, SubcolumnTarget, UnassignedBeatPreview, SubcolumnActionChoice, SubcolumnModalChoice, SubcolumnModalOptions
 
 ### Community 9 - "Community 9"
-Cohesion: 0.16
-Nodes (4): SubcolumnModal, GridCol, PlotGridMatrixViewCallbacks, runAdd()
+Cohesion: 0.13
+Nodes (11): FieldMappingModal, asString(), CELL_PREFIXES, COLUMN_TYPES, detectBeatFields(), humanizeFieldName(), MAPPING_TYPES, normalizeAscii() (+3 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.14
-Nodes (4): invalidateBeatSectionCache(), PlotGridChangeResult, PlotGridColumnKind, PlotGridColumnRef
+Cohesion: 0.16
+Nodes (4): SubcolumnModal, runAdd(), GridCol, PlotGridMatrixViewCallbacks
 
 ### Community 13 - "Community 13"
-Cohesion: 0.20
-Nodes (4): ArcDefinitionModal, ArcDefinitionModalOptions, ArcDefinitionSubmitPayload, CONFIDENCE_OPTIONS
-
-### Community 14 - "Community 14"
-Cohesion: 0.17
-Nodes (5): SubcolumnActionChoice, SubcolumnChoiceModal, SubcolumnModalChoice, SubcolumnModalOptions, SubcolumnPickerModal
+Cohesion: 0.16
+Nodes (4): renderConfidenceCounters(), appendIssueActions(), renderPlotGridOverview(), PlotGridDetailsView
 
 ### Community 15 - "Community 15"
-Cohesion: 0.24
-Nodes (4): CreateEntityModal, CreateEntityOptions, HERO_KEYS, iconForField()
-
-### Community 16 - "Community 16"
-Cohesion: 0.25
-Nodes (3): CreateAreaModal, CreateAreaOptions, slugifyAreaName()
+Cohesion: 0.21
+Nodes (6): PlotGridHeaderCallbacks, PlotGridOverviewCallbacks, QUESTION_KIND_LABELS, PlotGridTabId, PlotGridDecisionsViewCallbacks, renderDecisionsView()
 
 ### Community 17 - "Community 17"
+Cohesion: 0.22
+Nodes (6): EVENTS, FieldMappingColumnOption, FieldMappingModalOptions, FieldMappingSecretOption, TEXT_MODES, TYPES
+
+### Community 18 - "Community 18"
 Cohesion: 0.39
 Nodes (6): CreateEntityField, color(), columns(), EntityFieldDefaults, EntitySpec, getEntitySpec()
 
+### Community 19 - "Community 19"
+Cohesion: 0.36
+Nodes (6): buildRoleColumns(), getCharacterRoleText(), normAscii(), PlotGridCharactersViewCallbacks, renderPlotGridCharactersView(), RoleColumnSpec
+
+### Community 22 - "Community 22"
+Cohesion: 0.43
+Nodes (4): renderValidationBoxList(), PlotGridSecretsViewCallbacks, renderPlotGridSecretsView(), renderRevealLadder()
+
 ## Knowledge Gaps
-- **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `PlotGridView` connect `Community 6` to `Community 2`, `Community 3`, `Community 4`, `Community 5`, `Community 7`, `Community 9`, `Community 10`, `Community 11`, `Community 12`, `Community 19`, `Community 23`, `Community 24`?**
-  _High betweenness centrality (0.163) - this node is a cross-community bridge._
+- **Why does `PlotGridView` connect `Community 12` to `Community 0`, `Community 1`, `Community 3`, `Community 4`, `Community 5`, `Community 6`, `Community 7`, `Community 10`, `Community 11`, `Community 14`, `Community 15`, `Community 16`, `Community 21`, `Community 26`, `Community 30`?**
+  _High betweenness centrality (0.170) - this node is a cross-community bridge._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.12896174863387977 - nodes in this community are weakly interconnected._
-- **Why does `PlotGridWriter` connect `Community 7` to `Community 6`, `Community 10`?**
-  _High betweenness centrality (0.084) - this node is a cross-community bridge._
+  _Cohesion score 0.10704225352112676 - nodes in this community are weakly interconnected._
+- **Why does `PlotGridState` connect `Community 0` to `Community 2`, `Community 5`, `Community 6`, `Community 7`, `Community 12`, `Community 13`, `Community 15`, `Community 16`, `Community 19`, `Community 22`?**
+  _High betweenness centrality (0.099) - this node is a cross-community bridge._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.06836055656382335 - nodes in this community are weakly interconnected._
-- **Why does `PlotGridState` connect `Community 4` to `Community 0`, `Community 1`, `Community 3`, `Community 6`, `Community 10`?**
-  _High betweenness centrality (0.074) - this node is a cross-community bridge._
+  _Cohesion score 0.09494949494949495 - nodes in this community are weakly interconnected._
+- **Why does `PlotGridWriter` connect `Community 4` to `Community 6`, `Community 12`?**
+  _High betweenness centrality (0.078) - this node is a cross-community bridge._
 - **Should `Community 2` be split into smaller, more focused modules?**
-  _Cohesion score 0.10030165912518854 - nodes in this community are weakly interconnected._
-- **Should `Community 3` be split into smaller, more focused modules?**
-  _Cohesion score 0.07373737373737374 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07541478129713423 - nodes in this community are weakly interconnected._
+- **Should `Community 5` be split into smaller, more focused modules?**
+  _Cohesion score 0.12 - nodes in this community are weakly interconnected._
