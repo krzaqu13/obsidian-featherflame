@@ -1,4 +1,4 @@
-Skille codebase-design, diagnosing-bugs, domain-modeling, grilling, improve-codebase-architecture
+Skille codebase-design, diagnosing-bugs, domain-modeling, grilling, improve-codebase-architecture, prototype
 pochodzą z https://github.com/mattpocock/skills (commit c00d736), bez zmian.
 
 MIT License
