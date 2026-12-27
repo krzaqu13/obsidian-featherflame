@@ -9,7 +9,7 @@
     "src/areas/writing/StoryGraphView.ts": 1964,
     "src/areas/writing/TimelineView.ts": 468,
     "src/areas/plotgrid/components/QuickEditModal.ts": 1741,
-    "src/areas/plotgrid/drawer/PlotGridDrawer.ts": 860,
+    "src/areas/plotgrid/drawer/PlotGridDrawer.ts": 832,
     "src/areas/plotgrid/views/PlotGridMatrixView.ts": 445,
     "src/main.ts": 428,
     "src/services/BookService.ts": 853,

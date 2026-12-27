@@ -8,6 +8,7 @@ import {
 	subcolumnLabelFor,
 } from '../../../services/PlotGridReader';
 import type { EntryConfidence } from '../../../models/EntryConfidence';
+import { createButton } from '../../../ui/button';
 import { renderSecretChip } from '../components/SecretChip';
 import {
 	renderEditableFieldBox,
@@ -69,17 +70,15 @@ export function renderPlotGridDrawer(
 	if (showModeToggle) {
 		const head = drawer.createDiv('ff-pg-drawer-head');
 		const toggleGroup = head.createDiv('ff-pg-drawer-mode-toggle');
-		const cellBtn = toggleGroup.createEl('button', {
-			cls: `ff-pg-mode-btn${state.drawerMode === 'cell' ? ' is-active' : ''}`,
+		const cellBtn = createButton(toggleGroup, 'base', {
 			text: 'Cell',
-			attr: { type: 'button' },
+			cls: `ff-pg-mode-btn${state.drawerMode === 'cell' ? ' is-active' : ''}`,
 		});
 		cellBtn.addEventListener('click', () => callbacks.onModeChange('cell'));
 
-		const colBtn = toggleGroup.createEl('button', {
-			cls: `ff-pg-mode-btn${state.drawerMode === 'column' ? ' is-active' : ''}`,
+		const colBtn = createButton(toggleGroup, 'base', {
 			text: 'Column',
-			attr: { type: 'button' },
+			cls: `ff-pg-mode-btn${state.drawerMode === 'column' ? ' is-active' : ''}`,
 		});
 		colBtn.addEventListener('click', () => callbacks.onModeChange('column'));
 	}
@@ -177,18 +176,14 @@ function renderCellContent(
 
 	// Action buttons at bottom
 	const actions = body.createDiv('ff-pg-drawer-actions');
-	const openBeatBtn = actions.createEl('button', {
-		cls: 'ff-pg-action-btn',
+	const openBeatBtn = createButton(actions, 'pg-action', {
 		text: 'Open beat file',
-		attr: { type: 'button' },
 	});
 	openBeatBtn.addEventListener('click', () => callbacks.onOpenFile(beat.filePath));
 
 	if (col.source.filePath) {
-		const openColBtn = actions.createEl('button', {
-			cls: 'ff-pg-action-btn',
+		const openColBtn = createButton(actions, 'pg-action', {
 			text: `Open ${col.type} file`,
-			attr: { type: 'button' },
 		});
 		openColBtn.addEventListener('click', () => callbacks.onOpenFile(col.source.filePath));
 	}
@@ -297,10 +292,9 @@ function renderColumnContent(
 		0,
 	);
 	if (col.hasSubcolumns && unassignedEntryCount > 0 && callbacks.onMoveUnassignedEntries) {
-		const moveButton = body.createEl('button', {
-			cls: 'ff-pg-action-btn mod-cta',
+		const moveButton = createButton(body, 'pg-action', {
 			text: `Move all to subcolumn… (${unassignedEntryCount})`,
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 		moveButton.addEventListener('click', () => callbacks.onMoveUnassignedEntries?.(col.source.id));
 	}
@@ -384,10 +378,9 @@ function renderColumnContent(
 		scSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'SCENES WITH THIS SUBPLOT' });
 		const scList = scSection.createDiv('ff-pg-related-scene-list');
 		for (const sc of relatedScenes) {
-			const scItem = scList.createEl('button', {
-				cls: 'ff-pg-related-scene-link',
+			const scItem = createButton(scList, 'base', {
 				text: sc.title,
-				attr: { type: 'button' },
+				cls: 'ff-pg-related-scene-link',
 			});
 			scItem.addEventListener('click', () => callbacks.onOpenFile(sc.filePath));
 		}
@@ -396,10 +389,8 @@ function renderColumnContent(
 	// Action buttons
 	const actions = body.createDiv('ff-pg-drawer-actions');
 	if (source.filePath) {
-		const openFileBtn = actions.createEl('button', {
-			cls: 'ff-pg-action-btn',
+		const openFileBtn = createButton(actions, 'pg-action', {
 			text: `Open ${col.type} file`,
-			attr: { type: 'button' },
 		});
 		openFileBtn.addEventListener('click', () => callbacks.onOpenFile(source.filePath));
 	}
@@ -457,10 +448,8 @@ function renderBeatContent(
 		const extraHead = extraSection.createDiv('ff-pg-drawer-section-head');
 		extraHead.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'OTHER FILE FIELDS' });
 		if (callbacks.onMapFields) {
-			const mapBtn = extraHead.createEl('button', {
-				cls: 'ff-pg-action-btn',
+			const mapBtn = createButton(extraHead, 'pg-action', {
 				text: 'Map fields…',
-				attr: { type: 'button' },
 			});
 			mapBtn.addEventListener('click', () => callbacks.onMapFields!());
 		}
@@ -523,10 +512,9 @@ function renderBeatContent(
 		scSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'SCENES IN BEAT' });
 		const scList = scSection.createDiv('ff-pg-related-scene-list');
 		for (const sc of beatScenes) {
-			const scItem = scList.createEl('button', {
-				cls: 'ff-pg-related-scene-link',
+			const scItem = createButton(scList, 'base', {
 				text: sc.title,
-				attr: { type: 'button' },
+				cls: 'ff-pg-related-scene-link',
 			});
 			scItem.addEventListener('click', () => callbacks.onOpenFile(sc.filePath));
 		}
@@ -539,10 +527,9 @@ function renderBeatContent(
 			decisionSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'RELATED DECISIONS' });
 			const list = decisionSection.createDiv('ff-pg-related-scene-list');
 			for (const decision of relatedDecisions) {
-				const link = list.createEl('button', {
-					cls: 'ff-pg-related-scene-link',
+				const link = createButton(list, 'base', {
 					text: `#${decision.id} — ${decision.question}`,
-					attr: { type: 'button' },
+					cls: 'ff-pg-related-scene-link',
 				});
 				link.addEventListener('click', () => callbacks.onOpenDecision?.(decision.id));
 			}
@@ -551,19 +538,16 @@ function renderBeatContent(
 
 	// Action buttons
 	const actions = body.createDiv('ff-pg-drawer-actions');
-	const openBtn = actions.createEl('button', {
-		cls: 'ff-pg-action-btn',
+	const openBtn = createButton(actions, 'pg-action', {
 		text: 'Open file',
-		attr: { type: 'button' },
 	});
 	openBtn.addEventListener('click', () => callbacks.onOpenFile(beat.filePath));
 
 	// "Show in PlotGrid" only makes sense outside the PlotGrid tab
 	if (state.activeTab !== 'plotgrid') {
-		const showInGridBtn = actions.createEl('button', {
-			cls: 'ff-pg-action-btn mod-cta',
+		const showInGridBtn = createButton(actions, 'pg-action', {
 			text: 'Show in PlotGrid',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 		showInGridBtn.addEventListener('click', () => callbacks.onShowInPlotGrid?.(undefined, beat.filePath));
 	}
@@ -626,19 +610,16 @@ function renderSceneContent(
 
 	// Action buttons
 	const actions = body.createDiv('ff-pg-drawer-actions');
-	const openBtn = actions.createEl('button', {
-		cls: 'ff-pg-action-btn',
+	const openBtn = createButton(actions, 'pg-action', {
 		text: 'Open file',
-		attr: { type: 'button' },
 	});
 	openBtn.addEventListener('click', () => callbacks.onOpenFile(scene.filePath));
 
 	if (scene.beat && state.activeTab !== 'plotgrid') {
 		const beatFile = state.data.beats.find(b => b.name.toLowerCase() === scene.beat?.toLowerCase());
-		const showBeatBtn = actions.createEl('button', {
-			cls: 'ff-pg-action-btn mod-cta',
+		const showBeatBtn = createButton(actions, 'pg-action', {
 			text: 'Show beat',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 		showBeatBtn.addEventListener('click', () => {
 			if (beatFile) callbacks.onShowBeat?.(beatFile.filePath);
@@ -744,26 +725,22 @@ function renderSecretContent(
 
 	// Action buttons
 	const actions = body.createDiv('ff-pg-drawer-actions');
-	const openBtn = actions.createEl('button', {
-		cls: 'ff-pg-action-btn',
+	const openBtn = createButton(actions, 'pg-action', {
 		text: 'Open Secret file',
-		attr: { type: 'button' },
 	});
 	openBtn.addEventListener('click', () => callbacks.onOpenFile(secret.filePath));
 
 	if (state.activeTab !== 'plotgrid') {
-		const showInGridBtn = actions.createEl('button', {
-			cls: 'ff-pg-action-btn mod-cta',
+		const showInGridBtn = createButton(actions, 'pg-action', {
 			text: 'Show in PlotGrid',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 		showInGridBtn.addEventListener('click', () => callbacks.onShowInPlotGrid?.(secret.id));
 	}
 	if (secret.beatRef && callbacks.onLinkSecretBeats) {
-		const linkBtn = actions.createEl('button', {
-			cls: 'ff-pg-action-btn mod-cta',
+		const linkBtn = createButton(actions, 'pg-action', {
 			text: 'Link to beats',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 		linkBtn.addEventListener('click', () => callbacks.onLinkSecretBeats?.(secret.id));
 	}
@@ -826,35 +803,30 @@ function renderCharacterContent(
 		relSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'LINKS IN THE BOOK' });
 		const relList = relSection.createDiv('ff-pg-related-scene-list');
 		for (const arc of ownedArcs) {
-			const btn = relList.createEl('button', {
-				cls: 'ff-pg-related-scene-link',
+			const btn = createButton(relList, 'base', {
 				text: `Arc: ${arc.name}`,
-				attr: { type: 'button' },
+				cls: 'ff-pg-related-scene-link',
 			});
 			btn.addEventListener('click', () => callbacks.onOpenFile(arc.filePath));
 		}
 		for (const beat of povBeats) {
-			const btn = relList.createEl('button', {
-				cls: 'ff-pg-related-scene-link',
+			const btn = createButton(relList, 'base', {
 				text: `POV Beat ${beat.order}: ${beat.name}`,
-				attr: { type: 'button' },
+				cls: 'ff-pg-related-scene-link',
 			});
 			btn.addEventListener('click', () => callbacks.onOpenFile(beat.filePath));
 		}
 		for (const scene of relatedScenes) {
-			const btn = relList.createEl('button', {
-				cls: 'ff-pg-related-scene-link',
+			const btn = createButton(relList, 'base', {
 				text: `Scene: ${scene.title}`,
-				attr: { type: 'button' },
+				cls: 'ff-pg-related-scene-link',
 			});
 			btn.addEventListener('click', () => callbacks.onOpenFile(scene.filePath));
 		}
 	}
 
 	const actions = body.createDiv('ff-pg-drawer-actions');
-	actions.createEl('button', {
-		cls: 'ff-pg-action-btn',
+	createButton(actions, 'pg-action', {
 		text: 'Open character file',
-		attr: { type: 'button' },
 	}).addEventListener('click', () => callbacks.onOpenFile(ch.filePath));
 }
