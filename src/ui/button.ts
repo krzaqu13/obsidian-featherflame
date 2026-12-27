@@ -1,42 +1,57 @@
-export type ButtonKind = 'modal' | 'pg-action';
+import { setIcon } from 'obsidian';
+
+export type ButtonKind = 'modal' | 'modal-sec' | 'pg-action' | 'base';
 export type ButtonVariant = 'default' | 'cta' | 'warning';
 
 export interface ButtonOptions {
-	text: string;
+	text?: string;
+	/** Ikona Lucide przed tekstem, w osobnym <span>. */
+	icon?: string;
+	iconCls?: string;
+	title?: string;
 	variant?: ButtonVariant;
 	disabled?: boolean;
 	onClick?: (event: MouseEvent) => void;
 	cls?: string;
 }
 
+const BASE_CLS: Record<ButtonKind, string> = {
+	modal: 'ff-modal-btn',
+	'modal-sec': 'ff-modal-sec-btn',
+	'pg-action': 'ff-pg-action-btn',
+	base: '',
+};
+
 /**
- * Tworzy przycisk z jednolitymi klasami FeatherFlame.
+ * Tworzy przycisk FeatherFlame (zawsze `type="button"`).
  *
- * - 'modal'  → klasa `ff-modal-btn` (opcjonalnie ` mod-cta`, ` mod-warning`)
- * - 'pg-action' → klasa `ff-pg-action-btn` (opcjonalnie ` mod-cta`)
- *
- * Zawsze ustawia `type="button"`. Obsługę kliknięcia podpina przez
- * `addEventListener('click', …)`. Nie dodaje ikon ani elementów potomnych.
+ * - 'modal' → `ff-modal-btn`, 'modal-sec' → `ff-modal-sec-btn`, 'pg-action' → `ff-pg-action-btn`
+ * - 'base'  → bez klasy bazowej: wygląd daje `cls` z pliku CSS widoku (przyciski jednorazowe)
+ * - `variant` dodaje `mod-cta` / `mod-warning`
+ * - z `icon` tekst trafia do osobnego <span> za ikoną
  */
 export function createButton(
 	parent: HTMLElement,
 	kind: ButtonKind,
 	options: ButtonOptions,
 ): HTMLButtonElement {
-	const baseCls = kind === 'pg-action' ? 'ff-pg-action-btn' : 'ff-modal-btn';
-	let cls = baseCls;
-	if (options.variant === 'cta') cls += ' mod-cta';
-	else if (options.variant === 'warning') cls += ' mod-warning';
-	if (options.cls) cls += ` ${options.cls}`;
+	const variantCls = options.variant && options.variant !== 'default' ? `mod-${options.variant}` : '';
+	const cls = [BASE_CLS[kind], variantCls, options.cls].filter(Boolean).join(' ');
 
 	const btn = parent.createEl('button', {
 		cls,
-		text: options.text,
+		text: options.icon ? undefined : options.text,
 		attr: {
 			type: 'button',
+			...(options.title ? { title: options.title } : {}),
 			...(options.disabled ? { disabled: 'true' } : {}),
 		},
 	});
+
+	if (options.icon) {
+		setIcon(btn.createSpan(options.iconCls), options.icon);
+		if (options.text) btn.createSpan({ text: options.text });
+	}
 
 	if (options.onClick) {
 		btn.addEventListener('click', options.onClick);

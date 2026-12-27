@@ -231,7 +231,7 @@
   },
   "src/areas/plotgrid/components/QuickEditModal.ts": {
     "hexColors": 12,
-    "createElButton": 19,
+    "createElButton": 0,
     "styleAssignment": 3
   },
   "src/areas/plotgrid/components/SecretChip.ts": {

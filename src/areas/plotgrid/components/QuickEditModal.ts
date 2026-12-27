@@ -34,6 +34,7 @@ import {
 	createPropertyRow,
 	renderInlinePropValue,
 } from '../../../ui/propertyGrid';
+import { createButton } from '../../../ui/button';
 import { renderPropSelect, renderStyledSelect } from '../../../ui/select';
 import { renderNarrativeTextarea } from '../../../ui/textarea';
 
@@ -223,20 +224,16 @@ export class QuickEditModal extends Modal {
 		if (sel?.kind === 'column') {
 			const col = this.options.state.findGridCol(sel.colId);
 			if (col && this.options.onAddSubcolumn) {
-				const addSubBtn = footerActionsEl.createEl('button', {
-					cls: 'ff-modal-btn',
+				const addSubBtn = createButton(footerActionsEl, 'modal', {
 					text: '+ Subcolumn',
-					attr: { type: 'button' },
 				});
 				addSubBtn.addEventListener('click', () => this.options.onAddSubcolumn?.(col));
 			}
 		}
 
 		if (filePath) {
-			const openBtn = footerActionsEl.createEl('button', {
-				cls: 'ff-modal-btn',
+			const openBtn = createButton(footerActionsEl, 'modal', {
 				text: 'Open file',
-				attr: { type: 'button' },
 			});
 			openBtn.addEventListener('click', () => {
 				this.options.callbacks.onOpenFile(filePath);
@@ -245,10 +242,8 @@ export class QuickEditModal extends Modal {
 		}
 
 		if (sel?.kind === 'beat' && this.options.state.activeTab !== 'plotgrid' && this.options.callbacks.onShowInPlotGrid) {
-			const gridBtn = footerActionsEl.createEl('button', {
-				cls: 'ff-modal-btn',
+			const gridBtn = createButton(footerActionsEl, 'modal', {
 				text: 'Show in grid',
-				attr: { type: 'button' },
 			});
 			gridBtn.addEventListener('click', () => {
 				this.options.callbacks.onShowInPlotGrid?.(undefined, sel.beatFilePath);
@@ -256,10 +251,9 @@ export class QuickEditModal extends Modal {
 			});
 		}
 
-		const doneBtn = footerActionsEl.createEl('button', {
-			cls: 'ff-modal-btn mod-cta',
+		const doneBtn = createButton(footerActionsEl, 'modal', {
 			text: 'Done',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 		doneBtn.addEventListener('click', () => this.close());
 	}
@@ -689,10 +683,10 @@ export class QuickEditModal extends Modal {
 		const subsSlot = createPropertyRow(grid, { icon: 'columns', label: 'Subcolumns' });
 		const subsPills = subsSlot.createDiv('ff-qe-tag-list');
 		for (const s of allSubs) {
-			const chip = subsPills.createEl('button', {
-				cls: `ff-qe-tag-pill${sub === s.slug ? ' is-active' : ''}`,
+			const chip = createButton(subsPills, 'base', {
 				text: s.label,
-				attr: { type: 'button', title: 'Click to filter or edit subcolumn' },
+				title: 'Click to filter or edit subcolumn',
+				cls: `ff-qe-tag-pill${sub === s.slug ? ' is-active' : ''}`,
 			});
 			chip.addEventListener('click', () => {
 				this.options.state.selection = {
@@ -705,10 +699,9 @@ export class QuickEditModal extends Modal {
 			});
 		}
 		if (this.options.onAddSubcolumn) {
-			const addSubPill = subsPills.createEl('button', {
-				cls: 'ff-qe-tag-add',
+			const addSubPill = createButton(subsPills, 'base', {
 				text: '+ Add',
-				attr: { type: 'button' },
+				cls: 'ff-qe-tag-add',
 			});
 			addSubPill.addEventListener('click', () => this.options.onAddSubcolumn?.(col));
 		}
@@ -720,10 +713,8 @@ export class QuickEditModal extends Modal {
 			const defMeta = source.definitionMeta?.[subLabel] ?? source.definitionMeta?.[sub];
 			const defSec = createModalSection(body, `SUBCOLUMN DEFINITION · ${subLabel.toUpperCase()}`);
 			if (this.options.onEditArcDefinition) {
-				const editDefBtn = defSec.actionsEl.createEl('button', {
-					cls: 'ff-modal-sec-btn',
+				const editDefBtn = createButton(defSec.actionsEl, 'modal-sec', {
 					text: 'Edit definition…',
-					attr: { type: 'button' },
 				});
 				editDefBtn.addEventListener('click', () => this.options.onEditArcDefinition?.(col.source.id, subLabel));
 			}
@@ -787,10 +778,9 @@ export class QuickEditModal extends Modal {
 			banner.createSpan({
 				text: `${unassignedCount} ${unassignedCount === 1 ? 'entry in this column has' : 'entries in this column have'} no subcolumn assigned yet.`,
 			});
-			const moveBtn = banner.createEl('button', {
-				cls: 'ff-modal-btn mod-cta',
+			const moveBtn = createButton(banner, 'modal', {
 				text: 'Move to subcolumn…',
-				attr: { type: 'button' },
+				variant: 'cta',
 			});
 			moveBtn.addEventListener('click', () => this.options.callbacks.onMoveUnassignedEntries?.(col.source.id));
 		}
@@ -894,10 +884,8 @@ export class QuickEditModal extends Modal {
 			cls: 'ff-qe-quick-input',
 			attr: { type: 'text', placeholder: 'Add new entry to selected beat… (Enter)' },
 		});
-		const addBtn = bar.createEl('button', {
-			cls: 'ff-modal-btn',
+		const addBtn = createButton(bar, 'modal', {
 			text: 'Add',
-			attr: { type: 'button' },
 		});
 
 		const submit = async (): Promise<void> => {
@@ -958,12 +946,12 @@ export class QuickEditModal extends Modal {
 			const scSec = createModalSection(body, 'SCENES WITH THIS SUBPLOT', { counter: relatedScenes.length });
 			const pills = scSec.sectionEl.createDiv('ff-qe-link-pills');
 			for (const sc of relatedScenes) {
-				const btn = pills.createEl('button', {
+				const btn = createButton(pills, 'base', {
+					icon: 'clapperboard',
+					iconCls: 'ff-qe-link-pill-icon',
+					text: sc.title,
 					cls: 'ff-qe-link-pill',
-					attr: { type: 'button' },
 				});
-				setIcon(btn.createSpan('ff-qe-link-pill-icon'), 'clapperboard');
-				btn.createSpan({ text: sc.title });
 				btn.addEventListener('click', () => {
 					this.options.state.selection = { kind: 'scene', sceneFilePath: sc.filePath };
 					this.render();
@@ -1163,10 +1151,8 @@ export class QuickEditModal extends Modal {
 		if (extraEntries.length > 0) {
 			const extraSec = createModalSection(body, 'OTHER FILE FIELDS', { counter: extraEntries.length });
 			if (this.options.callbacks.onMapFields) {
-				const mapBtn = extraSec.actionsEl.createEl('button', {
-					cls: 'ff-modal-sec-btn',
+				const mapBtn = createButton(extraSec.actionsEl, 'modal-sec', {
 					text: 'Map fields…',
-					attr: { type: 'button' },
 				});
 				mapBtn.addEventListener('click', () => this.options.callbacks.onMapFields?.());
 			}
@@ -1194,18 +1180,24 @@ export class QuickEditModal extends Modal {
 			});
 			const pills = relSec.sectionEl.createDiv('ff-qe-link-pills');
 			for (const sc of beatScenes) {
-				const btn = pills.createEl('button', { cls: 'ff-qe-link-pill', attr: { type: 'button' } });
-				setIcon(btn.createSpan('ff-qe-link-pill-icon'), 'clapperboard');
-				btn.createSpan({ text: sc.title });
+				const btn = createButton(pills, 'base', {
+					icon: 'clapperboard',
+					iconCls: 'ff-qe-link-pill-icon',
+					text: sc.title,
+					cls: 'ff-qe-link-pill',
+				});
 				btn.addEventListener('click', () => {
 					this.options.state.selection = { kind: 'scene', sceneFilePath: sc.filePath };
 					this.render();
 				});
 			}
 			for (const dec of relatedDecisions) {
-				const btn = pills.createEl('button', { cls: 'ff-qe-link-pill', attr: { type: 'button' } });
-				setIcon(btn.createSpan('ff-qe-link-pill-icon'), 'git-branch');
-				btn.createSpan({ text: `#${dec.id} — ${dec.question}` });
+				const btn = createButton(pills, 'base', {
+					icon: 'git-branch',
+					iconCls: 'ff-qe-link-pill-icon',
+					text: `#${dec.id} — ${dec.question}`,
+					cls: 'ff-qe-link-pill',
+				});
 				btn.addEventListener('click', () => this.options.callbacks.onOpenDecision?.(dec.id));
 			}
 		}
@@ -1248,10 +1240,8 @@ export class QuickEditModal extends Modal {
 			cls: 'ff-qe-quick-input',
 			attr: { type: 'text', placeholder: 'Add new entry in selected column… (Enter)' },
 		});
-		const addBtn = bar.createEl('button', {
-			cls: 'ff-modal-btn',
+		const addBtn = createButton(bar, 'modal', {
 			text: 'Add',
-			attr: { type: 'button' },
 		});
 
 		const submit = async (): Promise<void> => {
@@ -1285,20 +1275,20 @@ export class QuickEditModal extends Modal {
 		const wrap = container.createDiv('ff-qe-add-attr-wrap');
 		const btnRow = wrap.createDiv('ff-qe-add-attr-actions');
 
-		const addAttrBtn = btnRow.createEl('button', {
+		const addAttrBtn = createButton(btnRow, 'base', {
+			icon: 'plus',
+			iconCls: 'ff-qe-ghost-add-icon',
+			text: 'Add attribute',
 			cls: 'ff-qe-ghost-add-btn',
-			attr: { type: 'button' },
 		});
-		setIcon(addAttrBtn.createSpan('ff-qe-ghost-add-icon'), 'plus');
-		addAttrBtn.createSpan({ text: 'Add attribute' });
 
 		if (this.options.callbacks.onMapFields) {
-			const mapBtn = btnRow.createEl('button', {
+			const mapBtn = createButton(btnRow, 'base', {
+				icon: 'waypoints',
+				iconCls: 'ff-qe-ghost-add-icon',
+				text: 'Map fields…',
 				cls: 'ff-qe-ghost-add-btn',
-				attr: { type: 'button' },
 			});
-			setIcon(mapBtn.createSpan('ff-qe-ghost-add-icon'), 'waypoints');
-			mapBtn.createSpan({ text: 'Map fields…' });
 			mapBtn.addEventListener('click', () => this.options.callbacks.onMapFields?.());
 		}
 
@@ -1311,15 +1301,12 @@ export class QuickEditModal extends Modal {
 			cls: 'ff-qe-quick-input',
 			attr: { type: 'text', placeholder: 'Value…' },
 		});
-		const saveBtn = inlineForm.createEl('button', {
-			cls: 'ff-modal-btn mod-cta',
+		const saveBtn = createButton(inlineForm, 'modal', {
 			text: 'Save',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
-		const cancelBtn = inlineForm.createEl('button', {
-			cls: 'ff-modal-btn',
+		const cancelBtn = createButton(inlineForm, 'modal', {
 			text: 'Cancel',
-			attr: { type: 'button' },
 		});
 
 		addAttrBtn.addEventListener('click', () => {
@@ -1537,10 +1524,8 @@ export class QuickEditModal extends Modal {
 		// Secret event timeline
 		const evSec = createModalSection(body, 'EVENTS ON BEAT AXIS');
 		if (secret.beatRef && this.options.callbacks.onLinkSecretBeats) {
-			const linkBtn = evSec.actionsEl.createEl('button', {
-				cls: 'ff-modal-sec-btn',
+			const linkBtn = createButton(evSec.actionsEl, 'modal-sec', {
 				text: 'Link to beats…',
-				attr: { type: 'button' },
 			});
 			linkBtn.addEventListener('click', () => this.options.callbacks.onLinkSecretBeats?.(secret.id));
 		}

@@ -12,6 +12,11 @@ These override any skill in `.agents/skills/`.
 - A UI component is missing? Ask first.
 - Talk to the user in Polish, briefly, in plain language: they do not write code.
 
+## Prototypes (new or larger views)
+
+- Look variants go on their own branch, clearly named as a prototype, never writing to the vault.
+- Only the chosen variant reaches `main`, rewritten properly; the user judges it in Obsidian.
+
 ## MANDATORY: Graphify First
 
 Before using Read/Grep/Glob, run graphify. Include this rule in every subagent prompt.
