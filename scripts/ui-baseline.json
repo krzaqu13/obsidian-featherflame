@@ -89,12 +89,12 @@
     "createElButton": 14,
     "styleAssignment": 6
   },
-  "src/areas/writing/PlotGridValidator.ts": {
+  "src/areas/plotgrid/PlotGridValidator.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/PlotGridView.ts": {
+  "src/areas/plotgrid/PlotGridView.ts": {
     "hexColors": 0,
     "createElButton": 1,
     "styleAssignment": 6
@@ -134,192 +134,192 @@
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/ArcDefinitionModal.ts": {
+  "src/areas/plotgrid/components/ArcDefinitionModal.ts": {
     "hexColors": 4,
     "createElButton": 3,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/ArcFoundationCards.ts": {
+  "src/areas/plotgrid/components/ArcFoundationCards.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/ArcMirrorTable.ts": {
+  "src/areas/plotgrid/components/ArcMirrorTable.ts": {
     "hexColors": 0,
     "createElButton": 1,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/CellEntryRenderer.ts": {
+  "src/areas/plotgrid/components/CellEntryRenderer.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 1
   },
-  "src/areas/writing/plotgrid/components/ColumnHeaderMenu.ts": {
+  "src/areas/plotgrid/components/ColumnHeaderMenu.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/ColumnResizer.ts": {
+  "src/areas/plotgrid/components/ColumnResizer.ts": {
     "hexColors": 0,
     "createElButton": 1,
     "styleAssignment": 3
   },
-  "src/areas/writing/plotgrid/components/ConfidenceCounters.ts": {
+  "src/areas/plotgrid/components/ConfidenceCounters.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/CreateAreaModal.ts": {
+  "src/areas/plotgrid/components/CreateAreaModal.ts": {
     "hexColors": 3,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/CreateEntityModal.ts": {
+  "src/areas/plotgrid/components/CreateEntityModal.ts": {
     "hexColors": 2,
     "createElButton": 2,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/DecisionModal.ts": {
+  "src/areas/plotgrid/components/DecisionModal.ts": {
     "hexColors": 3,
     "createElButton": 2,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/EditableEntryList.ts": {
+  "src/areas/plotgrid/components/EditableEntryList.ts": {
     "hexColors": 0,
     "createElButton": 3,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/EditableFieldRow.ts": {
+  "src/areas/plotgrid/components/EditableFieldRow.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/FieldMappingModal.ts": {
+  "src/areas/plotgrid/components/FieldMappingModal.ts": {
     "hexColors": 0,
     "createElButton": 5,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/FillBeatSectionsModal.ts": {
+  "src/areas/plotgrid/components/FillBeatSectionsModal.ts": {
     "hexColors": 0,
     "createElButton": 3,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/LinkSecretBeatsModal.ts": {
+  "src/areas/plotgrid/components/LinkSecretBeatsModal.ts": {
     "hexColors": 0,
     "createElButton": 2,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/MoveUnassignedEntriesModal.ts": {
+  "src/areas/plotgrid/components/MoveUnassignedEntriesModal.ts": {
     "hexColors": 0,
     "createElButton": 2,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/NotionTableHeader.ts": {
+  "src/areas/plotgrid/components/NotionTableHeader.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/PlotGridHeader.ts": {
+  "src/areas/plotgrid/components/PlotGridHeader.ts": {
     "hexColors": 0,
     "createElButton": 8,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/PlotGridOverview.ts": {
+  "src/areas/plotgrid/components/PlotGridOverview.ts": {
     "hexColors": 0,
     "createElButton": 6,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/QuickEditModal.ts": {
+  "src/areas/plotgrid/components/QuickEditModal.ts": {
     "hexColors": 12,
     "createElButton": 19,
     "styleAssignment": 3
   },
-  "src/areas/writing/plotgrid/components/SecretChip.ts": {
+  "src/areas/plotgrid/components/SecretChip.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/SubcolumnModal.ts": {
+  "src/areas/plotgrid/components/SubcolumnModal.ts": {
     "hexColors": 0,
     "createElButton": 5,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/components/TensionTempoBars.ts": {
+  "src/areas/plotgrid/components/TensionTempoBars.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 2
   },
-  "src/areas/writing/plotgrid/components/ValidationBadge.ts": {
+  "src/areas/plotgrid/components/ValidationBadge.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/drawer/PlotGridDrawer.ts": {
+  "src/areas/plotgrid/drawer/PlotGridDrawer.ts": {
     "hexColors": 0,
     "createElButton": 21,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/entitySpecs.ts": {
+  "src/areas/plotgrid/entitySpecs.ts": {
     "hexColors": 2,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/state/PlotGridState.ts": {
+  "src/areas/plotgrid/state/PlotGridState.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/tabRegistry.ts": {
+  "src/areas/plotgrid/tabRegistry.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/views/PlotGridArcsView.ts": {
+  "src/areas/plotgrid/views/PlotGridArcsView.ts": {
     "hexColors": 0,
     "createElButton": 6,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/views/PlotGridBeatsView.ts": {
+  "src/areas/plotgrid/views/PlotGridBeatsView.ts": {
     "hexColors": 0,
     "createElButton": 1,
     "styleAssignment": 1
   },
-  "src/areas/writing/plotgrid/views/PlotGridCharactersView.ts": {
+  "src/areas/plotgrid/views/PlotGridCharactersView.ts": {
     "hexColors": 0,
     "createElButton": 1,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/views/PlotGridCustomAreaView.ts": {
+  "src/areas/plotgrid/views/PlotGridCustomAreaView.ts": {
     "hexColors": 0,
     "createElButton": 2,
     "styleAssignment": 1
   },
-  "src/areas/writing/plotgrid/views/PlotGridDecisionsView.ts": {
+  "src/areas/plotgrid/views/PlotGridDecisionsView.ts": {
     "hexColors": 0,
     "createElButton": 8,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/views/PlotGridMatrixView.ts": {
+  "src/areas/plotgrid/views/PlotGridMatrixView.ts": {
     "hexColors": 0,
     "createElButton": 3,
     "styleAssignment": 3
   },
-  "src/areas/writing/plotgrid/views/PlotGridMechanicsView.ts": {
+  "src/areas/plotgrid/views/PlotGridMechanicsView.ts": {
     "hexColors": 0,
     "createElButton": 1,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/views/PlotGridScenesView.ts": {
+  "src/areas/plotgrid/views/PlotGridScenesView.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/views/PlotGridSecretsView.ts": {
+  "src/areas/plotgrid/views/PlotGridSecretsView.ts": {
     "hexColors": 0,
     "createElButton": 1,
     "styleAssignment": 0
   },
-  "src/areas/writing/plotgrid/views/PlotGridSubplotsView.ts": {
+  "src/areas/plotgrid/views/PlotGridSubplotsView.ts": {
     "hexColors": 0,
     "createElButton": 1,
     "styleAssignment": 0
@@ -529,7 +529,7 @@
     "createElButton": 0,
     "styleAssignment": 0
   },
-  "src/services/plotGridWriter.ts": {
+  "src/areas/plotgrid/plotGridWriter.ts": {
     "hexColors": 0,
     "createElButton": 0,
     "styleAssignment": 0
@@ -592,7 +592,7 @@
     "createElButton": 1,
     "styleAssignment": 2
   },
-  "src/views/PlotGridDetailsView.ts": {
+  "src/areas/plotgrid/PlotGridDetailsView.ts": {
     "hexColors": 0,
     "createElButton": 2,
     "styleAssignment": 1

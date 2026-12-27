@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { openColumnMenuFromHeader } from '../src/areas/writing/plotgrid/components/ColumnHeaderMenu.ts';
-import { PlotGridState } from '../src/areas/writing/plotgrid/state/PlotGridState.ts';
+import { openColumnMenuFromHeader } from '../src/areas/plotgrid/components/ColumnHeaderMenu.ts';
+import { PlotGridState } from '../src/areas/plotgrid/state/PlotGridState.ts';
 
 function makeState(): PlotGridState {
 	const state = new PlotGridState();

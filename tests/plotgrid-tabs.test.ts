@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PlotGridState } from '../src/areas/writing/plotgrid/state/PlotGridState.ts';
+import { PlotGridState } from '../src/areas/plotgrid/state/PlotGridState.ts';
 
 function makeState(): PlotGridState {
 	const state = new PlotGridState();

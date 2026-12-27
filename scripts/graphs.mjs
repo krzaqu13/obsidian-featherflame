@@ -8,11 +8,8 @@ import { execFileSync } from 'node:child_process';
 const AREAS = {
 	writing: {
 		include: ['src/areas/writing', 'src/services/SceneReader.ts', 'src/services/StoryGraphReader.ts', 'src/services/beatSectionsLogic.ts'],
-		skip: ['src/areas/writing/plotgrid', 'src/areas/writing/PlotGridView.ts', 'src/areas/writing/PlotGridValidator.ts'],
 	},
-	plotgrid: {
-		include: ['src/areas/writing/plotgrid', 'src/areas/writing/PlotGridView.ts', 'src/areas/writing/PlotGridValidator.ts', 'src/services/PlotGridReader.ts', 'src/services/plotGridWriter.ts'],
-	},
+	plotgrid: { include: ['src/areas/plotgrid', 'src/services/PlotGridReader.ts', 'src/services/plotGridMappingLogic.ts'] },
 	worldbuilding: { include: ['src/areas/worldbuilding'] },
 	connections: { include: ['src/areas/connections'] },
 };

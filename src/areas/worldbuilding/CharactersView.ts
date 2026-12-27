@@ -30,9 +30,9 @@ import {
 	resolveCharactersFocus,
 	type CharactersFocusTarget,
 } from '../../services/worldCharactersLogic';
-import { ArcDefinitionModal } from '../writing/plotgrid/components/ArcDefinitionModal';
-import { CreateEntityModal } from '../writing/plotgrid/components/CreateEntityModal';
-import { getEntitySpec } from '../writing/plotgrid/entitySpecs';
+import { ArcDefinitionModal } from '../plotgrid/components/ArcDefinitionModal';
+import { CreateEntityModal } from '../plotgrid/components/CreateEntityModal';
+import { getEntitySpec } from '../plotgrid/entitySpecs';
 import { renderArcStudioLayout } from './characterArcs/ArcStudioLayout';
 import type { ArcStudioMode } from './characterArcs/StudioHeaderBar';
 import type { CharactersStudioSelection } from './characterArcs/arcStudioTypes';

@@ -8,7 +8,7 @@ import {
   isCustomTabId,
   slugifyAreaName,
   toCustomTabId,
-} from '../src/areas/writing/plotgrid/tabRegistry.ts';
+} from '../src/areas/plotgrid/tabRegistry.ts';
 import { getActiveTab } from '../src/areas/AreaRouter.ts';
 
 test('custom tab ids round-trip through the area: prefix', () => {

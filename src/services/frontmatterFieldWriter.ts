@@ -1,5 +1,5 @@
 import { App, Notice, TFile } from 'obsidian';
-import type { EditableFieldType } from '../areas/writing/plotgrid/components/EditableFieldRow';
+import type { EditableFieldType } from '../areas/plotgrid/components/EditableFieldRow';
 import { normalizeOwnerId } from './beatSectionsLogic';
 
 /**

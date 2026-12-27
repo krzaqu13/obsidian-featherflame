@@ -1,6 +1,6 @@
 import type FeatherFlamePlugin from '../../main';
-import { PlotGridView } from '../writing/PlotGridView';
-import type { PlotGridTabId } from '../writing/plotgrid/state/PlotGridState';
+import { PlotGridView } from './PlotGridView';
+import type { PlotGridTabId } from './state/PlotGridState';
 
 export class PlotGridArea {
 	private plugin: FeatherFlamePlugin;
