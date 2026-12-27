@@ -33,3 +33,6 @@ Thumbs.db
 .idea/
 .vscode/
 .vs/
+
+# Przypadkowe cache Graphify wewnątrz kodu
+src/**/graphify-out/

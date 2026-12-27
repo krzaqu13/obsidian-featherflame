@@ -37,6 +37,12 @@ Only use Read/Grep/Glob when graphify has oriented you or the graph doesn't exis
 - App shell → `src/layout/` or `src/views/`
 - State/data → `src/services/` or `src/models/`
 
+## File size and imports
+
+- A new file: at most 400 lines of TS or 500 of CSS. Files already over the limit must not grow.
+- `services/`, `models/` and `ui/` never import from `areas/`; one area never imports another.
+- `npm run gates` enforces both. Never edit `scripts/size-baseline.json` to silence it.
+
 ## Graph Maintenance
 
 - `npm run graphs` rebuilds all graphs. Do not run `graphify extract` by hand.
