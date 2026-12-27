@@ -206,10 +206,40 @@ for (const rel of tsFiles.filter(isUiFile)) {
 	}
 }
 
+/* Rozmiar plików i kierunek importów. Stan zastany jest w size-baseline.json (nie aktualizuje go --update). */
+const LINE_LIMITS = { '.ts': 400, '.css': 500 };
+const known = JSON.parse(readRel('scripts/size-baseline.json'));
+
+for (const rel of scanTargets) {
+	const lines = readRel(rel).split('\n').length - 1;
+	const max = known.lines[rel] ?? LINE_LIMITS[path.extname(rel)];
+	if (lines > max) {
+		failures++;
+		console.log(`GATES FAIL: ${rel} ma ${lines} linii (limit ${max}). Wydziel część do nowego pliku.`);
+	}
+}
+
+// services, models i ui nie sięgają do areas; obszar nie sięga do innego obszaru.
+const IMPORT_RE = /(?:\bfrom\s+|\bimport\s*\(\s*|^import\s+)['"](\.[^'"]+)['"]/gm;
+for (const rel of tsFiles) {
+	for (const [, spec] of readRel(rel).matchAll(IMPORT_RE)) {
+		const target = path.posix.join(path.posix.dirname(rel), spec);
+		const [, fromLayer, fromArea, fromRest] = rel.split('/');
+		const [, toLayer, toArea, toRest] = target.split('/');
+		if (toLayer !== 'areas' || !toRest) continue;
+		const shared = ['services', 'models', 'ui'].includes(fromLayer);
+		const otherArea = fromLayer === 'areas' && fromRest && fromArea !== toArea;
+		if ((shared || otherArea) && !known.imports.includes(`${rel} -> ${target}`)) {
+			failures++;
+			console.log(`GATES FAIL: niedozwolony import ${rel} -> ${target}. Przenieś wspólny kod do services/ lub ui/.`);
+		}
+	}
+}
+
 if (failures > 0) {
 	console.log(`\n${failures} reguła(e) naruszona(e). Popraw kod.`);
 	process.exit(1);
 }
 
-console.log(`Gates OK: ${scanTargets.length} plików, żadna wartość na sztywno nie wzrosła.`);
+console.log(`Gates OK: ${scanTargets.length} plików, wartości na sztywno, rozmiary i importy w normie.`);
 process.exit(0);
