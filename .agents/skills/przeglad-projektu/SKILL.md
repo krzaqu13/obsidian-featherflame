@@ -1,6 +1,6 @@
 ---
 name: przeglad-projektu
-description: Okresowy przegląd FeatherFlame i podział jednego zbyt dużego pliku. Użyj, gdy użytkownik prosi o przegląd projektu, porządki albo podział dużego pliku.
+description: Okresowy przegląd FeatherFlame. Użyj, gdy użytkownik prosi o przegląd projektu lub porządki.
 ---
 
 # Przegląd projektu
@@ -19,15 +19,4 @@ Jedno uruchomienie = jeden plik.
 - **Poczekaj na zgodę użytkownika.**
 
 ## 3. Podział
-- Nowa gałąź `podzial-<nazwa-pliku>`.
-- Tylko przenoszenie kodu: bez zmian w działaniu, wyglądzie, nazwach klas CSS i tekstach.
-- Trzymaj się zasad z `AGENTS.md`. Czytaj fragmenty pliku, które przenosisz.
-- CSS: zachowaj kolejność reguł i dopisz nowe pliki w `esbuild.config.mjs` w miejscu starego.
-  `styles.css` po buildzie ma być identyczny.
-- W `scripts/size-baseline.json` i `scripts/ui-baseline.json` możesz tylko przenieść lub obniżyć
-  istniejące limity dla dzielonego pliku. Nigdy ich nie podnoś.
-
-## 4. Sprawdzenie
-- `npm run build`, `npm test`, `npm run gates`. Przy błędzie napraw go albo wycofaj podział.
-- Zrób commit. Nie wypychaj i nie scalaj bez prośby.
-- Napisz: co przeniesiono, co kliknąć w Obsidianie, żeby to sprawdzić.
+- Po zgodzie wykonaj `.agents/skills/podzial-plikow/SKILL.md`.
