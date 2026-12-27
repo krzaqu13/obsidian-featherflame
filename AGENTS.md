@@ -2,6 +2,16 @@
 
 Obsidian plugin for narrative planning and worldbuilding.
 
+## Iron rules
+
+These override any skill in `.agents/skills/`.
+
+- Never work on `main`: one task, one branch. Do not merge or push unless asked.
+- Never raise limits or baselines, or change checks or tests, to make them pass.
+- Never say "fixed" for anything visible until the user has confirmed it in Obsidian; say what to click.
+- A UI component is missing? Ask first.
+- Talk to the user in Polish, briefly, in plain language: they do not write code.
+
 ## MANDATORY: Graphify First
 
 Before using Read/Grep/Glob, run graphify. Include this rule in every subagent prompt.
