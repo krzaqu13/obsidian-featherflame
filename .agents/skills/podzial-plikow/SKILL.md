@@ -25,6 +25,10 @@ Jedno uruchomienie = jeden plik. To tylko przenoszenie kodu.
 - Pokaż: nowe pliki, co do nich trafi, przybliżone liczby linii, ryzyko.
 - **Poczekaj na zgodę.**
 
+- Dziel według odpowiedzialności, nie po liczbie linii: nowy plik to jedna spójna część
+  z małym wejściem (mało eksportów), która ukrywa resztę. Nie twórz plików, które tylko przekazują wywołania.
+- Jeśli nie ma sensownej granicy, nie dziel: powiedz to i zostaw plik.
+
 ## 3. Podział, małymi krokami
 - Przenoś jedną spójną część naraz. Po każdej: `npm run build`, `npm test`, `npm run gates`,
   `npm run check-split`, commit.
