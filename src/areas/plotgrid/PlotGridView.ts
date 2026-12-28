@@ -16,6 +16,7 @@ import {
 	subcolumnLabelFor,
 	visibleColumnSubcolumns,
 } from '../../services/PlotGridReader';
+import { createButton } from '../../ui/button';
 import {
 	buildSectionId,
 	normalizeSubcolumnName,
@@ -1794,13 +1795,12 @@ export class PlotGridView {
 		box.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'PlotGrid — Story Grid' });
 		box.createEl('p', { cls: 'feather-flame-placeholder-subtitle', text: message });
 
-		const btn = box.createEl('button', {
-			cls: 'mod-cta',
-			text: 'Go to book settings',
-		});
-		btn.addEventListener('click', () => {
-			(this.plugin.app as any).setting?.open?.();
-			(this.plugin.app as any).setting?.openTabById?.(this.plugin.manifest.id);
+		createButton(box, 'base', {
+			text: 'Go to book settings', variant: 'cta',
+			onClick: () => {
+				(this.plugin.app as any).setting?.open?.();
+				(this.plugin.app as any).setting?.openTabById?.(this.plugin.manifest.id);
+			},
 		});
 	}
 }
