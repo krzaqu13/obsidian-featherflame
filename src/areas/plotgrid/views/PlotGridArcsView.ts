@@ -1,7 +1,6 @@
 import { setIcon } from 'obsidian';
 import type { PlotGridState } from '../state/PlotGridState';
 import { renderArcMirrorTable } from '../components/ArcMirrorTable';
-import { addResizableTableColumns } from '../components/ColumnResizer';
 import {
 	cellKey,
 	cellValue,
@@ -11,9 +10,9 @@ import {
 	visibleColumnSubcolumns,
 } from '../../../services/PlotGridReader';
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
-import { addCtrlWheelZoom } from './PlotGridMatrixView';
 import { renderNotionTh } from '../components/NotionTableHeader';
 import { openColumnMenuFromHeader, type ColumnMenuCallback } from '../components/ColumnHeaderMenu';
+import { createGridTable } from '../components/GridTable';
 
 export interface PlotGridArcsViewCallbacks {
 	onSelectColumn: (arcId: string, sub: string | null) => void;
@@ -151,8 +150,7 @@ export function renderPlotGridArcsView(
 
 	// Tabela beatów × podkolumny wybranego Arcu
 	const scrollWrap = mainContent.createDiv('ff-pg-scroll-wrap');
-	const table = scrollWrap.createEl('table', { cls: 'ff-pg-arc-table' });
-	addCtrlWheelZoom(scrollWrap, table, state);
+	const { table, enableColumnResize } = createGridTable(scrollWrap, state, 'ff-pg-arc-table', `arc:${activeArc.id}`);
 
 	const thead = table.createEl('thead');
 	const trHead = thead.createEl('tr');
@@ -235,6 +233,6 @@ export function renderPlotGridArcsView(
 		}
 	}
 
-	addResizableTableColumns(table, state, `arc:${activeArc.id}`);
+	enableColumnResize();
 	return layout;
 }

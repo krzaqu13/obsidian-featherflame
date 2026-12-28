@@ -1,9 +1,9 @@
 import type { Arc } from '../../../models/Arc';
 import type { PlotGridState } from '../state/PlotGridState';
 import { buildArcMirrorRows } from '../../../services/arcDefinitionLogic';
-import { addResizableTableColumns } from './ColumnResizer';
 import { renderNotionTh } from './NotionTableHeader';
 import { openColumnMenuFromHeader, type ColumnMenuCallback } from './ColumnHeaderMenu';
+import { createGridTable } from './GridTable';
 
 export interface ArcMirrorTableCallbacks {
 	onEditDefinition: (arcId: string, sub: string, mirrorPartnerId?: string) => void;
@@ -78,7 +78,7 @@ export function renderArcMirrorTable(
 	});
 
 	const scrollWrap = wrap.createDiv('ff-pg-scroll-wrap');
-	const table = scrollWrap.createEl('table', { cls: 'ff-pg-arc-mirror-table' });
+	const { table, enableColumnResize } = createGridTable(scrollWrap, state, 'ff-pg-arc-mirror-table', 'arc-mirror');
 
 	const thead = table.createEl('thead');
 	const trHead = thead.createEl('tr');
@@ -156,6 +156,6 @@ export function renderArcMirrorTable(
 		});
 	}
 
-	addResizableTableColumns(table, state, 'arc-mirror');
+	enableColumnResize();
 	return wrap;
 }

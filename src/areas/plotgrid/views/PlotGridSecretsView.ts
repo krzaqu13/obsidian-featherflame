@@ -11,6 +11,7 @@ import {
 import { ENTRY_CONFIDENCE_LABELS } from '../../../models/EntryConfidence';
 import { resolveSecretReferencedBeatPaths } from '../../../services/secretMatchingLogic';
 import { renderNotionTh } from '../components/NotionTableHeader';
+import { createGridTable } from '../components/GridTable';
 
 export interface PlotGridSecretsViewCallbacks {
 	onSelectSecret: (secretId: string) => void;
@@ -51,7 +52,7 @@ export function renderPlotGridSecretsView(
 	}
 
 	// 1. Secrets Matrix Table
-	const table = scrollWrap.createEl('table', { cls: 'ff-pg-secrets-matrix-table' });
+	const { table, enableColumnResize } = createGridTable(scrollWrap, state, 'ff-pg-secrets-matrix-table', 'secrets');
 
 	// THEAD: ID, SECRET, 1, 2, 3 ... N
 	const thead = table.createEl('thead');
@@ -179,6 +180,8 @@ export function renderPlotGridSecretsView(
 		});
 	}
 
+	enableColumnResize();
+
 	// 2. Table footnote
 	const footnote = scrollWrap.createDiv('ff-pg-table-footnote');
 	footnote.setText('Click a beat cell to assign S (Seed), P (Partial), R (Reveal) or U (Undermine). “ref”/“target” marks a link from the beats / reveal_target fields in the secret file.');
@@ -194,7 +197,9 @@ function renderRevealLadder(
 	state: PlotGridState,
 	callbacks: PlotGridSecretsViewCallbacks,
 ): void {
-	const table = container.createEl('table', { cls: 'ff-pg-secrets-matrix-table ff-pg-secret-ladder' });
+	const { table, enableColumnResize } = createGridTable(
+		container, state, 'ff-pg-secrets-matrix-table ff-pg-secret-ladder', 'secret-ladder',
+	);
 	const head = table.createEl('thead').createEl('tr');
 	renderNotionTh(head, { cls: 'ff-pg-th-secret-title', label: 'Reveal stage', icon: 'layers' });
 	for (const beat of state.data.beats) {
@@ -241,4 +246,5 @@ function renderRevealLadder(
 			if (cell.childElementCount === 0) cell.createSpan({ cls: 'ff-pg-muted-dash', text: '—' });
 		}
 	}
+	enableColumnResize();
 }

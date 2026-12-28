@@ -9,10 +9,9 @@ import {
 	visibleColumnSubcolumns,
 } from '../../../services/PlotGridReader';
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
-import { addResizableTableColumns } from '../components/ColumnResizer';
-import { addCtrlWheelZoom } from './PlotGridMatrixView';
 import { renderNotionTh } from '../components/NotionTableHeader';
 import { openColumnMenuFromHeader, type ColumnMenuCallback } from '../components/ColumnHeaderMenu';
+import { createGridTable } from '../components/GridTable';
 
 export interface PlotGridSubplotsViewCallbacks {
 	onSelectColumn: (subplotId: string, sub: string | null) => void;
@@ -74,8 +73,7 @@ export function renderPlotGridSubplotsView(
 
 	// Tabela beatów
 	const scrollWrap = mainContent.createDiv('ff-pg-scroll-wrap');
-	const table = scrollWrap.createEl('table', { cls: 'ff-pg-arc-table' });
-	addCtrlWheelZoom(scrollWrap, table, state);
+	const { table, enableColumnResize } = createGridTable(scrollWrap, state, 'ff-pg-arc-table', `subplot:${activeSub.id}`);
 
 	// THEAD
 	const thead = table.createEl('thead');
@@ -160,6 +158,6 @@ export function renderPlotGridSubplotsView(
 		}
 	}
 
-	addResizableTableColumns(table, state, `subplot:${activeSub.id}`);
+	enableColumnResize();
 	return layout;
 }

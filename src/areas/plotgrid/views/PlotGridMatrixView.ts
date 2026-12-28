@@ -9,25 +9,8 @@ import {
 	type ResizableColumn,
 	type ResizableColumnBinding,
 } from '../components/ColumnResizer';
+import { attachGridZoom } from '../components/GridTable';
 import type { SecretEventKind } from '../../../models/Secret';
-
-export function addCtrlWheelZoom(
-	scrollWrap: HTMLElement,
-	table: HTMLElement,
-	state: PlotGridState,
-): void {
-	table.style.setProperty('zoom', String(state.getZoom()));
-	scrollWrap.addEventListener('wheel', (event: WheelEvent) => {
-		if (!event.ctrlKey && !event.metaKey) return;
-		event.preventDefault();
-		if (event.deltaY < 0) {
-			state.zoomIn();
-		} else {
-			state.zoomOut();
-		}
-		table.style.setProperty('zoom', String(state.getZoom()));
-	}, { passive: false });
-}
 
 function columnKeyForCell(colId: string, sub: string | null): string {
 	return `grid:${JSON.stringify([colId, sub])}`;
@@ -92,7 +75,7 @@ export function renderPlotGridMatrixView(
 		const addFileCol = colgroup.createEl('col');
 		addFileCol.style.width = callbacks.onCreateFile && callbacks.onFilterColumns ? '60px' : '36px';
 	}
-	addCtrlWheelZoom(scrollWrap, table, state);
+	attachGridZoom(scrollWrap, table, state);
 	const resizeBinding = (key: string) => {
 		const binding = columnBindings.get(key);
 		return binding ? [binding] : [];
