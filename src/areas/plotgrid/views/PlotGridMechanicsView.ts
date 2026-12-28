@@ -1,5 +1,6 @@
 import { setIcon } from 'obsidian';
 import type { PlotGridState } from '../state/PlotGridState';
+import { createButton } from '../../../ui/button';
 import {
 	cellKey,
 	cellValue,
@@ -56,13 +57,12 @@ export function renderPlotGridMechanicsView(
 	const toolbar = mainContent.createDiv('ff-pg-column-toolbar');
 	toolbar.createSpan({ cls: 'ff-pg-arc-topbar-title', text: activeMech.name });
 	if (callbacks.onAddColumn) {
-		const addBtn = toolbar.createEl('button', {
-			cls: 'ff-pg-action-btn',
-			attr: { type: 'button', title: 'Add a subcolumn to this mechanic (no new file)' },
+		const addBtn = createButton(toolbar, 'pg-action', {
+			title: 'Add a subcolumn to this mechanic (no new file)',
+			onClick: () => callbacks.onAddColumn?.(activeMech.id),
 		});
 		setIcon(addBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'plus');
 		addBtn.createSpan({ text: '+ Column' });
-		addBtn.addEventListener('click', () => callbacks.onAddColumn?.(activeMech.id));
 	}
 
 	// Mechanic table

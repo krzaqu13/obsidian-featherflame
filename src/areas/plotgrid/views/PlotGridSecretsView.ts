@@ -1,5 +1,6 @@
 import { Menu } from 'obsidian';
 import type { PlotGridState } from '../state/PlotGridState';
+import { createButton } from '../../../ui/button';
 import { renderSecretChip } from '../components/SecretChip';
 import { renderValidationBoxList } from '../components/ValidationBadge';
 import {
@@ -35,14 +36,13 @@ export function renderPlotGridSecretsView(
 	}
 	const viewMode = scrollWrap.createDiv('ff-pg-arc-defs-filters');
 	for (const [mode, label] of [['matrix', 'Secrets'], ['ladder', 'Reveal ladder']] as const) {
-		const button = viewMode.createEl('button', {
+		createButton(viewMode, 'base', {
 			cls: `ff-pg-pill-btn${state.secretsViewMode === mode ? ' is-active' : ''}`,
 			text: label,
-			attr: { type: 'button' },
-		});
-		button.addEventListener('click', () => {
-			state.secretsViewMode = mode;
-			callbacks.onRefreshView?.();
+			onClick: () => {
+				state.secretsViewMode = mode;
+				callbacks.onRefreshView?.();
+			},
 		});
 	}
 	if (state.secretsViewMode === 'ladder') {

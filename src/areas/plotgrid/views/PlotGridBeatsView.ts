@@ -1,4 +1,5 @@
 import { plural } from '../../../i18n';
+import { createButton } from '../../../ui/button';
 import type { PlotGridState } from '../state/PlotGridState';
 import { renderTensionTempoBars } from '../components/TensionTempoBars';
 import { renderSecretChip } from '../components/SecretChip';
@@ -46,12 +47,10 @@ export function renderPlotGridBeatsView(
 			cls: 'ff-pg-detected-banner-text',
 			text: `Found ${plural(state.detectedBeatFields.length, 'unmapped field')} in Beat files: ${preview}${rest}.`,
 		});
-		const btn = banner.createEl('button', {
-			cls: 'ff-pg-action-btn',
+		createButton(banner, 'pg-action', {
 			text: 'Map fields…',
-			attr: { type: 'button' },
+			onClick: () => callbacks.onMapFields!(),
 		});
-		btn.addEventListener('click', () => callbacks.onMapFields!());
 	}
 
 	const beats = state.data.beats;

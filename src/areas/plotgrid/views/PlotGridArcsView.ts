@@ -1,5 +1,6 @@
 import { setIcon } from 'obsidian';
 import type { PlotGridState } from '../state/PlotGridState';
+import { createButton } from '../../../ui/button';
 import { renderArcMirrorTable } from '../components/ArcMirrorTable';
 import {
 	cellKey,
@@ -56,16 +57,13 @@ export function renderPlotGridArcsView(
 				: 'All arcs are hidden. Turn them on in “View” → “Column visibility”.',
 		});
 		if (callbacks.onOpenWorldCharacters) {
-			const worldBtn = emptyPanel.createEl('button', {
-				cls: 'ff-pg-action-btn ff-pg-arc-world-btn',
-				attr: {
-					type: 'button',
-					title: 'Go to Worldbuilding → Characters (foundations, definitions and aspects)',
-				},
+			const worldBtn = createButton(emptyPanel, 'pg-action', {
+				cls: 'ff-pg-arc-world-btn',
+				title: 'Go to Worldbuilding → Characters (foundations, definitions and aspects)',
+				onClick: () => callbacks.onOpenWorldCharacters?.(),
 			});
 			setIcon(worldBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'users');
 			worldBtn.createSpan({ text: 'Worldbuilding: Characters — Definitions and aspects' });
-			worldBtn.addEventListener('click', () => callbacks.onOpenWorldCharacters?.());
 		}
 		return layout;
 	}
@@ -79,63 +77,55 @@ export function renderPlotGridArcsView(
 	const titleGroup = topBar.createDiv('ff-pg-arc-topbar-left');
 	titleGroup.createSpan({ cls: 'ff-pg-arc-topbar-title', text: activeArc.name });
 	if (activeArc.owner) {
-		const ownerBtn = titleGroup.createEl('button', {
+		const ownerBtn = createButton(titleGroup, 'base', {
 			cls: 'ff-pg-arc-owner-btn',
-			attr: { type: 'button', title: `Open character note “${activeArc.owner}”` },
+			title: `Open character note “${activeArc.owner}”`,
+			onClick: () => callbacks.onOpenOwner?.(activeArc.owner!),
 		});
 		setIcon(ownerBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'user');
 		ownerBtn.createSpan({ text: activeArc.owner });
-		ownerBtn.addEventListener('click', () => callbacks.onOpenOwner?.(activeArc.owner!));
 	}
 
 	const rightActions = topBar.createDiv('ff-pg-arc-topbar-right');
 	if (callbacks.onAddColumn) {
-		const addBtn = rightActions.createEl('button', {
-			cls: 'ff-pg-action-btn',
-			attr: { type: 'button', title: 'Add a subcolumn to this arc (no new file)' },
+		const addBtn = createButton(rightActions, 'pg-action', {
+			title: 'Add a subcolumn to this arc (no new file)',
+			onClick: () => callbacks.onAddColumn?.(activeArc.id),
 		});
 		setIcon(addBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'plus');
 		addBtn.createSpan({ text: '+ Column' });
-		addBtn.addEventListener('click', () => callbacks.onAddColumn?.(activeArc.id));
 	}
 	if (callbacks.onOpenWorldCharacters) {
-		const worldBtn = rightActions.createEl('button', {
-			cls: 'ff-pg-action-btn ff-pg-arc-world-btn',
-			attr: {
-				type: 'button',
-				title: 'Go to Worldbuilding → Characters (foundations, definitions and aspects)',
-			},
+		const worldBtn = createButton(rightActions, 'pg-action', {
+			cls: 'ff-pg-arc-world-btn',
+			title: 'Go to Worldbuilding → Characters (foundations, definitions and aspects)',
+			onClick: () => callbacks.onOpenWorldCharacters?.(activeArc.id, activeArc.owner),
 		});
 		setIcon(worldBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'users');
 		worldBtn.createSpan({ text: 'Definitions and aspects' });
 		setIcon(worldBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'arrow-up-right');
-		worldBtn.addEventListener('click', () => {
-			callbacks.onOpenWorldCharacters?.(activeArc.id, activeArc.owner);
-		});
 	}
 
 	if (visibleArcs.length >= 2) {
 		const modeToggle = rightActions.createDiv('ff-pg-arc-mode-toggle');
-		const singleBtn = modeToggle.createEl('button', {
+		createButton(modeToggle, 'base', {
 			cls: `ff-pg-pill-btn${state.arcsViewMode === 'single' ? ' is-active' : ''}`,
 			text: 'Single arc',
-			attr: { type: 'button' },
-		});
-		singleBtn.addEventListener('click', () => {
-			if (state.arcsViewMode === 'single') return;
-			state.arcsViewMode = 'single';
-			callbacks.onRefreshView?.();
+			onClick: () => {
+				if (state.arcsViewMode === 'single') return;
+				state.arcsViewMode = 'single';
+				callbacks.onRefreshView?.();
+			},
 		});
 
-		const mirrorBtn = modeToggle.createEl('button', {
+		createButton(modeToggle, 'base', {
 			cls: `ff-pg-pill-btn${state.arcsViewMode === 'mirror' ? ' is-active' : ''}`,
 			text: 'Comparison (Mirror)',
-			attr: { type: 'button' },
-		});
-		mirrorBtn.addEventListener('click', () => {
-			if (state.arcsViewMode === 'mirror') return;
-			state.arcsViewMode = 'mirror';
-			callbacks.onRefreshView?.();
+			onClick: () => {
+				if (state.arcsViewMode === 'mirror') return;
+				state.arcsViewMode = 'mirror';
+				callbacks.onRefreshView?.();
+			},
 		});
 	}
 
