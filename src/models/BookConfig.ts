@@ -284,4 +284,32 @@ export interface PreviewBeat {
 export interface BooksSettingsState {
 	activeBookPath: string | null;
 	setupDraft: BookSetupDraft | null;
+	setupRecovery?: BookSetupRecovery | null;
 }
+
+export interface BookSetupRecovery {
+	schemaVersion: 1;
+	attemptId: string;
+	phase: 'saving' | 'failed' | 'discarding' | 'partial-discard';
+	effects: BookSetupEffect[];
+	blockedPaths: string[];
+	error: string | null;
+}
+
+export interface BookSetupFieldState {
+	exists: boolean;
+	value?: unknown;
+}
+
+export type BookSetupEffect =
+	| { kind: 'created-folder'; path: string; status: 'pending' | 'created' }
+	| { kind: 'created-file'; path: string; contentHash: string; status: 'pending' | 'created' }
+	| {
+			kind: 'frontmatter';
+			path: string;
+			before: Record<string, BookSetupFieldState>;
+			after: Record<string, BookSetupFieldState>;
+			frontmatterCreated?: boolean;
+	  }
+	| { kind: 'setting'; key: 'books.activeBookPath'; before: string | null; after: string | null }
+	| { kind: 'active-book-override'; before: string | null; after: string | null };

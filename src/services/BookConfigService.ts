@@ -36,6 +36,8 @@ import {
 	scanBook,
 	updateBookFileContent,
 } from './bookSetupLogic';
+import { mergeBookFileConfig } from './bookConfigMerge';
+import { applyRepairFixes, type BeforeRepairFileChange } from './bookSetupFrontmatter';
 
 export class BookConfigService {
 	/** Świeżo ustawiona książka — metadataCache Obsidiana może jeszcze nie nadążyć. */
@@ -86,6 +88,14 @@ export class BookConfigService {
 		await this.patchConfig(target, { active: true });
 	}
 
+	getActiveBookPathOverride(): string | null {
+		return this.activePathOverride;
+	}
+
+	setActiveBookPathOverride(path: string | null): void {
+		this.activePathOverride = path;
+	}
+
 	/** Zdejmuje znacznik aktywności — plik zostaje w vaulcie. */
 	async deactivateActiveBook(): Promise<void> {
 		this.activePathOverride = null;
@@ -123,32 +133,44 @@ export class BookConfigService {
 		return parseBookConfigFromFrontmatter(this.getFrontmatter(file));
 	}
 
-	async createBookFile(bookRoot: string, name: string, config: BookFileConfig): Promise<TFile> {
+	async createBookFile(
+		bookRoot: string,
+		name: string,
+		config: BookFileConfig,
+		expectedContent?: string | null,
+	): Promise<TFile> {
 		const root = await this.plugin.bookService.ensureFolder(bookRoot);
 		const filePath = `${normPath(root.path)}/${safeFileName(name)}.md`;
 		const existing = this.app.vault.getAbstractFileByPath(filePath);
+		if (expectedContent === null && existing) {
+			throw new Error('A file appeared at the book path during setup. Nothing was overwritten.');
+		}
+		if (typeof expectedContent === 'string') {
+			if (!(existing instanceof TFile) || await this.app.vault.read(existing) !== expectedContent) {
+				throw new Error('The book file changed during setup. Nothing was overwritten.');
+			}
+		}
 		if (existing instanceof TFile) {
 			// Plik książki jest źródłem prawdy — przy kolizji nazwy zachowujemy
 			// dane widoku i pozostałe pola, których nowy config nie niesie.
 			const previous = await this.readConfig(existing);
-			const merged: BookFileConfig = {
-				...(previous ?? createEmptyBookConfig()),
-				...config,
-				folders: { ...(previous?.folders ?? {}), ...config.folders },
-				systemFieldMap: { ...(previous?.systemFieldMap ?? {}), ...config.systemFieldMap },
-				fieldMappings: config.fieldMappings ?? previous?.fieldMappings ?? [],
-			};
-			await this.writeConfig(existing, merged);
+			const merged = mergeBookFileConfig(previous ?? createEmptyBookConfig(), config);
+			await this.writeConfig(existing, merged, typeof expectedContent === 'string' ? expectedContent : undefined);
 			return existing;
 		}
 		return await this.app.vault.create(filePath, generateBookFileContent(config, name));
 	}
 
-	async writeConfig(file: TFile, config: BookFileConfig): Promise<void> {
+	async writeConfig(file: TFile, config: BookFileConfig, expectedContent?: string): Promise<void> {
 		// `process` czyta najświeższą treść w momencie zapisu — plik książki może
 		// być równolegle edytowany w Obsidianie. Zwykły read + modify nadpisałby
 		// zmiany użytkownika w treści notatki.
-		await this.app.vault.process(file, content => updateBookFileContent(content, config));
+		await this.app.vault.process(file, content => {
+			if (expectedContent !== undefined && content !== expectedContent) {
+				throw new Error('The book file changed during setup. Nothing was overwritten.');
+			}
+			return updateBookFileContent(content, config);
+		});
 	}
 
 	async patchConfig(file: TFile, patch: Partial<BookFileConfig>): Promise<BookFileConfig> {
@@ -328,32 +350,12 @@ export class BookConfigService {
 	// ── Poprawki frontmattera ────────────────────────────────────────────────
 
 	/** Stosuje zatwierdzone poprawki do wybranych plików. Zwraca liczbę zmienionych. */
-	async applyFixes(plan: RepairPlan, selectedPaths: string[]): Promise<number> {
-		const selected = new Set(selectedPaths.map(normPath));
-		const targets = plan.files.filter(file => selected.has(normPath(file.path)));
-		let modified = 0;
-
-		for (const target of targets) {
-			const file = this.app.vault.getAbstractFileByPath(normPath(target.path));
-			if (!(file instanceof TFile)) continue;
-
-			await this.app.fileManager.processFrontMatter(file, fm => {
-				for (const fix of target.fixes) {
-					if (fix.kind === 'add-class' || fix.kind === 'add-field') {
-						fm[fix.key] = fix.value;
-					} else if (fix.kind === 'rename-field' && fix.from && fix.to) {
-						const original = Object.keys(fm).find(key => key.toLowerCase() === fix.from!.toLowerCase());
-						if (original) {
-							fm[fix.to] = fm[original];
-							delete fm[original];
-						}
-					}
-				}
-			});
-			modified++;
-		}
-
-		return modified;
+	async applyFixes(
+		plan: RepairPlan,
+		selectedPaths: string[],
+		beforeChange?: BeforeRepairFileChange,
+	): Promise<number> {
+		return applyRepairFixes(this.app, plan, selectedPaths, beforeChange);
 	}
 
 	/** Etykieta roli do opisów w UI. */

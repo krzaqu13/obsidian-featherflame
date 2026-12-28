@@ -1,6 +1,13 @@
 import { App, TFile, TFolder, normalizePath } from 'obsidian';
 import type FeatherFlamePlugin from '../main';
 import type { BeatDefinition } from '../models/StoryBeats';
+import {
+	createBeatFiles,
+	createBookStructure,
+	ensureBookFolder,
+	type BookCreationSamples,
+	type BookSetupMutationRecorder,
+} from './bookCreation';
 
 /** Wynik utworzenia/importu struktury książki — bez wpisu projektu. */
 export interface CreatedBook {
@@ -23,6 +30,14 @@ export interface CreateBookOptions {
 	includeSecrets: boolean;
 	includeScenes: boolean;
 }
+
+const BOOK_CREATION_SAMPLES: BookCreationSamples = {
+	arcs: `---\nClass: Arc\nname: Inner change\nowner: Protagonist\ncolor: "#6366f1"\ncolumn_order: 1\nstatus: approved\nsubcolumns:\n  - goal | Goal\n---\n\n## Definitions\n### Goal\nThe protagonist reaches their goal.\n`,
+	subplots: `---\nClass: Subplot\nname: Side plot\ncolor: "#ec4899"\ncolumn_order: 2\nstatus: proposed\n---\n`,
+	mechanics: `---\nClass: Mechanic\nname: Tension level\ncolor: "#f59e0b"\ncolumn_order: 3\n---\n`,
+	secrets: `---\nClass: Secret\ntitle: Hidden truth\ntruth: The key secret of the story.\nknown_by:\n  - Protagonist\nreveal_target: Midpoint\n---\n`,
+	scenes: `---\nClass: Scene\nTitle: The journey begins\nAct: 1\nChapter: 1\n---\n\nYour story starts here…\n`,
+};
 
 export interface FolderStatus {
 	folderName: string;
@@ -183,95 +198,15 @@ export class BookService {
 	 * Zapewnia istnienie folderu w vaulcie (tworzy rekurencyjnie jeśli brakuje).
 	 */
 	async ensureFolder(folderPath: string): Promise<TFolder> {
-		const cleanPath = folderPath.replace(/\\/g, '/').trim();
-		const normalized = normalizePath(cleanPath);
-		if (!normalized || normalized === '.') {
-			return this.app.vault.getRoot();
-		}
-
-		const existing = this.app.vault.getAbstractFileByPath(normalized);
-		if (existing instanceof TFolder) {
-			return existing;
-		}
-
-		const parts = normalized.split('/');
-		let currentPath = '';
-
-		for (const part of parts) {
-			currentPath = currentPath ? `${currentPath}/${part}` : part;
-			const currentFolder = this.app.vault.getAbstractFileByPath(currentPath);
-			if (!currentFolder) {
-				try {
-					await this.app.vault.createFolder(currentPath);
-				} catch {
-					// Ignoruj
-				}
-			}
-		}
-
-		return this.app.vault.getAbstractFileByPath(normalized) as TFolder;
+		return ensureBookFolder(this.app, folderPath);
 	}
 
 	/**
 	 * Creates a new book: folder structure and sample templates. The config file
 	 * and activation are handled by `BookConfigService`.
 	 */
-	async createBook(options: CreateBookOptions): Promise<CreatedBook> {
-		const rawTitle = options.title.trim();
-		const safeTitle = rawTitle.replace(/[\\/:*?"<>|]/g, '-').trim();
-		if (!safeTitle) {
-			throw new Error('The book name is not valid.');
-		}
-
-		const baseDir = options.parentFolder ? normalizePath(options.parentFolder.replace(/\\/g, '/').trim()) : '';
-		const bookRootPath = baseDir ? `${baseDir}/${safeTitle}` : safeTitle;
-
-		await this.ensureFolder(bookRootPath);
-		const subFolders = ['Arcs', 'Beats', 'Scenes', 'Subplots', 'Mechanics', 'Secrets', 'Characters', 'Decisions'];
-		for (const sub of subFolders) {
-			await this.ensureFolder(`${bookRootPath}/${sub}`);
-		}
-
-		if (options.includeArcs) {
-			await this.createFileIfNotExists(
-				`${bookRootPath}/Arcs/Arc - Protagonist.md`,
-				`---\nClass: Arc\nname: Inner change\nowner: Protagonist\ncolor: "#6366f1"\ncolumn_order: 1\nstatus: approved\nsubcolumns:\n  - goal | Goal\n---\n\n## Definitions\n### Goal\nThe protagonist reaches their goal.\n`,
-			);
-		}
-
-		if (options.includeSubplots) {
-			await this.createFileIfNotExists(
-				`${bookRootPath}/Subplots/Subplot - Main.md`,
-				`---\nClass: Subplot\nname: Side plot\ncolor: "#ec4899"\ncolumn_order: 2\nstatus: proposed\n---\n`,
-			);
-		}
-
-		if (options.includeMechanics) {
-			await this.createFileIfNotExists(
-				`${bookRootPath}/Mechanics/Mechanic - Pacing.md`,
-				`---\nClass: Mechanic\nname: Tension level\ncolor: "#f59e0b"\ncolumn_order: 3\n---\n`,
-			);
-		}
-
-		if (options.includeSecrets) {
-			await this.createFileIfNotExists(
-				`${bookRootPath}/Secrets/S1 - Secret.md`,
-				`---\nClass: Secret\ntitle: Hidden truth\ntruth: The key secret of the story.\nknown_by:\n  - Protagonist\nreveal_target: Midpoint\n---\n`,
-			);
-		}
-
-		if (options.includeScenes) {
-			await this.createFileIfNotExists(
-				`${bookRootPath}/Scenes/Scene 01 - Opening.md`,
-				`---\nClass: Scene\nTitle: The journey begins\nAct: 1\nChapter: 1\n---\n\nYour story starts here…\n`,
-			);
-		}
-
-		if (options.includeBeats && options.beatPresetId) {
-			await this.syncBeats(bookRootPath, options.beatPresetId, options.customBeats, options.beatModelName);
-		}
-
-		return { rootFolder: bookRootPath, title: rawTitle };
+	async createBook(options: CreateBookOptions, recorder?: BookSetupMutationRecorder): Promise<CreatedBook> {
+		return createBookStructure(this.app, this.plugin, options, BOOK_CREATION_SAMPLES, recorder);
 	}
 
 	/**
@@ -628,68 +563,9 @@ export class BookService {
 		presetId: string,
 		customBeats?: BeatDefinition[],
 		beatModelName?: string,
+		recorder?: BookSetupMutationRecorder,
 	): Promise<{ created: number; skipped: number }> {
-		const cleanPath = bookRootPath.replace(/\\/g, '/').trim();
-		const beatsFolder = `${normalizePath(cleanPath)}/Beats`;
-		await this.ensureFolder(beatsFolder);
-
-		let beatsToCreate: BeatDefinition[] = [];
-		let modelName = beatModelName;
-
-		if (presetId === 'custom' || presetId === 'blank') {
-			beatsToCreate = customBeats && customBeats.length > 0 ? customBeats : [];
-			modelName = modelName || 'Custom';
-		} else if (presetId.startsWith('custom_model_')) {
-			const saved = (this.plugin.settings.customBeatModels || []).find(m => m.id === presetId);
-			if (saved) {
-				beatsToCreate = saved.beats;
-				modelName = modelName || saved.name;
-			}
-		} else {
-			const preset = ALL_LIBRARY_ITEMS.find(item => item.id === presetId);
-			if (preset && preset.beats) {
-				beatsToCreate = preset.beats;
-				modelName = modelName || preset.name;
-			}
-		}
-
-		if (!beatsToCreate.length) {
-			return { created: 0, skipped: 0 };
-		}
-
-		let created = 0;
-		let skipped = 0;
-
-		for (let i = 0; i < beatsToCreate.length; i++) {
-			const b = beatsToCreate[i]!;
-			const beatName = b.name.trim() || `Beat ${i + 1}`;
-			const orderNum = String(i + 1).padStart(2, '0');
-			const safeBeatName = beatName.replace(/[\\/:*?"<>|]/g, '-').trim();
-			const filePath = `${beatsFolder}/${orderNum} - ${safeBeatName}.md`;
-
-			const exists = this.app.vault.getAbstractFileByPath(filePath);
-			if (exists) {
-				skipped++;
-				continue;
-			}
-
-			const frontmatterLines = [
-				'---',
-				'Class: Beat',
-				`Beat Model: "${(modelName || 'Story Beat').replace(/"/g, '\\"')}"`,
-				`Act: ${b.act}`,
-				`Order: ${i + 1}`,
-				`title: ${beatName}`,
-				`Purpose: "${(b.purpose || '').replace(/"/g, '\\"')}"`,
-				'---',
-				'',
-			];
-
-			await this.app.vault.create(filePath, frontmatterLines.join('\n'));
-			created++;
-		}
-
-		return { created, skipped };
+		return createBeatFiles(this.app, this.plugin, bookRootPath, presetId, customBeats, beatModelName, recorder);
 	}
 
 	/**
@@ -844,10 +720,4 @@ export class BookService {
 		return await this.app.vault.create(filePath, lines.join('\n'));
 	}
 
-	private async createFileIfNotExists(filePath: string, content: string): Promise<void> {
-		const normalized = normalizePath(filePath);
-		if (!this.app.vault.getAbstractFileByPath(normalized)) {
-			await this.app.vault.create(normalized, content);
-		}
-	}
 }
