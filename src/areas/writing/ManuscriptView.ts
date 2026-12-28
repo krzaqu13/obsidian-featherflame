@@ -17,7 +17,7 @@ import { getStatusCfg } from '../../models/Scene';
 import { buildFormattingToolbar } from './FormattingToolbar';
 import { compareActChapter, getActDisplayLabel } from './actChapter';
 import { plural } from '../../i18n';
-
+import { createButton } from '../../ui/button';
 /**
  * Pamięć podręczna stanu kursora i scrolla na poziomie modułu
  * (przetrwa przełączanie zakładek wewnątrz FeatherFlame).
@@ -661,21 +661,21 @@ export class ManuscriptView {
 
 		row.createSpan({ cls: 'feather-flame-manuscript-search-count', text: '' });
 
-		const prevBtn = row.createEl('button', {
+		const prevBtn = createButton(row, 'base', {
 			cls: 'feather-flame-manuscript-search-btn',
 			attr: { 'aria-label': 'Previous match', title: 'Previous (Shift+Enter)' },
 		});
 		setIcon(prevBtn, 'chevron-up');
 		prevBtn.addEventListener('click', () => this.searchNext(false));
 
-		const nextBtn = row.createEl('button', {
+		const nextBtn = createButton(row, 'base', {
 			cls: 'feather-flame-manuscript-search-btn',
 			attr: { 'aria-label': 'Next match', title: 'Next (Enter)' },
 		});
 		setIcon(nextBtn, 'chevron-down');
 		nextBtn.addEventListener('click', () => this.searchNext(true));
 
-		const caseBtn = row.createEl('button', {
+		const caseBtn = createButton(row, 'base', {
 			cls: 'feather-flame-manuscript-search-toggle',
 			attr: { 'aria-label': 'Match case', title: 'Match case' },
 		});
@@ -686,7 +686,7 @@ export class ManuscriptView {
 			this.runSearch();
 		});
 
-		const wordBtn = row.createEl('button', {
+		const wordBtn = createButton(row, 'base', {
 			cls: 'feather-flame-manuscript-search-toggle',
 			attr: { 'aria-label': 'Whole word', title: 'Whole word' },
 		});
@@ -697,7 +697,7 @@ export class ManuscriptView {
 			this.runSearch();
 		});
 
-		const regexBtn = row.createEl('button', {
+		const regexBtn = createButton(row, 'base', {
 			cls: 'feather-flame-manuscript-search-toggle',
 			attr: { 'aria-label': 'Regular expression', title: 'RegEx' },
 		});
@@ -708,7 +708,7 @@ export class ManuscriptView {
 			this.runSearch();
 		});
 
-		const closeBtn = row.createEl('button', {
+		const closeBtn = createButton(row, 'base', {
 			cls: 'feather-flame-manuscript-search-btn',
 			attr: { 'aria-label': 'Close search', title: 'Close (Esc)' },
 		});
@@ -726,14 +726,14 @@ export class ManuscriptView {
 		});
 		this.replaceInput = replaceInput;
 
-		const replaceBtn = replaceRow.createEl('button', {
+		const replaceBtn = createButton(replaceRow, 'base', {
 			cls: 'feather-flame-manuscript-search-btn',
 			attr: { 'aria-label': 'Replace current match', title: 'Replace' },
 		});
 		setIcon(replaceBtn, 'replace');
 		replaceBtn.addEventListener('click', () => this.replaceCurrent());
 
-		const replaceAllBtn = replaceRow.createEl('button', {
+		const replaceAllBtn = createButton(replaceRow, 'base', {
 			cls: 'feather-flame-manuscript-search-btn',
 			attr: { 'aria-label': 'Replace all matches', title: 'Replace all' },
 		});
@@ -1117,7 +1117,7 @@ export class ManuscriptView {
 		rightEl.empty();
 
 		// 1. Search and replace
-		const searchBtn = rightEl.createEl('button', {
+		const searchBtn = createButton(rightEl, 'base', {
 			cls: `feather-flame-topbar-mode-btn${this.searchOpen ? ' is-active' : ''}`,
 			attr: { 'aria-label': 'Search and replace in manuscript' },
 		});
@@ -1129,7 +1129,7 @@ export class ManuscriptView {
 		});
 
 		// 2. Focus mode
-		const focusBtn = rightEl.createEl('button', {
+		const focusBtn = createButton(rightEl, 'base', {
 			cls: `feather-flame-topbar-mode-btn${this.focusMode ? ' is-active' : ''}`,
 			attr: { 'aria-label': 'Focus mode' },
 		});
@@ -1141,7 +1141,7 @@ export class ManuscriptView {
 		});
 
 		// 3. Plain text
-		const plainBtn = rightEl.createEl('button', {
+		const plainBtn = createButton(rightEl, 'base', {
 			cls: `feather-flame-topbar-mode-btn${this.plainText ? ' is-active' : ''}`,
 			attr: { 'aria-label': 'Plain text — hides link and tag formatting' },
 		});
@@ -1155,7 +1155,7 @@ export class ManuscriptView {
 		});
 
 		// 4. Lock links
-		const lockBtn = rightEl.createEl('button', {
+		const lockBtn = createButton(rightEl, 'base', {
 			cls: `feather-flame-topbar-mode-btn${this.lockLinks ? ' is-active' : ''}`,
 			attr: { 'aria-label': 'Lock links (cursor treats links and tags atomically)' },
 		});
@@ -1169,7 +1169,7 @@ export class ManuscriptView {
 		});
 
 		// 5. Formatting toolbar
-		const fmtBtn = rightEl.createEl('button', {
+		const fmtBtn = createButton(rightEl, 'base', {
 			cls: `feather-flame-topbar-mode-btn${this.showFormattingToolbar ? ' is-active' : ''}`,
 			attr: { 'aria-label': 'Show/hide text formatting toolbar' },
 		});
@@ -1260,7 +1260,7 @@ export class ManuscriptView {
 		});
 
 		// 10. Refresh button
-		const refreshBtn = rightEl.createEl('button', {
+		const refreshBtn = createButton(rightEl, 'base', {
 			cls: 'feather-flame-topbar-icon-btn',
 			attr: { 'aria-label': 'Refresh manuscript' },
 		});

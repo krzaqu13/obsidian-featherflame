@@ -18,6 +18,7 @@ import {
 	STATUS_ORDER,
 	getStatusCfg,
 } from '../../models/Scene';
+import { createButton } from '../../ui/button';
 
 export interface SceneDetailsCallbacks {
 	onEdit: (scene: Scene) => void;
@@ -66,18 +67,10 @@ export class ConfirmModal extends Modal {
 
 		shell.bodyEl.createDiv({ cls: 'ff-modal-hint-box', text: this.messageText });
 
-		const cancelBtn = shell.footerActionsEl.createEl('button', {
-			text: 'Cancel',
-			cls: 'ff-modal-btn',
-			attr: { type: 'button' },
-		});
+		const cancelBtn = createButton(shell.footerActionsEl, 'modal', { text: 'Cancel' });
 		cancelBtn.addEventListener('click', () => this.close());
 
-		const confirmBtn = shell.footerActionsEl.createEl('button', {
-			text: this.confirmLabel,
-			cls: 'ff-modal-btn mod-warning',
-			attr: { type: 'button' },
-		});
+		const confirmBtn = createButton(shell.footerActionsEl, 'modal', { text: this.confirmLabel, variant: 'warning' });
 		confirmBtn.addEventListener('click', () => {
 			this.close();
 			this.onConfirm();
@@ -340,7 +333,7 @@ export class SceneDetails {
 		const header = inspector.createDiv('feather-flame-inspector-header');
 		header.createEl('h3', { text: 'Scene details', cls: 'feather-flame-inspector-title' });
 
-		const closeBtn = header.createEl('button', {
+		const closeBtn = createButton(header, 'base', {
 			cls: 'feather-flame-inspector-close clickable-icon',
 			attr: { 'aria-label': 'Close details panel' },
 		});
@@ -396,7 +389,7 @@ export class SceneDetails {
 
 		// Prologue / Epilogue buttons
 		const actQuick = actGroup.createDiv('feather-flame-inspector-act-quick');
-		const proBtn = actQuick.createEl('button', {
+		const proBtn = createButton(actQuick, 'base', {
 			cls: `feather-flame-inspector-quick-btn${String(scene.act).toLowerCase() === 'prologue' || String(scene.act).toLowerCase() === 'prolog' ? ' is-active' : ''}`,
 			text: 'Prologue',
 		});
@@ -410,7 +403,7 @@ export class SceneDetails {
 			this.show(scene);
 		});
 
-		const epiBtn = actQuick.createEl('button', {
+		const epiBtn = createButton(actQuick, 'base', {
 			cls: `feather-flame-inspector-quick-btn${String(scene.act).toLowerCase() === 'epilogue' || String(scene.act).toLowerCase() === 'epilog' ? ' is-active' : ''}`,
 			text: 'Epilogue',
 		});
@@ -478,9 +471,7 @@ export class SceneDetails {
 		const currentStatus = scene.status || 'idea';
 		const currentCfg = getStatusCfg(currentStatus);
 
-		const statusButton = statusDropdown.createEl('button', {
-			cls: 'feather-flame-inspector-status-button',
-		});
+		const statusButton = createButton(statusDropdown, 'base', { cls: 'feather-flame-inspector-status-button' });
 		const btnIcon = statusButton.createSpan({ cls: 'feather-flame-inspector-status-icon' });
 		setIcon(btnIcon, currentCfg.icon);
 		btnIcon.style.color = currentCfg.color;
@@ -816,14 +807,11 @@ export class SceneDetails {
 		// ── 21. Action buttons ──────────────────────────────────────
 		const actions = inspector.createDiv('feather-flame-inspector-actions');
 
-		const editBtn = actions.createEl('button', {
-			cls: 'feather-flame-btn-primary mod-cta',
-			text: 'Open scene',
-		});
+		const editBtn = createButton(actions, 'base', { cls: 'feather-flame-btn-primary mod-cta', text: 'Open scene' });
 		setIcon(editBtn.createSpan({ cls: 'feather-flame-btn-icon' }), 'external-link');
 		editBtn.addEventListener('click', () => this.callbacks.onEdit(scene));
 
-		const deleteBtn = actions.createEl('button', {
+		const deleteBtn = createButton(actions, 'base', {
 			cls: 'feather-flame-btn-warning mod-warning',
 			text: 'Delete scene',
 		});

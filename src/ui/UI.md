@@ -18,7 +18,7 @@ używaj zmiennych CSS Obsidiana i edytuj pliki w `src/styles/` (nie rootowy `sty
 | Pigułka wyboru (dropdown) w wierszu właściwości | `renderPropSelect(slot, options)` z `src/ui/select.ts` | `FieldMappingModal.ts` |
 | Zamknięcie wszystkich otwartych menu rozwijanych | `closeActiveSelectMenus()` z `src/ui/select.ts` | Wywoływane w `buildModalShell` przy zamykaniu modala |
 | Edytor wielolinijkowy w stylu sekcji OPIS (auto-wysokość, zapis po blur / Ctrl+Enter) | `renderNarrativeTextarea(container, options)` z `src/ui/textarea.ts` | `QuickEditModal.ts` |
-| Każdy przycisk, także z ikoną. Rodzaje: `modal`, `modal-sec`, `pg-action`, `base` (jednorazowy: wygląd z `cls`) | `createButton(parent, kind, options)` z `src/ui/button.ts` | `CreateAreaModal.ts`, `QuickEditModal.ts`, `PlotGridDrawer.ts` |
+| Każdy przycisk, także z ikoną. Rodzaje: `modal`, `modal-sec`, `pg-action`, `base` (jednorazowy: wygląd z `cls`) | `createButton(parent, kind, options)` z `src/ui/button.ts` | `CreateAreaModal.ts`, `QuickEditModal.ts`, `PlotGridDrawer.ts`, `src/areas/writing/` |
 
 ## Zasady
 

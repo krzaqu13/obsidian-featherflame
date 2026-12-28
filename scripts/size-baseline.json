@@ -5,7 +5,7 @@
     "src/areas/writing/ManuscriptView.ts": 1280,
     "src/areas/plotgrid/PlotGridValidator.ts": 469,
     "src/areas/plotgrid/PlotGridView.ts": 1806,
-    "src/areas/writing/SceneDetails.ts": 1047,
+    "src/areas/writing/SceneDetails.ts": 1035,
     "src/areas/writing/StoryGraphView.ts": 1964,
     "src/areas/writing/TimelineView.ts": 468,
     "src/areas/plotgrid/components/QuickEditModal.ts": 1741,

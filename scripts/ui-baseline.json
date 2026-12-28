@@ -86,7 +86,7 @@
   },
   "src/areas/writing/ManuscriptView.ts": {
     "hexColors": 2,
-    "createElButton": 14,
+    "createElButton": 0,
     "styleAssignment": 6
   },
   "src/areas/plotgrid/PlotGridValidator.ts": {
@@ -101,12 +101,12 @@
   },
   "src/areas/writing/SceneDetails.ts": {
     "hexColors": 0,
-    "createElButton": 8,
+    "createElButton": 0,
     "styleAssignment": 2
   },
   "src/areas/writing/StoryGraphView.ts": {
     "hexColors": 32,
-    "createElButton": 7,
+    "createElButton": 0,
     "styleAssignment": 38
   },
   "src/areas/writing/TimelineView.ts": {
@@ -116,7 +116,7 @@
   },
   "src/areas/writing/WritingArea.ts": {
     "hexColors": 0,
-    "createElButton": 4,
+    "createElButton": 0,
     "styleAssignment": 0
   },
   "src/areas/writing/WritingBoard.ts": {

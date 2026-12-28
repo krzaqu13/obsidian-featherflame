@@ -9,7 +9,7 @@ import {
 	type StoryBeat,
 } from '../../models/StoryGraph';
 import { plural } from '../../i18n';
-
+import { createButton } from '../../ui/button';
 // ── Stałe układu SVG ─────────────────────────────────────────────────────────
 
 const MARGIN = { top: 48, right: 24, bottom: 36, left: 52 };
@@ -165,7 +165,7 @@ export class StoryGraphView {
 			['tension', 'Tension', 'flame'],
 			['pacing', 'Pacing', 'zap'],
 		] as const) {
-			const button = modeWrap.createEl('button', {
+			const button = createButton(modeWrap, 'base', {
 				cls: `sg-chart-mode-btn${this.yMode === value ? ' is-active' : ''}`,
 				attr: { 'aria-label': `Chart: ${label}` },
 			});
@@ -181,7 +181,7 @@ export class StoryGraphView {
 			});
 		}
 
-		const filterBtn = controls.createEl('button', {
+		const filterBtn = createButton(controls, 'base', {
 			cls: 'feather-flame-topbar-btn sg-chart-filter-btn',
 			attr: { 'aria-label': 'Chart filters and layers' },
 		});
@@ -401,7 +401,7 @@ export class StoryGraphView {
 		this.addMetaRow(meta, 'file-text', 'Words', wordsCount.toLocaleString('en-US'), true);
 
 		// Przycisk Add Property
-		const openButton = this.scenePanelEl.createEl('button', { cls: 'sg-scene-panel-open-btn' });
+		const openButton = createButton(this.scenePanelEl, 'base', { cls: 'sg-scene-panel-open-btn' });
 		setIcon(openButton.createSpan(), 'file-text');
 		openButton.createSpan({ text: 'Open scene' });
 		openButton.addEventListener('click', () => {
@@ -440,7 +440,7 @@ export class StoryGraphView {
 		this.addMetaRow(meta, 'list-ordered', 'Order', String(beat.order), true);
 		if (beat.range) this.addMetaRow(meta, 'move-horizontal', 'Range', beat.range, true);
 
-		const openButton = this.scenePanelEl.createEl('button', { cls: 'sg-scene-panel-add-prop' });
+		const openButton = createButton(this.scenePanelEl, 'base', { cls: 'sg-scene-panel-add-prop' });
 		setIcon(openButton.createSpan(), 'file-text');
 		openButton.createSpan({ text: 'Open beat' });
 		openButton.addEventListener('click', () => this.openFile(beat.filePath));
@@ -721,13 +721,13 @@ export class StoryGraphView {
 				input.focus();
 
 				const btnRow = contentEl.createDiv({ cls: 'feather-flame-modal-btn-row' });
-				const cancelBtn = btnRow.createEl('button', { text: 'Cancel', cls: 'feather-flame-modal-btn' });
+				const cancelBtn = createButton(btnRow, 'base', { text: 'Cancel', cls: 'feather-flame-modal-btn' });
 				cancelBtn.addEventListener('click', () => {
 					modal.close();
 					resolve(null);
 				});
 
-				const submitBtn = btnRow.createEl('button', {
+				const submitBtn = createButton(btnRow, 'base', {
 					text: 'Create',
 					cls: 'feather-flame-modal-btn feather-flame-modal-btn-primary',
 				});
@@ -1952,7 +1952,7 @@ export class StoryGraphView {
 			text: 'Add beat or scene files to the project. Files can have any partial frontmatter metadata.',
 		});
 
-		const btn = ph.createEl('button', {
+		const btn = createButton(ph, 'base', {
 			cls: 'feather-flame-topbar-btn-primary',
 			text: '+ Add first Story Beat',
 		});
