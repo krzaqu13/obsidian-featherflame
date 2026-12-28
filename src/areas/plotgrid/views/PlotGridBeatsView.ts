@@ -8,11 +8,10 @@ import {
 	parseTrajectoryValue,
 } from '../../../services/plotGridMappingLogic';
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
-import { addResizableTableColumns } from '../components/ColumnResizer';
 import type { SecretEventKind } from '../../../models/Secret';
 import { ENTRY_CONFIDENCE_LABELS, parseEntryConfidence } from '../../../models/EntryConfidence';
-import { addCtrlWheelZoom } from './PlotGridMatrixView';
 import { renderNotionTh } from '../components/NotionTableHeader';
+import { createGridTable } from '../components/GridTable';
 
 export interface PlotGridBeatsViewCallbacks {
 	onSelectBeat: (beatFilePath: string) => void;
@@ -76,8 +75,7 @@ export function renderPlotGridBeatsView(
 		}
 	}
 
-	const table = scrollWrap.createEl('table', { cls: 'ff-pg-list-table' });
-	addCtrlWheelZoom(scrollWrap, table, state);
+	const { table, enableColumnResize } = createGridTable(scrollWrap, state, 'ff-pg-list-table', 'beats');
 
 	// THEAD
 	const thead = table.createEl('thead');
@@ -212,6 +210,6 @@ export function renderPlotGridBeatsView(
 		});
 	}
 
-	addResizableTableColumns(table, state, 'beats');
+	enableColumnResize();
 	return scrollWrap;
 }

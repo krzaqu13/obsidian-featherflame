@@ -1,7 +1,6 @@
 import type { PlotGridState } from '../state/PlotGridState';
-import { addResizableTableColumns } from '../components/ColumnResizer';
-import { addCtrlWheelZoom } from './PlotGridMatrixView';
 import { renderNotionTh } from '../components/NotionTableHeader';
+import { createGridTable } from '../components/GridTable';
 
 export interface PlotGridScenesViewCallbacks {
 	onSelectScene: (sceneFilePath: string) => void;
@@ -14,8 +13,7 @@ export function renderPlotGridScenesView(
 	callbacks: PlotGridScenesViewCallbacks,
 ): HTMLElement {
 	const scrollWrap = container.createDiv('ff-pg-scroll-wrap');
-	const table = scrollWrap.createEl('table', { cls: 'ff-pg-list-table' });
-	addCtrlWheelZoom(scrollWrap, table, state);
+	const { table, enableColumnResize } = createGridTable(scrollWrap, state, 'ff-pg-list-table', 'scenes');
 
 	// THEAD
 	const thead = table.createEl('thead');
@@ -83,6 +81,6 @@ export function renderPlotGridScenesView(
 		});
 	}
 
-	addResizableTableColumns(table, state, 'scenes');
+	enableColumnResize();
 	return scrollWrap;
 }

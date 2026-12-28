@@ -10,10 +10,9 @@ import {
 	visibleColumnSubcolumns,
 } from '../../../services/PlotGridReader';
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
-import { addResizableTableColumns } from '../components/ColumnResizer';
-import { addCtrlWheelZoom } from './PlotGridMatrixView';
 import { renderNotionTh } from '../components/NotionTableHeader';
 import { openColumnMenuFromHeader, type ColumnMenuCallback } from '../components/ColumnHeaderMenu';
+import { createGridTable } from '../components/GridTable';
 
 export interface PlotGridCustomAreaViewOptions {
 	area: PlotGridCustomArea;
@@ -79,8 +78,7 @@ export function renderPlotGridCustomAreaView(
 	state.selectedArcId = activeCol.source.id;
 
 	const scrollWrap = main.createDiv('ff-pg-scroll-wrap');
-	const table = scrollWrap.createEl('table', { cls: 'ff-pg-arc-table' });
-	addCtrlWheelZoom(scrollWrap, table, state);
+	const { table, enableColumnResize } = createGridTable(scrollWrap, state, 'ff-pg-arc-table', `area:${area.id}:${activeCol.source.id}`);
 
 	const thead = table.createEl('thead');
 	const trHead = thead.createEl('tr');
@@ -163,6 +161,6 @@ export function renderPlotGridCustomAreaView(
 		}
 	}
 
-	addResizableTableColumns(table, state, `area:${area.id}:${activeCol.source.id}`);
+	enableColumnResize();
 	return layout;
 }

@@ -9,10 +9,9 @@ import {
 	visibleColumnSubcolumns,
 } from '../../../services/PlotGridReader';
 import { renderCellEntriesInteractive } from '../components/CellEntryRenderer';
-import { addResizableTableColumns } from '../components/ColumnResizer';
-import { addCtrlWheelZoom } from './PlotGridMatrixView';
 import { renderNotionTh } from '../components/NotionTableHeader';
 import { openColumnMenuFromHeader, type ColumnMenuCallback } from '../components/ColumnHeaderMenu';
+import { createGridTable } from '../components/GridTable';
 
 export interface PlotGridMechanicsViewCallbacks {
 	onSelectColumn: (mechanicId: string, sub: string | null) => void;
@@ -68,8 +67,7 @@ export function renderPlotGridMechanicsView(
 
 	// Mechanic table
 	const scrollWrap = mainContent.createDiv('ff-pg-scroll-wrap');
-	const table = scrollWrap.createEl('table', { cls: 'ff-pg-arc-table' });
-	addCtrlWheelZoom(scrollWrap, table, state);
+	const { table, enableColumnResize } = createGridTable(scrollWrap, state, 'ff-pg-arc-table', `mechanic:${activeMech.id}`);
 
 	const visibleDefs = visibleColumnSubcolumns(activeMech);
 	let leaves: Array<{ slug: string | null; label: string }> = visibleDefs.map(s => ({
@@ -163,6 +161,6 @@ export function renderPlotGridMechanicsView(
 		}
 	}
 
-	addResizableTableColumns(table, state, `mechanic:${activeMech.id}`);
+	enableColumnResize();
 	return layout;
 }

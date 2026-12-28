@@ -3,6 +3,7 @@ import type { PlotGridState } from '../state/PlotGridState';
 import type { Character } from '../../../models/Character';
 import { ENTRY_CONFIDENCE_LABELS } from '../../../models/EntryConfidence';
 import { renderNotionTh } from '../components/NotionTableHeader';
+import { createGridTable } from '../components/GridTable';
 
 export interface PlotGridCharactersViewCallbacks {
 	onSelectCharacter: (characterFilePath: string) => void;
@@ -143,7 +144,7 @@ export function renderPlotGridCharactersView(
 		return true;
 	});
 
-	const table = wrap.createEl('table', { cls: 'ff-pg-obsada-table' });
+	const { table, enableColumnResize } = createGridTable(wrap, state, 'ff-pg-obsada-table', 'characters');
 	const thead = table.createEl('thead');
 	const trHead = thead.createEl('tr');
 	renderNotionTh(trHead, { label: 'Character', icon: 'user' });
@@ -221,5 +222,6 @@ export function renderPlotGridCharactersView(
 		});
 	}
 
+	enableColumnResize();
 	return wrap;
 }

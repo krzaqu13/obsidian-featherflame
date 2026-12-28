@@ -85,7 +85,7 @@
 }
 
 .ff-pg-resizable-table:not(.ff-pg-matrix-table) thead th {
-	position: relative;
+	position: sticky;
 }
 
 .ff-pg-tr-beat.is-draggable {
