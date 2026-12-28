@@ -8,6 +8,7 @@ node_modules
 
 # Build output — upload to GitHub Releases, don't commit
 main.js
+styles.css
 *.map
 
 # Obsidian plugin data (user-specific)
