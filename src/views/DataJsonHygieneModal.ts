@@ -5,6 +5,7 @@ import {
 	applySafeDataJsonRepairs,
 	buildDataJsonHygienePlan,
 } from '../services/dataJsonHygieneLogic';
+import { createButton } from '../ui/button';
 
 export class DataJsonHygieneModal extends Modal {
 	constructor(
@@ -35,27 +36,26 @@ export class DataJsonHygieneModal extends Modal {
 		}
 
 		const actions = contentEl.createDiv('ff-pg-create-modal-actions');
-		actions.createEl('button', { text: 'Close' })
-			.addEventListener('click', () => this.close());
+		createButton(actions, 'base', { text: 'Close', onClick: () => this.close() });
 		if (plan.repairCount === 0) return;
 
-		const repairButton = actions.createEl('button', {
+		const repairButton = createButton(actions, 'base', {
 			text: 'Backup & apply safe repairs',
-			cls: 'mod-cta',
-		});
-		repairButton.addEventListener('click', async () => {
-			repairButton.disabled = true;
-			repairButton.textContent = 'Creating backup…';
-			try {
-				await this.createBackup();
-				await this.onApply(applySafeDataJsonRepairs(this.settings));
-				this.close();
-				new Notice('Plugin data checked and safe repairs applied.');
-			} catch (error) {
-				new Notice(`Failed to repair data: ${error instanceof Error ? error.message : String(error)}`);
-				repairButton.disabled = false;
-				repairButton.textContent = 'Backup & apply safe repairs';
-			}
+			variant: 'cta',
+			onClick: async () => {
+				repairButton.disabled = true;
+				repairButton.textContent = 'Creating backup…';
+				try {
+					await this.createBackup();
+					await this.onApply(applySafeDataJsonRepairs(this.settings));
+					this.close();
+					new Notice('Plugin data checked and safe repairs applied.');
+				} catch (error) {
+					new Notice(`Failed to repair data: ${error instanceof Error ? error.message : String(error)}`);
+					repairButton.disabled = false;
+					repairButton.textContent = 'Backup & apply safe repairs';
+				}
+			},
 		});
 	}
 
