@@ -2,6 +2,7 @@ import { setIcon, setTooltip, Notice } from 'obsidian';
 import type FeatherFlamePlugin from '../main';
 import type { BeatDefinition, LoadedBeatTab, BeatLibraryItem } from '../models/StoryBeats';
 import { ALL_LIBRARY_ITEMS, createDefaultStoryBeatsSettings } from '../models/StoryBeatsPresets';
+import { createButton } from '../ui/button';
 
 export type BeatStage = 'preview' | 'design' | 'fields' | 'library';
 
@@ -85,9 +86,8 @@ export class StoryBeatsSettingSection {
 
 		storyBeats.loadedTabs.forEach((tab) => {
 			const isActive = this.currentStage !== 'library' && tab.tabId === activeTab?.tabId;
-			const tabBtn = tabBar.createEl('button', {
+			const tabBtn = createButton(tabBar, 'base', {
 				cls: `feather-flame-beat-mini-tab${isActive ? ' is-active' : ''}`,
-				attr: { type: 'button' }
 			});
 
 			const tabIcon = tabBtn.createSpan({ cls: 'feather-flame-beat-mini-tab-icon' });
@@ -115,9 +115,8 @@ export class StoryBeatsSettingSection {
 		});
 
 		// "+ Add system" tab button
-		const addBtn = tabBar.createEl('button', {
+		const addBtn = createButton(tabBar, 'base', {
 			cls: `feather-flame-beat-mini-tab feather-flame-beat-add-tab${this.currentStage === 'library' ? ' is-active' : ''}`,
-			attr: { type: 'button' }
 		});
 		const addIcon = addBtn.createSpan({ cls: 'feather-flame-beat-mini-tab-icon' });
 		setIcon(addIcon, 'plus');
@@ -219,9 +218,8 @@ export class StoryBeatsSettingSection {
 
 		stages.forEach(s => {
 			const isActive = this.currentStage === s.id;
-			const btn = switcher.createEl('button', {
+			const btn = createButton(switcher, 'base', {
 				cls: `feather-flame-beat-stage-btn${isActive ? ' is-active' : ''}`,
-				attr: { type: 'button' }
 			});
 			btn.createSpan({ cls: 'feather-flame-beat-stage-step', text: `${s.step}.` });
 			btn.createSpan({ text: ` ${s.label}` });
@@ -284,7 +282,7 @@ export class StoryBeatsSettingSection {
 			const groupHeader = actGroup.createDiv({ cls: 'feather-flame-beat-act-group-header' });
 			groupHeader.createSpan({ cls: 'feather-flame-beat-act-group-title', text: `Act ${actNum} (${actBeats.length})` });
 
-			const addBeatBtn = groupHeader.createEl('button', {
+			const addBeatBtn = createButton(groupHeader, 'base', {
 				cls: 'feather-flame-beat-btn-sm',
 				text: '+ Add beat'
 			});
@@ -338,9 +336,8 @@ export class StoryBeatsSettingSection {
 				});
 
 				// Purpose button / indicator
-				const descBtn = row.createEl('button', {
+				const descBtn = createButton(row, 'base', {
 					cls: `feather-flame-beat-icon-btn${beat.purpose ? ' has-purpose' : ''}`,
-					attr: { type: 'button' }
 				});
 				setIcon(descBtn, 'file-text');
 				setTooltip(descBtn, beat.purpose || 'Add beat purpose...');
@@ -354,9 +351,8 @@ export class StoryBeatsSettingSection {
 				});
 
 				// Delete button
-				const deleteBtn = row.createEl('button', {
+				const deleteBtn = createButton(row, 'base', {
 					cls: 'feather-flame-beat-icon-btn is-danger',
-					attr: { type: 'button' }
 				});
 				setIcon(deleteBtn, 'trash');
 				setTooltip(deleteBtn, 'Remove beat');
@@ -375,7 +371,7 @@ export class StoryBeatsSettingSection {
 
 		// Action bar at bottom: Add Act
 		const footerActions = designContainer.createDiv({ cls: 'feather-flame-beat-design-footer' });
-		const addActBtn = footerActions.createEl('button', {
+		const addActBtn = createButton(footerActions, 'base', {
 			cls: 'feather-flame-beat-btn-secondary',
 			text: '+ Add another act'
 		});
@@ -414,7 +410,7 @@ export class StoryBeatsSettingSection {
 			new Notice('Saved YAML field template.');
 		});
 
-		const saveBtn = fieldsContainer.createEl('button', {
+		const saveBtn = createButton(fieldsContainer, 'base', {
 			cls: 'feather-flame-beat-btn-primary',
 			text: 'Save YAML fields'
 		});
@@ -459,7 +455,7 @@ export class StoryBeatsSettingSection {
 
 			const actionRow = card.createDiv({ cls: 'feather-flame-beat-libcard-actions' });
 			if (isLoaded) {
-				const switchBtn = actionRow.createEl('button', {
+				const switchBtn = createButton(actionRow, 'base', {
 					cls: 'feather-flame-beat-btn-sm feather-flame-beat-btn-secondary',
 					text: 'Open'
 				});
@@ -473,7 +469,7 @@ export class StoryBeatsSettingSection {
 					}
 				});
 			} else {
-				const loadBtn = actionRow.createEl('button', {
+				const loadBtn = createButton(actionRow, 'base', {
 					cls: 'feather-flame-beat-btn-sm feather-flame-beat-btn-primary',
 					text: 'Load into FeatherFlame'
 				});
