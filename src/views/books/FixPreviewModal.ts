@@ -3,6 +3,7 @@ import type FeatherFlamePlugin from '../../main';
 import { plural } from '../../i18n';
 import { ROLE_DEFS, type RepairPlan } from '../../models/BookConfig';
 import { buildFrontmatterDiff, previewFrontmatterAfterFixes } from '../../services/bookSetupLogic';
+import { createButton } from '../../ui/button';
 
 /**
  * Modal previewing frontmatter before and after fixes. Nothing is saved
@@ -114,26 +115,25 @@ export class FixPreviewModal extends Modal {
 
 		const actions = contentEl.createDiv('feather-flame-book-setup-actions');
 
-		const cancel = actions.createEl('button', { text: 'Cancel' });
-		cancel.onclick = () => this.close();
+		createButton(actions, 'base', { text: 'Cancel', onClick: () => this.close() });
 
-		const withoutChanges = actions.createEl('button', {
+		createButton(actions, 'base', {
 			text: 'Save book without fixes',
 			cls: 'mod-muted',
+			onClick: () => {
+				this.onCreateWithoutChanges();
+				this.close();
+			},
 		});
-		withoutChanges.onclick = () => {
-			this.onCreateWithoutChanges();
-			this.close();
-		};
 
-		const applyButton = actions.createEl('button', {
+		const applyButton = createButton(actions, 'base', {
 			text: `Apply fixes (${this.selected.size})`,
-			cls: 'mod-cta',
+			variant: 'cta',
+			disabled: this.selected.size === 0,
 		});
-		applyButton.disabled = this.selected.size === 0;
 		applyButton.onclick = async () => {
 			applyButton.disabled = true;
-			applyButton.setText('Applying...');
+			applyButton.textContent = 'Applying...';
 			try {
 				const modified = await this.plugin.bookConfigService.applyFixes(this.plan, Array.from(this.selected));
 				new Notice(`Fixed ${modified} ${plural(modified, 'file')}.`);
@@ -142,7 +142,7 @@ export class FixPreviewModal extends Modal {
 			} catch (error) {
 				new Notice(`Fix error: ${error instanceof Error ? error.message : String(error)}`);
 				applyButton.disabled = false;
-				applyButton.setText(`Apply fixes (${this.selected.size})`);
+				applyButton.textContent = `Apply fixes (${this.selected.size})`;
 			}
 		};
 	}
