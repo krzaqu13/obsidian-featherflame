@@ -3,6 +3,7 @@ import { plural } from '../i18n';
 import type FeatherFlamePlugin from '../main';
 import { ALL_STRUCTURE_PRESETS, createDefaultStructureSettings } from '../models/StructurePresets';
 import type { StructureProfile } from '../models/StructureProfile';
+import { createButton } from '../ui/button';
 
 export class ProjectStructureSettingSection {
 	private plugin: FeatherFlamePlugin;
@@ -54,7 +55,7 @@ export class ProjectStructureSettingSection {
 
 		const tabPanels: Record<string, HTMLElement> = {};
 		tabs.forEach(tab => {
-			const button = tabBar.createEl('button', {
+			const button = createButton(tabBar, 'base', {
 				cls: `feather-flame-project-structure-tab${tab.id === this.activeTab ? ' is-active' : ''}`,
 				text: tab.label,
 			});
@@ -107,9 +108,9 @@ export class ProjectStructureSettingSection {
 		const beatsBox = form.createDiv({ cls: 'feather-flame-project-structure-beats' });
 		const beatsHeader = beatsBox.createDiv({ cls: 'feather-flame-project-structure-beats-header' });
 		beatsHeader.createDiv({ cls: 'feather-flame-project-structure-section-label', text: 'Beats' });
-		const mapBeatsButton = beatsHeader.createEl('button', {
-			cls: 'mod-cta feather-flame-project-structure-map-beats',
-			attr: { type: 'button' },
+		const mapBeatsButton = createButton(beatsHeader, 'base', {
+			cls: 'feather-flame-project-structure-map-beats',
+			variant: 'cta',
 			text: 'Map existing beats',
 		});
 		mapBeatsButton.addEventListener('click', async () => {
@@ -162,7 +163,7 @@ export class ProjectStructureSettingSection {
 					await this.persistProfile(activeProfile);
 				});
 
-				const removeBtn = row.createEl('button', { text: 'Remove' });
+				const removeBtn = createButton(row, 'base', { text: 'Remove' });
 				removeBtn.addEventListener('click', async () => {
 					activeProfile.beats.splice(index, 1);
 					await this.persistProfile(activeProfile);
@@ -171,7 +172,7 @@ export class ProjectStructureSettingSection {
 			});
 		}
 
-		const addBeatButton = form.createEl('button', { cls: 'mod-cta', text: 'Add beat' });
+		const addBeatButton = createButton(form, 'base', { variant: 'cta', text: 'Add beat' });
 		addBeatButton.addEventListener('click', async () => {
 			activeProfile.beats.push({
 				name: `New beat ${activeProfile.beats.length + 1}`,
@@ -203,7 +204,7 @@ export class ProjectStructureSettingSection {
 		});
 
 		const actions = content.createDiv({ cls: 'feather-flame-project-structure-actions' });
-		const saveButton = actions.createEl('button', { cls: 'mod-cta', text: 'Save profile' });
+		const saveButton = createButton(actions, 'base', { variant: 'cta', text: 'Save profile' });
 		saveButton.addEventListener('click', async () => {
 			const validation = this.plugin.structureManager.validateProfile(activeProfile);
 			if (!validation.valid) {
@@ -214,8 +215,8 @@ export class ProjectStructureSettingSection {
 			new Notice(`Profile “${activeProfile.name}” saved.`);
 		});
 
-		const createButton = actions.createEl('button', { cls: 'mod-cta', text: 'Create structure' });
-		createButton.addEventListener('click', async () => {
+		const createStructureButton = createButton(actions, 'base', { variant: 'cta', text: 'Create structure' });
+		createStructureButton.addEventListener('click', async () => {
 			const validation = this.plugin.structureManager.validateProfile(activeProfile);
 			if (!validation.valid) {
 				new Notice(validation.errors.join('\n'));
