@@ -1,5 +1,6 @@
 import { setIcon } from 'obsidian';
 import type { BeatDefinition } from '../../models/StoryBeats';
+import { createButton } from '../../ui/button';
 
 /**
  * Custom beats builder & editor for Custom mode.
@@ -78,15 +79,12 @@ export class CustomBeatsEditor {
 		const headerActions = header.createDiv('feather-flame-custom-beats-header-actions');
 
 		if (this.onSaveGlobal) {
-			const saveGlobalBtn = headerActions.createEl('button', {
+			const saveGlobalBtn = createButton(headerActions, 'base', {
 				cls: 'feather-flame-btn-save-global',
 				text: 'Save Beat Model to plugin',
-				attr: {
-					type: 'button',
-					title: 'Saves this model to plugin settings — it will be available across all books',
-				},
+				title: 'Saves this model to plugin settings — it will be available across all books',
+				disabled: this.beats.length === 0,
 			});
-			saveGlobalBtn.disabled = this.beats.length === 0;
 			setIcon(saveGlobalBtn.createSpan('feather-flame-icon-span-btn'), 'bookmark');
 			saveGlobalBtn.onclick = async () => {
 				if (this.beats.length === 0) return;
@@ -99,10 +97,10 @@ export class CustomBeatsEditor {
 			};
 		}
 
-		const addBtn = headerActions.createEl('button', {
-			cls: 'mod-cta feather-flame-btn-add-beat',
+		const addBtn = createButton(headerActions, 'base', {
+			cls: 'feather-flame-btn-add-beat',
+			variant: 'cta',
 			text: '+ Add beat',
-			attr: { type: 'button' },
 		});
 		addBtn.onclick = () => {
 			const lastAct = this.beats.length > 0 ? this.beats[this.beats.length - 1]!.act : 1;
@@ -209,25 +207,26 @@ export class CustomBeatsEditor {
 
 			const rightActions = itemEl.createDiv('feather-flame-beat-right-actions');
 
-			const upBtn = rightActions.createEl('button', {
+			const upBtn = createButton(rightActions, 'base', {
 				cls: 'feather-flame-icon-btn',
-				attr: { type: 'button', title: 'Move up' },
+				title: 'Move up',
+				disabled: index === 0,
 			});
-			upBtn.disabled = index === 0;
 			setIcon(upBtn, 'arrow-up');
 			upBtn.onclick = () => this.moveBeat(index, index - 1);
 
-			const downBtn = rightActions.createEl('button', {
+			const downBtn = createButton(rightActions, 'base', {
 				cls: 'feather-flame-icon-btn',
-				attr: { type: 'button', title: 'Move down' },
+				title: 'Move down',
+				disabled: index === this.beats.length - 1,
 			});
-			downBtn.disabled = index === this.beats.length - 1;
 			setIcon(downBtn, 'arrow-down');
 			downBtn.onclick = () => this.moveBeat(index, index + 1);
 
-			const deleteBtn = rightActions.createEl('button', {
-				cls: 'mod-warning feather-flame-icon-btn',
-				attr: { type: 'button', title: 'Delete beat' },
+			const deleteBtn = createButton(rightActions, 'base', {
+				cls: 'feather-flame-icon-btn',
+				variant: 'warning',
+				title: 'Delete beat',
 			});
 			setIcon(deleteBtn, 'trash-2');
 			deleteBtn.onclick = () => {
