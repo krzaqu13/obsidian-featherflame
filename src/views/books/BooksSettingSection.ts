@@ -1,9 +1,10 @@
-import { App, ButtonComponent, Notice, Setting, setIcon } from 'obsidian';
+import { App, Notice, Setting, setIcon } from 'obsidian';
 import type FeatherFlamePlugin from '../../main';
 import { BOOK_ROLES, createEmptyDraft, type BookFileConfig } from '../../models/BookConfig';
 import { mergeAssignments, normalizeBeatPresetId, pathBasename, pathDirname } from '../../services/bookSetupLogic';
 import { BookSetupView } from './BookSetupView';
 import { preserveScroll } from './scrollUtils';
+import { createButton } from '../../ui/button';
 
 export class BooksSettingSection {
 	private containerEl: HTMLElement;
@@ -38,12 +39,13 @@ export class BooksSettingSection {
 		});
 
 		const btnAddContainer = header.createDiv();
-		new ButtonComponent(btnAddContainer)
-			.setIcon('plus')
-			.setButtonText('New book')
-			.setCta()
-			.setTooltip('Create a new book or import an existing folder')
-			.onClick(() => void this.openNewSetup());
+		createButton(btnAddContainer, 'base', {
+			icon: 'plus',
+			text: 'New book',
+			variant: 'cta',
+			title: 'Create a new book or import an existing folder',
+			onClick: () => { void this.openNewSetup(); },
+		});
 
 		// Wizard using the book file as the source of truth (instead of the list when open).
 		if (this.plugin.settings.books!.setupDraft?.showSetup) {
@@ -107,10 +109,11 @@ export class BooksSettingSection {
 				if (isActive) {
 					row.createSpan({ cls: 'feather-flame-book-setup-auto-badge', text: 'ACTIVE' });
 				} else {
-					new ButtonComponent(row)
-						.setButtonText('Set active')
-						.setTooltip(`Set "${pathBasename(bookFile.path).replace(/\.md$/i, '')}" as active`)
-						.onClick(() => void this.activate(bookFile.path));
+					createButton(row, 'base', {
+						text: 'Set active',
+						title: `Set "${pathBasename(bookFile.path).replace(/\.md$/i, '')}" as active`,
+						onClick: () => { void this.activate(bookFile.path); },
+					});
 				}
 			}
 		}
@@ -130,10 +133,11 @@ export class BooksSettingSection {
 				cls: 'feather-flame-book-setup-error',
 				text: 'The active book file disappeared or is invalid. Select another book.',
 			});
-			new ButtonComponent(wrap)
-				.setButtonText('Clear selection')
-				.setWarning()
-				.onClick(() => void this.clearActiveBook());
+			createButton(wrap, 'base', {
+				text: 'Clear selection',
+				variant: 'warning',
+				onClick: () => { void this.clearActiveBook(); },
+			});
 			return;
 		}
 
@@ -143,17 +147,20 @@ export class BooksSettingSection {
 		top.createSpan({ cls: 'feather-flame-book-setup-auto-badge', text: 'ACTIVE' });
 
 		const cardActions = top.createDiv('feather-flame-book-config-actions');
-		new ButtonComponent(cardActions)
-			.setButtonText('Edit')
-			.onClick(() => void this.openSetup(file.path));
-		new ButtonComponent(cardActions)
-			.setButtonText('Scan')
-			.onClick(() => void this.rescanActive(config, file.path));
-		new ButtonComponent(cardActions)
-			.setButtonText('Deactivate')
-			.setWarning()
-			.setTooltip('Remove active marker from the book file (file stays in vault)')
-			.onClick(() => void this.clearActiveBook());
+		createButton(cardActions, 'base', {
+			text: 'Edit',
+			onClick: () => { void this.openSetup(file.path); },
+		});
+		createButton(cardActions, 'base', {
+			text: 'Scan',
+			onClick: () => { void this.rescanActive(config, file.path); },
+		});
+		createButton(cardActions, 'base', {
+			text: 'Deactivate',
+			variant: 'warning',
+			title: 'Remove active marker from the book file (file stays in vault)',
+			onClick: () => { void this.clearActiveBook(); },
+		});
 
 		const root = service.getBookRoot(config, file.path);
 		const lines = card.createDiv('feather-flame-book-config-active-lines');
