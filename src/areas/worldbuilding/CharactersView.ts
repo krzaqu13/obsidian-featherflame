@@ -5,6 +5,7 @@ import type { Beat } from '../../models/Beat';
 import { BOOK_ROLES } from '../../models/BookConfig';
 import type { Character } from '../../models/Character';
 import type { ArcElementDef, StructureProfile } from '../../models/StructureProfile';
+import { createButton } from '../../ui/button';
 import {
 	FEATHER_FLAME_EVENT_ARC_STUDIO_CHANGED,
 	FEATHER_FLAME_EVENT_DATA_CHANGED,
@@ -130,55 +131,43 @@ export class CharactersView {
 		rightEl.empty();
 
 		const activeArc = this.getActiveArc();
-		const plotgridBtn = rightEl.createEl('button', {
+		const plotgridBtn = createButton(rightEl, 'base', {
 			cls: 'feather-flame-topbar-mode-btn',
-			attr: {
-				type: 'button',
-				title: 'Go to the Arcs table in PlotGrid',
-			},
+			title: 'Go to the Arcs table in PlotGrid',
+			onClick: () => { void this.plugin.openPlotGridArc(activeArc?.id); },
 		});
 		setIcon(plotgridBtn.createSpan(), 'trending-up');
 		plotgridBtn.createSpan({ text: 'PlotGrid: Arcs' });
-		plotgridBtn.addEventListener('click', () => {
-			void this.plugin.openPlotGridArc(activeArc?.id);
-		});
 
-		const inspectorBtn = rightEl.createEl('button', {
+		const inspectorBtn = createButton(rightEl, 'base', {
 			cls: 'feather-flame-topbar-icon-btn',
-			attr: {
-				type: 'button',
-				'aria-label': 'FeatherFlame sidebar',
-				title: 'Open FeatherFlame right sidebar',
+			attr: { 'aria-label': 'FeatherFlame sidebar' },
+			title: 'Open FeatherFlame right sidebar',
+			onClick: () => {
+				void this.plugin.openPlotGridDetails().then(() => this.syncRightSidebar());
 			},
 		});
 		setIcon(inspectorBtn, 'panel-right');
-		inspectorBtn.addEventListener('click', () => {
-			void this.plugin.openPlotGridDetails().then(() => this.syncRightSidebar());
-		});
 
-		const refreshBtn = rightEl.createEl('button', {
+		const refreshBtn = createButton(rightEl, 'base', {
 			cls: 'feather-flame-topbar-icon-btn',
-			attr: {
-				type: 'button',
-				'aria-label': 'Rescan',
-				title: 'Refresh characters, arcs, and beats',
+			attr: { 'aria-label': 'Rescan' },
+			title: 'Refresh characters, arcs, and beats',
+			onClick: () => {
+				new Notice('Refreshing characters and arcs...');
+				void this.reload();
 			},
 		});
 		setIcon(refreshBtn, 'refresh-cw');
-		refreshBtn.addEventListener('click', () => {
-			new Notice('Refreshing characters and arcs...');
-			void this.reload();
-		});
 
 		rightEl.createDiv('feather-flame-topbar-separator');
 
-		const newCharBtn = rightEl.createEl('button', {
+		const newCharBtn = createButton(rightEl, 'base', {
 			cls: 'feather-flame-topbar-btn-primary',
-			attr: { type: 'button' },
+			onClick: () => this.openCreateEntity('Character'),
 		});
 		setIcon(newCharBtn.createSpan(), 'plus');
 		newCharBtn.createSpan({ text: 'New character' });
-		newCharBtn.addEventListener('click', () => this.openCreateEntity('Character'));
 	}
 
 	private async loadData(): Promise<void> {
@@ -599,14 +588,13 @@ export class CharactersView {
 		box.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Worldbuilding — Characters' });
 		box.createEl('p', { cls: 'feather-flame-placeholder-subtitle', text: message });
 
-		const btn = box.createEl('button', {
-			cls: 'mod-cta',
+		createButton(box, 'base', {
+			variant: 'cta',
 			text: 'Go to book settings',
-			attr: { type: 'button' },
-		});
-		btn.addEventListener('click', () => {
-			(this.plugin.app as any).setting?.open?.();
-			(this.plugin.app as any).setting?.openTabById?.(this.plugin.manifest.id);
+			onClick: () => {
+				(this.plugin.app as any).setting?.open?.();
+				(this.plugin.app as any).setting?.openTabById?.(this.plugin.manifest.id);
+			},
 		});
 	}
 }
