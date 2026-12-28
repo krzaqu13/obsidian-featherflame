@@ -1,4 +1,5 @@
 import type { Arc } from '../../../models/Arc';
+import { createButton } from '../../../ui/button';
 import {
 	ARC_FOUNDATION_FIELDS,
 	computeArcFoundationCompleteness,
@@ -31,19 +32,16 @@ export function renderStudioFoundationStrip(
 		const isEmpty = !value;
 		const firstLine = value.split(/\r?\n/)[0]?.trim() ?? '';
 
-		const chip = grid.createEl('button', {
+		const chip = createButton(grid, 'base', {
 			cls: `ff-arc-foundation-chip${isEmpty ? ' is-empty' : ''}`,
-			attr: {
-				type: 'button',
-				title: isEmpty ? `${field.label} — click to add` : `${field.label}: ${value}`,
-			},
+			title: isEmpty ? `${field.label} — click to add` : `${field.label}: ${value}`,
+			onClick: () => opts.onEditField(field),
 		});
 		chip.createSpan({ cls: 'ff-arc-foundation-chip-label', text: field.label });
 		chip.createSpan({
 			cls: 'ff-arc-foundation-chip-val',
 			text: isEmpty ? 'Add' : firstLine,
 		});
-		chip.addEventListener('click', () => opts.onEditField(field));
 	}
 
 	return section;

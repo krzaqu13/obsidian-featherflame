@@ -1,4 +1,5 @@
 import { formatAxisStateLabel, formatSignedAxisValue } from '../../../services/arcAxisLogic';
+import { createButton } from '../../../ui/button';
 
 export interface ArcInspectorStepperOptions {
 	value: number | undefined;
@@ -40,33 +41,31 @@ export function renderArcInspectorStepper(
 		const isZero = val === 0;
 		const label = formatSignedAxisValue(val);
 
-		const btn = row.createEl('button', {
+		const btn = createButton(row, 'base', {
 			cls: `ff-arc-step-btn${isZero ? ' is-zero' : ''}${isSelected ? ' is-selected' : ''}`,
 			text: label,
 			attr: {
-				type: 'button',
 				'aria-pressed': String(isSelected),
-				title: isZero ? '0 — turning point' : `Set position ${label}`,
 			},
+			title: isZero ? '0 — turning point' : `Set position ${label}`,
+			onClick: () => opts.onSetPosition(val),
 		});
 
 		const bg = stepBackground(val);
 		if (bg) btn.style.background = bg;
 
-		btn.addEventListener('click', () => opts.onSetPosition(val));
 	}
 
 	const footer = section.createDiv('ff-arc-stepper-footer');
 	footer.createSpan({ cls: 'ff-arc-stepper-lie', text: 'Lie' });
 
-	const clearBtn = footer.createEl('button', {
+	createButton(footer, 'base', {
 		cls: 'ff-arc-stepper-clear',
 		text: 'Clear position',
-		attr: { type: 'button' },
-	});
-	clearBtn.disabled = opts.value === undefined;
-	clearBtn.addEventListener('click', () => {
-		if (opts.value !== undefined) opts.onClearPosition();
+		disabled: opts.value === undefined,
+		onClick: () => {
+			if (opts.value !== undefined) opts.onClearPosition();
+		},
 	});
 
 	footer.createSpan({ cls: 'ff-arc-stepper-truth', text: 'Truth' });

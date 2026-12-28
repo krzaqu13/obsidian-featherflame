@@ -1,5 +1,6 @@
 import type { Beat } from '../../../models/Beat';
 import type { ArcElementDef } from '../../../models/StructureProfile';
+import { createButton } from '../../../ui/button';
 import { countTotalEnabledAnchors, hasAnchorOnBeat } from '../../../services/arcAxisLogic';
 import { getAnchorColorVar, getAnchorHex } from './arcStudioColors';
 
@@ -58,14 +59,14 @@ export function renderArcAnchorsGrid(container: HTMLElement, opts: ArcAnchorsGri
 			const active = hasAnchorOnBeat(beat, opts.arcId, anchorDef.key);
 			const isSelectedCol = beat.filePath === opts.selectedBeatPath;
 
-			const cell = row.createEl('button', {
+			const cell = createButton(row, 'base', {
 				cls: `ff-arc-anchor-cell${active ? ' is-active' : ''}${isSelectedCol ? ' is-selected-col' : ''}`,
 				attr: {
-					type: 'button',
 					'aria-pressed': String(active),
 					'aria-label': `${anchorDef.name || anchorDef.key}, beat ${beat.order} ${beat.name}, ${active ? 'active' : 'empty'}`,
-					title: `${anchorDef.name || anchorDef.key} · ${beat.name}`,
 				},
+				title: `${anchorDef.name || anchorDef.key} · ${beat.name}`,
+				onClick: () => opts.onToggleAnchor(beat.filePath, anchorDef),
 			});
 
 			const dot = cell.createSpan('ff-arc-anchor-dot');
@@ -74,7 +75,6 @@ export function renderArcAnchorsGrid(container: HTMLElement, opts: ArcAnchorsGri
 				dot.style.boxShadow = `0 0 0 3px ${hex}33`;
 			}
 
-			cell.addEventListener('click', () => opts.onToggleAnchor(beat.filePath, anchorDef));
 		}
 	}
 
