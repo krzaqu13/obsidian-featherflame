@@ -41,7 +41,7 @@ export const DEFAULT_SETTINGS: FeatherFlameSettings = {
 	storyBeats: createDefaultStoryBeatsSettings(),
 	fillBeatSectionsOnOpen: false,
 	customBeatModels: [],
-	books: { activeBookPath: null, setupDraft: null },
+	books: { activeBookPath: null, setupDraft: null, setupRecovery: null },
 };
 
 export class FeatherFlameSettingTab extends PluginSettingTab {

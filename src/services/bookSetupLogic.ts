@@ -73,7 +73,7 @@ const DEFAULT_VALUES: Record<string, unknown> = {
 	source_confidence: 'open',
 };
 
-const BOOK_CONFIG_KEYS = new Set([
+export const BOOK_CONFIG_KEYS = new Set([
 	'Class',
 	'class',
 	'schema_version',

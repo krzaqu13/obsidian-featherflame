@@ -1,4 +1,4 @@
-import { App, Notice, Setting, TFile, setIcon } from 'obsidian';
+import { App, Notice, Setting, setIcon } from 'obsidian';
 import type FeatherFlamePlugin from '../../main';
 import {
 	BOOK_ROLES,
@@ -17,7 +17,6 @@ import {
 	analyzeSystemFields,
 	buildFieldCreationPlan,
 	buildRepairPlan,
-	detectBeatModelNameFromFiles,
 	fieldDecisionKey,
 	hasExistingBeatFiles,
 	isCustomBeatPresetId,
@@ -28,6 +27,15 @@ import {
 	safeFileName,
 } from '../../services/bookSetupLogic';
 import { createButton } from '../../ui/button';
+import { BookSetupObsidianAdapter } from '../../services/BookSetupObsidianAdapter';
+import {
+	BookSetupWorkflow,
+	assignmentsWithDefaults as setupAssignmentsWithDefaults,
+	effectiveTemplateId as setupEffectiveTemplateId,
+	includeSample as setupIncludeSample,
+	resolveBeatModelLabel as setupResolveBeatModelLabel,
+	sanitizeCustomBeats,
+} from '../../services/BookSetupWorkflow';
 import { renderBeatsPreview } from './BeatsPreviewHelper';
 import { CustomBeatsEditor } from './CustomBeatsEditor';
 import { FixPreviewModal } from './FixPreviewModal';
@@ -74,9 +82,11 @@ export class BookSetupView {
 	private readonly plugin: FeatherFlamePlugin;
 	private readonly containerEl: HTMLElement;
 	private readonly onDone: () => void;
+	private readonly workflow: BookSetupWorkflow;
 
 	private nameError: string | null = null;
 	private createError: string | null = null;
+	private busy = false;
 	private beatsExpanded = false;
 	private analysisExpanded = true;
 	private beatTemplateManuallyChosen = false;
@@ -89,6 +99,7 @@ export class BookSetupView {
 		this.plugin = plugin;
 		this.containerEl = containerEl;
 		this.onDone = onDone;
+		this.workflow = new BookSetupWorkflow(new BookSetupObsidianAdapter(app, plugin));
 		this.refreshDerived();
 	}
 
@@ -117,29 +128,6 @@ export class BookSetupView {
 		Object.assign(this.draft, patch);
 		void this.plugin.saveSettings();
 		if (rerender) this.render();
-	}
-
-	/**
-	 * Id systemu beatów z draftu bywa nieznany (np. gdy książka używa id profilu
-	 * struktury zamiast biblioteki beatów). W takim razie zachowujemy wartość
-	 * z pliku książki zamiast zapisywać wskaźnik, którego nikt nie rozpozna.
-	 */
-	private effectiveTemplateId(base?: BookFileConfig | null): string {
-		const selected = normalizeBeatPresetId(this.draft.selectedTemplateId);
-		const known = this.plugin.bookService.getAvailableBeatPresets().some(item => item.id === selected);
-		return known ? selected : (base?.beats_system ?? selected);
-	}
-
-	private resolveBeatModelLabel(draft: BookSetupDraft, base?: BookFileConfig | null): string | undefined {
-		const templateId = normalizeBeatPresetId(draft.selectedTemplateId);
-		const preset = this.plugin.bookService.getAvailableBeatPresets().find(item => item.id === templateId);
-		if (!isCustomBeatPresetId(templateId)) return preset?.name;
-		if (draft.mode === 'create') {
-			return draft.customBeatModelName?.trim() || 'Custom';
-		}
-		return detectBeatModelNameFromFiles(this.filesByRole.beats ?? [])
-			?? base?.beatModelName
-			?? 'Custom';
 	}
 
 	/** Przelicza dane podglądu (synchroniczne — czyta z cache Obsidian). */
@@ -199,14 +187,31 @@ export class BookSetupView {
 		void this.plugin.saveSettings();
 	}
 
-	private includeSample(role: BookRole): boolean {
-		return this.draft.includeSamples?.[role] !== false;
-	}
-
 	private setIncludeSample(role: BookRole, value: boolean): void {
 		const map = { ...(this.draft.includeSamples ?? {}) } as Record<BookRole, boolean>;
 		map[role] = value;
 		this.updateDraft({ includeSamples: map });
+	}
+
+	private includeSample(role: BookRole): boolean {
+		return setupIncludeSample(this.draft, role);
+	}
+
+	private effectiveTemplateId(base?: BookFileConfig | null): string {
+		return setupEffectiveTemplateId(this.draft, base, this.plugin.bookService.getAvailableBeatPresets());
+	}
+
+	private resolveBeatModelLabel(draft: BookSetupDraft, base?: BookFileConfig | null): string | undefined {
+		return setupResolveBeatModelLabel(
+			draft,
+			this.filesByRole,
+			base,
+			this.plugin.bookService.getAvailableBeatPresets(),
+		);
+	}
+
+	private getSanitizedCustomBeats(draft: BookSetupDraft) {
+		return sanitizeCustomBeats(draft);
 	}
 
 	private validateName(value: string): string | null {
@@ -233,9 +238,12 @@ export class BookSetupView {
 			text: draft.editingBookPath ? 'Edit book' : 'New book',
 		});
 		createButton(header, 'base', {
-			text: 'Cancel', title: 'Close wizard without changing active book',
-			onClick: () => this.cancel(),
+			text: 'Discard',
+			title: 'Discard this Book Setup attempt',
+			disabled: this.busy,
+			onClick: () => void this.discard(),
 		});
+		this.renderRecoveryNotice(container);
 
 		if (!draft.editingBookPath) {
 			const modeRow = container.createDiv('feather-flame-book-setup-mode');
@@ -259,6 +267,13 @@ export class BookSetupView {
 			this.renderCreateMode(container, draft);
 		} else {
 			this.renderExistingMode(container, draft);
+		}
+		if (this.busy) {
+			container
+				.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+					'button, input, select, textarea',
+				)
+				.forEach(control => { control.disabled = true; });
 		}
 	}
 
@@ -291,11 +306,17 @@ export class BookSetupView {
 		const errorEl = parent.createDiv('feather-flame-book-setup-error');
 		const presets = this.plugin.bookService.getAvailableBeatPresets();
 		let createBtn: HTMLButtonElement | null = null;
+		const recovery = this.plugin.settings.books?.setupRecovery;
 
 		const syncValidation = (): void => {
 			const error = this.validateName(draft.name) ?? this.createError;
 			errorEl.setText(error ?? '');
-			if (createBtn) createBtn.disabled = !!this.validateName(draft.name) || !!this.createError;
+			if (createBtn) {
+				createBtn.disabled = this.busy ||
+					recovery?.phase === 'discarding' ||
+					recovery?.phase === 'partial-discard' ||
+					!!this.validateName(draft.name);
+			}
 		};
 
 		new Setting(parent)
@@ -363,8 +384,11 @@ export class BookSetupView {
 		}
 
 		const actions = parent.createDiv('feather-flame-book-setup-actions');
-		createBtn = createButton(actions, 'base', { text: 'Create book', variant: 'cta',
-			onClick: () => void this.confirm() });
+		createBtn = createButton(actions, 'base', {
+			text: recovery ? 'Retry save' : 'Create book',
+			variant: 'cta',
+			onClick: () => void this.confirm(),
+		});
 		syncValidation();
 	}
 
@@ -724,13 +748,6 @@ export class BookSetupView {
 		return String(value);
 	}
 
-	private getSanitizedCustomBeats(draft: BookSetupDraft) {
-		return (draft.customBeats ?? []).map((beat, index) => ({
-			...beat,
-			name: beat.name.trim() || `Beat ${index + 1}`,
-		}));
-	}
-
 	/** Computes the change plan shown on the final tab of the wizard. */
 	private buildChangeSummary(draft: BookSetupDraft): {
 		added: string[];
@@ -901,28 +918,24 @@ export class BookSetupView {
 		}
 
 		const actions = parent.createDiv('feather-flame-book-setup-actions');
+		const recovery = this.plugin.settings.books?.setupRecovery;
 		createButton(actions, 'base', {
-			text: draft.editingBookPath ? 'Save changes' : 'Create book',
+			text: recovery ? 'Retry save' : draft.editingBookPath ? 'Save changes' : 'Create book',
 			variant: 'cta',
-			disabled: !!this.validateName(draft.name) || (draft.mode === 'existing' && !draft.bookRootFolder),
+			disabled: this.busy ||
+				recovery?.phase === 'discarding' ||
+				recovery?.phase === 'partial-discard' ||
+				!!this.validateName(draft.name) ||
+				(draft.mode === 'existing' && !draft.bookRootFolder),
 			onClick: () => { void this.confirm(); },
 		});
 	}
 
-	// ── Handlers ────────────────────────────────────────────────────────────
-
 	private assignmentsWithDefaults(root: string, assignments: RoleAssignment[], fillMissing: boolean): RoleAssignment[] {
-		return assignments.map(assignment => ({
-			...assignment,
-			folderPath: assignment.folderPath
-				? normPath(assignment.folderPath)
-				: fillMissing ? normPath(`${root}/${DEFAULT_ROLE_FOLDER[assignment.role]}`) : null,
-		}));
+		return setupAssignmentsWithDefaults(root, assignments, fillMissing);
 	}
 
-	private async activateBook(file: TFile): Promise<void> {
-		await this.plugin.bookConfigService.activateBookFile(file.path, this.draft.name.trim() || pathBasename(file.path));
-	}
+	// ── Handlers ────────────────────────────────────────────────────────────
 
 	private async confirm(): Promise<void> {
 		const draft = this.draft;
@@ -933,111 +946,93 @@ export class BookSetupView {
 			return;
 		}
 		this.createError = null;
-
+		this.busy = true;
+		this.render();
 		try {
-			const name = draft.name.trim();
-			let file: TFile;
-			let assignments: RoleAssignment[];
-			let finalModelName = this.resolveBeatModelLabel(draft);
-
-			if (draft.mode === 'create') {
-				const root = normPath(draft.targetFolder ? `${draft.targetFolder}/${safeFileName(name)}` : safeFileName(name));
-				const templateId = this.effectiveTemplateId(null);
-				const isCustom = isCustomBeatPresetId(templateId);
-				const customBeats = isCustom ? this.getSanitizedCustomBeats(draft) : undefined;
-				const project = await this.plugin.bookService.createBook({
-					title: name,
-					parentFolder: draft.targetFolder,
-					includeBeats: this.includeSample('beats'),
-					beatPresetId: templateId,
-					beatModelName: finalModelName,
-					customBeats,
-					includeArcs: this.includeSample('arcs'),
-					includeSubplots: this.includeSample('subplots'),
-					includeMechanics: this.includeSample('mechanics'),
-					includeSecrets: this.includeSample('secrets'),
-					includeScenes: this.includeSample('scenes'),
-				});
-				assignments = this.assignmentsWithDefaults(project.rootFolder ?? root, draft.roleAssignments, true);
-				const config = this.plugin.bookConfigService.configFromDraft(
-					assignments,
-					templateId,
-					draft.systemFieldMap,
-					null,
-					{
-						beatModelName: finalModelName,
-						customBeats: isCustom ? customBeats : [],
-					},
-				);
-				file = await this.plugin.bookConfigService.createBookFile(project.rootFolder ?? root, name, config);
-			} else {
-				const root = draft.bookRootFolder;
-				if (!root) throw new Error('Select a book folder.');
-				assignments = this.assignmentsWithDefaults(root, draft.roleAssignments, false);
-
-				if (draft.editingBookPath) {
-					const existing = this.plugin.bookConfigService.getBookFile(draft.editingBookPath);
-					if (!existing) throw new Error('Book file does not exist in the vault.');
-					// Read fresh content: book file is the source of truth.
-					const existingConfig = await this.plugin.bookConfigService.readConfig(existing);
-					finalModelName = this.resolveBeatModelLabel(draft, existingConfig);
-					const config = this.plugin.bookConfigService.configFromDraft(
-						assignments,
-						this.effectiveTemplateId(existingConfig),
-						draft.systemFieldMap,
-						existingConfig,
-						{ beatModelName: finalModelName },
-					);
-					await this.plugin.bookConfigService.writeConfig(existing, config);
-					file = existing;
-				} else {
-					const config = this.plugin.bookConfigService.configFromDraft(
-						assignments,
-						this.effectiveTemplateId(null),
-						draft.systemFieldMap,
-						null,
-						{ beatModelName: finalModelName },
-					);
-					file = await this.plugin.bookConfigService.createBookFile(root, name, config);
-				}
-			}
-
-			// System fields without a key marked as "create" are added to role files
-			// only when saving the book — just like other approved fixes.
-			const creationPlans = buildFieldCreationPlan(
-				this.plugin.bookConfigService.scan(assignments),
-				draft.systemFieldDecisions,
-				draft.systemFieldMap,
-				{ modelName: finalModelName },
-			);
-			let addedFiles = 0;
-			for (const plan of creationPlans) {
-				addedFiles += await this.plugin.bookConfigService.applyFixes(plan, plan.files.map(item => item.path));
-			}
-
-			// Activate the book only after successful save and re-read.
-			await this.activateBook(file);
-			await this.finish(
-				addedFiles > 0
-					? `Book "${name}" saved. Added attributes in ${addedFiles} files.`
-					: `Book "${name}" saved.`,
-			);
+			const message = await this.workflow.save({ draft, filesByRole: this.filesByRole });
+			new Notice(message);
+			this.onDone();
 		} catch (error) {
 			this.createError = error instanceof Error ? error.message : String(error);
-			this.render();
+		} finally {
+			this.busy = false;
+			if (this.createError) this.render();
 		}
 	}
 
-	private async finish(message: string): Promise<void> {
-		this.plugin.settings.books!.setupDraft = null;
-		await this.plugin.saveSettings();
-		new Notice(message);
-		this.onDone();
+	private renderRecoveryNotice(parent: HTMLElement): void {
+		const recovery = this.plugin.settings.books?.setupRecovery;
+		if (!recovery) return;
+
+		const text = recovery.phase === 'discarding' || recovery.phase === 'partial-discard'
+			? 'A previous discard did not finish. Retry it or keep the remaining changes and close.'
+			: 'A previous save did not finish. Choose Retry save or Discard this attempt.';
+		parent.createEl('p', { cls: 'feather-flame-book-setup-error', text });
+
+		if (recovery.blockedPaths.length > 0) {
+			parent.createEl('p', {
+				cls: 'feather-flame-book-setup-error',
+				text: `These changes were left untouched because they no longer match: ${recovery.blockedPaths.join(', ')}`,
+			});
+		}
+		if (recovery.error) {
+			parent.createEl('p', { cls: 'feather-flame-book-setup-error', text: recovery.error });
+		}
+
+		if (recovery.phase === 'discarding' || recovery.phase === 'partial-discard') {
+			const actions = parent.createDiv('feather-flame-book-setup-actions');
+			createButton(actions, 'base', {
+				text: 'Retry discard',
+				disabled: this.busy,
+				onClick: () => void this.discard(),
+			});
+			createButton(actions, 'base', {
+				text: 'Keep remaining changes and close',
+				disabled: this.busy,
+				onClick: () => void this.keepRemainingChangesAndClose(),
+			});
+		}
 	}
 
-	private async cancel(): Promise<void> {
-		this.plugin.settings.books!.setupDraft = null;
-		await this.plugin.saveSettings();
-		this.onDone();
+	private async discard(): Promise<void> {
+		if (this.busy) return;
+		this.busy = true;
+		this.createError = null;
+		this.render();
+		let completed = false;
+		try {
+			const result = await this.workflow.discard();
+			if (result.complete) {
+				completed = true;
+				this.onDone();
+				return;
+			}
+			this.createError = result.error
+				? `Some changes could not be discarded: ${result.error}`
+				: 'Some changes could not be discarded safely.';
+		} catch (error) {
+			this.createError = error instanceof Error ? error.message : String(error);
+		} finally {
+			this.busy = false;
+			if (!completed) this.render();
+		}
+	}
+
+	private async keepRemainingChangesAndClose(): Promise<void> {
+		if (this.busy) return;
+		this.busy = true;
+		this.render();
+		let completed = false;
+		try {
+			await this.workflow.keepRemainingChangesAndClose();
+			new Notice('Remaining changes were kept.');
+			completed = true;
+			this.onDone();
+		} catch (error) {
+			this.createError = error instanceof Error ? error.message : String(error);
+		} finally {
+			this.busy = false;
+			if (!completed) this.render();
+		}
 	}
 }
