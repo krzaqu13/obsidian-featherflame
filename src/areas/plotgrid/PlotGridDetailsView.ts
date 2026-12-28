@@ -9,6 +9,7 @@ import {
 	renderStudioBeatInspector,
 	type StudioBeatInspectorOptions,
 } from '../worldbuilding/characterArcs/StudioBeatInspector';
+import { createButton } from '../../ui/button';
 
 /**
  * Right Obsidian sidebar ("FeatherFlame sidebar") showing details of the current
@@ -117,19 +118,17 @@ export class PlotGridDetailsView extends ItemView {
 		});
 
 		const actions = aside.createDiv('ff-arc-char-sidebar-actions');
-		const openBtn = actions.createEl('button', {
+		createButton(actions, 'base', {
 			cls: 'ff-arc-btn-secondary',
 			text: 'Open character file',
-			attr: { type: 'button' },
+			onClick: () => callbacks.onOpenFile(character.filePath),
 		});
-		openBtn.addEventListener('click', () => callbacks.onOpenFile(character.filePath));
 
-		const createBtn = actions.createEl('button', {
+		createButton(actions, 'base', {
 			cls: 'ff-arc-btn-primary',
 			text: 'Create arc',
-			attr: { type: 'button' },
+			onClick: () => callbacks.onCreateArc(character.name),
 		});
-		createBtn.addEventListener('click', () => callbacks.onCreateArc(character.name));
 	}
 
 	/**
