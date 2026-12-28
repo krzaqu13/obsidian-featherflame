@@ -1,4 +1,5 @@
 import { setIcon } from 'obsidian';
+import { createButton } from '../../../ui/button';
 import type { Arc } from '../../../models/Arc';
 import type { ArcAxisStats } from '../../../services/arcAxisLogic';
 import { formatSignedAxisValue } from '../../../services/arcAxisLogic';
@@ -31,37 +32,33 @@ export function renderStudioHeaderBar(container: HTMLElement, opts: StudioHeader
 		['chart', 'Arc chart'],
 		['graph', 'Relationship graph'],
 	] as const) {
-		const btn = seg.createEl('button', {
+		createButton(seg, 'base', {
 			cls: `ff-arc-segmented-btn${opts.mode === id ? ' is-active' : ''}`,
 			text: label,
-			attr: { type: 'button', 'aria-pressed': String(opts.mode === id) },
+			attr: { 'aria-pressed': String(opts.mode === id) },
+			onClick: () => opts.onModeChange(id),
 		});
-		btn.addEventListener('click', () => opts.onModeChange(id));
 	}
 
-	const exportBtn = right.createEl('button', {
+	const exportBtn = createButton(right, 'base', {
 		cls: 'ff-arc-btn-secondary',
-		attr: {
-			type: 'button',
-			title: opts.canExport
-				? 'Export chart as a standalone .svg file'
-				: 'Set at least one position to export the chart',
+		title: opts.canExport
+			? 'Export chart as a standalone .svg file'
+			: 'Set at least one position to export the chart',
+		disabled: !opts.canExport,
+		onClick: () => {
+			if (opts.canExport) opts.onExport();
 		},
 	});
-	if (!opts.canExport) exportBtn.disabled = true;
 	setIcon(exportBtn.createSpan('ff-arc-btn-icon'), 'download');
 	exportBtn.createSpan({ text: 'Export chart' });
-	exportBtn.addEventListener('click', () => {
-		if (opts.canExport) opts.onExport();
-	});
 
-	const newBtn = right.createEl('button', {
+	const newBtn = createButton(right, 'base', {
 		cls: 'ff-arc-btn-primary',
-		attr: { type: 'button' },
+		onClick: () => opts.onNewArc(),
 	});
 	setIcon(newBtn.createSpan('ff-arc-btn-icon'), 'plus');
 	newBtn.createSpan({ text: 'New arc' });
-	newBtn.addEventListener('click', () => opts.onNewArc());
 
 	return header;
 }
@@ -89,55 +86,51 @@ export function renderChartToolbar(container: HTMLElement, opts: ChartToolbarOpt
 
 	const toggles = bar.createDiv('ff-arc-chart-toggles');
 
-	const tensionBtn = toggles.createEl('button', {
+	const tensionBtn = createButton(toggles, 'base', {
 		cls: `ff-arc-overlay-toggle${opts.showTension ? ' is-active' : ''}`,
 		attr: {
-			type: 'button',
 			'aria-pressed': String(opts.showTension),
-			title: opts.hasTensionData ? 'Show or hide tension curve' : 'No tension values in beats',
 		},
+		title: opts.hasTensionData ? 'Show or hide tension curve' : 'No tension values in beats',
+		disabled: !opts.hasTensionData,
+		onClick: () => opts.onToggleTension(),
 	});
-	tensionBtn.disabled = !opts.hasTensionData;
 	if (opts.showTension) {
 		tensionBtn.style.borderColor = 'color-mix(in srgb, var(--ff-arc-tension) 65%, transparent)';
 	}
 	const tensionDot = tensionBtn.createSpan('ff-arc-toggle-dot');
 	tensionDot.style.color = 'var(--ff-arc-tension)';
 	tensionBtn.createSpan({ text: 'Tension' });
-	tensionBtn.addEventListener('click', () => opts.onToggleTension());
 
-	const pacingBtn = toggles.createEl('button', {
+	const pacingBtn = createButton(toggles, 'base', {
 		cls: `ff-arc-overlay-toggle${opts.showPacing ? ' is-active' : ''}`,
 		attr: {
-			type: 'button',
 			'aria-pressed': String(opts.showPacing),
-			title: opts.hasPacingData ? 'Show or hide pacing curve' : 'No pacing values in beats',
 		},
+		title: opts.hasPacingData ? 'Show or hide pacing curve' : 'No pacing values in beats',
+		disabled: !opts.hasPacingData,
+		onClick: () => opts.onTogglePacing(),
 	});
-	pacingBtn.disabled = !opts.hasPacingData;
 	if (opts.showPacing) {
 		pacingBtn.style.borderColor = 'color-mix(in srgb, var(--ff-arc-warning) 65%, transparent)';
 	}
 	const pacingDot = pacingBtn.createSpan('ff-arc-toggle-dot');
 	pacingDot.style.color = 'var(--ff-arc-warning)';
 	pacingBtn.createSpan({ text: 'Pacing' });
-	pacingBtn.addEventListener('click', () => opts.onTogglePacing());
 
 	if (opts.otherArcs.length === 1) {
 		const target = opts.otherArcs[0]!;
 		const active = opts.comparisonArcId === target.id;
-		const compBtn = toggles.createEl('button', {
+		const compBtn = createButton(toggles, 'base', {
 			cls: `ff-arc-overlay-toggle${active ? ' is-active' : ''}`,
-			attr: { type: 'button', 'aria-pressed': String(active) },
+			attr: { 'aria-pressed': String(active) },
+			onClick: () => opts.onComparisonChange(active ? undefined : target.id),
 		});
 		const compColor = target.color || 'var(--ff-arc-ghost)';
 		if (active) compBtn.style.borderColor = compColor;
 		const compDot = compBtn.createSpan('ff-arc-toggle-dot');
 		compDot.style.color = compColor;
 		compBtn.createSpan({ text: `Compare: ${target.name}` });
-		compBtn.addEventListener('click', () => {
-			opts.onComparisonChange(active ? undefined : target.id);
-		});
 	} else if (opts.otherArcs.length > 1) {
 		const select = toggles.createEl('select', {
 			cls: 'ff-arc-compare-select',

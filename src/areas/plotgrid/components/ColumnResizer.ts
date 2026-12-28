@@ -1,4 +1,5 @@
 import type { PlotGridState } from '../state/PlotGridState';
+import { createButton } from '../../../ui/button';
 
 export interface ResizableColumn {
 	key: string;
@@ -20,10 +21,9 @@ export function addColumnResizeHandle(
 	if (bindings.length === 0) return;
 
 	const label = header.textContent?.trim() || 'column';
-	const handle = header.createEl('button', {
+	const handle = createButton(header, 'base', {
 		cls: 'ff-pg-column-resize-handle',
 		attr: {
-			type: 'button',
 			'aria-label': `Resize ${label}`,
 			title: 'Drag to resize column',
 		},

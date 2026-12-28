@@ -1,4 +1,4 @@
-import { App, ButtonComponent, Notice, Setting, TFile, setIcon } from 'obsidian';
+import { App, Notice, Setting, TFile, setIcon } from 'obsidian';
 import type FeatherFlamePlugin from '../../main';
 import {
 	BOOK_ROLES,
@@ -27,6 +27,7 @@ import {
 	pathBasename,
 	safeFileName,
 } from '../../services/bookSetupLogic';
+import { createButton } from '../../ui/button';
 import { renderBeatsPreview } from './BeatsPreviewHelper';
 import { CustomBeatsEditor } from './CustomBeatsEditor';
 import { FixPreviewModal } from './FixPreviewModal';
@@ -231,27 +232,27 @@ export class BookSetupView {
 			cls: 'feather-flame-book-setup-title',
 			text: draft.editingBookPath ? 'Edit book' : 'New book',
 		});
-		new ButtonComponent(header)
-			.setButtonText('Cancel')
-			.setTooltip('Close wizard without changing active book')
-			.onClick(() => this.cancel());
+		createButton(header, 'base', {
+			text: 'Cancel', title: 'Close wizard without changing active book',
+			onClick: () => this.cancel(),
+		});
 
 		if (!draft.editingBookPath) {
 			const modeRow = container.createDiv('feather-flame-book-setup-mode');
-			const createBtn = modeRow.createEl('button', {
+			createButton(modeRow, 'base', {
 				text: 'New from scratch',
 				cls: `feather-flame-book-setup-mode-btn ${draft.mode === 'create' ? 'is-active' : ''}`,
+				onClick: () => this.updateDraft({ mode: 'create', activeTab: 'beats' }, true),
 			});
-			createBtn.onclick = () => this.updateDraft({ mode: 'create', activeTab: 'beats' }, true);
-			const existingBtn = modeRow.createEl('button', {
+			createButton(modeRow, 'base', {
 				text: 'Import existing folder',
 				cls: `feather-flame-book-setup-mode-btn ${draft.mode === 'existing' ? 'is-active' : ''}`,
+				onClick: () => {
+					this.beatTemplateManuallyChosen = false;
+					this.updateDraft({ mode: 'existing', activeTab: 'beats' });
+					this.refreshDerived();
+				},
 			});
-			existingBtn.onclick = () => {
-				this.beatTemplateManuallyChosen = false;
-				this.updateDraft({ mode: 'existing', activeTab: 'beats' });
-				this.refreshDerived();
-			};
 		}
 
 		if (draft.mode === 'create') {
@@ -264,18 +265,18 @@ export class BookSetupView {
 	private renderTabs(parent: HTMLElement, draft: BookSetupDraft, withConfirm: boolean): void {
 		const tabs = parent.createDiv('feather-flame-book-setup-tabs');
 		for (const role of BOOK_ROLES) {
-			const tab = tabs.createEl('button', {
+			createButton(tabs, 'base', {
 				text: ROLE_DEFS[role].label,
 				cls: `feather-flame-book-setup-tab ${draft.activeTab === role ? 'is-active' : ''}`,
+				onClick: () => this.updateDraft({ activeTab: role }, true),
 			});
-			tab.onclick = () => this.updateDraft({ activeTab: role }, true);
 		}
 		if (withConfirm) {
-			const confirmTab = tabs.createEl('button', {
+			createButton(tabs, 'base', {
 				text: 'Confirm and save',
 				cls: `feather-flame-book-setup-tab is-confirm ${draft.activeTab === 'confirm' ? 'is-active' : ''}`,
+				onClick: () => this.updateDraft({ activeTab: 'confirm' }, true),
 			});
-			confirmTab.onclick = () => this.updateDraft({ activeTab: 'confirm' }, true);
 		}
 	}
 
@@ -289,12 +290,12 @@ export class BookSetupView {
 
 		const errorEl = parent.createDiv('feather-flame-book-setup-error');
 		const presets = this.plugin.bookService.getAvailableBeatPresets();
-		let createButton: ButtonComponent | null = null;
+		let createBtn: HTMLButtonElement | null = null;
 
 		const syncValidation = (): void => {
 			const error = this.validateName(draft.name) ?? this.createError;
 			errorEl.setText(error ?? '');
-			createButton?.setDisabled(!!this.validateName(draft.name) || !!this.createError);
+			if (createBtn) createBtn.disabled = !!this.validateName(draft.name) || !!this.createError;
 		};
 
 		new Setting(parent)
@@ -362,10 +363,8 @@ export class BookSetupView {
 		}
 
 		const actions = parent.createDiv('feather-flame-book-setup-actions');
-		createButton = new ButtonComponent(actions)
-			.setButtonText('Create book')
-			.setCta()
-			.onClick(() => void this.confirm());
+		createBtn = createButton(actions, 'base', { text: 'Create book', variant: 'cta',
+			onClick: () => void this.confirm() });
 		syncValidation();
 	}
 
@@ -522,15 +521,15 @@ export class BookSetupView {
 		const box = parent.createDiv('feather-flame-book-setup-beats');
 		const header = box.createDiv('feather-flame-book-setup-beats-header');
 		header.createEl('span', { text: 'Beats preview' });
-		const toggle = header.createEl('button', {
+		const toggle = createButton(header, 'base', {
 			cls: 'feather-flame-book-setup-beats-toggle',
-			attr: { title: this.beatsExpanded ? 'Collapse preview' : 'Expand preview' },
+			title: this.beatsExpanded ? 'Collapse preview' : 'Expand preview',
+			onClick: () => {
+				this.beatsExpanded = !this.beatsExpanded;
+				this.render();
+			},
 		});
 		setIcon(toggle, this.beatsExpanded ? 'chevrons-down-up' : 'chevrons-up-down');
-		toggle.onclick = () => {
-			this.beatsExpanded = !this.beatsExpanded;
-			this.render();
-		};
 
 		if (!this.beatsExpanded) return;
 
@@ -545,15 +544,15 @@ export class BookSetupView {
 		heading.createEl('h4', {
 			text: isBeats ? 'Frontmatter analysis & beat preview' : 'Frontmatter analysis',
 		});
-		const toggle = heading.createEl('button', {
+		const toggle = createButton(heading, 'base', {
 			cls: 'feather-flame-book-setup-fm-toggle',
-			attr: { title: this.analysisExpanded ? 'Collapse file list' : 'Expand file list' },
+			title: this.analysisExpanded ? 'Collapse file list' : 'Expand file list',
+			onClick: () => {
+				this.analysisExpanded = !this.analysisExpanded;
+				this.render();
+			},
 		});
 		setIcon(toggle, this.analysisExpanded ? 'chevron-up' : 'chevron-down');
-		toggle.addEventListener('click', () => {
-			this.analysisExpanded = !this.analysisExpanded;
-			this.render();
-		});
 
 		const entries = this.scanResult?.byRole[role] ?? [];
 		const ready = entries.filter(entry => entry.status === 'ready').length;
@@ -880,11 +879,11 @@ export class BookSetupView {
 			['content', 'Story files'],
 		];
 		for (const [key, label] of subTabDefs) {
-			const button = subTabs.createEl('button', {
+			createButton(subTabs, 'base', {
 				text: label,
 				cls: `feather-flame-book-setup-subtab ${subTab === key ? 'is-active' : ''}`,
+				onClick: () => this.updateDraft({ confirmSubTab: key }, true),
 			});
-			button.onclick = () => this.updateDraft({ confirmSubTab: key }, true);
 		}
 
 		const subPanel = parent.createDiv('feather-flame-book-setup-subpanel');
@@ -902,11 +901,12 @@ export class BookSetupView {
 		}
 
 		const actions = parent.createDiv('feather-flame-book-setup-actions');
-		new ButtonComponent(actions)
-			.setButtonText(draft.editingBookPath ? 'Save changes' : 'Create book')
-			.setCta()
-			.setDisabled(!!this.validateName(draft.name) || (draft.mode === 'existing' && !draft.bookRootFolder))
-			.onClick(() => void this.confirm());
+		createButton(actions, 'base', {
+			text: draft.editingBookPath ? 'Save changes' : 'Create book',
+			variant: 'cta',
+			disabled: !!this.validateName(draft.name) || (draft.mode === 'existing' && !draft.bookRootFolder),
+			onClick: () => { void this.confirm(); },
+		});
 	}
 
 	// ── Handlers ────────────────────────────────────────────────────────────

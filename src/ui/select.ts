@@ -1,4 +1,5 @@
 import { setIcon } from 'obsidian';
+import { createButton } from './button';
 
 export interface PropSelectOption {
 	value: string;
@@ -52,9 +53,9 @@ export function renderStyledSelect(
 	const wrap = slot.createDiv(
 		`ff-prop-select-wrap${options.fullWidth ? ' is-full' : ''}${options.cls ? ` ${options.cls}` : ''}`,
 	);
-	const trigger = wrap.createEl('button', {
+	const trigger = createButton(wrap, 'base', {
 		cls: 'ff-select-trigger',
-		attr: { type: 'button', 'aria-haspopup': 'listbox' },
+		attr: { 'aria-haspopup': 'listbox' },
 	});
 	const dotEl = trigger.createSpan('ff-prop-select-dot');
 	const labelEl = trigger.createSpan('ff-select-label');
@@ -117,9 +118,9 @@ export function renderStyledSelect(
 					listWrap.createDiv({ cls: 'ff-select-group-label', text: choice.group });
 				}
 				const isSelected = choice.value === currentValue;
-				const item = listWrap.createEl('button', {
+				const item = createButton(listWrap, 'base', {
 					cls: `ff-select-option${isSelected ? ' is-selected' : ''}${!choice.value ? ' is-empty-opt' : ''}`,
-					attr: { type: 'button', role: 'option', 'aria-selected': String(isSelected) },
+					attr: { role: 'option', 'aria-selected': String(isSelected) },
 				});
 				if (choice.dotColor) {
 					const dot = item.createSpan('ff-prop-select-dot');

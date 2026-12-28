@@ -1,6 +1,7 @@
 import { setIcon } from 'obsidian';
 import type { GridCol, PlotGridState } from '../state/PlotGridState';
 import type { PlotGridCustomArea } from '../tabRegistry';
+import { createButton } from '../../../ui/button';
 import {
 	cellKey,
 	cellValue,
@@ -48,22 +49,20 @@ export function renderPlotGridCustomAreaView(
 		dot.style.background = area.color;
 	}
 	if (options.onCreateOwner) {
-		const ownerBtn = toolbar.createEl('button', {
-			cls: 'ff-pg-action-btn',
-			attr: { type: 'button', title: 'New owner (Class: Arc) in the tab folder' },
+		const ownerBtn = createButton(toolbar, 'pg-action', {
+			title: 'New owner (Class: Arc) in the tab folder',
+			onClick: () => options.onCreateOwner?.(),
 		});
 		setIcon(ownerBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'file-plus-2');
 		ownerBtn.createSpan({ text: '+ New owner' });
-		ownerBtn.addEventListener('click', () => options.onCreateOwner?.());
 	}
 	if (options.onAddColumn && cols.length > 0) {
-		const addBtn = toolbar.createEl('button', {
-			cls: 'ff-pg-action-btn',
-			attr: { type: 'button', title: 'Add a subcolumn to the active owner' },
+		const addBtn = createButton(toolbar, 'pg-action', {
+			title: 'Add a subcolumn to the active owner',
+			onClick: () => options.onAddColumn?.(cols[0]!.source.id),
 		});
 		setIcon(addBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'plus');
 		addBtn.createSpan({ text: '+ Column' });
-		addBtn.addEventListener('click', () => options.onAddColumn?.(cols[0]!.source.id));
 	}
 
 	if (cols.length === 0) {

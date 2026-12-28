@@ -1,4 +1,5 @@
 import { App, Modal, Notice } from 'obsidian';
+import { createButton } from '../../../ui/button';
 import { buildModalShell } from '../../../ui/modalShell';
 import { createPropertyGrid, createPropertyRow } from '../../../ui/propertyGrid';
 import { renderStyledSelect } from '../../../ui/select';
@@ -68,12 +69,13 @@ export class SubcolumnModal extends Modal {
 			bodyEl.createDiv({ cls: 'ff-modal-hint-box', text: this.options.hint });
 		}
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Cancel', attr: { type: 'button' } })
-			.addEventListener('click', () => this.close());
-		const createBtn = footerActionsEl.createEl('button', {
+		createButton(footerActionsEl, 'modal', {
+			text: 'Cancel',
+			onClick: () => this.close(),
+		});
+		const createBtn = createButton(footerActionsEl, 'modal', {
 			text: `${this.options.submitLabel ?? 'Save'} (Shift+Enter)`,
-			cls: 'ff-modal-btn mod-cta',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 
 		submitFn = (): void => {
@@ -149,12 +151,13 @@ export class SubcolumnPickerModal extends Modal {
 			choices: this.options.choices.map(c => ({ value: c.value, label: c.label })),
 		});
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Cancel', attr: { type: 'button' } })
-			.addEventListener('click', () => this.close());
-		const submitBtn = footerActionsEl.createEl('button', {
+		createButton(footerActionsEl, 'modal', {
+			text: 'Cancel',
+			onClick: () => this.close(),
+		});
+		const submitBtn = createButton(footerActionsEl, 'modal', {
 			text: `${this.options.submitLabel} (Shift+Enter)`,
-			cls: 'ff-modal-btn mod-cta',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 		submitFn = (): void => {
 			const val = select.getValue();
@@ -193,14 +196,14 @@ export class SubcolumnChoiceModal extends Modal {
 		shell.bodyEl.createDiv({ cls: 'ff-modal-hint-box', text: this.options.message });
 
 		for (const ch of this.options.choices) {
-			const btn = shell.footerActionsEl.createEl('button', {
+			createButton(shell.footerActionsEl, 'modal', {
 				text: ch.label,
-				cls: ch.primary ? 'ff-modal-btn mod-cta' : 'ff-modal-btn',
-				attr: { type: 'button', ...(ch.hint ? { title: ch.hint } : {}) },
-			});
-			btn.addEventListener('click', () => {
-				this.close();
-				ch.onSelect();
+				variant: ch.primary ? 'cta' : 'default',
+				...(ch.hint ? { title: ch.hint } : {}),
+				onClick: () => {
+					this.close();
+					ch.onSelect();
+				},
 			});
 		}
 	}

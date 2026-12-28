@@ -18,6 +18,7 @@ import { PlotGridReader, cellValue, visibleColumnSubcolumns } from '../services/
 import { BOOK_ROLES } from '../models/BookConfig';
 import { plural } from '../i18n';
 import type { Beat } from '../models/Beat';
+import { createButton } from '../ui/button';
 import type { Arc } from '../models/Arc';
 import type { Subplot } from '../models/Subplot';
 import type { Mechanic } from '../models/Mechanic';
@@ -124,12 +125,11 @@ export class FeatherFlameSidebarView extends ItemView {
 		const browserSection = container.createDiv('feather-flame-browser-section');
 		const header = browserSection.createDiv('feather-flame-browser-header');
 		this.navEl = header.createDiv('feather-flame-browser-nav');
-		this.backBtn = this.navEl.createEl('button', {
-			cls: 'feather-flame-browser-back is-hidden',
-			attr: { type: 'button', 'aria-label': 'Back', 'data-tooltip-position': 'top' },
+		this.backBtn = createButton(this.navEl, 'base', {
+			cls: 'feather-flame-browser-back is-hidden', attr: { 'aria-label': 'Back', 'data-tooltip-position': 'top' },
+			icon: 'chevron-left', iconCls: 'feather-flame-browser-back-chevron',
+			onClick: () => this.goBack(),
 		});
-		setIcon(this.backBtn.createSpan({ cls: 'feather-flame-browser-back-chevron' }), 'chevron-left');
-		this.backBtn.addEventListener('click', () => this.goBack());
 		this.crumbsEl = this.navEl.createDiv('feather-flame-browser-crumbs');
 
 		this.listEl = browserSection.createDiv('feather-flame-browser-list');

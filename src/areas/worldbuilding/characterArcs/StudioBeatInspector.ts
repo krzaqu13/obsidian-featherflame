@@ -9,6 +9,7 @@ import {
 	type ArcValidationItem,
 } from '../../../services/arcAxisLogic';
 import { buildSectionId } from '../../../services/beatSectionsLogic';
+import { createButton } from '../../../ui/button';
 import { renderArcInspectorStepper } from './ArcInspectorStepper';
 import { getAnchorColorVar, getAnchorHex } from './arcStudioColors';
 
@@ -106,19 +107,16 @@ export function renderStudioBeatInspector(
 				const active = hasAnchorOnBeat(beat, arc.id, anchorDef.key);
 				const colorVar = getAnchorColorVar(anchorDef.key);
 				const hex = getAnchorHex(anchorDef.key);
-				const pill = pillsWrap.createEl('button', {
+				const pill = createButton(pillsWrap, 'base', {
 					cls: `ff-arc-anchor-pill${active ? ' is-active' : ''}`,
 					text: anchorDef.name || anchorDef.key,
-					attr: {
-						type: 'button',
-						'aria-pressed': String(active),
-					},
+					attr: { 'aria-pressed': String(active) },
+					onClick: () => opts.onToggleAnchor(beat.filePath, anchorDef),
 				});
 				if (active) {
 					pill.style.borderColor = colorVar;
 					pill.style.background = `${hex}26`;
 				}
-				pill.addEventListener('click', () => opts.onToggleAnchor(beat.filePath, anchorDef));
 			}
 		}
 
@@ -168,12 +166,11 @@ export function renderStudioBeatInspector(
 
 			if (item.targetBeatPath) {
 				const target = item.targetBeatPath;
-				const jumpBtn = card.createEl('button', {
+				createButton(card, 'base', {
 					cls: 'ff-arc-btn-mini',
 					text: 'Show beat',
-					attr: { type: 'button' },
+					onClick: () => opts.onJumpToBeat(target),
 				});
-				jumpBtn.addEventListener('click', () => opts.onJumpToBeat(target));
 			}
 		}
 	}

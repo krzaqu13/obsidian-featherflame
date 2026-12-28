@@ -1,5 +1,6 @@
 import { setIcon } from 'obsidian';
 import type { PlotGridState, PlotGridTabId } from '../state/PlotGridState';
+import { createButton } from '../../../ui/button';
 import { DECISION_STATUS_LABELS } from '../../../models/Decision';
 import {
 	computeSupersededMap,
@@ -50,10 +51,9 @@ export function renderDecisionsView(
 		['ready', 'Unlocked (ready)'],
 		['blocked', 'Blocked'],
 	] as const) {
-		const btn = filterGroup.createEl('button', {
+		const btn = createButton(filterGroup, 'base', {
 			cls: `ff-pg-pill-btn${state.decisionsFilter === id ? ' is-active' : ''}`,
 			text: label,
-			attr: { type: 'button' },
 		});
 		btn.addEventListener('click', () => {
 			state.decisionsFilter = id;
@@ -126,15 +126,12 @@ export function renderDecisionsView(
 		if (ids.length === 0) return;
 		for (const id of ids) {
 			const target = findDecisionById(decisions, id);
-			const chip = cell.createEl('button', {
+			const chip = createButton(cell, 'base', {
 				cls: `ff-pg-decision-ref${target ? ` is-${target.status}` : ' is-missing'}`,
 				text: id,
-				attr: {
-					type: 'button',
-					title: target
-						? `${target.id}: ${target.question} (${DECISION_STATUS_LABELS[target.status]})`
-						: `No decision with id ${id}`,
-				},
+				title: target
+					? `${target.id}: ${target.question} (${DECISION_STATUS_LABELS[target.status]})`
+					: `No decision with id ${id}`,
 			});
 			chip.addEventListener('click', () => callbacks.onOpenDecision(id));
 		}
@@ -148,27 +145,24 @@ export function renderDecisionsView(
 				beats: state.data.beats,
 			});
 			if (target.kind === 'decision') {
-				const chip = cell.createEl('button', {
+				const chip = createButton(cell, 'base', {
 					cls: `ff-pg-decision-ref is-${target.decision.status}`,
 					text: token,
-					attr: {
-						type: 'button',
-						title: `${target.decision.id}: ${target.decision.question}`,
-					},
+					title: `${target.decision.id}: ${target.decision.question}`,
 				});
 				chip.addEventListener('click', () => callbacks.onOpenDecision(target.id));
 			} else if (target.kind === 'beat' && callbacks.onShowBeat) {
-				const chip = cell.createEl('button', {
+				const chip = createButton(cell, 'base', {
 					cls: 'ff-pg-decision-target-tag is-link',
 					text: token,
-					attr: { type: 'button', title: `Show beat: ${target.beat.name}` },
+					title: `Show beat: ${target.beat.name}`,
 				});
 				chip.addEventListener('click', () => callbacks.onShowBeat!(target.beat.filePath));
 			} else if (target.kind === 'tab' && callbacks.onOpenTab) {
-				const chip = cell.createEl('button', {
+				const chip = createButton(cell, 'base', {
 					cls: 'ff-pg-decision-target-tag is-link',
 					text: token,
-					attr: { type: 'button', title: 'Go to tab' },
+					title: 'Go to tab',
 				});
 				chip.addEventListener('click', () => callbacks.onOpenTab!(target.tabId));
 			} else {
@@ -207,10 +201,9 @@ export function renderDecisionsView(
 				if (decision.relatedBeats?.length) {
 					node.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beats: ${decision.relatedBeats.join(', ')}` });
 				}
-				const edit = node.createEl('button', {
+				const edit = createButton(node, 'base', {
 					cls: 'ff-pg-inline-action-btn',
 					text: 'Edit',
-					attr: { type: 'button' },
 				});
 				edit.addEventListener('click', () => callbacks.onEditDecision(decision.filePath));
 			}
@@ -293,17 +286,19 @@ export function renderDecisionsView(
 		renderDecisionRefs(replacesCell, decision.supersedes);
 
 		const actions = row.createEl('td', { cls: 'ff-pg-decision-actions' });
-		const editBtn = actions.createEl('button', {
+		const editBtn = createButton(actions, 'base', {
 			cls: 'ff-pg-inline-action-btn',
-			attr: { type: 'button', title: 'Edit decision', 'aria-label': 'Edit decision' },
+			title: 'Edit decision',
+			attr: { 'aria-label': 'Edit decision' },
 		});
 		setIcon(editBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'pencil');
 		editBtn.createSpan({ text: 'Edit' });
 		editBtn.addEventListener('click', () => callbacks.onEditDecision(decision.filePath));
 
-		const openBtn = actions.createEl('button', {
+		const openBtn = createButton(actions, 'base', {
 			cls: 'ff-pg-inline-action-btn is-icon-only',
-			attr: { type: 'button', title: 'Open decision file', 'aria-label': 'Open decision file' },
+			title: 'Open decision file',
+			attr: { 'aria-label': 'Open decision file' },
 		});
 		setIcon(openBtn.createSpan({ cls: 'ff-pg-inline-action-icon' }), 'external-link');
 		openBtn.addEventListener('click', () => callbacks.onOpenFile(decision.filePath));

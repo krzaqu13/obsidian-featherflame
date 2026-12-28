@@ -4,6 +4,7 @@ import {
 	DECISION_STATUS_ORDER,
 	type DecisionForm,
 } from '../../../models/Decision';
+import { createButton } from '../../../ui/button';
 import { buildModalShell, createModalSection } from '../../../ui/modalShell';
 import { createPropertyGrid, createPropertyRow } from '../../../ui/propertyGrid';
 import { renderStyledSelect } from '../../../ui/select';
@@ -108,12 +109,13 @@ export class DecisionModal extends Modal {
 		addAreaSection('unlocksNote', 'UNLOCKS — NOTE', this.initial.unlocksNote ?? '', 'What will resolving this decision unlock?');
 		addAreaSection('resolution', 'YOUR DECISION', this.initial.resolution ?? '', 'Final resolution…');
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Cancel', attr: { type: 'button' } })
-			.addEventListener('click', () => this.close());
-		const save = footerActionsEl.createEl('button', {
+		createButton(footerActionsEl, 'modal', {
+			text: 'Cancel',
+			onClick: () => this.close(),
+		});
+		const save = createButton(footerActionsEl, 'modal', {
 			text: 'Save (Shift+Enter)',
-			cls: 'ff-modal-btn mod-cta',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 
 		submitFn = async () => {

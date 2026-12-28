@@ -5,6 +5,7 @@ import {
 	ENTRY_CONFIDENCE_ORDER,
 	type EntryConfidence,
 } from '../../../models/EntryConfidence';
+import { createButton } from '../../../ui/button';
 import { renderConfidenceIcon } from '../../../ui/confidenceIcon';
 import { renderCellEntriesInteractive } from './CellEntryRenderer';
 
@@ -69,10 +70,9 @@ function renderAddEntryUI(
 	callbacks: EntryEditCallbacks,
 ): void {
 	const addContainer = container.createDiv('ff-pg-add-entry-container');
-	const addEntryBtn = addContainer.createEl('button', {
+	const addEntryBtn = createButton(addContainer, 'base', {
 		cls: 'ff-pg-btn-add-entry',
 		text: '+ Add entry',
-		attr: { type: 'button' },
 	});
 	const formBox = addContainer.createDiv('ff-pg-inline-add-box is-hidden');
 	const textarea = formBox.createEl('textarea', {
@@ -197,29 +197,29 @@ export function renderEditableEntryList(
 				let done = false;
 
 				if (callbacks.onDeleteEntry) {
-					const removeBtn = textEl.createEl('button', {
+					const removeBtn = createButton(textEl, 'base', {
 						cls: 'ff-pg-entry-remove-btn',
-						attr: { type: 'button', 'aria-label': 'Delete entry' },
+						attr: { 'aria-label': 'Delete entry' },
+						icon: 'x',
+						onClick: async (e: MouseEvent) => {
+							e.stopPropagation();
+							e.preventDefault();
+							cancelled = true;
+							textEl.removeClass('is-editing');
+							try {
+								await callbacks.onDeleteEntry?.(filePath, key, idx);
+								item.remove();
+							} catch (err) {
+								console.error('FeatherFlame PlotGrid: could not delete entry', err);
+								new Notice('Could not delete entry.');
+								renderPreview(current);
+							}
+						},
 					});
-					setIcon(removeBtn, 'x');
 					// Blur must not save text we are about to delete.
 					removeBtn.addEventListener('mousedown', (e) => {
 						e.preventDefault();
 						cancelled = true;
-					});
-					removeBtn.addEventListener('click', async (e) => {
-						e.stopPropagation();
-						e.preventDefault();
-						cancelled = true;
-						textEl.removeClass('is-editing');
-						try {
-							await callbacks.onDeleteEntry?.(filePath, key, idx);
-							item.remove();
-						} catch (err) {
-							console.error('FeatherFlame PlotGrid: could not delete entry', err);
-							new Notice('Could not delete entry.');
-							renderPreview(current);
-						}
 					});
 				}
 
@@ -327,9 +327,9 @@ export function renderEntryGroups(
 	if (options.collapsible !== false && visibleGroups.length > 1) {
 		const header = options.headerEl ?? section.createDiv('ff-pg-entry-groups-toolbar');
 		if (options.headerEl) options.headerEl.addClass('ff-pg-drawer-section-title-with-action');
-		const toggleAll = header.createEl('button', {
+		const toggleAll = createButton(header, 'base', {
 			cls: 'ff-pg-btn-collapse-all',
-			attr: { type: 'button', 'aria-label': 'Collapse all' },
+			attr: { 'aria-label': 'Collapse all' },
 		});
 		toggleAll.addEventListener('click', (event: MouseEvent) => {
 			event.stopPropagation();

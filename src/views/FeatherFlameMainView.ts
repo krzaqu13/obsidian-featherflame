@@ -15,6 +15,7 @@ import { WorldbuildingArea } from '../areas/worldbuilding/WorldbuildingArea';
 import { PlotGridArea } from '../areas/plotgrid/PlotGridArea';
 import { PlotlinesView } from '../areas/connections/PlotlinesView';
 import { StoryGraphView } from '../areas/writing/StoryGraphView';
+import { createButton } from '../ui/button';
 
 export class FeatherFlameMainView extends ItemView {
 	private plugin: FeatherFlamePlugin;
@@ -216,27 +217,29 @@ export class FeatherFlameMainView extends ItemView {
 		const modeWrap = rightEl.createDiv('feather-flame-topbar-mode-toggle');
 		for (const [value, label, icon] of [['kanban','Kanban','columns-2'],['corkboard','Corkboard','layout-grid']] as const) {
 			const isActive = (this.activeBoard?.boardMode ?? 'kanban') === value;
-			const btn = modeWrap.createEl('button', {
+			const btn = createButton(modeWrap, 'base', {
 				cls:  `feather-flame-topbar-mode-btn${isActive ? ' is-active' : ''}`,
 				attr: { 'aria-label': label },
-			});
-			setIcon(btn.createSpan(), icon);
-			btn.createSpan({ text: label });
-			btn.addEventListener('click', () => {
-				if (!this.activeBoard) return;
-				this.activeBoard.boardMode = value as BoardMode;
-				modeWrap.querySelectorAll('.feather-flame-topbar-mode-btn').forEach(b => b.classList.remove('is-active'));
-				btn.classList.add('is-active');
-				this.activeBoard.rerender();
+				icon,
+				text: label,
+				onClick: () => {
+					if (!this.activeBoard) return;
+					this.activeBoard.boardMode = value as BoardMode;
+					modeWrap.querySelectorAll('.feather-flame-topbar-mode-btn').forEach(b => b.classList.remove('is-active'));
+					btn.classList.add('is-active');
+					this.activeBoard.rerender();
+				},
 			});
 		}
 
 		rightEl.createDiv('feather-flame-topbar-separator');
 
-		const newBtn = rightEl.createEl('button', { cls: 'feather-flame-topbar-btn-primary' });
-		setIcon(newBtn.createSpan(), 'plus');
-		newBtn.createSpan({ text: 'New scene' });
-		newBtn.addEventListener('click', () => { /* TODO */ });
+		createButton(rightEl, 'base', {
+			cls: 'feather-flame-topbar-btn-primary',
+			icon: 'plus',
+			text: 'New scene',
+			onClick: () => { /* TODO */ },
+		});
 	}
 
 	// ── Main ──────────────────────────────────────────────────────

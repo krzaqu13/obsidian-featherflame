@@ -4,6 +4,7 @@ import type { FeatherFlameProject } from '../../models/Project';
 import type { BeatDefinition } from '../../models/StoryBeats';
 import { ALL_LIBRARY_ITEMS } from '../../models/StoryBeatsPresets';
 import { isCustomBeatPresetId, normalizeBeatPresetId } from '../../services/bookSetupLogic';
+import { createButton } from '../../ui/button';
 import { renderBeatsPreview } from './BeatsPreviewHelper';
 import { CustomBeatsEditor } from './CustomBeatsEditor';
 import { BeatSystemConfirmModal } from './BeatSystemConfirmModal';
@@ -222,7 +223,7 @@ export class BookCustomizeInlineView {
 		const classes = ['Arc', 'Subplot', 'Beat', 'Mechanic', 'Secret', 'Scene'];
 
 		for (const clsName of classes) {
-			const tabBtn = classTabs.createEl('button', {
+			const tabBtn = createButton(classTabs, 'base', {
 				cls: `feather-flame-class-tab-btn ${this.activeClass === clsName ? 'is-active' : ''}`,
 				text: clsName,
 			});
@@ -273,9 +274,8 @@ export class BookCustomizeInlineView {
 				newAttrName = newAttrInput.value;
 			};
 
-			const renameBtn = renameControls.createEl('button', {
-				text: 'Rename attribute',
-				cls: 'mod-cta',
+			const renameBtn = createButton(renameControls, 'base', {
+				text: 'Rename attribute', variant: 'cta',
 			});
 
 			renameBtn.onclick = async () => {
@@ -291,7 +291,7 @@ export class BookCustomizeInlineView {
 				}
 
 				renameBtn.disabled = true;
-				renameBtn.setText('Renaming...');
+				renameBtn.textContent = 'Renaming...';
 
 				try {
 					const result = await this.plugin.bookService.renameAttribute(
@@ -310,7 +310,7 @@ export class BookCustomizeInlineView {
 					new Notice(`Error renaming attribute: ${e.message || e}`);
 				} finally {
 					renameBtn.disabled = false;
-					renameBtn.setText('Rename attribute');
+					renameBtn.textContent = 'Rename attribute';
 				}
 			};
 		} else {
@@ -326,9 +326,8 @@ export class BookCustomizeInlineView {
 			placeholder: `Name of new ${this.activeClass}...`,
 			cls: 'feather-flame-new-item-input',
 		});
-		const addBtn = addBar.createEl('button', {
-			text: `+ Add ${this.activeClass}`,
-			cls: 'mod-cta',
+		const addBtn = createButton(addBar, 'base', {
+			text: `+ Add ${this.activeClass}`, variant: 'cta',
 		});
 
 		addBtn.onclick = async () => {
@@ -434,7 +433,7 @@ export class BookCustomizeInlineView {
 
 		const headerActions = cardHeader.createDiv('feather-flame-file-header-actions');
 
-		const openBtn = headerActions.createEl('button', {
+		const openBtn = createButton(headerActions, 'base', {
 			text: 'Open',
 			cls: 'mod-muted',
 		});
@@ -443,9 +442,10 @@ export class BookCustomizeInlineView {
 			this.app.workspace.openLinkText(file.path, '', false);
 		};
 
-		const deleteBtn = headerActions.createEl('button', {
-			cls: 'mod-warning feather-flame-icon-btn',
-			attr: { title: 'Delete file' },
+		const deleteBtn = createButton(headerActions, 'base', {
+			cls: 'feather-flame-icon-btn',
+			variant: 'warning',
+			title: 'Delete file',
 		});
 		setIcon(deleteBtn, 'trash-2');
 		deleteBtn.onclick = async (e) => {

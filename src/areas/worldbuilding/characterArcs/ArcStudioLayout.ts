@@ -1,4 +1,5 @@
 import { setIcon } from 'obsidian';
+import { createButton } from '../../../ui/button';
 import type { Arc } from '../../../models/Arc';
 import type { Beat } from '../../../models/Beat';
 import type { Character } from '../../../models/Character';
@@ -84,12 +85,11 @@ export function renderArcStudioLayout(container: HTMLElement, opts: ArcStudioLay
 			cls: 'ff-arc-empty-state-desc',
 			text: 'This view will show connections between character arcs and their shared story points. Switch back to the arc chart to edit positions and anchors.',
 		});
-		const backBtn = ph.createEl('button', {
+		createButton(ph, 'base', {
 			cls: 'ff-arc-btn-secondary',
 			text: 'Back to arc chart',
-			attr: { type: 'button' },
+			onClick: () => opts.onModeChange('chart'),
 		});
-		backBtn.addEventListener('click', () => opts.onModeChange('chart'));
 		return root;
 	}
 
@@ -103,21 +103,19 @@ export function renderArcStudioLayout(container: HTMLElement, opts: ArcStudioLay
 			text: 'This character does not have an arc yet. You can open its note file or create a new arc for it.',
 		});
 		const actions = card.createDiv('ff-arc-char-only-actions');
-		const openBtn = actions.createEl('button', {
+		const openBtn = createButton(actions, 'base', {
 			cls: 'ff-arc-btn-secondary',
-			attr: { type: 'button' },
+			onClick: () => opts.onOpenCharacterFile(activeCharacter.filePath),
 		});
 		setIcon(openBtn.createSpan('ff-arc-btn-icon'), 'file-text');
 		openBtn.createSpan({ text: 'Open character file' });
-		openBtn.addEventListener('click', () => opts.onOpenCharacterFile(activeCharacter.filePath));
 
-		const createBtn = actions.createEl('button', {
+		const createBtn = createButton(actions, 'base', {
 			cls: 'ff-arc-btn-primary',
-			attr: { type: 'button' },
+			onClick: () => opts.onCreateArc(activeCharacter.name),
 		});
 		setIcon(createBtn.createSpan('ff-arc-btn-icon'), 'plus');
 		createBtn.createSpan({ text: 'Create arc' });
-		createBtn.addEventListener('click', () => opts.onCreateArc(activeCharacter.name));
 		return root;
 	}
 
@@ -129,12 +127,11 @@ export function renderArcStudioLayout(container: HTMLElement, opts: ArcStudioLay
 			cls: 'ff-arc-empty-state-desc',
 			text: 'Add your first character arc with the “New arc” button or next to a character in the left sidebar.',
 		});
-		const cta = empty.createEl('button', {
+		createButton(empty, 'base', {
 			cls: 'ff-arc-btn-primary',
 			text: 'New arc',
-			attr: { type: 'button' },
+			onClick: () => opts.onCreateArc(),
 		});
-		cta.addEventListener('click', () => opts.onCreateArc());
 		return root;
 	}
 
@@ -172,12 +169,12 @@ export function renderArcStudioLayout(container: HTMLElement, opts: ArcStudioLay
 		);
 		if (ownerChar) {
 			const ownerRow = chartCard.createDiv({ attr: { style: 'margin-top:-10px;margin-bottom:12px;' } });
-			const ownerBtn = ownerRow.createEl('button', {
+			createButton(ownerRow, 'base', {
 				cls: 'ff-arc-owner-link',
 				text: `Owner: ${activeArc.owner}`,
-				attr: { type: 'button', title: 'Open character file' },
+				title: 'Open character file',
+				onClick: () => opts.onOpenCharacterFile(ownerChar.filePath),
 			});
-			ownerBtn.addEventListener('click', () => opts.onOpenCharacterFile(ownerChar.filePath));
 		}
 	}
 

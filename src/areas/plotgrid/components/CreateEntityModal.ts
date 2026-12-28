@@ -1,5 +1,6 @@
 import { App, Modal, Notice } from 'obsidian';
 import { formatSubcolumnEntry, parseSubcolumnList } from '../../../services/beatSectionsLogic';
+import { createButton } from '../../../ui/button';
 import { buildModalShell, createModalSection } from '../../../ui/modalShell';
 import { createPropertyGrid, createPropertyRow } from '../../../ui/propertyGrid';
 
@@ -143,17 +144,14 @@ export class CreateEntityModal extends Modal {
 			inputs.set(field.key, area);
 		}
 
-		const cancelBtn = footerActionsEl.createEl('button', {
-			cls: 'ff-modal-btn',
+		createButton(footerActionsEl, 'modal', {
 			text: 'Cancel',
-			attr: { type: 'button' },
+			onClick: () => this.close(),
 		});
-		cancelBtn.addEventListener('click', () => this.close());
 
-		const createBtn = footerActionsEl.createEl('button', {
-			cls: 'ff-modal-btn mod-cta',
+		const createBtn = createButton(footerActionsEl, 'modal', {
 			text: 'Create (Shift+Enter)',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 
 		submitFn = async () => {

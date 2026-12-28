@@ -1,6 +1,7 @@
 import { App, TFile } from 'obsidian';
 import { plural } from '../../../i18n';
 import { ENTRY_CONFIDENCE_ORDER } from '../../../models/EntryConfidence';
+import { createButton } from '../../../ui/button';
 import { renderConfidenceIcon } from '../../../ui/confidenceIcon';
 import type { PlotGridState, PlotGridTabId } from '../state/PlotGridState';
 import { frontmatterValue } from '../../../services/frontmatterKeys';
@@ -44,12 +45,11 @@ export function renderPlotGridOverview(
 	const headRow = wrap.createDiv('ff-pg-overview-header-row');
 	headRow.createEl('h2', { cls: 'ff-pg-overview-title', text: 'PlotGrid — overview' });
 	if (state.legendFilePath && callbacks.onOpenSource) {
-		const legendBtn = headRow.createEl('button', {
-			cls: 'ff-pg-action-btn',
+		createButton(headRow, 'pg-action', {
 			text: 'Open legend',
-			attr: { type: 'button', title: state.legendFilePath },
+			title: state.legendFilePath,
+			onClick: () => callbacks.onOpenSource!(state.legendFilePath!),
 		});
-		legendBtn.addEventListener('click', () => callbacks.onOpenSource!(state.legendFilePath!));
 	}
 
 	wrap.createEl('p', {
@@ -108,12 +108,10 @@ export function renderPlotGridOverview(
 			text: `Decisions: ${legend.decisions.open} open (${legend.decisions.readyToDecide} ready, ${legend.decisions.blocked} blocked) · ${legend.decisions.resolved} resolved`,
 		});
 		if (callbacks.onOpenTab) {
-			const openDecBtn = decBar.createEl('button', {
-				cls: 'ff-pg-action-btn',
+			createButton(decBar, 'pg-action', {
 				text: 'Journal',
-				attr: { type: 'button' },
+				onClick: () => callbacks.onOpenTab!('decisions'),
 			});
-			openDecBtn.addEventListener('click', () => callbacks.onOpenTab!('decisions'));
 		}
 	}
 
@@ -128,12 +126,10 @@ export function renderPlotGridOverview(
 			text: `Found ${plural(state.detectedBeatFields.length, 'unmapped field')} in beats: ${preview}${rest}.`,
 		});
 		if (callbacks.onMapFields) {
-			const mapBtn = alert.createEl('button', {
-				cls: 'ff-pg-action-btn',
+			createButton(alert, 'pg-action', {
 				text: 'Map fields…',
-				attr: { type: 'button' },
+				onClick: () => callbacks.onMapFields!(),
 			});
-			mapBtn.addEventListener('click', () => callbacks.onMapFields!());
 		}
 	}
 
@@ -157,14 +153,13 @@ export function renderPlotGridOverview(
 				? allQuestions.length
 				: allQuestions.filter(item => item.kind === kind).length;
 			if (kind !== 'all' && count === 0) continue;
-			const btn = qFilters.createEl('button', {
+			createButton(qFilters, 'base', {
 				cls: `ff-pg-pill-btn${state.overviewQuestionsFilter === kind ? ' is-active' : ''}`,
 				text: `${QUESTION_KIND_LABELS[kind]} (${count})`,
-				attr: { type: 'button' },
-			});
-			btn.addEventListener('click', () => {
-				state.overviewQuestionsFilter = kind;
-				callbacks.onRefreshOverview?.();
+				onClick: () => {
+					state.overviewQuestionsFilter = kind;
+					callbacks.onRefreshOverview?.();
+				},
 			});
 		}
 
@@ -246,13 +241,17 @@ function appendIssueActions(
 	if (!(file instanceof TFile)) return;
 
 	const actions = row.createDiv('ff-pg-val-actions');
-	actions.createEl('button', { text: 'Open file' })
-		.addEventListener('click', () => callbacks.onOpenSource?.(source));
+	createButton(actions, 'base', {
+		text: 'Open file',
+		onClick: () => callbacks.onOpenSource?.(source),
+	});
 
 	const fm = app.metadataCache.getFileCache(file)?.frontmatter;
 	const cls = fm ? frontmatterValue(fm, ['Class']) : undefined;
 	if (typeof cls === 'string' && cls.toLowerCase().trim() === 'beat') {
-		actions.createEl('button', { text: 'Show in grid' })
-			.addEventListener('click', () => callbacks.onShowBeat?.(source));
+		createButton(actions, 'base', {
+			text: 'Show in grid',
+			onClick: () => callbacks.onShowBeat?.(source),
+		});
 	}
 }

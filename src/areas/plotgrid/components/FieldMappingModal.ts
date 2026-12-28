@@ -1,4 +1,4 @@
-import { Modal, Notice, setIcon } from 'obsidian';
+import { Modal, Notice } from 'obsidian';
 import type { App } from 'obsidian';
 import { plural } from '../../../i18n';
 import type {
@@ -10,6 +10,7 @@ import type {
 import type { SecretEventKind } from '../../../models/Secret';
 import { suggestBeatMappings } from '../../../services/plotGridMappingLogic';
 import { buildModalShell, type ModalHeaderButton, type ModalShellRefs } from '../../../ui/modalShell';
+import { createButton } from '../../../ui/button';
 import { createPropertyGrid, createPropertyRow } from '../../../ui/propertyGrid';
 import { renderStyledSelect, type PropSelectOption } from '../../../ui/select';
 
@@ -111,21 +112,17 @@ export class FieldMappingModal extends Modal {
 
 		const toolbarBtns = toolbar.createDiv('ff-mgr-toolbar-actions');
 		if (this.options.detectedFields.length > 0) {
-			const suggestBtn = toolbarBtns.createEl('button', {
-				cls: 'ff-modal-btn',
+			createButton(toolbarBtns, 'modal', {
 				text: 'Suggest mappings',
-				attr: { type: 'button' },
+				onClick: () => this.suggestMappings(),
 			});
-			suggestBtn.addEventListener('click', () => this.suggestMappings());
 		}
-		const addBtn = toolbarBtns.createEl('button', {
-			cls: 'ff-modal-btn',
+		createButton(toolbarBtns, 'modal', {
 			text: '+ Add mapping',
-			attr: { type: 'button' },
-		});
-		addBtn.addEventListener('click', () => {
-			this.draft.push({ source: '', type: 'cell', target: '' });
-			this.renderRows();
+			onClick: () => {
+				this.draft.push({ source: '', type: 'cell', target: '' });
+				this.renderRows();
+			},
 		});
 
 		const datalist = bodyEl.createEl('datalist', { attr: { id: 'ff-pg-map-fields' } });
@@ -136,15 +133,16 @@ export class FieldMappingModal extends Modal {
 		this.listEl = bodyEl.createDiv('ff-mgr-card-list');
 		this.renderRows();
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Cancel', attr: { type: 'button' } })
-			.addEventListener('click', () => this.close());
-
-		this.saveBtn = footerActionsEl.createEl('button', {
-			cls: 'ff-modal-btn mod-cta',
-			text: 'Save (Shift+Enter)',
-			attr: { type: 'button' },
+		createButton(footerActionsEl, 'modal', {
+			text: 'Cancel',
+			onClick: () => this.close(),
 		});
-		this.saveBtn.addEventListener('click', () => { void this.save(); });
+
+		this.saveBtn = createButton(footerActionsEl, 'modal', {
+			text: 'Save (Shift+Enter)',
+			variant: 'cta',
+			onClick: () => { void this.save(); },
+		});
 	}
 
 	private suggestMappings(): void {
@@ -210,14 +208,15 @@ export class FieldMappingModal extends Modal {
 			};
 			refreshStatus();
 
-			const remove = header.createEl('button', {
+			createButton(header, 'base', {
 				cls: 'ff-modal-icon-btn is-danger',
-				attr: { type: 'button', 'aria-label': 'Delete mapping', title: 'Delete mapping' },
-			});
-			setIcon(remove, 'trash-2');
-			remove.addEventListener('click', () => {
-				this.draft.splice(index, 1);
-				this.renderRows();
+				attr: { 'aria-label': 'Delete mapping' },
+				title: 'Delete mapping',
+				icon: 'trash-2',
+				onClick: () => {
+					this.draft.splice(index, 1);
+					this.renderRows();
+				},
 			});
 
 			const grid = createPropertyGrid(card);

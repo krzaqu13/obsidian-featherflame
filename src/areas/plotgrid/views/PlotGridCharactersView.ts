@@ -1,4 +1,5 @@
 import { plural } from '../../../i18n';
+import { createButton } from '../../../ui/button';
 import type { PlotGridState } from '../state/PlotGridState';
 import type { Character } from '../../../models/Character';
 import { ENTRY_CONFIDENCE_LABELS } from '../../../models/EntryConfidence';
@@ -91,14 +92,13 @@ export function renderPlotGridCharactersView(
 		['questions', 'Open questions [?]'],
 		['uncertain', 'Uncertain'],
 	] as const) {
-		const btn = filterGroup.createEl('button', {
+		createButton(filterGroup, 'base', {
 			cls: `ff-pg-pill-btn${state.charactersFilter === id ? ' is-active' : ''}`,
 			text: label,
-			attr: { type: 'button' },
-		});
-		btn.addEventListener('click', () => {
-			state.charactersFilter = id;
-			callbacks.onRefreshView();
+			onClick: () => {
+				state.charactersFilter = id;
+				callbacks.onRefreshView();
+			},
 		});
 	}
 
