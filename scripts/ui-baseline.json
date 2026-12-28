@@ -256,7 +256,7 @@
   },
   "src/areas/plotgrid/drawer/PlotGridDrawer.ts": {
     "hexColors": 0,
-    "createElButton": 21,
+    "createElButton": 0,
     "styleAssignment": 0
   },
   "src/areas/plotgrid/entitySpecs.ts": {
