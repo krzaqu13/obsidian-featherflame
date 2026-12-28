@@ -2,6 +2,7 @@ import { setIcon, Menu, Modal, Notice } from 'obsidian';
 import { plural } from '../../i18n';
 import type FeatherFlamePlugin from '../../main';
 import { Scene, getStatusCfg } from '../../models/Scene';
+import { createButton } from '../../ui/button';
 
 // ─── Subplot palette ────────────────────────────────────────────────────────
 // 12 distinct, high-contrast subway-line colors that look great on dark and light themes
@@ -48,7 +49,7 @@ export class PlotlinesView {
 		rightEl.empty();
 
 		// 1. Subplot filter menu
-		const filterBtn = rightEl.createEl('button', {
+		const filterBtn = createButton(rightEl, 'base', {
 			cls: `feather-flame-topbar-mode-btn${this.hiddenSubplots.size > 0 ? ' is-active' : ''}`,
 			attr: { 'aria-label': 'Filter subplots' },
 		});
@@ -128,9 +129,8 @@ export class PlotlinesView {
 		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// 3. Synopsis toggle
-		const synBtn = rightEl.createEl('button', {
-			cls: `feather-flame-topbar-mode-btn${this.showSynopsis ? ' is-active' : ''}`,
-			attr: { 'aria-label': this.showSynopsis ? 'Hide synopsis' : 'Show synopsis' },
+		const synBtn = createButton(rightEl, 'base', {
+			cls: `feather-flame-topbar-mode-btn${this.showSynopsis ? ' is-active' : ''}`, attr: { 'aria-label': this.showSynopsis ? 'Hide synopsis' : 'Show synopsis' },
 		});
 		setIcon(synBtn.createSpan(), 'align-left');
 		synBtn.createSpan({ text: 'Synopsis' });
@@ -143,7 +143,7 @@ export class PlotlinesView {
 		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// 4. Refresh
-		const refreshBtn = rightEl.createEl('button', {
+		const refreshBtn = createButton(rightEl, 'base', {
 			cls: 'feather-flame-topbar-icon-btn',
 			attr: { 'aria-label': 'Refresh' },
 		});
@@ -155,7 +155,7 @@ export class PlotlinesView {
 		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// 5. New scene
-		const newBtn = rightEl.createEl('button', { cls: 'feather-flame-topbar-btn-primary' });
+		const newBtn = createButton(rightEl, 'base', { cls: 'feather-flame-topbar-btn-primary' });
 		setIcon(newBtn.createSpan(), 'plus');
 		newBtn.createSpan({ text: 'New scene' });
 		newBtn.addEventListener('click', () => this.openNewSceneModal());
@@ -453,10 +453,10 @@ export class PlotlinesView {
 				});
 
 				const btnRow = contentEl.createDiv({ cls: 'feather-flame-modal-btn-row' });
-				const cancelBtn = btnRow.createEl('button', { text: 'Cancel', cls: 'feather-flame-modal-btn' });
+				const cancelBtn = createButton(btnRow, 'base', { text: 'Cancel', cls: 'feather-flame-modal-btn' });
 				cancelBtn.addEventListener('click', () => this.close());
 
-				const createBtn = btnRow.createEl('button', {
+				const createBtn = createButton(btnRow, 'base', {
 					text: 'Create',
 					cls: 'feather-flame-modal-btn feather-flame-modal-btn-primary',
 				});
