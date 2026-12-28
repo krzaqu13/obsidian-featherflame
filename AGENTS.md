@@ -6,7 +6,7 @@ Obsidian plugin for narrative planning and worldbuilding.
 
 These override any skill in `.agents/skills/`.
 
-- Never work on `main`: one task, one branch. Do not merge or push unless asked.
+- Never work on `main`: one topic, one branch; a small commit per step. A PR only for a tested stage. Do not merge or push unless asked.
 - Never raise limits or baselines, or change checks or tests, to make them pass.
 - Never say "fixed" for anything visible until the user has confirmed it in Obsidian; say what to click.
 - A UI component is missing? Ask first.
