@@ -1,5 +1,6 @@
 import { Menu, setIcon } from 'obsidian';
 import type { GridCol, PlotGridState } from '../state/PlotGridState';
+import { createButton } from '../../../ui/button';
 import { cellKey, cellValue, defaultSubcolumnSlugFor, getEntryStatuses } from '../../../services/PlotGridReader';
 import { renderTensionTempoBars } from '../components/TensionTempoBars';
 import { renderSecretChip } from '../components/SecretChip';
@@ -153,35 +154,37 @@ export function renderPlotGridMatrixView(
 		});
 		const headerActions = thAdd.createDiv('ff-pg-th-add-actions');
 		if (callbacks.onCreateFile) {
-			const addFileBtn = headerActions.createEl('button', {
+			const addFileBtn = createButton(headerActions, 'base', {
 				cls: 'ff-pg-th-icon-btn',
-				attr: { type: 'button', 'aria-label': 'Create a file of a new class', title: 'Create a file of a new class' },
+				attr: { 'aria-label': 'Create a file of a new class' },
+				title: 'Create a file of a new class',
+				onClick: (e: MouseEvent) => {
+					e.stopPropagation();
+					const menu = new Menu();
+					for (const [className, label] of [
+						['Beat', 'Beat'],
+						['Scene', 'Scene'],
+						['Arc', 'Arc'],
+						['Subplot', 'Subplot'],
+						['Mechanic', 'Mechanic'],
+						['Secret', 'Secret'],
+						['Character', 'Character'],
+					] as const) {
+						menu.addItem(item => item
+							.setTitle(label)
+							.setIcon('file-plus-2')
+							.onClick(() => callbacks.onCreateFile?.(className)));
+					}
+					menu.showAtMouseEvent(e);
+				},
 			});
 			setIcon(addFileBtn, 'plus');
-			addFileBtn.addEventListener('click', (e: MouseEvent) => {
-				e.stopPropagation();
-				const menu = new Menu();
-				for (const [className, label] of [
-					['Beat', 'Beat'],
-					['Scene', 'Scene'],
-					['Arc', 'Arc'],
-					['Subplot', 'Subplot'],
-					['Mechanic', 'Mechanic'],
-					['Secret', 'Secret'],
-					['Character', 'Character'],
-				] as const) {
-					menu.addItem(item => item
-						.setTitle(label)
-						.setIcon('file-plus-2')
-						.onClick(() => callbacks.onCreateFile?.(className)));
-				}
-				menu.showAtMouseEvent(e);
-			});
 		}
 		if (callbacks.onFilterColumns) {
-			const colsBtn = headerActions.createEl('button', {
+			const colsBtn = createButton(headerActions, 'base', {
 				cls: 'ff-pg-th-icon-btn',
-				attr: { type: 'button', 'aria-label': 'Column visibility', title: 'Column visibility' },
+				attr: { 'aria-label': 'Column visibility' },
+				title: 'Column visibility',
 			});
 			setIcon(colsBtn, 'more-horizontal');
 			colsBtn.addEventListener('click', (e: MouseEvent) => {
@@ -415,13 +418,14 @@ export function renderPlotGridMatrixView(
 			cls: 'ff-pg-td-add-beat',
 			attr: { colspan: String(Math.max(1, totalColsCount)) },
 		});
-		const addBeatBtn = tdAdd.createEl('button', {
+		const addBeatBtn = createButton(tdAdd, 'base', {
 			cls: 'ff-pg-btn-add-beat-row',
-			attr: { type: 'button', 'aria-label': 'Add new beat', title: 'Add new beat' },
+			attr: { 'aria-label': 'Add new beat' },
+			title: 'Add new beat',
+			onClick: () => callbacks.onAddBeat?.(),
 		});
 		setIcon(addBeatBtn.createSpan({ cls: 'ff-pg-btn-add-beat-icon' }), 'plus');
 		addBeatBtn.createSpan({ text: 'New beat' });
-		addBeatBtn.addEventListener('click', () => callbacks.onAddBeat?.());
 	}
 
 	return scrollWrap;
