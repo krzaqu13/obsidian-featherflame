@@ -1,6 +1,7 @@
 import { Menu, setIcon } from 'obsidian';
 import type { PlotGridState, PlotGridTabId } from '../state/PlotGridState';
 import type { FeatherFlameProject } from '../../../models/Project';
+import { createButton } from '../../../ui/button';
 import {
 	buildPlotGridTabs,
 	PRIMARY_ACTIONS,
@@ -154,51 +155,45 @@ export function renderPlotGridTopbarControls(
 	const iconsRow = rightCol.createDiv('ff-pg-toolbar-icons');
 
 	const hasHidden = state.hiddenCols.size > 0 || state.hiddenSecrets;
-	const filterBtn = iconsRow.createEl('button', {
+	const filterBtn = createButton(iconsRow, 'base', {
 		cls: `ff-pg-icon-btn${hasHidden ? ' is-active' : ''}`,
 		attr: {
-			type: 'button',
 			'aria-label': 'Column visibility',
 			title: 'Column visibility',
 		},
+		onClick: () => callbacks.onFilterColumns(filterBtn),
 	});
 	setIcon(filterBtn, 'list-filter');
-	filterBtn.addEventListener('click', () => callbacks.onFilterColumns(filterBtn));
 
-	const mapBtn = iconsRow.createEl('button', {
+	const mapBtn = createButton(iconsRow, 'base', {
 		cls: 'ff-pg-icon-btn',
 		attr: {
-			type: 'button',
 			'aria-label': 'Field mapping',
 			title: 'Book field mapping',
 		},
+		onClick: () => callbacks.onMapFields?.(),
 	});
 	setIcon(mapBtn, 'waypoints');
-	mapBtn.addEventListener('click', () => callbacks.onMapFields?.());
 
-	const rescanBtn = iconsRow.createEl('button', {
+	const rescanBtn = createButton(iconsRow, 'base', {
 		cls: 'ff-pg-icon-btn',
 		attr: {
-			type: 'button',
 			'aria-label': 'Rescan',
 			title: 'Rescan book files',
 		},
+		onClick: () => callbacks.onRescan(),
 	});
 	setIcon(rescanBtn, 'refresh-cw');
-	rescanBtn.addEventListener('click', () => callbacks.onRescan());
 
-	const optionsBtn = iconsRow.createEl('button', {
+	const optionsBtn = createButton(iconsRow, 'base', {
 		cls: 'ff-pg-icon-btn',
 		attr: {
-			type: 'button',
 			'aria-label': 'View options',
 			title: 'View options (dropdown)',
 		},
+		onClick: (e: MouseEvent) => showOptionsMenu(e, optionsBtn, state, callbacks),
 	});
 	setIcon(optionsBtn, 'sliders-horizontal');
-	optionsBtn.addEventListener('click', (e: MouseEvent) => {
-		showOptionsMenu(e, optionsBtn, state, callbacks);
-	});
 
 	// Blue split button with dropdown (Notion-style "New ▾")
 	const primarySpec = isCustomTabId(state.activeTab)
@@ -211,26 +206,24 @@ export function renderPlotGridTopbarControls(
 			?? PRIMARY_ACTIONS.plotgrid
 			?? { label: 'New', run: (c: import('../tabRegistry').PrimaryActionCallbacks) => c.onNewBeat?.() };
 	const splitWrap = rightCol.createDiv('ff-pg-new-split-btn');
-	const primaryBtn = splitWrap.createEl('button', {
+	createButton(splitWrap, 'base', {
 		cls: 'ff-pg-new-primary-btn',
 		text: primarySpec.label,
-		attr: { type: 'button' },
+		onClick: () => primarySpec.run(callbacks),
 	});
-	primaryBtn.addEventListener('click', () => primarySpec.run(callbacks));
 
-	const caretBtn = splitWrap.createEl('button', {
+	const caretBtn = createButton(splitWrap, 'base', {
 		cls: 'ff-pg-new-caret-btn',
 		attr: {
-			type: 'button',
 			'aria-label': 'More create options',
 			title: 'Create a new item or column',
 		},
+		onClick: (e: MouseEvent) => {
+			e.stopPropagation();
+			showCreateMenu(e, callbacks);
+		},
 	});
 	setIcon(caretBtn, 'chevron-down');
-	caretBtn.addEventListener('click', (e: MouseEvent) => {
-		e.stopPropagation();
-		showCreateMenu(e, callbacks);
-	});
 }
 
 /**
@@ -248,34 +241,32 @@ export function renderPlotGridHeader(
 	const nav = header.createEl('nav', { cls: 'ff-pg-tabs-bar', attr: { role: 'tablist' } });
 	for (const tab of buildPlotGridTabs(state.customAreas)) {
 		const isActive = tab.id === state.activeTab;
-		const tabBtn = nav.createEl('button', {
+		const tabBtn = createButton(nav, 'base', {
 			cls: `ff-pg-tab-btn${isActive ? ' is-active' : ''}`,
 			attr: {
-				type: 'button',
 				role: 'tab',
 				'aria-selected': String(isActive),
+			},
+			onClick: () => {
+				if (state.activeTab !== tab.id) {
+					callbacks.onTabChange(tab.id);
+				}
 			},
 		});
 		setIcon(tabBtn.createSpan({ cls: 'ff-pg-tab-icon' }), tab.icon);
 		tabBtn.createSpan({ cls: 'ff-pg-tab-label', text: tab.label });
-		tabBtn.addEventListener('click', () => {
-			if (state.activeTab !== tab.id) {
-				callbacks.onTabChange(tab.id);
-			}
-		});
 	}
 
 	if (callbacks.onCreateArea) {
-		const addTabBtn = nav.createEl('button', {
+		const addTabBtn = createButton(nav, 'base', {
 			cls: 'ff-pg-tab-add-btn',
 			attr: {
-				type: 'button',
 				'aria-label': 'New tab',
 				title: 'Add your own tab (a new folder in the book)',
 			},
+			onClick: () => callbacks.onCreateArea?.(),
 		});
 		setIcon(addTabBtn, 'plus');
-		addTabBtn.addEventListener('click', () => callbacks.onCreateArea?.());
 	}
 
 	// 2. Right: action buttons, view options and New ▾ button
