@@ -4,6 +4,7 @@ import { WritingBoard } from './WritingBoard';
 import { TimelineView } from './TimelineView';
 import { ManuscriptView } from './ManuscriptView';
 import { StoryGraphView } from './StoryGraphView';
+import { createButton } from '../../ui/button';
 
 export class WritingArea {
 	private plugin: FeatherFlamePlugin;
@@ -89,7 +90,7 @@ export class WritingArea {
 		if (!tl) return;
 
 		// Swimlane toggle
-		const swimBtn = rightEl.createEl('button', {
+		const swimBtn = createButton(rightEl, 'base', {
 			cls: `feather-flame-topbar-mode-btn${tl.swimlaneMode ? ' is-active' : ''}`,
 			attr: { 'aria-label': tl.swimlaneMode ? 'Linear view' : 'Swimlane view' },
 		});
@@ -145,7 +146,7 @@ export class WritingArea {
 		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// Zoom out
-		const zoomOut = rightEl.createEl('button', {
+		const zoomOut = createButton(rightEl, 'base', {
 			cls: 'feather-flame-topbar-icon-btn',
 			attr: { 'aria-label': 'Zoom out' },
 		});
@@ -161,7 +162,7 @@ export class WritingArea {
 			text: `${Math.round(tl.zoomLevel * 100)}%`,
 		});
 
-		const zoomIn = rightEl.createEl('button', {
+		const zoomIn = createButton(rightEl, 'base', {
 			cls: 'feather-flame-topbar-icon-btn',
 			attr: { 'aria-label': 'Zoom in' },
 		});
@@ -175,7 +176,7 @@ export class WritingArea {
 		rightEl.createDiv('feather-flame-topbar-separator');
 
 		// Refresh
-		const refreshBtn = rightEl.createEl('button', {
+		const refreshBtn = createButton(rightEl, 'base', {
 			cls: 'feather-flame-topbar-icon-btn',
 			attr: { 'aria-label': 'Refresh' },
 		});

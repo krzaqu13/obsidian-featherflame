@@ -13,6 +13,8 @@ export interface ButtonOptions {
 	disabled?: boolean;
 	onClick?: (event: MouseEvent) => void;
 	cls?: string;
+	/** Dodatkowe atrybuty, np. aria-label albo data-*. */
+	attr?: Record<string, string>;
 }
 
 const BASE_CLS: Record<ButtonKind, string> = {
@@ -45,6 +47,7 @@ export function createButton(
 			type: 'button',
 			...(options.title ? { title: options.title } : {}),
 			...(options.disabled ? { disabled: 'true' } : {}),
+			...options.attr,
 		},
 	});
 
