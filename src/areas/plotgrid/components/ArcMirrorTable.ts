@@ -1,5 +1,6 @@
 import type { Arc } from '../../../models/Arc';
 import type { PlotGridState } from '../state/PlotGridState';
+import { createButton } from '../../../ui/button';
 import { buildArcMirrorRows } from '../../../services/arcDefinitionLogic';
 import { renderNotionTh } from './NotionTableHeader';
 import { openColumnMenuFromHeader, type ColumnMenuCallback } from './ColumnHeaderMenu';
@@ -60,14 +61,13 @@ export function renderArcMirrorTable(
 		['questions', 'Notes / [?]'],
 		['uncertain', 'Uncertain'],
 	] as const) {
-		const btn = filters.createEl('button', {
+		createButton(filters, 'base', {
 			cls: `ff-pg-pill-btn${state.arcsDefFilter === id ? ' is-active' : ''}`,
 			text: label,
-			attr: { type: 'button' },
-		});
-		btn.addEventListener('click', () => {
-			state.arcsDefFilter = id;
-			callbacks.onFilterOrSelectionChange();
+			onClick: () => {
+				state.arcsDefFilter = id;
+				callbacks.onFilterOrSelectionChange();
+			},
 		});
 	}
 
