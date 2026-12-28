@@ -1,6 +1,7 @@
 import type { Arc } from '../../../models/Arc';
 import type { Beat } from '../../../models/Beat';
 import { formatSignedAxisValue, getBeatArcPosition } from '../../../services/arcAxisLogic';
+import { createButton } from '../../../ui/button';
 import {
 	axisValueToYPercent,
 	buildOverlayPath,
@@ -85,28 +86,27 @@ export function renderArcChartCanvas(container: HTMLElement, opts: ArcChartCanva
 	const colWidthPct = 100 / n;
 	beats.forEach((beat, idx) => {
 		const isSelected = beat.filePath === selectedBeatPath;
-		const hit = canvas.createEl('button', {
+		const hit = createButton(canvas, 'base', {
 			cls: `ff-arc-col-hit${isSelected ? ' is-selected' : ''}`,
 			attr: {
-				type: 'button',
 				'aria-label': `Beat ${beat.order} ${beat.name} — click to set position`,
-				title: `${beat.name} — click on the chart to set position`,
+			},
+			title: `${beat.name} — click on the chart to set position`,
+			onClick: (ev: MouseEvent) => {
+				const rect = canvas.getBoundingClientRect();
+				if (rect.height <= 0) {
+					opts.onSelectBeat(beat.filePath);
+					return;
+				}
+				const yPct = ((ev.clientY - rect.top) / rect.height) * 100;
+				const value = yPercentToAxisValue(yPct);
+				opts.onSetBeatPosition(beat.filePath, value);
 			},
 		});
 		hit.style.left = `${idx * colWidthPct}%`;
 		hit.style.width = `${colWidthPct}%`;
 		if (idx === n - 1) hit.style.borderRight = '0';
 
-		hit.addEventListener('click', (ev: MouseEvent) => {
-			const rect = canvas.getBoundingClientRect();
-			if (rect.height <= 0) {
-				opts.onSelectBeat(beat.filePath);
-				return;
-			}
-			const yPct = ((ev.clientY - rect.top) / rect.height) * 100;
-			const value = yPercentToAxisValue(yPct);
-			opts.onSetBeatPosition(beat.filePath, value);
-		});
 	});
 
 	// SVG curve layer
@@ -202,12 +202,15 @@ export function renderArcChartCanvas(container: HTMLElement, opts: ArcChartCanva
 		const isSelected = beat.filePath === selectedBeatPath;
 		const label = formatSignedAxisValue(val);
 
-		const btn = canvas.createEl('button', {
+		const btn = createButton(canvas, 'base', {
 			cls: `ff-arc-point-btn${isSelected ? ' is-selected' : ''}`,
 			attr: {
-				type: 'button',
 				'aria-label': `Beat ${beat.order} ${beat.name}, position ${label}`,
-				title: `${beat.name}: ${label}`,
+			},
+			title: `${beat.name}: ${label}`,
+			onClick: (ev: MouseEvent) => {
+				ev.stopPropagation();
+				opts.onSelectBeat(beat.filePath);
 			},
 		});
 		btn.style.left = `${(idx + 0.5) * colWidthPct}%`;
@@ -222,23 +225,19 @@ export function renderArcChartCanvas(container: HTMLElement, opts: ArcChartCanva
 		const badge = btn.createSpan({ cls: 'ff-arc-point-badge', text: label });
 		badge.style.color = mainColor;
 
-		btn.addEventListener('click', (ev: MouseEvent) => {
-			ev.stopPropagation();
-			opts.onSelectBeat(beat.filePath);
-		});
 	});
 
 	// X-axis beat buttons
 	const xAxis = container.createDiv('ff-arc-x-axis');
 	for (const beat of beats) {
 		const isSelected = beat.filePath === selectedBeatPath;
-		const btn = xAxis.createEl('button', {
+		const btn = createButton(xAxis, 'base', {
 			cls: `ff-arc-x-btn${isSelected ? ' is-selected' : ''}`,
 			attr: {
-				type: 'button',
 				'aria-pressed': String(isSelected),
-				title: beat.name,
 			},
+			title: beat.name,
+			onClick: () => opts.onSelectBeat(beat.filePath),
 		});
 		btn.createSpan({ cls: 'ff-arc-x-order', text: String(beat.order) });
 		btn.createSpan({ cls: 'ff-arc-x-name', text: beat.name });
@@ -246,6 +245,5 @@ export function renderArcChartCanvas(container: HTMLElement, opts: ArcChartCanva
 			cls: 'ff-arc-x-meta',
 			text: `T${beat.tension ?? '—'} · P${beat.pacing ?? '—'}`,
 		});
-		btn.addEventListener('click', () => opts.onSelectBeat(beat.filePath));
 	}
 }
