@@ -1,5 +1,6 @@
 import { setIcon, type Modal } from 'obsidian';
 import { closeActiveSelectMenus } from './select';
+import { createButton } from './button';
 
 export interface ModalHeaderButton {
 	icon: string;
@@ -130,9 +131,8 @@ export function buildModalShell(modal: Modal, options: ModalShellOptions): Modal
 	if (options.segments && options.segments.length > 0) {
 		const segGroup = headerEl.createDiv('ff-modal-segments');
 		for (const seg of options.segments) {
-			const btn = segGroup.createEl('button', {
+			const btn = createButton(segGroup, 'base', {
 				cls: `ff-modal-seg-btn${seg.active ? ' is-active' : ''}`,
-				attr: { type: 'button' },
 			});
 			if (seg.color) {
 				const dot = btn.createSpan('ff-modal-seg-dot');
@@ -148,26 +148,26 @@ export function buildModalShell(modal: Modal, options: ModalShellOptions): Modal
 	const headerRight = headerEl.createDiv('ff-modal-header-right');
 	if (options.headerActions) {
 		for (const action of options.headerActions) {
-			const btn = headerRight.createEl('button', {
+			const btn = createButton(headerRight, 'base', {
 				cls: `ff-modal-icon-btn${action.active ? ' is-active' : ''}${action.cls ? ` ${action.cls}` : ''}`,
 				attr: {
-					type: 'button',
 					'aria-label': action.label,
 					title: action.label,
 				},
+				disabled: action.disabled,
+				onClick: (event: MouseEvent) => action.onClick(event, btn),
 			});
-			if (action.disabled) btn.disabled = true;
 			setIcon(btn, action.icon);
-			btn.addEventListener('click', (event) => action.onClick(event, btn));
 		}
 	}
 
-	const closeBtn = headerRight.createEl('button', {
+	const closeBtn = createButton(headerRight, 'base', {
 		cls: 'ff-modal-icon-btn is-close',
-		attr: { type: 'button', 'aria-label': 'Close modal', title: 'Close (Esc)' },
+		attr: { 'aria-label': 'Close modal' },
+		title: 'Close (Esc)',
+		onClick: () => modal.close(),
 	});
 	setIcon(closeBtn, 'x');
-	closeBtn.addEventListener('click', () => modal.close());
 
 	// 2. Ciało
 	const bodyEl = contentEl.createDiv('ff-modal-body');
@@ -177,17 +177,14 @@ export function buildModalShell(modal: Modal, options: ModalShellOptions): Modal
 	const footerLeftEl = footerEl.createDiv('ff-modal-footer-left');
 
 	if (options.footerPath) {
-		const pathBtn = footerLeftEl.createEl('button', {
+		const pathBtn = createButton(footerLeftEl, 'base', {
 			cls: 'ff-modal-footer-path',
-			attr: { type: 'button', title: `Open file: ${options.footerPath}` },
+			title: `Open file: ${options.footerPath}`,
+			disabled: !options.onOpenFooterPath,
+			onClick: options.onOpenFooterPath ? () => options.onOpenFooterPath?.() : undefined,
 		});
 		setIcon(pathBtn.createSpan('ff-modal-footer-path-icon'), 'file-text');
 		pathBtn.createSpan({ cls: 'ff-modal-footer-path-text', text: options.footerPath });
-		if (options.onOpenFooterPath) {
-			pathBtn.addEventListener('click', () => options.onOpenFooterPath?.());
-		} else {
-			pathBtn.disabled = true;
-		}
 	}
 
 	const statusBadge = footerLeftEl.createSpan({
