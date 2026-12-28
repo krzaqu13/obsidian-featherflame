@@ -2,6 +2,7 @@ import type { Arc } from '../../../models/Arc';
 import type { Beat } from '../../../models/Beat';
 import type { Character } from '../../../models/Character';
 import type { StructureProfile } from '../../../models/StructureProfile';
+import { createButton } from '../../../ui/button';
 import { plural } from '../../../i18n';
 import {
 	computeArcBeatCoverage,
@@ -47,10 +48,9 @@ export function renderStudioArcSidebar(container: HTMLElement, opts: StudioArcSi
 	} else {
 		for (const arc of opts.arcs) {
 			const isSelected = arc.id === opts.selectedArcId;
-			const card = nav.createEl('button', {
+			const card = createButton(nav, 'base', {
 				cls: `ff-arc-card${isSelected ? ' is-selected' : ''}`,
 				attr: {
-					type: 'button',
 					'aria-pressed': String(isSelected),
 					...(arc.filePath ? { 'data-path': arc.filePath } : {}),
 				},
@@ -141,14 +141,13 @@ export function renderStudioArcSidebar(container: HTMLElement, opts: StudioArcSi
 				text: character.name,
 				attr: { title: character.name },
 			});
-			const btn = row.createEl('button', {
+			createButton(row, 'base', {
 				cls: 'ff-arc-btn-mini',
 				text: 'Create arc',
-				attr: { type: 'button' },
-			});
-			btn.addEventListener('click', (ev: MouseEvent) => {
-				ev.stopPropagation();
-				opts.onCreateArcForCharacter(character.name);
+				onClick: (ev: MouseEvent) => {
+					ev.stopPropagation();
+					opts.onCreateArcForCharacter(character.name);
+				},
 			});
 
 			if (opts.onSelectCharacter) {
