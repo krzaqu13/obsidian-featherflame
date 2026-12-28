@@ -1,5 +1,6 @@
 import { App, Modal, Notice } from 'obsidian';
 import { plural } from '../../../i18n';
+import { createButton } from '../../../ui/button';
 import { buildModalShell, createModalSection } from '../../../ui/modalShell';
 import { createPropertyGrid, createPropertyRow } from '../../../ui/propertyGrid';
 import { renderStyledSelect } from '../../../ui/select';
@@ -62,12 +63,13 @@ export class MoveUnassignedEntriesModal extends Modal {
 			row.createSpan({ cls: 'ff-mgr-compact-v', text: `${beat.entryCount} ${plural(beat.entryCount, 'entry')}` });
 		}
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Cancel', attr: { type: 'button' } })
-			.addEventListener('click', () => this.close());
-		const runButton = footerActionsEl.createEl('button', {
+		createButton(footerActionsEl, 'modal', {
+			text: 'Cancel',
+			onClick: () => this.close(),
+		});
+		const runButton = createButton(footerActionsEl, 'modal', {
 			text: 'Backup & move (Shift+Enter)',
-			cls: 'ff-modal-btn mod-cta',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 		runButton.disabled = this.targets.length === 0;
 		runFn = async () => {

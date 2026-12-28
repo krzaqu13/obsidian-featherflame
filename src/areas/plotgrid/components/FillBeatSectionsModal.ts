@@ -1,5 +1,6 @@
 import { App, Modal, Notice } from 'obsidian';
 import { plural } from '../../../i18n';
+import { createButton } from '../../../ui/button';
 import { buildModalShell, createModalSection } from '../../../ui/modalShell';
 
 export interface BeatSectionFillTarget {
@@ -47,12 +48,13 @@ export class FillBeatSectionsModal extends Modal {
 			row.createSpan({ cls: 'ff-mgr-compact-v', text: `${target.missingSections} ${plural(target.missingSections, 'section')}` });
 		}
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Cancel', attr: { type: 'button' } })
-			.addEventListener('click', () => this.close());
-		const runButton = footerActionsEl.createEl('button', {
+		createButton(footerActionsEl, 'modal', {
+			text: 'Cancel',
+			onClick: () => this.close(),
+		});
+		const runButton = createButton(footerActionsEl, 'modal', {
 			text: 'Backup & fill (Shift+Enter)',
-			cls: 'ff-modal-btn mod-cta',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 		runFn = async () => {
 			runButton.disabled = true;
@@ -68,11 +70,11 @@ export class FillBeatSectionsModal extends Modal {
 					cls: 'ff-modal-hint-box',
 					text: `Updated ${updated} ${plural(updated, 'beat')}.`,
 				});
-				doneShell.footerActionsEl.createEl('button', {
+				createButton(doneShell.footerActionsEl, 'modal', {
 					text: 'Close',
-					cls: 'ff-modal-btn mod-cta',
-					attr: { type: 'button' },
-				}).addEventListener('click', () => this.close());
+					variant: 'cta',
+					onClick: () => this.close(),
+				});
 			} catch (error) {
 				new Notice(`Failed to fill sections: ${error instanceof Error ? error.message : String(error)}`);
 				runButton.disabled = false;

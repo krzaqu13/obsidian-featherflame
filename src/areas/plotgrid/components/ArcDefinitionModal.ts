@@ -2,6 +2,7 @@ import { Modal, Notice } from 'obsidian';
 import type { App } from 'obsidian';
 import { ConfirmModal } from '../../writing/SceneDetails';
 import type { ArcDefinitionUpdate } from '../../../services/arcDefinitionWriter';
+import { createButton } from '../../../ui/button';
 import { buildModalShell, createModalSection } from '../../../ui/modalShell';
 import { createPropertyGrid, createPropertyRow } from '../../../ui/propertyGrid';
 import { renderStyledSelect } from '../../../ui/select';
@@ -121,35 +122,35 @@ export class ArcDefinitionModal extends Modal {
 		this.addNarrativeSection(bodyEl, 'notes', 'NOTES / TO BE INVENTED [?]', 3, 'Open questions or working notes…');
 		this.addNarrativeSection(bodyEl, 'mirror', 'REFLECTION IN THE MIRROR ARC', 3, 'How is this aspect reflected in the mirror arc?');
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Cancel', attr: { type: 'button' } })
-			.addEventListener('click', () => this.close());
+		createButton(footerActionsEl, 'modal', {
+			text: 'Cancel',
+			onClick: () => this.close(),
+		});
 
 		if (!isCreate && this.options.onDelete) {
-			const deleteBtn = footerActionsEl.createEl('button', {
-				cls: 'ff-modal-btn mod-warning',
+			createButton(footerActionsEl, 'modal', {
 				text: 'Delete',
-				attr: { type: 'button' },
-			});
-			deleteBtn.addEventListener('click', () => {
-				new ConfirmModal(this.app, {
-					title: 'Delete definition',
-					message: `Delete definition “${this.options.sub}”? A backup of the arc file will be created before changing it.`,
-					confirmLabel: 'Delete',
-					onConfirm: () => {
-						void this.options.onDelete!()
-							.then(() => this.close())
-							.catch(error => new Notice(`Failed to delete: ${String(error)}`));
-					},
-				}).open();
+				variant: 'warning',
+				onClick: () => {
+					new ConfirmModal(this.app, {
+						title: 'Delete definition',
+						message: `Delete definition “${this.options.sub}”? A backup of the arc file will be created before changing it.`,
+						confirmLabel: 'Delete',
+						onConfirm: () => {
+							void this.options.onDelete!()
+								.then(() => this.close())
+								.catch(error => new Notice(`Failed to delete: ${String(error)}`));
+						},
+					}).open();
+				},
 			});
 		}
 
-		this.saveBtn = footerActionsEl.createEl('button', {
-			cls: 'ff-modal-btn mod-cta',
+		this.saveBtn = createButton(footerActionsEl, 'modal', {
 			text: `${isCreate ? 'Create' : 'Save'} (Shift+Enter)`,
-			attr: { type: 'button' },
+			variant: 'cta',
+			onClick: () => { void this.save(); },
 		});
-		this.saveBtn.addEventListener('click', () => { void this.save(); });
 	}
 
 	private addNarrativeSection(

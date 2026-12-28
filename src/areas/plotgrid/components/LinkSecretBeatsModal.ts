@@ -1,5 +1,6 @@
 import { App, Modal, Notice } from 'obsidian';
 import type { Beat } from '../../../models/Beat';
+import { createButton } from '../../../ui/button';
 import { buildModalShell, createModalSection } from '../../../ui/modalShell';
 
 export class LinkSecretBeatsModal extends Modal {
@@ -59,12 +60,13 @@ export class LinkSecretBeatsModal extends Modal {
 			});
 		}
 
-		footerActionsEl.createEl('button', { cls: 'ff-modal-btn', text: 'Dismiss', attr: { type: 'button' } })
-			.addEventListener('click', () => this.close());
-		const confirm = footerActionsEl.createEl('button', {
+		createButton(footerActionsEl, 'modal', {
+			text: 'Dismiss',
+			onClick: () => this.close(),
+		});
+		const confirm = createButton(footerActionsEl, 'modal', {
 			text: 'Backup & confirm (Shift+Enter)',
-			cls: 'ff-modal-btn mod-cta',
-			attr: { type: 'button' },
+			variant: 'cta',
 		});
 		confirm.disabled = this.beats.length === 0;
 		confirmFn = async () => {
