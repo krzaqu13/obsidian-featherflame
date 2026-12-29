@@ -197,6 +197,15 @@ export function renderDecisionsView(
 		}
 	};
 
+	/** Resolves stored beat ids/names in relatedBeats to human-readable beat names. */
+	const formatBeatRefs = (refs: string[]): string => refs.map(ref => {
+		const trimmed = ref.trim();
+		const lower = trimmed.toLowerCase();
+		const beat = state.data.beats.find(b => b.id && b.id.toLowerCase() === lower)
+			?? state.data.beats.find(b => b.name.toLowerCase() === lower);
+		return beat ? beat.name : trimmed;
+	}).join(', ');
+
 	if (state.decisionsViewMode === 'local') {
 		renderDecisionLocalGraphView(wrap, state, callbacks, rerender);
 		return wrap;
@@ -236,7 +245,7 @@ export function renderDecisionsView(
 					node.createDiv({ cls: 'ff-pg-decision-node-description', text: decision.unlocksNote });
 				}
 				if (decision.relatedBeats?.length) {
-					node.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beats: ${decision.relatedBeats.join(', ')}` });
+					node.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beats: ${formatBeatRefs(decision.relatedBeats)}` });
 				}
 				const edit = createButton(node, 'base', {
 					cls: 'ff-pg-inline-action-btn',
@@ -290,7 +299,7 @@ export function renderDecisionsView(
 		const questionCell = row.createEl('td', { cls: 'ff-pg-decision-question', attr: { title: decision.question } });
 		questionCell.createDiv({ text: decision.question });
 		if (decision.relatedBeats?.length) {
-			questionCell.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beats: ${decision.relatedBeats.join(', ')}` });
+			questionCell.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beats: ${formatBeatRefs(decision.relatedBeats)}` });
 		}
 		row.createEl('td', { text: decision.options ?? '', attr: { title: decision.options ?? '' } });
 
