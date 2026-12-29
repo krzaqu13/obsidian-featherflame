@@ -1,0 +1,323 @@
+/* Decision impact drawer (Variant D) — uses Obsidian CSS variables only. */
+
+.ff-pg-drawer-body:has(.ff-dd-root) {
+	scrollbar-width: none;
+}
+
+.ff-pg-drawer-body:has(.ff-dd-root)::-webkit-scrollbar {
+	display: none;
+}
+
+.ff-dd-root {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+	padding-bottom: var(--size-4-4);
+}
+
+.ff-dd-summary-card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	padding: var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+}
+
+.ff-dd-header-top {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+
+.ff-dd-id {
+	font-weight: var(--font-bold);
+	color: var(--text-normal);
+	font-size: var(--font-ui-medium);
+}
+
+.ff-dd-quick-icons {
+	margin-left: auto;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.ff-dd-title {
+	margin: 0;
+	font-size: var(--font-ui-medium);
+	line-height: 1.35;
+}
+
+.ff-dd-resolution {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+	padding: var(--size-4-2);
+	border-radius: var(--radius-s);
+	background: var(--background-primary);
+	border-left: 3px solid var(--interactive-accent);
+}
+
+.ff-dd-metrics {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--size-4-1);
+	margin-top: var(--size-4-1);
+}
+
+.ff-dd-metric {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	padding: var(--size-4-2) var(--size-4-1);
+	border-radius: var(--radius-s);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	cursor: pointer;
+	transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ff-dd-metric:hover {
+	border-color: var(--interactive-accent);
+}
+
+.ff-dd-metric.is-active {
+	border-color: var(--interactive-accent);
+	background: color-mix(in srgb, var(--interactive-accent) 14%, var(--background-primary));
+}
+
+.ff-dd-metric-val {
+	font-size: var(--font-ui-medium);
+	font-weight: var(--font-bold);
+	color: var(--text-normal);
+	line-height: 1.1;
+}
+
+.ff-dd-metric-label {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+
+.ff-dd-warnings {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-1);
+}
+
+.ff-dd-warning {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--size-4-2);
+	padding: var(--size-4-2);
+	border-radius: var(--radius-s);
+	border: 1px solid var(--background-modifier-border);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.35;
+}
+
+.ff-dd-warning.is-warn {
+	border-color: var(--color-orange);
+	background: color-mix(in srgb, var(--color-orange) 10%, transparent);
+	color: var(--text-normal);
+}
+
+.ff-dd-warning.is-info {
+	border-color: var(--color-blue);
+	background: color-mix(in srgb, var(--color-blue) 8%, transparent);
+	color: var(--text-muted);
+}
+
+.ff-dd-warning-icon {
+	flex: 0 0 auto;
+	display: inline-flex;
+	margin-top: 1px;
+}
+
+.ff-dd-tab-panel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+}
+
+.ff-dd-section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-1);
+}
+
+.ff-dd-section-head {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding-bottom: var(--size-4-1);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.ff-dd-section-head .ff-pg-drawer-section-title {
+	margin: 0;
+}
+
+.ff-dd-count {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	padding: 0 var(--size-4-1);
+	border-radius: var(--radius-s);
+	background: var(--background-modifier-hover);
+}
+
+.ff-dd-origin {
+	margin-left: auto;
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+	letter-spacing: 0.04em;
+	color: var(--text-faint);
+}
+
+.ff-dd-origin.is-direct {
+	color: var(--color-green);
+}
+
+.ff-dd-origin.is-computed {
+	color: var(--color-blue);
+}
+
+.ff-dd-section-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-1);
+}
+
+.ff-dd-sublabel {
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+	color: var(--text-muted);
+	margin-top: var(--size-4-1);
+}
+
+.ff-dd-item {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--size-4-1);
+	padding: var(--size-4-1) var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background: var(--background-primary);
+}
+
+.ff-dd-item.is-missing {
+	border-style: dashed;
+	border-color: var(--color-red);
+}
+
+.ff-dd-item-btn {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	flex: 1 1 auto;
+	min-width: 0;
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	padding: 0;
+	text-align: left;
+	cursor: pointer;
+	color: var(--text-normal);
+}
+
+.ff-dd-item-btn:hover .ff-dd-item-title {
+	color: var(--interactive-accent);
+}
+
+.ff-dd-item-id {
+	flex: 0 0 auto;
+	font-weight: var(--font-semibold);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
+.ff-dd-item-title {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: var(--font-ui-small);
+}
+
+.ff-dd-item-icon {
+	flex: 0 0 auto;
+	display: inline-flex;
+	color: var(--text-muted);
+}
+
+.ff-dd-step-badge,
+.ff-dd-event-tag,
+.ff-dd-sup-tag {
+	flex: 0 0 auto;
+	padding: 0 var(--size-4-1);
+	border-radius: var(--radius-s);
+	font-size: var(--font-ui-smaller);
+}
+
+.ff-dd-step-badge {
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-weight: var(--font-semibold);
+}
+
+.ff-dd-sup-tag {
+	border: 1px solid var(--color-orange);
+	color: var(--color-orange);
+}
+
+.ff-dd-event-tags {
+	display: flex;
+	gap: 3px;
+}
+
+.ff-dd-event-tag {
+	background: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+	color: var(--text-normal);
+}
+
+.ff-dd-group {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-1);
+	padding: var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background: var(--background-primary);
+}
+
+.ff-dd-group.is-missing {
+	border-style: dashed;
+	border-color: var(--color-red);
+}
+
+.ff-dd-group-head {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.ff-dd-group-sub {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	padding-left: var(--size-4-2);
+}
+
+.ff-dd-empty {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	padding: var(--size-4-2) 0;
+}

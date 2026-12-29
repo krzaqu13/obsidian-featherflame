@@ -179,7 +179,13 @@ export function renderDecisionsView(
 			lane.createEl('h3', { text: layer.label });
 			const nodes = lane.createDiv('ff-pg-decision-graph-nodes');
 			for (const decision of layer.decisions) {
-				const node = nodes.createDiv(`ff-pg-decision-node is-${decision.status}`);
+				const isSelected = state.selection?.kind === 'decision' && state.selection.decisionId === decision.id;
+				const node = nodes.createDiv(`ff-pg-decision-node is-${decision.status}${isSelected ? ' is-selected' : ''}`);
+				node.addEventListener('click', (e) => {
+					if ((e.target as HTMLElement | null)?.closest('button')) return;
+					e.stopPropagation();
+					callbacks.onOpenDecision(decision.id);
+				});
 				const head = node.createDiv('ff-pg-decision-node-head');
 				head.createEl('strong', { text: `#${decision.id}` });
 				head.createSpan({
@@ -240,8 +246,14 @@ export function renderDecisionsView(
 	for (const decision of visible) {
 		const replacedBy = supersededMap.get(decision.id) ?? [];
 		const isSuperseded = replacedBy.length > 0;
+		const isSelected = state.selection?.kind === 'decision' && state.selection.decisionId === decision.id;
 		const row = tbody.createEl('tr', {
-			cls: `ff-pg-decision-row is-${decision.status}${isSuperseded ? ' is-superseded' : ''}`,
+			cls: `ff-pg-decision-row is-${decision.status}${isSuperseded ? ' is-superseded' : ''}${isSelected ? ' is-selected' : ''}`,
+		});
+		row.addEventListener('click', (e) => {
+			if ((e.target as HTMLElement | null)?.closest('button')) return;
+			e.stopPropagation();
+			callbacks.onOpenDecision(decision.id);
 		});
 		row.createEl('td', { cls: 'ff-pg-decision-id', text: decision.id });
 		const questionCell = row.createEl('td', { cls: 'ff-pg-decision-question', attr: { title: decision.question } });

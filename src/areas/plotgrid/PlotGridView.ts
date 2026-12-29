@@ -1166,11 +1166,8 @@ export class PlotGridView {
 					onOpenFile: (filePath) => void this.plugin.app.workspace.openLinkText(filePath, '', false),
 					onOpenDecision: (id) => {
 						const decision = findDecisionById(this.state.data.decisions, id);
-						if (decision) {
-							this.editDecision(decision.filePath);
-						} else {
-							new Notice(`No decision with id “${id}”.`);
-						}
+						if (decision) { this.state.selectDecision(decision.id); this.renderShell(); }
+						else new Notice(`No decision with id “${id}”.`);
 					},
 					onShowBeat: (beatFilePath) => {
 						this.state.switchTab('plotgrid');
@@ -1386,9 +1383,10 @@ export class PlotGridView {
 			onLinkSecretBeats: secretId => this.openSecretBeatLinkProposal(secretId),
 			onOpenDecision: id => {
 				const decision = findDecisionById(this.state.data.decisions, id);
-				if (decision) this.editDecision(decision.filePath);
+				if (decision) { this.state.selectDecision(decision.id); this.renderShell(); }
 				else new Notice(`No decision with id “${id}”.`);
 			},
+			onEditDecision: filePath => this.editDecision(filePath),
 			onOpenTab: (tabId) => {
 				this.state.switchTab(tabId);
 				this.plugin.areaManager.setActiveTab('plotgrid', tabId);
