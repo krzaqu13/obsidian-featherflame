@@ -28,6 +28,7 @@ test('reader applies beat field mappings to cells and secret events', async () =
 		basename: '01 - Hook',
 		frontmatter: {
 			Class: 'Beat',
+			id: 'beat-hook-stable',
 			title: 'Hook',
 			Order: 1,
 			Act: 1,
@@ -43,6 +44,8 @@ test('reader applies beat field mappings to cells and secret events', async () =
 	});
 
 	const [beat] = await reader.readBeats();
+	assert.equal(beat?.id, 'beat-hook-stable');
+	assert.equal(beat?.extraFields?.id, undefined);
 	assert.deepEqual(beat?.cells['arc_merharin_Lie'], ['First paragraph', 'Second paragraph']);
 	assert.deepEqual(beat?.secretReveal, ['S4']);
 });
@@ -107,6 +110,7 @@ test('reader handles case variants in frontmatter keys', async () => {
 	assert.equal(arc?.status, 'approved');
 	assert.equal(arc?.columnOrder, 2);
 	assert.equal(beat?.name, 'The Hook');
+	assert.equal(beat?.id, '01');
 });
 
 test('reader honors field_map_<Field> from book config', async () => {

@@ -29,6 +29,8 @@ export interface BeatMappedAttribute {
 export interface Beat {
 	/** Full vault file path. */
 	filePath: string;
+	/** Stable identifier stored in the beat frontmatter. */
+	id: string;
 	/** Display name (basename or title/name from frontmatter). */
 	name: string;
 	/** Act (Act field in frontmatter). */

@@ -51,7 +51,7 @@ export interface PlotGridReaderOptions {
 
 /** Beat frontmatter keys we do not suggest for mapping. */
 export const BEAT_STRUCTURAL_KEYS = new Set([
-	'class', 'title', 'name', 'order', 'act', 'range', 'purpose',
+	'class', 'id', 'title', 'name', 'order', 'act', 'range', 'purpose',
 	'storytension', 'storypacing', 'pov', 'stakes', 'status',
 	'secret_seed', 'secret_partial', 'secret_reveal', 'secret_undermine',
 	'arc_positions', 'arc_anchors',

@@ -1,4 +1,5 @@
 import type { BookRole } from '../../models/BookConfig';
+import { createBeatId } from '../../services/beatId';
 import type { CreateEntityField } from './components/CreateEntityModal';
 
 /**
@@ -47,6 +48,7 @@ export function getEntitySpec(className: string, defaults: EntityFieldDefaults =
 				nameKey: 'title',
 				beatPrefix: true,
 				fields: [
+					{ key: 'id', label: 'Id', required: true, default: createBeatId() },
 					{ key: 'title', label: 'Name', required: true, default: 'New beat' },
 					{ key: 'Act', label: 'Act', type: 'number', default: 1 },
 					{ key: 'Order', label: 'Order', type: 'number', default: defaults.order ?? 1 },

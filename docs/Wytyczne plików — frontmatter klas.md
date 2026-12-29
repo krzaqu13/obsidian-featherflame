@@ -71,6 +71,7 @@ plotgrid_field_map: >-
 ```yaml
 ---
 Class: Beat
+id: "a1b2c3d4-e5f6-47a8-9b0c-1d2e3f4a5b6c"
 title: ""
 BeatNr: ""
 Order: 0
@@ -94,7 +95,7 @@ stan: ""
 ---
 ```
 
-Reader czyta: `title|Title|name|Name`, `Act`, `Order`, `Range`, `Purpose|Opis`, `StoryTension`, `StoryPacing`, `pov`, `stawka`, `stan`, `Status|status`.
+Reader czyta: `id` (ID beatu; jeśli brak, używa nazwy pliku), `title|Title|name|Name`, `Act`, `Order`, `Range`, `Purpose|Opis`, `StoryTension`, `StoryPacing`, `pov`, `stawka`, `stan`, `Status|status`. Nowe pliki tworzone wtyczką dostają automatyczne ID.
 
 Zdarzenia sekretów (nowe klucze z aliasami starych):
 - `secret_seed` (alias `sekret_zasiew`)

@@ -609,9 +609,9 @@ export class PlotGridReader {
 		const status = (manualStatus ?? derivedStatus ?? 'open') as Beat['status'];
 		const arcPositions = parseArcPositions(frontmatterValue(fm, ['arc_positions', 'arcPositions']));
 		const arcAnchors = parseArcAnchors(frontmatterValue(fm, ['arc_anchors', 'arcAnchors']));
-
 		return {
 			filePath: file.path,
+			id: fmString(fm, ['id', 'Id']) ?? this.toId(file.basename),
 			name: this.fmBeat(fm, ['title', 'Title', 'name', 'Name']) ?? file.basename,
 			act: this.fmBeatNumber(fm, ['Act', 'act']) ?? 1,
 			order: this.fmBeatNumber(fm, ['Order', 'order', 'Sequence', 'sequence']) ?? 999,

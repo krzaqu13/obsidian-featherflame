@@ -3,6 +3,7 @@ import type FeatherFlamePlugin from '../main';
 import type { BeatDefinition } from '../models/StoryBeats';
 import { ALL_LIBRARY_ITEMS } from '../models/StoryBeatsPresets';
 import type { CreateBookOptions, CreatedBook } from './BookService';
+import { createBeatId } from './beatId';
 
 export interface BookSetupMutationRecorder {
 	beforeFolder(path: string): Promise<void>;
@@ -183,9 +184,11 @@ export async function createBeatFiles(
 			continue;
 		}
 
+		const beatId = beat.id?.trim() || createBeatId();
 		const content = [
 			'---',
 			'Class: Beat',
+			`id: ${JSON.stringify(beatId)}`,
 			`Beat Model: "${(modelName || 'Story Beat').replace(/"/g, '\\"')}"`,
 			`Act: ${beat.act}`,
 			`Order: ${i + 1}`,
