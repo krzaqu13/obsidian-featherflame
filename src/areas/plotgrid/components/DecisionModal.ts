@@ -1,9 +1,11 @@
-import { App, Modal, Notice } from 'obsidian';
+import { App, Modal, Notice, setIcon } from 'obsidian';
 import {
 	DECISION_STATUS_LABELS,
 	DECISION_STATUS_ORDER,
+	type Decision,
 	type DecisionForm,
 } from '../../../models/Decision';
+import { normalizeDecisionKey } from '../../../services/decisionImpact';
 import { createButton } from '../../../ui/button';
 import { buildModalShell, createModalSection } from '../../../ui/modalShell';
 import { createPropertyGrid, createPropertyRow } from '../../../ui/propertyGrid';
@@ -13,11 +15,18 @@ import { renderStyledSelect } from '../../../ui/select';
 export class DecisionModal extends Modal {
 	private readonly initial: DecisionForm;
 	private readonly onSubmit: (form: DecisionForm) => Promise<void>;
+	private readonly allDecisions: Decision[];
 
-	constructor(app: App, initial: DecisionForm, onSubmit: (form: DecisionForm) => Promise<void>) {
+	constructor(
+		app: App,
+		initial: DecisionForm,
+		onSubmit: (form: DecisionForm) => Promise<void>,
+		allDecisions: Decision[] = [],
+	) {
 		super(app);
 		this.initial = initial;
 		this.onSubmit = onSubmit;
+		this.allDecisions = allDecisions;
 	}
 
 	onOpen(): void {
@@ -34,6 +43,11 @@ export class DecisionModal extends Modal {
 
 		const { bodyEl, footerActionsEl } = shell;
 		const inputs = new Map<string, HTMLInputElement | HTMLTextAreaElement>();
+		const listValues: Record<'dependsOn' | 'unlocks' | 'supersedes', string[]> = {
+			dependsOn: [...this.initial.dependsOn],
+			unlocks: [...this.initial.unlocks],
+			supersedes: [...this.initial.supersedes],
+		};
 		let statusValue = this.initial.status;
 
 		// Hero decision question
@@ -57,9 +71,9 @@ export class DecisionModal extends Modal {
 		inputs.set('id', idInput);
 
 		const STATUS_COLORS: Record<string, string> = {
-			open: '#6b7280',
-			partial: '#f59e0b',
-			resolved: '#10b981',
+			open: 'var(--text-muted)',
+			partial: 'var(--color-orange)',
+			resolved: 'var(--color-green)',
 		};
 		const statusSlot = createPropertyRow(grid, { icon: 'circle-dot', label: 'Status' });
 		renderStyledSelect(statusSlot, {
@@ -72,20 +86,107 @@ export class DecisionModal extends Modal {
 			onChange: (next) => { statusValue = next as DecisionForm['status']; },
 		});
 
-		const addGridList = (key: string, icon: string, label: string, values: string[], placeholder: string): void => {
+		const renderDecisionPickerRow = (
+			key: 'dependsOn' | 'unlocks' | 'supersedes',
+			icon: string,
+			label: string,
+			placeholder: string,
+			allowCustomText = false,
+		): void => {
 			const slot = createPropertyRow(grid, { icon, label });
-			const input = slot.createEl('input', {
-				cls: 'ff-modal-grid-input',
-				attr: { type: 'text', placeholder },
-			});
-			input.value = values.join(', ');
-			inputs.set(key, input);
+			const wrap = slot.createDiv('ff-dm-picker');
+			const chipsEl = wrap.createDiv('ff-dm-chips');
+			const controlsEl = wrap.createDiv('ff-dm-controls');
+
+			const rerender = (): void => {
+				chipsEl.empty();
+				controlsEl.empty();
+				const values = listValues[key];
+				const selectedKeys = new Set(values.map(normalizeDecisionKey));
+				const selfKey = normalizeDecisionKey(idInput.value || this.initial.id);
+
+				for (const item of values) {
+					const found = this.allDecisions.find(d => normalizeDecisionKey(d.id) === normalizeDecisionKey(item));
+					const chip = chipsEl.createSpan({ cls: 'ff-dm-chip' });
+					chip.createSpan({
+						text: found ? `#${found.id}` : item,
+						attr: { title: found ? found.question : item },
+					});
+					const rm = createButton(chip, 'base', {
+						cls: 'ff-dm-chip-rm',
+						title: `Remove ${item}`,
+						attr: { 'aria-label': `Remove ${item}` },
+					});
+					setIcon(rm, 'x');
+					rm.addEventListener('click', () => {
+						listValues[key] = listValues[key].filter(v => v !== item);
+						rerender();
+					});
+				}
+
+				const candidates = this.allDecisions
+					.filter(d => {
+						const k = normalizeDecisionKey(d.id);
+						return k !== selfKey && !selectedKeys.has(k);
+					})
+					.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+
+				if (candidates.length > 0) {
+					renderStyledSelect(controlsEl, {
+						value: '',
+						emptyLabel: placeholder,
+						allowEmpty: true,
+						fullWidth: true,
+						searchable: true,
+						choices: candidates.map(d => ({
+							value: d.id,
+							label: `#${d.id} — ${d.question.slice(0, 50)}${d.question.length > 50 ? '…' : ''}`,
+							dotColor: STATUS_COLORS[d.status],
+						})),
+						onChange: (val) => {
+							if (!val) return;
+							if (!listValues[key].some(v => normalizeDecisionKey(v) === normalizeDecisionKey(val))) {
+								listValues[key] = [...listValues[key], val];
+								rerender();
+							}
+						},
+					});
+				}
+
+				if (allowCustomText || this.allDecisions.length === 0) {
+					const textInput = controlsEl.createEl('input', {
+						cls: 'ff-modal-grid-input',
+						attr: {
+							type: 'text',
+							placeholder: allowCustomText ? 'Add custom target (Enter)…' : placeholder,
+						},
+					});
+					textInput.addEventListener('keydown', (e) => {
+						if (e.key !== 'Enter') return;
+						e.preventDefault();
+						const raw = textInput.value.trim();
+						if (!raw) return;
+						if (!listValues[key].includes(raw)) listValues[key] = [...listValues[key], raw];
+						textInput.value = '';
+						rerender();
+					});
+				}
+			};
+			rerender();
 		};
 
-		addGridList('dependsOn', 'arrow-left', 'Depends on', this.initial.dependsOn, 'comma-separated ids');
-		addGridList('unlocks', 'unlock', 'Unlocks', this.initial.unlocks, 'e.g. 12, D13');
-		addGridList('relatedBeats', 'milestone', 'Related beats', this.initial.relatedBeats ?? [], 'beat names, comma-separated');
-		addGridList('supersedes', 'replace', 'Supersedes', this.initial.supersedes, 'comma-separated ids');
+		renderDecisionPickerRow('dependsOn', 'arrow-left', 'Depends on', '+ Add dependency…');
+		renderDecisionPickerRow('unlocks', 'unlock', 'Unlocks', '+ Add decision…', true);
+
+		const beatsSlot = createPropertyRow(grid, { icon: 'milestone', label: 'Related beats' });
+		const beatsInput = beatsSlot.createEl('input', {
+			cls: 'ff-modal-grid-input',
+			attr: { type: 'text', placeholder: 'beat ids or names, comma-separated' },
+		});
+		beatsInput.value = (this.initial.relatedBeats ?? []).join(', ');
+		inputs.set('relatedBeats', beatsInput);
+
+		renderDecisionPickerRow('supersedes', 'replace', 'Supersedes', '+ Add superseded decision…');
 
 		const dateSlot = createPropertyRow(grid, { icon: 'calendar', label: 'Date' });
 		const dateInput = dateSlot.createEl('input', {
@@ -134,14 +235,14 @@ export class DecisionModal extends Modal {
 					id,
 					question,
 					options: value('options') || undefined,
-					dependsOn: split('dependsOn'),
-					unlocks: split('unlocks'),
+					dependsOn: listValues.dependsOn,
+					unlocks: listValues.unlocks,
 					unlocksNote: value('unlocksNote') || undefined,
 					relatedBeats: split('relatedBeats'),
 					status: statusValue,
 					resolution: value('resolution') || undefined,
 					date: value('date') || undefined,
-					supersedes: split('supersedes'),
+					supersedes: listValues.supersedes,
 				});
 				this.close();
 			} catch (error) {

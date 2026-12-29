@@ -148,6 +148,25 @@
 	flex: 1 1 auto;
 }
 
+.ff-dd-sync-btn {
+	flex-shrink: 0;
+}
+
+.ff-dd-item-row {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.ff-dd-item-row .ff-dd-item {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.ff-dd-pin-row {
+	margin-top: 4px;
+}
+
 .ff-dd-tab-panel {
 	display: flex;
 	flex-direction: column;
@@ -314,4 +333,52 @@
 
 .ff-pg-decision-row.is-selected {
 	background: var(--background-modifier-active-hover);
+}
+
+/* DecisionModal searchable chip picker */
+.ff-dm-picker {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	width: 100%;
+}
+
+.ff-dm-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.ff-dm-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 1px 6px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background: var(--background-secondary);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-normal);
+}
+
+.ff-dm-chip-rm {
+	display: inline-flex;
+	align-items: center;
+	padding: 0;
+	height: auto;
+	border: none;
+	box-shadow: none;
+	background: transparent;
+	color: var(--text-muted);
+	cursor: pointer;
+}
+
+.ff-dm-chip-rm:hover {
+	color: var(--text-error);
+}
+
+.ff-dm-controls {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
 }

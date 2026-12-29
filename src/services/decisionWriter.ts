@@ -1,7 +1,9 @@
 /** Zapis dziennika decyzji w plikach `Class: Decision` aktywnej książki. */
 import { App, TFile } from 'obsidian';
 import type FeatherFlamePlugin from '../main';
-import { type DecisionForm } from '../models/Decision';
+import { type Decision, type DecisionForm } from '../models/Decision';
+import { normalizeDecisionKey, type AsymmetryWarning } from './decisionImpact';
+import { findDecisionById } from './openQuestionsLogic';
 
 export class DecisionWriter {
 	constructor(
@@ -80,5 +82,94 @@ export class DecisionWriter {
 			}
 			Object.assign(fm, next);
 		});
+	}
+
+	private async mutateListField(
+		filePath: string,
+		field: 'related_beats' | 'depends_on' | 'unlocks',
+		transform: (items: string[]) => string[],
+	): Promise<void> {
+		const file = this.app.vault.getAbstractFileByPath(filePath);
+		if (!(file instanceof TFile)) throw new Error('Decision file does not exist.');
+		await this.app.fileManager.processFrontMatter(file, fm => {
+			const raw = fm[field];
+			const cur = Array.isArray(raw)
+				? raw.map(v => String(v).trim()).filter(Boolean)
+				: (typeof raw === 'string' && raw.trim() ? [raw.trim()] : []);
+			const next = transform(cur);
+			if (next.length > 0) fm[field] = next;
+			else delete fm[field];
+		});
+	}
+
+	/** Pins a beat reference (id preferred, name fallback) to a decision's related_beats. */
+	async pinBeat(filePath: string, beatRef: string): Promise<void> {
+		const trimmed = beatRef.trim();
+		if (!trimmed) return;
+		const key = trimmed.toLowerCase();
+		await this.mutateListField(filePath, 'related_beats', items =>
+			items.some(i => i.toLowerCase() === key) ? items : [...items, trimmed],
+		);
+	}
+
+	/** Unpins a beat (matching by id, name, or rawRef) from a decision's related_beats. */
+	async unpinBeat(filePath: string, keysToRemove: string[]): Promise<void> {
+		const lower = new Set(keysToRemove.map(k => k.trim().toLowerCase()).filter(Boolean));
+		if (lower.size === 0) return;
+		await this.mutateListField(filePath, 'related_beats', items =>
+			items.filter(i => !lower.has(i.toLowerCase())),
+		);
+	}
+
+	/** Fixes a single unlocks <-> depends_on asymmetry warning on the other decision file. */
+	async syncLink(sourceId: string, asymmetry: AsymmetryWarning): Promise<void> {
+		const srcKey = normalizeDecisionKey(sourceId);
+		const field = asymmetry.direction === 'unlocks-missing-depends' ? 'depends_on' : 'unlocks';
+		await this.mutateListField(asymmetry.otherDecision.filePath, field, items =>
+			items.some(i => normalizeDecisionKey(i) === srcKey) ? items : [...items, sourceId],
+		);
+	}
+
+	/** Automatically synchronizes inverse unlocks <-> depends_on links for existing decisions on save. */
+	async syncBidirectionalLinks(
+		prev: Decision | undefined,
+		next: DecisionForm,
+		allDecisions: Decision[],
+	): Promise<void> {
+		const selfKey = normalizeDecisionKey(next.id);
+		const toKeySet = (ids: string[]) => new Set(
+			ids.map(normalizeDecisionKey).filter(k => k && k !== selfKey),
+		);
+
+		const prevDeps = toKeySet(prev?.dependsOn ?? []);
+		const nextDeps = toKeySet(next.dependsOn);
+		const prevUnlocks = toKeySet(prev?.unlocks ?? []);
+		const nextUnlocks = toKeySet(next.unlocks);
+
+		const updateTarget = async (targetKey: string, field: 'unlocks' | 'depends_on', add: boolean) => {
+			const target = findDecisionById(allDecisions, targetKey);
+			if (!target) return; // Only sync links pointing to existing decisions.
+			await this.mutateListField(target.filePath, field, items => {
+				const exists = items.some(i => normalizeDecisionKey(i) === selfKey);
+				if (add) return exists ? items : [...items, next.id];
+				return items.filter(i => normalizeDecisionKey(i) !== selfKey);
+			});
+		};
+
+		// Changes in dependsOn -> mirror into target.unlocks
+		for (const key of nextDeps) {
+			if (!prevDeps.has(key)) await updateTarget(key, 'unlocks', true);
+		}
+		for (const key of prevDeps) {
+			if (!nextDeps.has(key)) await updateTarget(key, 'unlocks', false);
+		}
+
+		// Changes in unlocks -> mirror into target.depends_on (only if target is an existing decision)
+		for (const key of nextUnlocks) {
+			if (!prevUnlocks.has(key)) await updateTarget(key, 'depends_on', true);
+		}
+		for (const key of prevUnlocks) {
+			if (!nextUnlocks.has(key)) await updateTarget(key, 'depends_on', false);
+		}
 	}
 }

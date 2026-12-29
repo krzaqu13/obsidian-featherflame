@@ -1,51 +1,25 @@
 import { setIcon } from 'obsidian';
-import { DECISION_STATUS_LABELS } from '../../../models/Decision';
-import type { SecretEventKind } from '../../../models/Secret';
 import {
 	computeDecisionImpact,
+	type AsymmetryWarning,
 	type DecisionImpactView,
 	type DecisionRefItem,
 	type DecisionWarning,
 } from '../../../services/decisionImpact';
 import { findDecisionById } from '../../../services/openQuestionsLogic';
+import { DECISION_STATUS_LABELS } from '../../../models/Decision';
 import { createButton } from '../../../ui/button';
 import type { PlotGridState } from '../state/PlotGridState';
 import type { PlotGridDrawerCallbacks } from './PlotGridDrawer';
+import {
+	renderArcsBlock,
+	renderBeatRelatedDecisions,
+	renderBeatsBlock,
+	renderSecretsBlock,
+} from './DecisionDrawerBeats';
 
+export { renderBeatRelatedDecisions };
 export type DecisionDrawerTab = 'depends' | 'direct' | 'further' | 'beats';
-
-const EVENT_LABELS: Record<SecretEventKind, string> = {
-	seed: 'seed',
-	partial: 'partial',
-	reveal: 'reveal',
-	undermine: 'undermine',
-};
-
-/** Renders related decisions for a beat, even when the beat has no scenes. */
-export function renderBeatRelatedDecisions(
-	body: HTMLElement,
-	state: PlotGridState,
-	beat: { id?: string; name: string },
-	callbacks: PlotGridDrawerCallbacks,
-): void {
-	const related = state.data.decisions.filter(decision =>
-		decision.relatedBeats?.some(ref => {
-			const trimmed = ref.trim().toLowerCase();
-			return (beat.id && trimmed === beat.id.toLowerCase()) || trimmed === beat.name.toLowerCase();
-		}),
-	);
-	if (related.length === 0) return;
-	const section = body.createDiv('ff-pg-drawer-section');
-	section.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'RELATED DECISIONS' });
-	const list = section.createDiv('ff-pg-related-scene-list');
-	for (const decision of related) {
-		const link = createButton(list, 'base', {
-			text: `#${decision.id} — ${decision.question}`,
-			cls: 'ff-pg-related-scene-link',
-		});
-		link.addEventListener('click', () => callbacks.onOpenDecision?.(decision.id));
-	}
-}
 
 /** Renders the approved Variant D decision impact drawer using Obsidian variables. */
 export function renderDecisionDrawerView(
@@ -143,7 +117,7 @@ export function renderDecisionDrawerView(
 	}
 
 	if (impact.warnings.length > 0) {
-		renderWarningsList(root, impact.warnings);
+		renderWarningsList(root, impact.warnings, impact.decision.id, callbacks);
 	}
 
 	const panel = root.createDiv('ff-dd-tab-panel');
@@ -221,13 +195,29 @@ function renderSection(
 	return sec.createDiv('ff-dd-list');
 }
 
-function renderWarningsList(parent: HTMLElement, warnings: DecisionWarning[]): void {
+function renderWarningsList(
+	parent: HTMLElement,
+	warnings: DecisionWarning[],
+	decisionId: string,
+	callbacks: PlotGridDrawerCallbacks,
+): void {
 	const box = parent.createDiv('ff-dd-warnings');
 	for (const w of warnings) {
 		const row = box.createDiv(`ff-dd-warning is-${w.severity}`);
 		const icon = row.createSpan({ cls: 'ff-dd-warning-icon' });
 		setIcon(icon, w.severity === 'warn' ? 'alert-triangle' : 'info');
 		row.createSpan({ cls: 'ff-dd-warning-text', text: w.message });
+		if (w.asymmetry && callbacks.onSyncDecisionLink) {
+			const asym: AsymmetryWarning = w.asymmetry;
+			const syncBtn = createButton(row, 'base', {
+				cls: 'ff-pg-inline-action-btn ff-dd-sync-btn',
+				text: 'Sync',
+				title: 'Add missing inverse link on the other decision',
+			});
+			syncBtn.addEventListener('click', () => {
+				void callbacks.onSyncDecisionLink!(decisionId, asym);
+			});
+		}
 	}
 }
 
@@ -285,88 +275,5 @@ function renderFurtherList(
 		if (item.supersededBy.length > 0) {
 			btn.createSpan({ cls: 'ff-dd-sup-tag', text: `superseded by #${item.supersededBy.join(', #')}` });
 		}
-	}
-}
-
-function renderBeatsBlock(
-	container: HTMLElement,
-	impact: DecisionImpactView,
-	callbacks: PlotGridDrawerCallbacks,
-): void {
-	if (impact.pinnedBeats.length === 0) {
-		container.createDiv({
-			cls: 'ff-dd-empty',
-			text: 'No beats pinned yet. Pin beats to compute linked secrets and arcs.',
-		});
-		return;
-	}
-	for (const pb of impact.pinnedBeats) {
-		if (pb.missing || !pb.beat) {
-			const row = container.createDiv('ff-dd-item is-missing');
-			row.createSpan({ cls: 'ff-dd-item-text', text: `Missing beat: ${pb.rawRef}` });
-			continue;
-		}
-		const beat = pb.beat;
-		const btn = createButton(container, 'base', { cls: 'ff-dd-item' });
-		btn.addEventListener('click', () => {
-			if (callbacks.onShowBeat) callbacks.onShowBeat(beat.filePath);
-			else callbacks.onOpenFile(beat.filePath);
-		});
-		const icon = btn.createSpan({ cls: 'ff-dd-item-icon' });
-		setIcon(icon, 'bookmark');
-		btn.createSpan({ cls: 'ff-dd-item-text', text: beat.name });
-	}
-}
-
-function renderSecretsBlock(
-	container: HTMLElement,
-	impact: DecisionImpactView,
-	callbacks: PlotGridDrawerCallbacks,
-): void {
-	if (impact.secrets.length === 0) {
-		container.createDiv({ cls: 'ff-dd-empty', text: 'No secrets linked via pinned beats.' });
-		return;
-	}
-	for (const group of impact.secrets) {
-		const card = container.createDiv(`ff-dd-subcard${group.missing ? ' is-missing' : ''}`);
-		if (group.secret) {
-			const btn = createButton(card, 'base', { cls: 'ff-dd-item' });
-			btn.createSpan({ cls: 'ff-dd-item-id', text: group.secretId });
-			btn.createSpan({ cls: 'ff-dd-item-text', text: group.secret.title || group.secretId });
-			btn.addEventListener('click', () => callbacks.onOpenFile(group.secret!.filePath));
-		} else {
-			card.createSpan({ cls: 'ff-dd-item-id', text: group.secretId });
-			card.createSpan({ cls: 'ff-dd-item-text', text: 'Missing secret file' });
-		}
-		for (const ev of group.events) {
-			const evRow = card.createDiv('ff-dd-secret-ev');
-			evRow.createSpan({ text: ev.beat.name });
-			const tags = evRow.createDiv('ff-dd-chips');
-			for (const kind of ev.kinds) {
-				tags.createSpan({ cls: 'ff-dd-event-tag', text: EVENT_LABELS[kind] });
-			}
-		}
-	}
-}
-
-function renderArcsBlock(
-	container: HTMLElement,
-	impact: DecisionImpactView,
-	callbacks: PlotGridDrawerCallbacks,
-): void {
-	if (impact.arcs.length === 0) {
-		container.createDiv({ cls: 'ff-dd-empty', text: 'No arcs with text entries in pinned beats.' });
-		return;
-	}
-	for (const item of impact.arcs) {
-		const btn = createButton(container, 'base', { cls: 'ff-dd-item' });
-		btn.createSpan({ cls: 'ff-dd-item-text', text: item.arc.name });
-		btn.createSpan({
-			cls: 'ff-dd-dist',
-			text: `${item.entryCount} ${item.entryCount === 1 ? 'entry' : 'entries'}`,
-		});
-		btn.addEventListener('click', () => {
-			if (callbacks.onShowInPlotGrid) callbacks.onShowInPlotGrid(item.arc.id, item.beats[0]?.filePath);
-		});
 	}
 }

@@ -1387,6 +1387,9 @@ export class PlotGridView {
 				else new Notice(`No decision with id “${id}”.`);
 			},
 			onEditDecision: filePath => this.editDecision(filePath),
+			onPinBeat: async (fp, ref) => { await this.decisionWriter.pinBeat(fp, ref); await this.reload(); },
+			onUnpinBeat: async (fp, keys) => { await this.decisionWriter.unpinBeat(fp, keys); await this.reload(); },
+			onSyncDecisionLink: async (id, asym) => { await this.decisionWriter.syncLink(id, asym); await this.reload(); },
 			onOpenTab: (tabId) => {
 				this.state.switchTab(tabId);
 				this.plugin.areaManager.setActiveTab('plotgrid', tabId);
@@ -1773,13 +1776,11 @@ export class PlotGridView {
 				&& (!existing || existing.status !== 'resolved')
 				? { ...next, date: new Date().toISOString().slice(0, 10) }
 				: next;
-			if (existing) {
-				await this.decisionWriter.update(existing.filePath, submitted);
-			} else {
-				await this.decisionWriter.create(submitted);
-			}
+			if (existing) await this.decisionWriter.update(existing.filePath, submitted);
+			else await this.decisionWriter.create(submitted);
+			await this.decisionWriter.syncBidirectionalLinks(existing, submitted, this.state.data.decisions);
 			await this.reload();
-		}).open();
+		}, this.state.data.decisions).open();
 	}
 
 	// =========================================================================

@@ -22,6 +22,7 @@ import {
 import type { SecretEventKind } from '../../../models/Secret';
 import { ENTRY_CONFIDENCE_LABELS, parseEntryConfidence } from '../../../models/EntryConfidence';
 import { resolveSecretReferencedBeatPaths } from '../../../services/secretMatchingLogic';
+import type { AsymmetryWarning } from '../../../services/decisionImpact';
 import { renderBeatRelatedDecisions, renderDecisionDrawerView } from './DecisionDrawerView';
 
 export interface PlotGridDrawerCallbacks {
@@ -46,6 +47,9 @@ export interface PlotGridDrawerCallbacks {
 	onLinkSecretBeats?: (secretId: string) => void;
 	onOpenDecision?: (decisionId: string) => void;
 	onEditDecision?: (filePath: string) => void;
+	onPinBeat?: (filePath: string, beatRef: string) => Promise<void>;
+	onUnpinBeat?: (filePath: string, keys: string[]) => Promise<void>;
+	onSyncDecisionLink?: (sourceId: string, asymmetry: AsymmetryWarning) => Promise<void>;
 	onOpenTab?: (tabId: PlotGridTabId) => void;
 	onRefreshOverview?: () => void;
 }
