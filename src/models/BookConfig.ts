@@ -37,7 +37,7 @@ export const ROLE_DEFS: Record<BookRole, RoleDefinition> = {
 		className: 'Beat',
 		description: 'Story structure points (e.g. Inciting Incident, Midpoint).',
 		folderHints: ['Beats'],
-		requiredKeys: ['Order', 'Beat Model'],
+		requiredKeys: ['id', 'Order', 'Beat Model'],
 		systemFields: ['StoryTension', 'StoryPacing', 'Beat Model', 'Order', 'Act', 'Range'],
 	},
 	scenes: {

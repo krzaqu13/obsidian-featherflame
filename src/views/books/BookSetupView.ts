@@ -626,8 +626,8 @@ export class BookSetupView {
 				if (beat?.purpose) {
 					row.createSpan({ cls: 'feather-flame-book-setup-muted', text: beat.purpose });
 				}
-				if (entry.issues.length > 0) {
-					row.createSpan({ cls: 'feather-flame-book-setup-fm-issue', text: entry.issues.join('; ') });
+				if (entry.issues.length > 0 || entry.missingKeys.includes('id')) {
+					row.createSpan({ cls: 'feather-flame-book-setup-fm-issue', text: entry.issues.concat(entry.missingKeys.includes('id') ? ['Missing id field'] : []).join('; ') });
 				}
 			}
 		}

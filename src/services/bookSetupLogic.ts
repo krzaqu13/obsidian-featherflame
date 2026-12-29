@@ -23,6 +23,7 @@ import {
 import type { BeatDefinition, StoryBeatsSettings } from '../models/StoryBeats';
 import type { StructureProfile } from '../models/StructureProfile';
 import { fieldMappingsToFrontmatter, parseFieldMappings } from './plotGridMappingLogic';
+import { createBeatId, hasBeatId } from './beatId';
 
 const BOOK_CLASS_ALIASES = ['book', 'project'];
 
@@ -50,7 +51,6 @@ const KEY_ALIASES: Record<string, string[]> = {
 	id: ['id', 'name'],
 	question: ['question'],
 };
-
 const DEFAULT_VALUES: Record<string, unknown> = {
 	Order: 1,
 	Act: 1,
@@ -672,7 +672,7 @@ export function classifyFile(file: FileEntry, role: BookRole): ScanEntry {
 		status = 'decision';
 	} else {
 		for (const key of def.requiredKeys) {
-			if (!hasKey(file.frontmatter, key)) {
+			if (!(role === 'beats' && key === 'id' ? hasBeatId(file.frontmatter) : hasKey(file.frontmatter, key))) {
 				missingKeys.push(key);
 			}
 		}
@@ -684,7 +684,7 @@ export function classifyFile(file: FileEntry, role: BookRole): ScanEntry {
 		role,
 		status,
 		className,
-		missingKeys,
+		missingKeys: role === 'beats' && status !== 'decision' && !hasBeatId(file.frontmatter) && !missingKeys.includes('id') ? [...missingKeys, 'id'] : missingKeys,
 		availableKeys,
 		issues,
 	};
@@ -825,10 +825,10 @@ export function previewFrontmatterAfterFixes(
 
 // ── Plan poprawek ──────────────────────────────────────────────────────────
 
-function defaultValueFor(key: string, context?: { modelName?: string }): unknown {
+function defaultValueFor(key: string, context?: { modelName?: string; role?: BookRole }): unknown {
 	if (key === 'Beat Model' && context?.modelName) return context.modelName;
-	if (Object.prototype.hasOwnProperty.call(DEFAULT_VALUES, key)) return DEFAULT_VALUES[key];
-	return '';
+	if (key === 'id' && context?.role === 'beats') return createBeatId();
+	return Object.prototype.hasOwnProperty.call(DEFAULT_VALUES, key) ? DEFAULT_VALUES[key] : '';
 }
 
 /** Plan poprawek dla plików `needs-update` danej roli. `decision` pozostawiamy człowiekowi. */
@@ -852,7 +852,7 @@ export function buildRepairPlan(
 		}
 
 		for (const key of entry.missingKeys) {
-			const value = defaultValueFor(key, options);
+			const value = defaultValueFor(key, { ...options, role });
 			fixes.push({ kind: 'add-field', key, value });
 			diff.push(`+ ${key}: ${Array.isArray(value) ? '[]' : String(value ?? '')}`);
 		}

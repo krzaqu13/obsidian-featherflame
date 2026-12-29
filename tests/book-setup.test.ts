@@ -265,7 +265,7 @@ test('scan folder overwrites assigned roles when folder name matches', () => {
 });
 
 const beatFiles: FileEntry[] = [
-	{ path: 'Book/Beats/01 - Inciting.md', frontmatter: { Class: 'Beat', Order: 1, 'Beat Model': 'Save the Cat', name: 'Inciting', Tension: 'high' } },
+	{ path: 'Book/Beats/01 - Inciting.md', frontmatter: { Class: 'Beat', id: 'inciting', Order: 1, 'Beat Model': 'Save the Cat', name: 'Inciting', Tension: 'high' } },
 	{ path: 'Book/Beats/02 - Broken.md', frontmatter: { Class: 'Beat', Order: 2, name: 'Broken' } },
 	{ path: 'Book/Beats/03 - Wrong.md', frontmatter: { Class: 'Scene', Order: 3 } },
 	{ path: 'Book/Beats/04 - Plain.md', frontmatter: { Order: 4 } },
@@ -280,7 +280,7 @@ test('scanBook classifies ready, needs-update and decision', () => {
 	assert.equal(statuses['Book/Beats/02 - Broken.md'], 'needs-update');
 	assert.equal(statuses['Book/Beats/03 - Wrong.md'], 'decision');
 	assert.equal(statuses['Book/Beats/04 - Plain.md'], 'needs-update');
-	assert.deepEqual(result.byRole.beats.find(entry => entry.path.endsWith('02 - Broken.md'))?.missingKeys, ['Beat Model']);
+	assert.deepEqual(result.byRole.beats.find(entry => entry.path.endsWith('02 - Broken.md'))?.missingKeys, ['id', 'Beat Model']);
 });
 
 test('analyzeSystemFields resolves exact, saved and alias keys', () => {
