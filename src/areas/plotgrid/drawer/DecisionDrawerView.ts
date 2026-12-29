@@ -47,7 +47,7 @@ export function renderBeatRelatedDecisions(
 	}
 }
 
-/** Renders the Variant D decision impact drawer using Obsidian variables and shared UI helpers. */
+/** Renders the approved Variant D decision impact drawer using Obsidian variables. */
 export function renderDecisionDrawerView(
 	body: HTMLElement,
 	state: PlotGridState,
@@ -161,11 +161,11 @@ export function renderDecisionDrawerView(
 			impact.supersedes.length + impact.supersededByItems.length,
 		);
 		if (impact.supersedes.length > 0) {
-			renderSubLabel(supSec, 'Supersedes');
+			supSec.createDiv({ cls: 'ff-dd-sublabel', text: 'Supersedes' });
 			renderDecisionRefList(supSec, impact.supersedes, callbacks, '');
 		}
 		if (impact.supersededByItems.length > 0) {
-			renderSubLabel(supSec, 'Superseded by');
+			supSec.createDiv({ cls: 'ff-dd-sublabel', text: 'Superseded by' });
 			renderDecisionRefList(supSec, impact.supersededByItems, callbacks, '');
 		}
 		if (impact.supersedes.length === 0 && impact.supersededByItems.length === 0) {
@@ -203,10 +203,6 @@ export function renderDecisionDrawerView(
 	}
 }
 
-function renderSubLabel(container: HTMLElement, text: string): void {
-	container.createDiv({ cls: 'ff-dd-sublabel', text });
-}
-
 function renderSection(
 	parent: HTMLElement,
 	title: string,
@@ -215,10 +211,14 @@ function renderSection(
 ): HTMLElement {
 	const sec = parent.createDiv('ff-dd-section');
 	const head = sec.createDiv('ff-dd-section-head');
-	head.createSpan({ cls: 'ff-pg-drawer-section-title', text: title });
-	head.createSpan({ cls: 'ff-dd-count', text: String(count) });
-	head.createSpan({ cls: `ff-dd-origin is-${origin}`, text: origin.toUpperCase() });
-	return sec.createDiv('ff-dd-section-body');
+	head.createSpan({ cls: 'ff-pg-drawer-section-title', text: `${title} (${count})` });
+	if (origin !== 'mixed') {
+		head.createSpan({
+			cls: `ff-dd-source is-${origin}`,
+			text: origin === 'direct' ? 'direct' : 'computed',
+		});
+	}
+	return sec.createDiv('ff-dd-list');
 }
 
 function renderWarningsList(parent: HTMLElement, warnings: DecisionWarning[]): void {
@@ -242,26 +242,23 @@ function renderDecisionRefList(
 		return;
 	}
 	for (const item of items) {
-		const row = container.createDiv(`ff-dd-item${item.missing ? ' is-missing' : ''}`);
 		if (item.missing || !item.decision) {
+			const row = container.createDiv('ff-dd-item is-missing');
 			row.createSpan({ cls: 'ff-dd-item-id', text: `#${item.rawId}` });
-			row.createSpan({ cls: 'ff-dd-item-title', text: 'Missing decision file' });
+			row.createSpan({ cls: 'ff-dd-item-text', text: 'Missing decision file' });
 			continue;
 		}
 		const dec = item.decision;
-		const btn = createButton(row, 'base', { cls: 'ff-dd-item-btn' });
+		const btn = createButton(container, 'base', { cls: 'ff-dd-item' });
 		btn.addEventListener('click', () => callbacks.onOpenDecision?.(dec.id));
 		btn.createSpan({ cls: 'ff-dd-item-id', text: `#${dec.id}` });
-		btn.createSpan({ cls: 'ff-dd-item-title', text: dec.question });
+		btn.createSpan({ cls: 'ff-dd-item-text', text: dec.question });
 		btn.createSpan({
 			cls: `ff-pg-decision-status is-${dec.status}`,
 			text: DECISION_STATUS_LABELS[dec.status],
 		});
 		if (item.supersededBy.length > 0) {
-			row.createSpan({
-				cls: 'ff-dd-sup-tag',
-				text: `superseded by #${item.supersededBy.join(', #')}`,
-			});
+			btn.createSpan({ cls: 'ff-dd-sup-tag', text: `superseded by #${item.supersededBy.join(', #')}` });
 		}
 	}
 }
@@ -276,21 +273,17 @@ function renderFurtherList(
 		return;
 	}
 	for (const item of impact.furtherDownstream) {
-		const row = container.createDiv('ff-dd-item');
-		const btn = createButton(row, 'base', { cls: 'ff-dd-item-btn' });
+		const btn = createButton(container, 'base', { cls: 'ff-dd-item' });
 		btn.addEventListener('click', () => callbacks.onOpenDecision?.(item.decision.id));
-		btn.createSpan({ cls: 'ff-dd-step-badge', text: `+${item.distance}` });
+		btn.createSpan({ cls: 'ff-dd-dist', text: `+${item.distance}` });
 		btn.createSpan({ cls: 'ff-dd-item-id', text: `#${item.decision.id}` });
-		btn.createSpan({ cls: 'ff-dd-item-title', text: item.decision.question });
+		btn.createSpan({ cls: 'ff-dd-item-text', text: item.decision.question });
 		btn.createSpan({
 			cls: `ff-pg-decision-status is-${item.decision.status}`,
 			text: DECISION_STATUS_LABELS[item.decision.status],
 		});
 		if (item.supersededBy.length > 0) {
-			row.createSpan({
-				cls: 'ff-dd-sup-tag',
-				text: `superseded by #${item.supersededBy.join(', #')}`,
-			});
+			btn.createSpan({ cls: 'ff-dd-sup-tag', text: `superseded by #${item.supersededBy.join(', #')}` });
 		}
 	}
 }
@@ -308,20 +301,20 @@ function renderBeatsBlock(
 		return;
 	}
 	for (const pb of impact.pinnedBeats) {
-		const row = container.createDiv(`ff-dd-item${pb.missing ? ' is-missing' : ''}`);
 		if (pb.missing || !pb.beat) {
-			row.createSpan({ cls: 'ff-dd-item-title', text: `Missing beat: ${pb.rawRef}` });
+			const row = container.createDiv('ff-dd-item is-missing');
+			row.createSpan({ cls: 'ff-dd-item-text', text: `Missing beat: ${pb.rawRef}` });
 			continue;
 		}
 		const beat = pb.beat;
-		const btn = createButton(row, 'base', { cls: 'ff-dd-item-btn' });
+		const btn = createButton(container, 'base', { cls: 'ff-dd-item' });
 		btn.addEventListener('click', () => {
 			if (callbacks.onShowBeat) callbacks.onShowBeat(beat.filePath);
 			else callbacks.onOpenFile(beat.filePath);
 		});
 		const icon = btn.createSpan({ cls: 'ff-dd-item-icon' });
 		setIcon(icon, 'bookmark');
-		btn.createSpan({ cls: 'ff-dd-item-title', text: beat.name });
+		btn.createSpan({ cls: 'ff-dd-item-text', text: beat.name });
 	}
 }
 
@@ -335,21 +328,20 @@ function renderSecretsBlock(
 		return;
 	}
 	for (const group of impact.secrets) {
-		const card = container.createDiv(`ff-dd-group${group.missing ? ' is-missing' : ''}`);
-		const head = card.createDiv('ff-dd-group-head');
-		if (group.secret && callbacks.onOpenFile) {
-			const link = createButton(head, 'base', { cls: 'ff-dd-item-btn' });
-			link.createSpan({ cls: 'ff-dd-item-id', text: group.secretId });
-			link.createSpan({ cls: 'ff-dd-item-title', text: group.secret.title || group.secretId });
-			link.addEventListener('click', () => callbacks.onOpenFile(group.secret!.filePath));
+		const card = container.createDiv(`ff-dd-subcard${group.missing ? ' is-missing' : ''}`);
+		if (group.secret) {
+			const btn = createButton(card, 'base', { cls: 'ff-dd-item' });
+			btn.createSpan({ cls: 'ff-dd-item-id', text: group.secretId });
+			btn.createSpan({ cls: 'ff-dd-item-text', text: group.secret.title || group.secretId });
+			btn.addEventListener('click', () => callbacks.onOpenFile(group.secret!.filePath));
 		} else {
-			head.createSpan({ cls: 'ff-dd-item-id', text: group.secretId });
-			head.createSpan({ cls: 'ff-dd-item-title', text: 'Missing secret file' });
+			card.createSpan({ cls: 'ff-dd-item-id', text: group.secretId });
+			card.createSpan({ cls: 'ff-dd-item-text', text: 'Missing secret file' });
 		}
 		for (const ev of group.events) {
-			const evRow = card.createDiv('ff-dd-group-sub');
-			evRow.createSpan({ cls: 'ff-dd-group-sub-name', text: ev.beat.name });
-			const tags = evRow.createDiv('ff-dd-event-tags');
+			const evRow = card.createDiv('ff-dd-secret-ev');
+			evRow.createSpan({ text: ev.beat.name });
+			const tags = evRow.createDiv('ff-dd-chips');
 			for (const kind of ev.kinds) {
 				tags.createSpan({ cls: 'ff-dd-event-tag', text: EVENT_LABELS[kind] });
 			}
@@ -367,11 +359,10 @@ function renderArcsBlock(
 		return;
 	}
 	for (const item of impact.arcs) {
-		const row = container.createDiv('ff-dd-item');
-		const btn = createButton(row, 'base', { cls: 'ff-dd-item-btn' });
-		btn.createSpan({ cls: 'ff-dd-item-title', text: item.arc.name });
+		const btn = createButton(container, 'base', { cls: 'ff-dd-item' });
+		btn.createSpan({ cls: 'ff-dd-item-text', text: item.arc.name });
 		btn.createSpan({
-			cls: 'ff-dd-count',
+			cls: 'ff-dd-dist',
 			text: `${item.entryCount} ${item.entryCount === 1 ? 'entry' : 'entries'}`,
 		});
 		btn.addEventListener('click', () => {
