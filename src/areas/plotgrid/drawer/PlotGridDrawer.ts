@@ -22,6 +22,8 @@ import {
 import type { SecretEventKind } from '../../../models/Secret';
 import { ENTRY_CONFIDENCE_LABELS, parseEntryConfidence } from '../../../models/EntryConfidence';
 import { resolveSecretReferencedBeatPaths } from '../../../services/secretMatchingLogic';
+import type { AsymmetryWarning } from '../../../services/decisionImpact';
+import { renderBeatRelatedDecisions, renderDecisionDrawerView } from './DecisionDrawerView';
 
 export interface PlotGridDrawerCallbacks {
 	onClose: () => void;
@@ -44,6 +46,10 @@ export interface PlotGridDrawerCallbacks {
 	onMoveUnassignedEntries?: (colId: string) => void;
 	onLinkSecretBeats?: (secretId: string) => void;
 	onOpenDecision?: (decisionId: string) => void;
+	onEditDecision?: (filePath: string) => void;
+	onPinBeat?: (filePath: string, beatRef: string) => Promise<void>;
+	onUnpinBeat?: (filePath: string, keys: string[]) => Promise<void>;
+	onSyncDecisionLink?: (sourceId: string, asymmetry: AsymmetryWarning) => Promise<void>;
 	onOpenTab?: (tabId: PlotGridTabId) => void;
 	onRefreshOverview?: () => void;
 }
@@ -99,6 +105,8 @@ export function renderPlotGridDrawer(
 		renderSecretContent(body, state, sel.secretId, callbacks);
 	} else if (sel.kind === 'character') {
 		renderCharacterContent(body, state, sel.characterFilePath, callbacks);
+	} else if (sel.kind === 'decision') {
+		renderDecisionDrawerView(body, state, sel.decisionId, callbacks);
 	} else if (sel.kind === 'cell' || sel.kind === 'column') {
 		if (state.drawerMode === 'column') {
 			renderColumnContent(body, state, sel.colId, 'sub' in sel ? sel.sub : undefined, callbacks);
@@ -518,23 +526,9 @@ function renderBeatContent(
 			});
 			scItem.addEventListener('click', () => callbacks.onOpenFile(sc.filePath));
 		}
-
-		const relatedDecisions = state.data.decisions.filter(decision =>
-			decision.relatedBeats?.some(name => name.trim().toLowerCase() === beat.name.toLowerCase()),
-		);
-		if (relatedDecisions.length > 0) {
-			const decisionSection = body.createDiv('ff-pg-drawer-section');
-			decisionSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'RELATED DECISIONS' });
-			const list = decisionSection.createDiv('ff-pg-related-scene-list');
-			for (const decision of relatedDecisions) {
-				const link = createButton(list, 'base', {
-					text: `#${decision.id} — ${decision.question}`,
-					cls: 'ff-pg-related-scene-link',
-				});
-				link.addEventListener('click', () => callbacks.onOpenDecision?.(decision.id));
-			}
-		}
 	}
+
+	renderBeatRelatedDecisions(body, state, beat, callbacks);
 
 	// Action buttons
 	const actions = body.createDiv('ff-pg-drawer-actions');

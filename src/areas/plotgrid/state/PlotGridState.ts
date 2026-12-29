@@ -46,6 +46,10 @@ export type PlotGridSelection =
 			kind: 'character';
 			characterFilePath: string;
 	  }
+	| {
+			kind: 'decision';
+			decisionId: string;
+	  }
 	| null;
 
 /** Ujednolicona reprezentacja kolumny siatki (Arc, Subplot lub Mechanic). */
@@ -110,9 +114,13 @@ export class PlotGridState {
 	public charactersSearch: string = '';
 	public secretsViewMode: 'matrix' | 'ladder' = 'matrix';
 	public decisionsFilter: 'all' | 'open' | 'partial' | 'ready' | 'blocked' = 'all';
-	public decisionsViewMode: 'graph' | 'table' = 'graph';
+	public decisionsViewMode: 'graph' | 'table' | 'local' = 'graph';
+	public decisionsLocalDepth: 1 | 2 | 'all' = 2;
+	public decisionsLocalCenterId: string | null = null;
+	public decisionsLocalPinnedId: string | null = null;
 	public decisionsHideSuperseded: boolean = false;
 	public decisionsSearch: string = '';
+	public decisionDrawerTab: 'depends' | 'direct' | 'further' | 'beats' = 'depends';
 	public overviewQuestionsFilter: 'all' | 'beat' | 'arc' | 'character' | 'secret' | 'decision' = 'all';
 	public legendFilePath: string | null = null;
 
@@ -219,6 +227,11 @@ export class PlotGridState {
 	/** Wybiera postać i otwiera drawer. */
 	selectCharacter(characterFilePath: string): void {
 		this.selection = { kind: 'character', characterFilePath };
+		this.drawerOpen = true;
+	}
+
+	selectDecision(decisionId: string): void {
+		this.selection = { kind: 'decision', decisionId };
 		this.drawerOpen = true;
 	}
 

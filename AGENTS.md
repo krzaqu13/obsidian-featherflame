@@ -17,20 +17,15 @@ These override any skill in `.agents/skills/`.
 - Look variants go on their own branch, clearly named as a prototype, never writing to the vault.
 - Only the chosen variant reaches `main`, rewritten properly; the user judges it in Obsidian.
 
-## MANDATORY: Graphify First
+## Finding code
 
-Before using Read/Grep/Glob, run graphify. Include this rule in every subagent prompt.
-
-```bash
-graphify query "<question>"                      # scoped subgraph
-graphify path "A" "B"                             # dependency path
-graphify explain "concept"                        # related nodes
-```
-- Pick **one** most specific graph (or `graphify path` / `graphify explain`) instead of firing multiple near-duplicate `graphify query` calls.
-- After Graphify narrows down files or symbols, open **only** the relevant line ranges instead of broad `src` sweeps or reading hundreds of lines blindly.
-- Use `Read`/`Grep`/`Glob` only for exact matches, CSS/styling details, or when Graphify returns no relevant nodes.
-Only use Read/Grep/Glob when graphify has oriented you or the graph doesn't exist.
-
+- Known symbol or file name: use WebStorm symbol search / usages (MCP) if available, otherwise Grep. Do not run graphify.
+- Unknown location, or how parts connect: run graphify once, on the most specific graph:
+  `graphify query "<question>" --graph graphify-out/<area>/graph.json`
+- CSS class or exact text: Grep.
+- Open only the relevant line ranges.
+- Do not repeat a search in a second tool if the first one answered.
+- Include these rules in every subagent prompt.
 ## Graph Routing
 
 - **writing/scene/beat/manuscript/timeline** → `graphify-out/writing/graph.json`

@@ -1166,11 +1166,8 @@ export class PlotGridView {
 					onOpenFile: (filePath) => void this.plugin.app.workspace.openLinkText(filePath, '', false),
 					onOpenDecision: (id) => {
 						const decision = findDecisionById(this.state.data.decisions, id);
-						if (decision) {
-							this.editDecision(decision.filePath);
-						} else {
-							new Notice(`No decision with id “${id}”.`);
-						}
+						if (decision) { this.state.selectDecision(decision.id); this.renderShell(); }
+						else new Notice(`No decision with id “${id}”.`);
 					},
 					onShowBeat: (beatFilePath) => {
 						this.state.switchTab('plotgrid');
@@ -1386,9 +1383,13 @@ export class PlotGridView {
 			onLinkSecretBeats: secretId => this.openSecretBeatLinkProposal(secretId),
 			onOpenDecision: id => {
 				const decision = findDecisionById(this.state.data.decisions, id);
-				if (decision) this.editDecision(decision.filePath);
+				if (decision) { this.state.selectDecision(decision.id); this.renderShell(); }
 				else new Notice(`No decision with id “${id}”.`);
 			},
+			onEditDecision: filePath => this.editDecision(filePath),
+			onPinBeat: async (fp, ref) => { await this.decisionWriter.pinBeat(fp, ref); await this.reload(); },
+			onUnpinBeat: async (fp, keys) => { await this.decisionWriter.unpinBeat(fp, keys); await this.reload(); },
+			onSyncDecisionLink: async (id, asym) => { await this.decisionWriter.syncLink(id, asym); await this.reload(); },
 			onOpenTab: (tabId) => {
 				this.state.switchTab(tabId);
 				this.plugin.areaManager.setActiveTab('plotgrid', tabId);
@@ -1775,13 +1776,11 @@ export class PlotGridView {
 				&& (!existing || existing.status !== 'resolved')
 				? { ...next, date: new Date().toISOString().slice(0, 10) }
 				: next;
-			if (existing) {
-				await this.decisionWriter.update(existing.filePath, submitted);
-			} else {
-				await this.decisionWriter.create(submitted);
-			}
+			if (existing) await this.decisionWriter.update(existing.filePath, submitted);
+			else await this.decisionWriter.create(submitted);
+			await this.decisionWriter.syncBidirectionalLinks(existing, submitted, this.state.data.decisions);
 			await this.reload();
-		}).open();
+		}, this.state.data.decisions).open();
 	}
 
 	// =========================================================================

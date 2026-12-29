@@ -402,12 +402,11 @@ export class QuickEditModal extends Modal {
 			}
 			case 'scene': {
 				const sc = state.data.scenes.find(s => s.filePath === sel.sceneFilePath);
-				return {
-					icon: 'clapperboard',
-					contextLabel: sc ? `Scene · Act ${sc.act ?? 1}` : 'Scene',
-					subLabel: sc?.beat ? `Beat: ${sc.beat}` : undefined,
-					filePath: sc?.filePath,
-				};
+				return { icon: 'clapperboard', contextLabel: sc ? `Scene · Act ${sc.act ?? 1}` : 'Scene', subLabel: sc?.beat ? `Beat: ${sc.beat}` : undefined, filePath: sc?.filePath };
+			}
+			case 'decision': {
+				const dec = state.data.decisions.find(d => d.id === sel.decisionId);
+				return { icon: 'git-branch', contextLabel: 'Decision', subLabel: `#${dec?.id ?? sel.decisionId}`, filePath: dec?.filePath };
 			}
 		}
 	}

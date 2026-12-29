@@ -10,6 +10,7 @@ import {
 	unresolvedDependencies,
 } from '../../../services/openQuestionsLogic';
 import { renderNotionTh } from '../components/NotionTableHeader';
+import { renderDecisionLocalGraphView } from './DecisionLocalGraphView';
 
 export interface PlotGridDecisionsViewCallbacks {
 	onNewDecision: () => void;
@@ -38,6 +39,31 @@ export function renderDecisionsView(
 		&& unresolvedDependencies(item, decisions).length === 0).length;
 
 	const toolbar = wrap.createDiv('ff-pg-decisions-toolbar');
+	const rerender = (): void => {
+		if (callbacks.onRefreshView) {
+			callbacks.onRefreshView();
+		} else {
+			container.empty();
+			renderDecisionsView(container, state, callbacks);
+		}
+	};
+
+	const modeGroup = toolbar.createDiv('ff-pg-arc-defs-filters');
+	for (const [mode, label] of [
+		['graph', 'Columns'],
+		['table', 'Table'],
+		['local', 'Local graph'],
+	] as const) {
+		const btn = createButton(modeGroup, 'base', {
+			cls: `ff-pg-pill-btn${state.decisionsViewMode === mode ? ' is-active' : ''}`,
+			text: label,
+		});
+		btn.addEventListener('click', () => {
+			state.decisionsViewMode = mode;
+			rerender();
+		});
+	}
+
 	toolbar.createSpan({
 		cls: 'ff-pg-badge',
 		text: `${openCount} open (${readyCount} ready) of ${decisions.length}`,
@@ -171,6 +197,20 @@ export function renderDecisionsView(
 		}
 	};
 
+	/** Resolves stored beat ids/names in relatedBeats to human-readable beat names. */
+	const formatBeatRefs = (refs: string[]): string => refs.map(ref => {
+		const trimmed = ref.trim();
+		const lower = trimmed.toLowerCase();
+		const beat = state.data.beats.find(b => b.id && b.id.toLowerCase() === lower)
+			?? state.data.beats.find(b => b.name.toLowerCase() === lower);
+		return beat ? beat.name : trimmed;
+	}).join(', ');
+
+	if (state.decisionsViewMode === 'local') {
+		renderDecisionLocalGraphView(wrap, state, callbacks, rerender);
+		return wrap;
+	}
+
 	if (state.decisionsViewMode === 'graph') {
 		const graph = wrap.createDiv('ff-pg-decision-graph');
 		const layers = buildDecisionGraphLayers(visible);
@@ -179,7 +219,13 @@ export function renderDecisionsView(
 			lane.createEl('h3', { text: layer.label });
 			const nodes = lane.createDiv('ff-pg-decision-graph-nodes');
 			for (const decision of layer.decisions) {
-				const node = nodes.createDiv(`ff-pg-decision-node is-${decision.status}`);
+				const isSelected = state.selection?.kind === 'decision' && state.selection.decisionId === decision.id;
+				const node = nodes.createDiv(`ff-pg-decision-node is-${decision.status}${isSelected ? ' is-selected' : ''}`);
+				node.addEventListener('click', (e) => {
+					if ((e.target as HTMLElement | null)?.closest('button')) return;
+					e.stopPropagation();
+					callbacks.onOpenDecision(decision.id);
+				});
 				const head = node.createDiv('ff-pg-decision-node-head');
 				head.createEl('strong', { text: `#${decision.id}` });
 				head.createSpan({
@@ -199,7 +245,7 @@ export function renderDecisionsView(
 					node.createDiv({ cls: 'ff-pg-decision-node-description', text: decision.unlocksNote });
 				}
 				if (decision.relatedBeats?.length) {
-					node.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beats: ${decision.relatedBeats.join(', ')}` });
+					node.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beats: ${formatBeatRefs(decision.relatedBeats)}` });
 				}
 				const edit = createButton(node, 'base', {
 					cls: 'ff-pg-inline-action-btn',
@@ -240,14 +286,20 @@ export function renderDecisionsView(
 	for (const decision of visible) {
 		const replacedBy = supersededMap.get(decision.id) ?? [];
 		const isSuperseded = replacedBy.length > 0;
+		const isSelected = state.selection?.kind === 'decision' && state.selection.decisionId === decision.id;
 		const row = tbody.createEl('tr', {
-			cls: `ff-pg-decision-row is-${decision.status}${isSuperseded ? ' is-superseded' : ''}`,
+			cls: `ff-pg-decision-row is-${decision.status}${isSuperseded ? ' is-superseded' : ''}${isSelected ? ' is-selected' : ''}`,
+		});
+		row.addEventListener('click', (e) => {
+			if ((e.target as HTMLElement | null)?.closest('button')) return;
+			e.stopPropagation();
+			callbacks.onOpenDecision(decision.id);
 		});
 		row.createEl('td', { cls: 'ff-pg-decision-id', text: decision.id });
 		const questionCell = row.createEl('td', { cls: 'ff-pg-decision-question', attr: { title: decision.question } });
 		questionCell.createDiv({ text: decision.question });
 		if (decision.relatedBeats?.length) {
-			questionCell.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beats: ${decision.relatedBeats.join(', ')}` });
+			questionCell.createDiv({ cls: 'ff-pg-decision-node-description', text: `Beats: ${formatBeatRefs(decision.relatedBeats)}` });
 		}
 		row.createEl('td', { text: decision.options ?? '', attr: { title: decision.options ?? '' } });
 
