@@ -10,6 +10,7 @@ import {
 	unresolvedDependencies,
 } from '../../../services/openQuestionsLogic';
 import { renderNotionTh } from '../components/NotionTableHeader';
+import { renderDecisionLocalGraphView } from './DecisionLocalGraphView';
 
 export interface PlotGridDecisionsViewCallbacks {
 	onNewDecision: () => void;
@@ -38,6 +39,31 @@ export function renderDecisionsView(
 		&& unresolvedDependencies(item, decisions).length === 0).length;
 
 	const toolbar = wrap.createDiv('ff-pg-decisions-toolbar');
+	const rerender = (): void => {
+		if (callbacks.onRefreshView) {
+			callbacks.onRefreshView();
+		} else {
+			container.empty();
+			renderDecisionsView(container, state, callbacks);
+		}
+	};
+
+	const modeGroup = toolbar.createDiv('ff-pg-arc-defs-filters');
+	for (const [mode, label] of [
+		['graph', 'Columns'],
+		['table', 'Table'],
+		['local', 'Local graph'],
+	] as const) {
+		const btn = createButton(modeGroup, 'base', {
+			cls: `ff-pg-pill-btn${state.decisionsViewMode === mode ? ' is-active' : ''}`,
+			text: label,
+		});
+		btn.addEventListener('click', () => {
+			state.decisionsViewMode = mode;
+			rerender();
+		});
+	}
+
 	toolbar.createSpan({
 		cls: 'ff-pg-badge',
 		text: `${openCount} open (${readyCount} ready) of ${decisions.length}`,
@@ -170,6 +196,11 @@ export function renderDecisionsView(
 			}
 		}
 	};
+
+	if (state.decisionsViewMode === 'local') {
+		renderDecisionLocalGraphView(wrap, state, callbacks, rerender);
+		return wrap;
+	}
 
 	if (state.decisionsViewMode === 'graph') {
 		const graph = wrap.createDiv('ff-pg-decision-graph');

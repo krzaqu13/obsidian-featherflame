@@ -27,6 +27,7 @@ const styleParts = [
 	'src/styles/plotgrid/views-tables.css',
 	'src/styles/plotgrid/details-sidebar.css',
 	'src/styles/plotgrid/decision-drawer.css',
+	'src/styles/plotgrid/decision-local-graph.css',
 	'src/styles/plotgrid/books-wizard.css',
 	'src/styles/plotgrid/field-mapping.css',
 	'src/styles/plotgrid/notion-style.css',
