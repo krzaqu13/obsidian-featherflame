@@ -65,6 +65,8 @@ export function renderDecisionLocalGraphView(
 	state: PlotGridState,
 	callbacks: PlotGridDecisionsViewCallbacks,
 	rerender: () => void,
+	matchingIds?: Set<string>,
+	hasActiveFilter = false,
 ): void {
 	const root = host.createDiv('ff-dlg-root');
 	const decisions = state.data.decisions;
@@ -146,6 +148,7 @@ export function renderDecisionLocalGraphView(
 		const isSelected = state.selection?.kind === 'decision' && state.selection.decisionId === node.decision.id;
 		const isCenter = node.side === 'center';
 		const isMulti = node.pathCount > 1;
+		const isFilterDim = hasActiveFilter && matchingIds !== undefined && !matchingIds.has(node.decision.id);
 		const cls = [
 			'ff-pg-decision-node',
 			'ff-dlg-node',
@@ -155,6 +158,7 @@ export function renderDecisionLocalGraphView(
 			isSelected ? 'is-selected' : '',
 			node.isSuperseded ? 'is-superseded' : '',
 			isMulti ? 'is-multi-path' : '',
+			isFilterDim ? 'is-filter-dim' : '',
 		].filter(Boolean).join(' ');
 
 		const card = parent.createDiv(cls);

@@ -208,13 +208,16 @@ export function renderDecisionsView(
 		return beat ? beat.name : trimmed;
 	}).join(', ');
 
+	const matchingIds = new Set(visible.map(item => item.id));
+	const hasActiveFilter = state.decisionsFilter !== 'all' || state.decisionsHideSuperseded || query.length > 0;
+
 	if (state.decisionsViewMode === 'local') {
-		renderDecisionLocalGraphView(wrap, state, callbacks, rerender);
+		renderDecisionLocalGraphView(wrap, state, callbacks, rerender, matchingIds, hasActiveFilter);
 		return wrap;
 	}
 
 	if (state.decisionsViewMode === 'global') {
-		renderDecisionGlobalGraphView(wrap, state, visible, callbacks, rerender);
+		renderDecisionGlobalGraphView(wrap, state, callbacks, rerender, matchingIds, hasActiveFilter);
 		return wrap;
 	}
 

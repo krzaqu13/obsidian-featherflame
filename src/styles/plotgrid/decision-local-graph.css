@@ -189,6 +189,10 @@
 	opacity: 0.65;
 }
 
+.ff-dlg-node.is-filter-dim {
+	opacity: 0.22;
+}
+
 .ff-dlg-stage.has-hover .ff-dlg-node:not(.is-hover-active):not(.is-hover-neighbor) {
 	opacity: 0.35;
 }

@@ -23,6 +23,29 @@
 	font-weight: var(--font-medium);
 }
 
+.ff-dgg-bar-right {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-3);
+}
+
+.ff-dgg-zoom {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.ff-dgg-zoom-val {
+	min-width: 48px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.ff-dgg-zoom-sizer {
+	position: relative;
+}
+
 .ff-dgg-legend {
 	display: flex;
 	align-items: center;
@@ -98,30 +121,27 @@
 	opacity: 1;
 }
 
+.ff-dgg-edge.is-filter-soft {
+	opacity: 0.35;
+}
+
 .ff-dgg-edge.is-dim {
 	opacity: 0.12;
-}
-
-.ff-dgg-arrow.is-default {
-	fill: var(--text-faint);
-}
-
-.ff-dgg-arrow.is-upstream {
-	fill: var(--color-blue);
-}
-
-.ff-dgg-arrow.is-downstream {
-	fill: var(--color-green);
-}
-
-.ff-dgg-arrow.is-cycle {
-	fill: var(--color-red);
 }
 
 .ff-dgg-canvas .ff-dgg-node {
 	position: absolute;
 	z-index: 1;
 	background: var(--background-primary);
+}
+
+.ff-dgg-canvas {
+	position: relative;
+	transform-origin: 0 0;
+}
+
+.ff-dgg-node.is-filter-dim {
+	opacity: 0.22;
 }
 
 .ff-dgg-node.is-root {

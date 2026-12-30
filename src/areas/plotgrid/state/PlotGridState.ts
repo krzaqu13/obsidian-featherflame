@@ -119,6 +119,7 @@ export class PlotGridState {
 	public decisionsLocalCenterId: string | null = null;
 	public decisionsLocalPinnedId: string | null = null;
 	public decisionsGlobalPinnedId: string | null = null;
+	public decisionsGlobalZoom: number = 1;
 	public decisionsHideSuperseded: boolean = false;
 	public decisionsSearch: string = '';
 	public decisionDrawerTab: 'depends' | 'direct' | 'further' | 'beats' = 'depends';
