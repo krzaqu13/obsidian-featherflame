@@ -1,0 +1,196 @@
+/* Global decision tree graph — loose, band-free layout using Obsidian CSS variables only. */
+
+.ff-dgg-root {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+	position: relative;
+	padding-bottom: var(--size-4-6);
+}
+
+.ff-dgg-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-3);
+	padding: 0 var(--size-4-1);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
+.ff-dgg-summary {
+	font-weight: var(--font-medium);
+}
+
+.ff-dgg-bar-right {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-3);
+}
+
+.ff-dgg-zoom {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.ff-dgg-zoom-val {
+	min-width: 48px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.ff-dgg-zoom-sizer {
+	position: relative;
+}
+
+.ff-dgg-legend {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-3);
+}
+
+.ff-dgg-legend-item {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.ff-dgg-legend-dot {
+	width: 10px;
+	height: 3px;
+	border-radius: var(--radius-s);
+	background: var(--text-faint);
+}
+
+.ff-dgg-legend-item.is-upstream .ff-dgg-legend-dot {
+	background: var(--color-blue);
+}
+
+.ff-dgg-legend-item.is-downstream .ff-dgg-legend-dot {
+	background: var(--color-green);
+}
+
+.ff-dgg-stage {
+	overflow: auto;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-primary-alt);
+	min-height: 240px;
+}
+
+.ff-dgg-canvas {
+	position: relative;
+	min-width: 100%;
+}
+
+.ff-dgg-svg {
+	position: absolute;
+	top: 0;
+	left: 0;
+	pointer-events: none;
+	overflow: visible;
+	z-index: 0;
+}
+
+.ff-dgg-edge {
+	fill: none;
+	stroke: var(--text-faint);
+	stroke-width: 1.75;
+	opacity: 0.72;
+	transition: opacity 0.15s ease, stroke 0.15s ease, stroke-width 0.15s ease;
+}
+
+.ff-dgg-edge.is-cycle {
+	stroke: var(--color-red);
+	stroke-dasharray: 5 4;
+	opacity: 0.65;
+}
+
+.ff-dgg-edge.is-upstream {
+	stroke: var(--color-blue);
+	stroke-width: 2.5;
+	opacity: 1;
+}
+
+.ff-dgg-edge.is-downstream {
+	stroke: var(--color-green);
+	stroke-width: 2.5;
+	opacity: 1;
+}
+
+.ff-dgg-edge.is-filter-soft {
+	opacity: 0.35;
+}
+
+.ff-dgg-edge.is-dim {
+	opacity: 0.12;
+}
+
+.ff-dgg-canvas .ff-dgg-node {
+	position: absolute;
+	z-index: 1;
+	background: var(--background-primary);
+}
+
+.ff-dgg-canvas {
+	position: relative;
+	transform-origin: 0 0;
+}
+
+.ff-dgg-node.is-filter-dim {
+	opacity: 0.22;
+}
+
+.ff-dgg-node.is-root {
+	border-top: 3px solid var(--interactive-accent);
+}
+
+.ff-dgg-node.is-hover-active,
+.ff-dgg-node.is-pinned {
+	border-color: var(--interactive-accent);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 30%, transparent);
+	z-index: 3;
+}
+
+.ff-dgg-node.is-hover-upstream {
+	border-color: var(--color-blue);
+	z-index: 2;
+}
+
+.ff-dgg-node.is-hover-downstream {
+	border-color: var(--color-green);
+	z-index: 2;
+}
+
+.ff-dgg-stage.has-hover .ff-dgg-node:not(.is-hover-active):not(.is-hover-upstream):not(.is-hover-downstream) {
+	opacity: 0.28;
+}
+
+.ff-dgg-standalone {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	padding-top: var(--size-4-2);
+}
+
+.ff-dgg-standalone-label {
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+	color: var(--text-muted);
+	letter-spacing: 0.03em;
+}
+
+.ff-dgg-standalone-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-3);
+}
+
+.ff-dgg-standalone-grid .ff-dgg-node {
+	width: 248px;
+	flex: 0 1 248px;
+	background: var(--background-primary);
+}

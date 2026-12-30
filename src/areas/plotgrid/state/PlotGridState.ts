@@ -114,10 +114,12 @@ export class PlotGridState {
 	public charactersSearch: string = '';
 	public secretsViewMode: 'matrix' | 'ladder' = 'matrix';
 	public decisionsFilter: 'all' | 'open' | 'partial' | 'ready' | 'blocked' = 'all';
-	public decisionsViewMode: 'graph' | 'table' | 'local' = 'graph';
+	public decisionsViewMode: 'graph' | 'table' | 'local' | 'global' = 'graph';
 	public decisionsLocalDepth: 1 | 2 | 'all' = 2;
 	public decisionsLocalCenterId: string | null = null;
 	public decisionsLocalPinnedId: string | null = null;
+	public decisionsGlobalPinnedId: string | null = null;
+	public decisionsGlobalZoom: number = 1;
 	public decisionsHideSuperseded: boolean = false;
 	public decisionsSearch: string = '';
 	public decisionDrawerTab: 'depends' | 'direct' | 'further' | 'beats' = 'depends';

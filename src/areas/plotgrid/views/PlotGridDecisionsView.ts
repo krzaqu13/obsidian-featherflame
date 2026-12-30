@@ -11,6 +11,7 @@ import {
 } from '../../../services/openQuestionsLogic';
 import { renderNotionTh } from '../components/NotionTableHeader';
 import { renderDecisionLocalGraphView } from './DecisionLocalGraphView';
+import { renderDecisionGlobalGraphView } from './DecisionGlobalGraphView';
 
 export interface PlotGridDecisionsViewCallbacks {
 	onNewDecision: () => void;
@@ -53,6 +54,7 @@ export function renderDecisionsView(
 		['graph', 'Columns'],
 		['table', 'Table'],
 		['local', 'Local graph'],
+		['global', 'Global graph'],
 	] as const) {
 		const btn = createButton(modeGroup, 'base', {
 			cls: `ff-pg-pill-btn${state.decisionsViewMode === mode ? ' is-active' : ''}`,
@@ -206,8 +208,16 @@ export function renderDecisionsView(
 		return beat ? beat.name : trimmed;
 	}).join(', ');
 
+	const matchingIds = new Set(visible.map(item => item.id));
+	const hasActiveFilter = state.decisionsFilter !== 'all' || state.decisionsHideSuperseded || query.length > 0;
+
 	if (state.decisionsViewMode === 'local') {
-		renderDecisionLocalGraphView(wrap, state, callbacks, rerender);
+		renderDecisionLocalGraphView(wrap, state, callbacks, rerender, matchingIds, hasActiveFilter);
+		return wrap;
+	}
+
+	if (state.decisionsViewMode === 'global') {
+		renderDecisionGlobalGraphView(wrap, state, callbacks, rerender, matchingIds, hasActiveFilter);
 		return wrap;
 	}
 
