@@ -19,9 +19,28 @@
 	border-radius: var(--ff-btn-radius);
 	font-size: var(--ff-text-body);
 	font-weight: 500;
+	line-height: 1;
 	cursor: pointer;
 	box-shadow: none;
 	transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.ff-modal-btn > span,
+.ff-pg-action-btn > span,
+.ff-btn-ghost > span,
+.ff-btn-icon > span,
+.ff-btn-danger > span {
+	display: inline-flex;
+	align-items: center;
+	line-height: 1;
+}
+
+.ff-modal-btn svg,
+.ff-pg-action-btn svg,
+.ff-btn-ghost svg,
+.ff-btn-icon svg,
+.ff-btn-danger svg {
+	display: block;
 }
 
 .ff-modal-btn,
@@ -180,9 +199,12 @@
 .ff-view-switcher-icon {
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
+	line-height: 1;
 }
 
 .ff-view-switcher-icon svg {
+	display: block;
 	width: 14px;
 	height: 14px;
 }
@@ -223,9 +245,12 @@
 .ff-status-badge-icon {
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
+	line-height: 1;
 }
 
 .ff-status-badge-icon svg {
+	display: block;
 	width: 12px;
 	height: 12px;
 }
