@@ -36,65 +36,28 @@
 }
 
 .ff-pg-header-notion .ff-pg-tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  box-shadow: none;
-  transition: background 120ms ease, color 120ms ease;
+  display: inline-flex; align-items: center; gap: 6px; height: var(--ff-btn-height); padding: 0 10px;
+  border-radius: var(--ff-radius-full); background: transparent; border: 1px solid transparent;
+  color: var(--ff-text-secondary); font-size: var(--ff-text-body); font-weight: 500; line-height: 1;
+  white-space: nowrap; cursor: pointer; box-shadow: none;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
-
-.ff-pg-header-notion .ff-pg-tab-btn:hover {
-  background: var(--background-modifier-hover);
-  color: var(--text-normal);
-}
-
+.ff-pg-header-notion .ff-pg-tab-btn > span { display: inline-flex; align-items: center; line-height: 1; }
+.ff-pg-header-notion .ff-pg-tab-btn:hover { background: var(--ff-bg-hover); color: var(--ff-text-primary); }
 .ff-pg-header-notion .ff-pg-tab-btn.is-active {
-  background: var(--background-modifier-hover);
-  color: var(--text-normal);
-  font-weight: 600;
-  box-shadow: none;
+  background: var(--ff-bg-selected);
+  border-color: color-mix(in srgb, var(--ff-accent) 32%, var(--ff-border-default));
+  color: var(--ff-accent); font-weight: 600; box-shadow: none;
 }
-
 .ff-pg-header-notion .ff-pg-tab-add-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  background: transparent;
-  border: 1px dashed var(--background-modifier-border);
-  color: var(--text-muted);
-  cursor: pointer;
-  box-shadow: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--ff-btn-height); height: var(--ff-btn-height); border-radius: var(--ff-radius-full);
+  background: transparent; border: 1px dashed var(--ff-border-default);
+  color: var(--ff-text-secondary); cursor: pointer; box-shadow: none;
 }
-
-.ff-pg-header-notion .ff-pg-tab-add-btn:hover {
-  background: var(--background-modifier-hover);
-  color: var(--text-normal);
-}
-
-.ff-pg-tab-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0.85;
-}
-
-.ff-pg-tab-icon svg {
-  width: 14px;
-  height: 14px;
-  stroke-width: 1.7;
-}
+.ff-pg-header-notion .ff-pg-tab-add-btn:hover { background: var(--ff-bg-hover); color: var(--ff-text-primary); }
+.ff-pg-tab-icon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; opacity: 0.9; }
+.ff-pg-tab-icon svg { display: block; width: 14px; height: 14px; stroke-width: 1.6; }
 
 .ff-pg-header-notion .ff-pg-header-right-actions {
   display: flex;
@@ -141,6 +104,7 @@
 }
 
 .ff-pg-icon-btn svg {
+  display: block;
   width: 15px;
   height: 15px;
   stroke-width: 1.7;
@@ -149,24 +113,27 @@
 .ff-pg-new-split-btn {
   display: inline-flex;
   align-items: stretch;
-  height: 28px;
-  border-radius: 6px;
+  height: var(--ff-btn-height);
+  border-radius: var(--ff-btn-radius);
   overflow: hidden;
-  background: #2383e2;
-  color: #ffffff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  background: var(--ff-accent);
+  color: var(--ff-on-accent);
+  box-shadow: none;
 }
 
 .ff-pg-new-primary-btn {
   display: inline-flex;
   align-items: center;
-  padding: 0 10px;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px 0 12px;
   border: none;
   border-radius: 0;
   background: transparent;
-  color: #ffffff;
-  font-size: 12.5px;
+  color: var(--ff-on-accent);
+  font-size: var(--ff-text-body);
   font-weight: 600;
+  line-height: 1;
   cursor: pointer;
   white-space: nowrap;
   box-shadow: none;
@@ -179,20 +146,21 @@
   width: 24px;
   padding: 0;
   border: none;
-  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  border-left: 1px solid color-mix(in srgb, var(--ff-on-accent) 22%, transparent);
   border-radius: 0;
   background: transparent;
-  color: #ffffff;
+  color: var(--ff-on-accent);
   cursor: pointer;
   box-shadow: none;
 }
 
 .ff-pg-new-primary-btn:hover,
 .ff-pg-new-caret-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--ff-accent-hover);
 }
 
 .ff-pg-new-caret-btn svg {
+  display: block;
   width: 13px;
   height: 13px;
   stroke-width: 2.2;
@@ -381,7 +349,7 @@
 .ff-pg-beat-row-icon {
   display: inline-flex;
   align-items: center;
-  color: #c47d5a;
+  color: var(--ff-accent);
   opacity: 0.9;
   flex-shrink: 0;
 }
@@ -421,11 +389,11 @@
 }
 
 .ff-pg-fill-tension {
-  background: #d97857;
+  background: var(--ff-status-blocked);
 }
 
 .ff-pg-fill-pacing {
-  background: #d99b4e;
+  background: var(--ff-state-lie);
 }
 
 .ff-pg-matrix-cell {
@@ -643,8 +611,8 @@
 }
 
 .ff-pg-secret-event-cell.is-reveal-target-cell {
-  box-shadow: inset 0 0 0 1.5px #ef4444;
-  border-color: #ef4444 !important;
+  box-shadow: inset 0 0 0 1.5px var(--ff-danger);
+  border-color: var(--ff-danger) !important;
 }
 
 .ff-pg-status-pill,
@@ -914,18 +882,18 @@
 }
 
 .ff-pg-arc-defs-stan.is-approved {
-  background: rgba(16, 185, 129, 0.16);
-  color: #6ee7b7;
+  background: color-mix(in srgb, var(--ff-status-resolved) 16%, transparent);
+  color: var(--ff-status-resolved);
 }
 
 .ff-pg-arc-defs-stan.is-partial {
-  background: rgba(59, 130, 246, 0.16);
-  color: #93c5fd;
+  background: color-mix(in srgb, var(--ff-status-partial) 16%, transparent);
+  color: var(--ff-status-partial);
 }
 
 .ff-pg-arc-defs-stan.is-proposed {
-  background: rgba(245, 158, 11, 0.16);
-  color: #fcd34d;
+  background: color-mix(in srgb, var(--ff-state-lie) 16%, transparent);
+  color: var(--ff-state-lie);
 }
 
 .ff-pg-arc-defs-stan.is-open {
@@ -1084,18 +1052,18 @@
 }
 
 .ff-pg-decision-ref.is-open {
-  background: rgba(245, 158, 11, 0.16);
-  color: #fcd34d;
+  background: color-mix(in srgb, var(--ff-state-lie) 16%, transparent);
+  color: var(--ff-state-lie);
 }
 
 .ff-pg-decision-ref.is-partial {
-  background: rgba(59, 130, 246, 0.16);
-  color: #93c5fd;
+  background: color-mix(in srgb, var(--ff-status-partial) 16%, transparent);
+  color: var(--ff-status-partial);
 }
 
 .ff-pg-decision-ref.is-resolved {
-  background: rgba(16, 185, 129, 0.16);
-  color: #6ee7b7;
+  background: color-mix(in srgb, var(--ff-status-resolved) 16%, transparent);
+  color: var(--ff-status-resolved);
 }
 
 .ff-pg-decision-ref.is-missing {

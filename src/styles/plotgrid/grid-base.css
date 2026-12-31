@@ -430,11 +430,11 @@
 }
 
 .ff-plotgrid-cell.is-subplot .ff-plotgrid-mapped-item {
-	border-left-color: #7ea9c8;
+	border-left-color: var(--ff-relation-alliance);
 }
 
 .ff-plotgrid-cell.is-arc .ff-plotgrid-mapped-item {
-	border-left-color: #d4b483;
+	border-left-color: var(--ff-relation-trust);
 }
 
 .ff-plotgrid-cell-note-preview {
