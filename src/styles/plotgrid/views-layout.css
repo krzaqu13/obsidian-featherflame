@@ -206,34 +206,7 @@
 	background: var(--background-secondary);
 }
 
-.ff-pg-action-btn {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 5px 12px;
-	border-radius: 6px;
-	font-size: var(--font-ui-smaller);
-	font-weight: 500;
-	cursor: pointer;
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-secondary);
-	color: var(--text-normal);
-	transition: all 0.15s ease;
-}
-
-.ff-pg-action-btn:hover {
-	background: var(--background-modifier-hover);
-}
-
-.ff-pg-action-btn.mod-cta {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
-	border-color: var(--interactive-accent);
-}
-
-.ff-pg-action-btn.mod-cta:hover {
-	opacity: 0.9;
-}
+/* .ff-pg-action-btn przeniesione do src/styles/ui-components.css */
 
 .ff-pg-badges-group {
 	display: inline-flex;

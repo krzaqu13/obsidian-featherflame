@@ -1,7 +1,7 @@
 import { setIcon } from 'obsidian';
 
-export type ButtonKind = 'modal' | 'modal-sec' | 'pg-action' | 'base';
-export type ButtonVariant = 'default' | 'cta' | 'warning';
+export type ButtonKind = 'modal' | 'modal-sec' | 'pg-action' | 'ghost' | 'icon' | 'danger' | 'base';
+export type ButtonVariant = 'default' | 'cta' | 'warning' | 'danger';
 
 export interface ButtonOptions {
 	text?: string;
@@ -11,6 +11,7 @@ export interface ButtonOptions {
 	title?: string;
 	variant?: ButtonVariant;
 	disabled?: boolean;
+	active?: boolean;
 	onClick?: (event: MouseEvent) => void;
 	cls?: string;
 	/** Dodatkowe atrybuty, np. aria-label albo data-*. */
@@ -21,6 +22,9 @@ const BASE_CLS: Record<ButtonKind, string> = {
 	modal: 'ff-modal-btn',
 	'modal-sec': 'ff-modal-sec-btn',
 	'pg-action': 'ff-pg-action-btn',
+	ghost: 'ff-btn-ghost',
+	icon: 'ff-btn-icon',
+	danger: 'ff-btn-danger',
 	base: '',
 };
 
@@ -28,8 +32,9 @@ const BASE_CLS: Record<ButtonKind, string> = {
  * Tworzy przycisk FeatherFlame (zawsze `type="button"`).
  *
  * - 'modal' → `ff-modal-btn`, 'modal-sec' → `ff-modal-sec-btn`, 'pg-action' → `ff-pg-action-btn`
+ * - 'ghost' → `ff-btn-ghost`, 'icon' → `ff-btn-icon`, 'danger' → `ff-btn-danger`
  * - 'base'  → bez klasy bazowej: wygląd daje `cls` z pliku CSS widoku (przyciski jednorazowe)
- * - `variant` dodaje `mod-cta` / `mod-warning`
+ * - `variant` dodaje `mod-cta` / `mod-warning` (alias `danger` → `mod-warning`)
  * - z `icon` tekst trafia do osobnego <span> za ikoną
  */
 export function createButton(
@@ -37,8 +42,15 @@ export function createButton(
 	kind: ButtonKind,
 	options: ButtonOptions,
 ): HTMLButtonElement {
-	const variantCls = options.variant && options.variant !== 'default' ? `mod-${options.variant}` : '';
-	const cls = [BASE_CLS[kind], variantCls, options.cls].filter(Boolean).join(' ');
+	const variantCls =
+		options.variant === 'danger'
+			? 'mod-warning'
+			: options.variant && options.variant !== 'default'
+				? `mod-${options.variant}`
+				: '';
+	const cls = [BASE_CLS[kind], variantCls, options.active ? 'is-active' : '', options.cls]
+		.filter(Boolean)
+		.join(' ');
 
 	const btn = parent.createEl('button', {
 		cls,

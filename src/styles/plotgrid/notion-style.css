@@ -1182,19 +1182,19 @@
 }
 
 .ff-confidence-icon.is-approved {
-  color: #6ee7b7;
+  color: var(--ff-status-resolved);
 }
 
 .ff-confidence-icon.is-partial {
-  color: #93c5fd;
+  color: var(--ff-status-partial);
 }
 
 .ff-confidence-icon.is-proposed {
-  color: #fcd34d;
+  color: var(--ff-state-lie);
 }
 
 .ff-confidence-icon.is-open {
-  color: var(--text-faint);
+  color: var(--ff-status-open);
 }
 
 /* Beat cell sections (Live Preview) */
