@@ -211,22 +211,23 @@
 /* ── Card ─────────────────────────────────────────────── */
 
 .feather-flame-timeline-card {
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 8px;
+	background: var(--ff-bg-raised);
+	border: 1px solid var(--ff-border-default);
+	border-radius: var(--ff-radius-md);
 	padding: 10px 12px;
 	cursor: pointer;
-	transition: border-color 0.15s, box-shadow 0.15s;
+	transition: border-color 120ms ease, background-color 120ms ease;
 }
 
 .feather-flame-timeline-card:hover {
-	border-color: var(--interactive-accent);
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+	border-color: var(--ff-border-strong);
+	box-shadow: none;
 }
 
 .feather-flame-timeline-card.is-selected {
-	border-color: var(--interactive-accent);
-	box-shadow: 0 0 0 2px var(--interactive-accent-hover);
+	border-color: var(--ff-accent);
+	background: var(--ff-bg-selected);
+	box-shadow: none;
 }
 
 .feather-flame-timeline-card-title {
@@ -346,13 +347,13 @@
 }
 
 .feather-flame-timeline-swimlane-header {
-	background: var(--background-secondary);
-	border-bottom: 2px solid var(--background-modifier-border);
-	border-right: 1px solid var(--background-modifier-border-focus);
-	padding: 8px 10px;
-	font-size: var(--font-ui-smaller);
+	background: var(--ff-bg-panel);
+	border-bottom: 1px solid var(--ff-border-strong);
+	border-right: 1px solid var(--ff-border-default);
+	padding: 0;
+	font-size: var(--ff-text-label);
 	font-weight: 600;
-	color: var(--text-normal);
+	color: var(--ff-text-primary);
 	text-align: center;
 	white-space: nowrap;
 	overflow: hidden;
@@ -396,5 +397,35 @@
 
 .feather-flame-timeline-swimlane-card {
 	transform-origin: left top !important;
+}
+
+.feather-flame-timeline-swimlane { min-width: 0; overflow-x: auto; }
+.feather-flame-timeline-swimlane-header,
+.feather-flame-timeline-swimlane-row {
+	display: grid; grid-template-columns: minmax(9rem, 11rem) max-content; width: max-content; min-width: 100%;
+}
+.feather-flame-timeline-swimlane-scene-cols,
+.feather-flame-timeline-lane-cells {
+	display: grid; grid-auto-columns: 12rem; grid-auto-flow: column;
+}
+.feather-flame-timeline-lane-label-header,
+.feather-flame-timeline-lane-label {
+	position: sticky; left: 0; display: flex; align-items: center; padding: 8px 10px;
+	border-right: 1px solid var(--ff-border-default); color: var(--ff-text-secondary);
+	background: var(--ff-bg-panel); z-index: 2;
+}
+.feather-flame-timeline-lane-label-header { font-weight: 600; z-index: 4; }
+.feather-flame-timeline-swimlane-scene-col {
+	display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px;
+	border-right: 1px solid var(--ff-border-default); color: var(--ff-text-primary);
+}
+.feather-flame-timeline-col-title {
+	max-width: 100%; font-size: var(--ff-text-body); color: var(--ff-text-primary);
+	text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.feather-flame-timeline-swimlane-row { border-bottom: 1px solid var(--ff-border-default); }
+.feather-flame-timeline-lane-cell {
+	min-height: 4rem; display: flex; align-items: flex-start; padding: 8px;
+	border-right: 1px solid var(--ff-border-default); background: var(--ff-bg-page);
 }
 
