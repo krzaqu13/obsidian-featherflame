@@ -1,6 +1,7 @@
 import { setIcon } from 'obsidian';
 import type { PlotGridState, PlotGridTabId } from '../state/PlotGridState';
 import { createButton } from '../../../ui/button';
+import { renderViewSwitcher } from '../../../ui/viewSwitcher';
 import { DECISION_STATUS_LABELS } from '../../../models/Decision';
 import {
 	computeSupersededMap,
@@ -49,22 +50,20 @@ export function renderDecisionsView(
 		}
 	};
 
-	const modeGroup = toolbar.createDiv('ff-pg-arc-defs-filters');
-	for (const [mode, label] of [
-		['graph', 'Columns'],
-		['table', 'Table'],
-		['local', 'Local graph'],
-		['global', 'Global graph'],
-	] as const) {
-		const btn = createButton(modeGroup, 'base', {
-			cls: `ff-pg-pill-btn${state.decisionsViewMode === mode ? ' is-active' : ''}`,
-			text: label,
-		});
-		btn.addEventListener('click', () => {
-			state.decisionsViewMode = mode;
+	renderViewSwitcher(toolbar, {
+		ariaLabel: 'Decisions view mode',
+		activeId: state.decisionsViewMode,
+		items: [
+			{ id: 'graph', label: 'Columns' },
+			{ id: 'table', label: 'Table' },
+			{ id: 'local', label: 'Local graph' },
+			{ id: 'global', label: 'Global graph' },
+		],
+		onChange: (mode) => {
+			state.decisionsViewMode = mode as typeof state.decisionsViewMode;
 			rerender();
-		});
-	}
+		},
+	});
 
 	toolbar.createSpan({
 		cls: 'ff-pg-badge',

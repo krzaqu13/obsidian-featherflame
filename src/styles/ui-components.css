@@ -1,0 +1,379 @@
+/* ═══════════════════════════════════════════════════════
+   FEATHERFLAME — Wspólne komponenty UI (src/ui/)
+   Figma: FeatherFlame UI Library (105:761)
+   Kolory i wymiary wyłącznie przez tokeny --ff-* (tokens.css).
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Przyciski (Figma 105:762 — 28px pill) ────────────── */
+
+.ff-modal-btn,
+.ff-pg-action-btn,
+.ff-btn-ghost,
+.ff-btn-icon,
+.ff-btn-danger {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--ff-space-6);
+	height: var(--ff-btn-height);
+	border-radius: var(--ff-btn-radius);
+	font-size: var(--ff-text-body);
+	font-weight: 500;
+	line-height: 1;
+	cursor: pointer;
+	box-shadow: none;
+	transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.ff-modal-btn > span,
+.ff-pg-action-btn > span,
+.ff-btn-ghost > span,
+.ff-btn-icon > span,
+.ff-btn-danger > span {
+	display: inline-flex;
+	align-items: center;
+	line-height: 1;
+}
+
+.ff-modal-btn svg,
+.ff-pg-action-btn svg,
+.ff-btn-ghost svg,
+.ff-btn-icon svg,
+.ff-btn-danger svg {
+	display: block;
+}
+
+.ff-modal-btn,
+.ff-pg-action-btn {
+	padding: 0 var(--ff-space-12);
+	border: 1px solid var(--ff-border-default);
+	background: var(--ff-bg-raised);
+	color: var(--ff-text-primary);
+}
+
+.ff-modal-btn:hover:not(:disabled),
+.ff-pg-action-btn:hover:not(:disabled) {
+	background: var(--ff-bg-hover);
+	border-color: var(--ff-border-strong);
+}
+
+.ff-modal-btn.mod-cta,
+.ff-pg-action-btn.mod-cta {
+	background: var(--ff-accent);
+	border-color: var(--ff-accent);
+	color: var(--ff-on-accent);
+	font-weight: 600;
+}
+
+.ff-modal-btn.mod-cta:hover:not(:disabled),
+.ff-pg-action-btn.mod-cta:hover:not(:disabled) {
+	background: var(--ff-accent-hover);
+	border-color: var(--ff-accent-hover);
+}
+
+.ff-modal-btn.mod-warning,
+.ff-btn-danger {
+	padding: 0 var(--ff-space-12);
+	border: 1px solid color-mix(in srgb, var(--ff-danger) 42%, var(--ff-border-default));
+	background: transparent;
+	color: var(--ff-danger);
+}
+
+.ff-modal-btn.mod-warning:hover:not(:disabled),
+.ff-btn-danger:hover:not(:disabled) {
+	background: var(--ff-danger-soft);
+}
+
+.ff-modal-btn:focus-visible,
+.ff-pg-action-btn:focus-visible,
+.ff-btn-ghost:focus-visible,
+.ff-btn-icon:focus-visible,
+.ff-btn-danger:focus-visible {
+	outline: 2px solid var(--ff-border-focus);
+	outline-offset: 2px;
+}
+
+.ff-modal-btn:disabled,
+.ff-pg-action-btn:disabled,
+.ff-btn-ghost:disabled,
+.ff-btn-icon:disabled,
+.ff-btn-danger:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.ff-btn-ghost {
+	padding: 0 var(--ff-space-10);
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--ff-text-secondary);
+}
+
+.ff-btn-ghost:hover:not(:disabled) {
+	background: var(--ff-bg-hover);
+	color: var(--ff-text-primary);
+}
+
+.ff-btn-ghost.is-active {
+	background: var(--ff-accent-soft);
+	color: var(--ff-accent);
+}
+
+.ff-btn-icon {
+	width: var(--ff-btn-height);
+	padding: 0;
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--ff-text-secondary);
+}
+
+.ff-btn-icon svg {
+	width: 15px;
+	height: 15px;
+}
+
+.ff-btn-icon:hover:not(:disabled) {
+	background: var(--ff-bg-hover);
+	color: var(--ff-text-primary);
+}
+
+.ff-btn-icon.is-active {
+	background: var(--ff-accent-soft);
+	color: var(--ff-accent);
+}
+
+/* ── View switcher (Figma 105:762) ─────────────────────── */
+
+.ff-view-switcher {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--ff-space-2);
+	padding: var(--ff-space-2);
+	border-radius: var(--ff-radius-full);
+	border: 1px solid var(--ff-border-default);
+	background: var(--ff-bg-panel);
+	max-width: 100%;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.ff-view-switcher::-webkit-scrollbar {
+	display: none;
+}
+
+.ff-view-switcher-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--ff-space-6);
+	height: 26px;
+	padding: 0 var(--ff-space-10);
+	border-radius: var(--ff-radius-full);
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--ff-text-secondary);
+	font-size: var(--ff-text-body);
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+	box-shadow: none;
+	transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.ff-view-switcher-btn:hover {
+	color: var(--ff-text-primary);
+	background: var(--ff-bg-hover);
+}
+
+.ff-view-switcher-btn.is-active {
+	background: var(--ff-bg-selected);
+	border-color: color-mix(in srgb, var(--ff-accent) 32%, var(--ff-border-default));
+	color: var(--ff-accent);
+}
+
+.ff-view-switcher-btn:focus-visible {
+	outline: 2px solid var(--ff-border-focus);
+	outline-offset: 1px;
+}
+
+.ff-view-switcher-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	line-height: 1;
+}
+
+.ff-view-switcher-icon svg {
+	display: block;
+	width: 14px;
+	height: 14px;
+}
+
+/* ── Badges i liczniki (Figma 105:768) ─────────────────── */
+
+.ff-status-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--ff-space-4);
+	padding: var(--ff-space-2) var(--ff-space-8);
+	border-radius: var(--ff-radius-full);
+	font-size: var(--ff-text-label);
+	font-weight: 500;
+	line-height: 1.3;
+	white-space: nowrap;
+	border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+	background: color-mix(in srgb, currentColor 12%, transparent);
+	color: var(--ff-status-open);
+}
+
+.ff-status-badge.is-open {
+	color: var(--ff-status-open);
+}
+
+.ff-status-badge.is-partial {
+	color: var(--ff-status-partial);
+}
+
+.ff-status-badge.is-resolved {
+	color: var(--ff-status-resolved);
+}
+
+.ff-status-badge.is-blocked {
+	color: var(--ff-status-blocked);
+}
+
+.ff-status-badge-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	line-height: 1;
+}
+
+.ff-status-badge-icon svg {
+	display: block;
+	width: 12px;
+	height: 12px;
+}
+
+.ff-type-label {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--ff-space-6);
+	padding: var(--ff-space-2) var(--ff-space-8);
+	border-radius: var(--ff-radius-sm);
+	border: 1px solid var(--ff-border-default);
+	background: var(--ff-bg-raised);
+	color: var(--ff-text-secondary);
+	font-size: var(--ff-text-label);
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.ff-type-label-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: var(--ff-radius-full);
+	background: var(--ff-text-muted);
+	flex-shrink: 0;
+}
+
+.ff-type-label.is-arc .ff-type-label-dot {
+	background: var(--ff-relation-alliance);
+}
+
+.ff-type-label.is-subplot .ff-type-label-dot {
+	background: var(--ff-relation-trust);
+}
+
+.ff-type-label.is-mechanic .ff-type-label-dot {
+	background: var(--ff-text-secondary);
+}
+
+.ff-type-label.is-secret .ff-type-label-dot {
+	background: var(--ff-status-secret);
+}
+
+.ff-counter {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 var(--ff-space-6);
+	border-radius: var(--ff-radius-full);
+	font-size: var(--ff-text-micro);
+	font-weight: 600;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.ff-counter.is-neutral {
+	background: var(--ff-bg-raised);
+	border: 1px solid var(--ff-border-default);
+	color: var(--ff-text-secondary);
+}
+
+.ff-counter.is-highlighted {
+	background: var(--ff-accent);
+	border: 1px solid var(--ff-accent);
+	color: var(--ff-on-accent);
+}
+
+/* ── Empty state / placeholder (Figma 105:768) ─────────── */
+
+.ff-empty-state.is-compact {
+	display: inline-flex;
+	align-items: center;
+	color: var(--ff-text-muted);
+	font-size: var(--ff-text-body);
+	font-style: italic;
+}
+
+.ff-empty-state.is-panel {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--ff-space-8);
+	width: 100%;
+	max-width: 38rem;
+	min-height: 12rem;
+	margin: auto;
+	padding: var(--ff-space-24);
+	border: 1px solid var(--ff-border-default);
+	border-radius: var(--ff-radius-lg);
+	background: var(--ff-bg-panel);
+	text-align: center;
+	box-sizing: border-box;
+}
+
+.ff-empty-state-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border-radius: var(--ff-radius-md);
+	background: var(--ff-accent-soft);
+	color: var(--ff-accent);
+	margin-bottom: var(--ff-space-4);
+}
+
+.ff-empty-state-icon svg {
+	width: 18px;
+	height: 18px;
+}
+
+.ff-empty-state-title {
+	margin: 0;
+	font-size: var(--ff-text-title-md);
+	font-weight: 600;
+	color: var(--ff-text-primary);
+}
+
+.ff-empty-state-subtitle {
+	margin: 0;
+	font-size: var(--ff-text-body);
+	color: var(--ff-text-secondary);
+	line-height: 1.5;
+}

@@ -1,0 +1,84 @@
+/* ═══════════════════════════════════════════════════════
+   FEATHERFLAME — Semantyczne tokeny UI (Figma 105:761)
+   Oparte wyłącznie na natywnych zmiennych Obsidiana,
+   dzięki czemu działają automatycznie w jasnym i ciemnym motywie.
+   ═══════════════════════════════════════════════════════ */
+
+body {
+	/* Powierzchnie (Firefly / Colors → Obsidian) */
+	--ff-bg-page: var(--background-primary);
+	--ff-bg-panel: var(--background-secondary);
+	--ff-bg-raised: var(--background-primary-alt);
+	--ff-bg-hover: var(--background-modifier-hover);
+	--ff-bg-selected: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-secondary));
+
+	/* Obramowania */
+	--ff-border-default: var(--background-modifier-border);
+	--ff-border-strong: var(--background-modifier-border-hover);
+	--ff-border-focus: var(--interactive-accent);
+
+	/* Tekst */
+	--ff-text-primary: var(--text-normal);
+	--ff-text-secondary: var(--text-muted);
+	--ff-text-muted: var(--text-faint);
+
+	/* Akcent i akcja niebezpieczna */
+	--ff-accent: var(--interactive-accent);
+	--ff-accent-hover: var(--interactive-accent-hover);
+	--ff-accent-active: color-mix(in srgb, var(--interactive-accent) 82%, var(--background-primary));
+	--ff-accent-soft: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
+	--ff-on-accent: var(--text-on-accent);
+	--ff-danger: var(--text-error);
+	--ff-danger-soft: color-mix(in srgb, var(--text-error) 12%, transparent);
+
+	/* Statusy i stany semantyczne */
+	--ff-status-open: var(--text-muted);
+	--ff-status-partial: var(--color-blue);
+	--ff-status-resolved: var(--color-green);
+	--ff-status-blocked: var(--color-orange);
+	--ff-status-secret: var(--color-purple);
+	--ff-status-info: var(--color-cyan);
+	--ff-state-truth: var(--color-green);
+	--ff-state-lie: var(--color-yellow);
+
+	/* Relacje (grafy, wątki, łuki) */
+	--ff-relation-trust: var(--color-yellow);
+	--ff-relation-mirror: var(--color-purple);
+	--ff-relation-secret: var(--color-pink, var(--color-red));
+	--ff-relation-clue: var(--color-cyan);
+	--ff-relation-conflict: var(--color-red);
+	--ff-relation-alliance: var(--color-blue);
+
+	/* Odstępy (Firefly / Dimensions) */
+	--ff-space-2: 2px;
+	--ff-space-4: 4px;
+	--ff-space-6: 6px;
+	--ff-space-8: 8px;
+	--ff-space-10: 10px;
+	--ff-space-12: 12px;
+	--ff-space-16: 16px;
+	--ff-space-20: 20px;
+	--ff-space-24: 24px;
+	--ff-space-32: 32px;
+
+	/* Promienie (bez sztywnych px w regułach komponentów) */
+	--ff-radius-xs: var(--radius-s);
+	--ff-radius-sm: var(--radius-s);
+	--ff-radius-md: var(--radius-m);
+	--ff-radius-lg: var(--radius-l);
+	--ff-radius-full: 9999px;
+
+	/* Kontrolki (Figma Button: wysokość 28px, pełne zaokrąglenie) */
+	--ff-btn-height: 28px;
+	--ff-btn-radius: var(--ff-radius-full);
+	--ff-control-height: 28px;
+
+	/* Typografia */
+	--ff-text-title-lg: var(--font-ui-large);
+	--ff-text-title-md: var(--font-ui-medium);
+	--ff-text-title-sm: var(--font-ui-medium);
+	--ff-text-body: var(--font-ui-small);
+	--ff-text-label: var(--font-ui-smaller);
+	--ff-text-micro: var(--font-ui-smaller);
+	--ff-font-mono: var(--font-monospace);
+}

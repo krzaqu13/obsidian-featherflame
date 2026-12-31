@@ -5,25 +5,16 @@
 /* ── Tokeny kolorów zdarzeń sekretów ───────────────────── */
 
 .ff-plotgrid-root {
-	--ff-pg-k-zasiew: #6c9ccc;
-	--ff-pg-k-czesciowo: #9cc99a;
-	--ff-pg-k-pelne: #4aa36a;
-	--ff-pg-k-podwazenie: #e0883f;
-	--ff-pg-line: var(--background-modifier-border);
-	--ff-pg-panel: var(--background-primary);
-	--ff-pg-panel-2: var(--background-secondary);
-	--ff-pg-muted: var(--text-muted);
-	--ff-pg-accent: var(--color-accent);
+	--ff-pg-k-zasiew: var(--ff-relation-alliance);
+	--ff-pg-k-czesciowo: var(--ff-relation-clue);
+	--ff-pg-k-pelne: var(--ff-status-resolved);
+	--ff-pg-k-podwazenie: var(--ff-status-blocked);
+	--ff-pg-line: var(--ff-border-default);
+	--ff-pg-panel: var(--ff-bg-page);
+	--ff-pg-panel-2: var(--ff-bg-panel);
+	--ff-pg-muted: var(--ff-text-secondary);
+	--ff-pg-accent: var(--ff-accent);
 }
-
-.theme-light .ff-plotgrid-root {
-	--ff-pg-k-zasiew: #2f6798;
-	--ff-pg-k-czesciowo: #4d8a4d;
-	--ff-pg-k-pelne: #1f7a45;
-	--ff-pg-k-podwazenie: #b5601b;
-}
-
-/* ── Kontener główny ───────────────────────────────────── */
 
 /* ── Kontener główny ───────────────────────────────────── */
 
@@ -126,7 +117,7 @@
 	height: 14px;
 	border-radius: 50%;
 	background: var(--ff-pg-accent);
-	color: #fff;
+	color: var(--ff-on-accent);
 	font-size: 8px;
 	font-weight: 700;
 	line-height: 1;

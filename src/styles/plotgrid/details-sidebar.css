@@ -111,38 +111,40 @@
 
 .ff-pg-drawer-mode-toggle {
 	display: flex;
-	border-radius: 6px;
-	background: var(--background-secondary);
+	border-radius: var(--ff-radius-full);
+	background: var(--ff-bg-raised);
 	padding: 2px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--ff-border-default);
 	gap: 2px;
 }
 
 .ff-pg-mode-btn {
 	flex: 1 1 0;
-	padding: 5px 12px;
-	border-radius: 4px;
+	height: 24px;
+	padding: 0 10px;
+	border-radius: var(--ff-radius-full);
 	border: 1px solid transparent;
 	background: transparent;
-	color: var(--text-muted);
-	font-size: var(--font-ui-smaller);
+	color: var(--ff-text-secondary);
+	font-size: var(--ff-text-label);
 	font-weight: 500;
+	line-height: 1;
 	cursor: pointer;
 	text-align: center;
-	transition: all 0.12s ease;
+	transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .ff-pg-mode-btn:hover {
-	color: var(--text-normal);
-	background: var(--background-modifier-hover);
+	color: var(--ff-text-primary);
+	background: var(--ff-bg-hover);
 }
 
 .ff-pg-mode-btn.is-active {
-	background: color-mix(in srgb, var(--interactive-accent) 22%, var(--background-secondary));
-	border-color: var(--interactive-accent);
-	color: var(--text-normal);
+	background: var(--ff-bg-selected);
+	border-color: color-mix(in srgb, var(--ff-accent) 32%, var(--ff-border-default));
+	color: var(--ff-accent);
 	font-weight: 600;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+	box-shadow: none;
 }
 
 .ff-pg-val-box {
@@ -160,13 +162,8 @@
 	line-height: 1.4;
 }
 
-.ff-pg-val-item.is-ok {
-	color: #10b981;
-}
-
-.ff-pg-val-item.is-warn {
-	color: #f59e0b;
-}
+.ff-pg-val-item.is-ok { color: var(--ff-status-resolved); }
+.ff-pg-val-item.is-warn { color: var(--ff-state-lie); }
 
 .ff-pg-drawer-body {
 	flex: 1 1 0;
@@ -273,8 +270,8 @@
 
 .ff-pg-entry-del-btn:hover {
 	opacity: 1;
-	color: var(--text-error, #ef4444);
-	background: var(--background-modifier-hover);
+	color: var(--ff-danger);
+	background: var(--ff-danger-soft);
 }
 
 .ff-pg-add-entry-container {

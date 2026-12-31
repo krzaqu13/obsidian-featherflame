@@ -97,56 +97,56 @@
 .feather-flame-manuscript-status {
 	font-size: 0.72em;
 	padding: 2px 8px;
-	border-radius: 999px;
+	border-radius: var(--ff-radius-full);
 	font-weight: 600;
 	letter-spacing: 0.02em;
-	background: var(--background-modifier-hover);
-	color: var(--text-muted);
+	background: var(--ff-bg-hover);
+	color: var(--ff-text-secondary);
 }
 
 .feather-flame-manuscript-status.feather-flame-status-idea {
-	background: #3b2552;
-	color: #d4b5f0;
+	background: var(--ff-bg-hover);
+	color: var(--ff-text-secondary);
 }
 
 .feather-flame-manuscript-status.feather-flame-status-outlined {
-	background: #1e3a5f;
-	color: #a3c9f0;
+	background: color-mix(in srgb, var(--ff-relation-alliance) 18%, transparent);
+	color: var(--ff-relation-alliance);
 }
 
 .feather-flame-manuscript-status.feather-flame-status-draft {
-	background: #4a3d1a;
-	color: #f0d98c;
+	background: color-mix(in srgb, var(--ff-state-lie) 18%, transparent);
+	color: var(--ff-state-lie);
 }
 
 .feather-flame-manuscript-status.feather-flame-status-written {
-	background: #1a3d25;
-	color: #8fd4a8;
+	background: color-mix(in srgb, var(--ff-status-resolved) 18%, transparent);
+	color: var(--ff-status-resolved);
 }
 
 .feather-flame-manuscript-status.feather-flame-status-revised {
-	background: #1a2d4a;
-	color: #8cb3e0;
+	background: color-mix(in srgb, var(--ff-status-secret) 18%, transparent);
+	color: var(--ff-status-secret);
 }
 
 .feather-flame-manuscript-status.feather-flame-status-final {
-	background: #1a3a40;
-	color: #80c8d4;
+	background: color-mix(in srgb, var(--ff-status-info) 18%, transparent);
+	color: var(--ff-status-info);
 }
 
 .feather-flame-manuscript-status.feather-flame-status-complete {
-	background: #1a3d25;
-	color: #8fd4a8;
+	background: color-mix(in srgb, var(--ff-status-resolved) 18%, transparent);
+	color: var(--ff-status-resolved);
 }
 
 .feather-flame-manuscript-status.feather-flame-status-todo {
-	background: #263238;
-	color: #90a4ae;
+	background: var(--ff-bg-hover);
+	color: var(--ff-text-muted);
 }
 
 .feather-flame-manuscript-status.feather-flame-status-working {
-	background: #4a3d1a;
-	color: #f0d98c;
+	background: color-mix(in srgb, var(--ff-status-blocked) 18%, transparent);
+	color: var(--ff-status-blocked);
 }
 
 .feather-flame-manuscript-scene-subtitle {
@@ -961,11 +961,11 @@
 }
 
 .feather-flame-inspector-intensity-val.is-positive {
-	color: var(--text-success, #4caf50);
+	color: var(--ff-status-resolved);
 }
 
 .feather-flame-inspector-intensity-val.is-negative {
-	color: var(--text-error, #f44336);
+	color: var(--ff-danger);
 }
 
 .feather-flame-inspector-intensity-val.is-neutral {
@@ -1225,7 +1225,7 @@
 	border-radius: 6px;
 	border: 1px solid var(--background-modifier-border);
 	background: transparent;
-	color: var(--text-error, #f44336);
+	color: var(--ff-danger);
 	font-size: var(--font-ui-small);
 	font-weight: 500;
 	cursor: pointer;
@@ -1429,7 +1429,7 @@ button.feather-flame-beat-mini-tab.is-active {
 }
 
 .feather-flame-beat-mini-tab-close:hover {
-	color: var(--color-red, #ff5555);
+	color: var(--ff-danger);
 	background-color: var(--background-modifier-hover);
 }
 
@@ -1546,9 +1546,8 @@ button.feather-flame-beat-stage-btn:hover:not(.is-active) {
 }
 
 button.feather-flame-beat-stage-btn.is-active {
-	background: #738766;
-	/* Sage green matching the screenshot */
-	color: #ffffff;
+	background: var(--ff-status-resolved);
+	color: var(--ff-on-accent);
 	font-weight: 600;
 }
 
@@ -1746,7 +1745,7 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .feather-flame-beat-icon-btn.is-danger:hover {
-	color: var(--color-red, #ff5555);
+	color: var(--ff-danger);
 }
 
 .feather-flame-beat-icon-btn svg {

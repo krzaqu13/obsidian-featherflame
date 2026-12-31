@@ -30,9 +30,9 @@
 }
 
 .feather-flame-books-title {
-	font-size: 1.4em;
-	font-weight: 700;
-	color: var(--text-normal);
+	font-size: var(--ff-text-title-lg);
+	font-weight: 600;
+	color: var(--ff-text-primary);
 }
 
 .feather-flame-books-title-icon {
@@ -72,20 +72,21 @@
 	flex-wrap: wrap;
 	align-items: center;
 	padding: 9px 12px;
-	border-radius: 10px;
-	border: 1px solid var(--background-modifier-border);
-	background-color: var(--background-secondary);
+	border-radius: var(--ff-radius-md);
+	border: 1px solid var(--ff-border-default);
+	background-color: var(--ff-bg-panel);
 	gap: 6px 14px;
-	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	transition: border-color 120ms ease, background-color 120ms ease;
 }
 
 .feather-flame-settings-book-card:hover {
-	border-color: var(--background-modifier-border-hover);
+	border-color: var(--ff-border-strong);
 }
 
 .feather-flame-settings-book-card.is-active {
-	border-color: var(--interactive-accent);
-	box-shadow: 0 0 0 1px var(--interactive-accent);
+	border-color: color-mix(in srgb, var(--ff-accent) 45%, var(--ff-border-default));
+	background-color: var(--ff-bg-selected);
+	box-shadow: none;
 }
 
 .feather-flame-book-card-top {
@@ -138,14 +139,14 @@
 }
 
 .feather-flame-active-badge {
-	font-size: var(--font-ui-smaller);
+	font-size: var(--ff-text-micro);
 	font-weight: 600;
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
 	padding: 2px 8px;
-	border-radius: 12px;
-	background: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
-	color: var(--interactive-accent);
+	border-radius: var(--ff-radius-full);
+	background: var(--ff-accent-soft);
+	color: var(--ff-accent);
 }
 
 .feather-flame-book-card-bottom {
@@ -667,21 +668,14 @@
 	font-size: var(--font-ui-small);
 }
 
-.feather-flame-missing-attr-badge {
-	font-size: 10px;
-	padding: 1px 6px;
-	border-radius: 4px;
-	background: color-mix(in srgb, var(--text-warning) 20%, transparent);
-	color: var(--text-warning);
-}
-
+.feather-flame-missing-attr-badge,
 .feather-flame-found-attr-badge {
-	font-size: 10px;
+	font-size: var(--ff-text-micro);
 	padding: 1px 6px;
-	border-radius: 4px;
-	background: color-mix(in srgb, var(--text-success) 20%, transparent);
-	color: var(--text-success);
+	border-radius: var(--ff-radius-full);
 }
+.feather-flame-missing-attr-badge { background: color-mix(in srgb, var(--ff-state-lie) 18%, transparent); color: var(--ff-state-lie); }
+.feather-flame-found-attr-badge { background: color-mix(in srgb, var(--ff-status-resolved) 18%, transparent); color: var(--ff-status-resolved); }
 
 .feather-flame-mapping-arrow {
 	color: var(--text-muted);

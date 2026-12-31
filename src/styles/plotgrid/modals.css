@@ -103,8 +103,8 @@
 	justify-content: space-between;
 	gap: 12px;
 	padding: 11px 18px;
-	border-bottom: 1px solid var(--background-modifier-border);
-	background: color-mix(in srgb, var(--background-secondary) 45%, var(--background-primary));
+	border-bottom: 1px solid var(--ff-border-default);
+	background: var(--ff-bg-panel);
 	flex-shrink: 0;
 }
 
@@ -162,9 +162,9 @@
 }
 
 .ff-modal-crumb-sub {
-	color: var(--text-faint);
-	font-family: var(--font-monospace);
-	font-size: 11.5px;
+	color: var(--ff-text-muted);
+	font-family: var(--ff-font-mono);
+	font-size: var(--ff-text-label);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -183,10 +183,10 @@
 	justify-content: center;
 	width: 32px;
 	height: 32px;
-	border-radius: 8px;
-	background: color-mix(in srgb, var(--ff-modal-accent, var(--interactive-accent)) 18%, var(--background-secondary));
-	border: 1px solid color-mix(in srgb, var(--ff-modal-accent, var(--interactive-accent)) 35%, var(--background-modifier-border));
-	color: var(--ff-modal-accent, var(--interactive-accent));
+	border-radius: var(--ff-radius-md);
+	background: color-mix(in srgb, var(--ff-modal-accent, var(--ff-accent)) 16%, var(--ff-bg-raised));
+	border: 1px solid color-mix(in srgb, var(--ff-modal-accent, var(--ff-accent)) 32%, var(--ff-border-default));
+	color: var(--ff-modal-accent, var(--ff-accent));
 	flex-shrink: 0;
 }
 
@@ -202,18 +202,18 @@
 }
 
 .ff-modal-manager-eyebrow {
-	font-size: 10px;
-	font-weight: 700;
+	font-size: var(--ff-text-micro);
+	font-weight: 600;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	color: var(--text-faint);
+	color: var(--ff-text-muted);
 	line-height: 1.2;
 }
 
 .ff-modal-manager-title {
-	font-size: 15px;
-	font-weight: 700;
-	color: var(--text-normal);
+	font-size: var(--ff-text-title-md);
+	font-weight: 600;
+	color: var(--ff-text-primary);
 	line-height: 1.25;
 	white-space: nowrap;
 	overflow: hidden;
@@ -225,11 +225,11 @@
 .ff-modal-segments {
 	display: inline-flex;
 	align-items: center;
-	gap: 3px;
-	padding: 3px;
-	border-radius: 8px;
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
+	gap: 2px;
+	padding: 2px;
+	border-radius: var(--ff-radius-full);
+	background: var(--ff-bg-raised);
+	border: 1px solid var(--ff-border-default);
 	overflow-x: auto;
 	max-width: 48%;
 	scrollbar-width: none;
@@ -243,12 +243,13 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
-	padding: 4px 10px;
-	border-radius: 5px;
+	height: 24px;
+	padding: 0 10px;
+	border-radius: var(--ff-radius-full);
 	border: 1px solid transparent;
 	background: transparent;
-	color: var(--text-muted);
-	font-size: 12px;
+	color: var(--ff-text-secondary);
+	font-size: var(--ff-text-label);
 	font-weight: 500;
 	white-space: nowrap;
 	cursor: pointer;
@@ -256,14 +257,14 @@
 }
 
 .ff-modal-seg-btn:hover {
-	color: var(--text-normal);
-	background: var(--background-modifier-hover);
+	color: var(--ff-text-primary);
+	background: var(--ff-bg-hover);
 }
 
 .ff-modal-seg-btn.is-active {
-	background: color-mix(in srgb, var(--interactive-accent) 18%, var(--background-primary));
-	border-color: color-mix(in srgb, var(--interactive-accent) 45%, var(--background-modifier-border));
-	color: var(--text-normal);
+	background: var(--ff-bg-selected);
+	border-color: color-mix(in srgb, var(--ff-accent) 32%, var(--ff-border-default));
+	color: var(--ff-accent);
 	font-weight: 600;
 }
 
@@ -291,13 +292,13 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 28px;
-	height: 28px;
+	width: var(--ff-btn-height);
+	height: var(--ff-btn-height);
 	padding: 0;
-	border-radius: 7px;
-	border: 1px solid var(--background-modifier-border);
-	background: color-mix(in srgb, var(--background-secondary) 65%, transparent);
-	color: var(--text-muted);
+	border-radius: var(--ff-btn-radius);
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--ff-text-secondary);
 	cursor: pointer;
 	transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
@@ -308,19 +309,23 @@
 }
 
 .ff-modal-icon-btn:hover {
-	color: var(--text-normal);
-	background: var(--background-modifier-hover);
-	border-color: color-mix(in srgb, var(--text-muted) 40%, var(--background-modifier-border));
+	color: var(--ff-text-primary);
+	background: var(--ff-bg-hover);
 }
 
 .ff-modal-icon-btn.is-active {
-	color: var(--interactive-accent);
-	border-color: var(--interactive-accent);
+	background: var(--ff-accent-soft);
+	color: var(--ff-accent);
+}
+
+.ff-modal-icon-btn:focus-visible {
+	outline: 2px solid var(--ff-border-focus);
+	outline-offset: 2px;
 }
 
 .ff-modal-icon-btn.is-danger:hover {
-	color: var(--text-error, #ef4444);
-	border-color: color-mix(in srgb, var(--text-error, #ef4444) 45%, var(--background-modifier-border));
+	color: var(--ff-danger);
+	background: var(--ff-danger-soft);
 }
 
 /* ── Scrollable Body ── */
@@ -640,13 +645,13 @@
 	justify-content: space-between;
 	gap: 7px;
 	width: 100%;
-	height: 28px;
-	padding: 0 9px;
-	border-radius: 7px;
-	border: 1px solid var(--background-modifier-border);
-	background: color-mix(in srgb, var(--background-secondary) 80%, var(--background-primary));
-	color: var(--text-normal);
-	font-size: 12.5px;
+	height: var(--ff-control-height);
+	padding: 0 10px;
+	border-radius: var(--ff-radius-sm);
+	border: 1px solid var(--ff-border-default);
+	background: var(--ff-bg-raised);
+	color: var(--ff-text-primary);
+	font-size: var(--ff-text-body);
 	font-weight: 500;
 	line-height: 1.2;
 	cursor: pointer;
@@ -655,15 +660,15 @@
 }
 
 .ff-select-trigger:hover {
-	background: var(--background-modifier-hover);
-	border-color: color-mix(in srgb, var(--text-muted) 40%, var(--background-modifier-border));
+	background: var(--ff-bg-hover);
+	border-color: var(--ff-border-strong);
 }
 
 .ff-select-trigger.is-open,
 .ff-select-trigger:focus-visible {
 	outline: none;
-	border-color: var(--interactive-accent);
-	background: var(--background-secondary);
+	border-color: var(--ff-border-focus);
+	background: var(--ff-bg-panel);
 }
 
 .ff-select-label {
@@ -716,17 +721,17 @@
 	z-index: 10050;
 	display: flex;
 	flex-direction: column;
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 9px;
-	box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px color-mix(in srgb, var(--text-normal) 4%, transparent);
+	background: var(--ff-bg-panel);
+	border: 1px solid var(--ff-border-strong);
+	border-radius: var(--ff-radius-md);
+	box-shadow: var(--shadow-s);
 	padding: 4px;
 	overflow: hidden;
 }
 
 .ff-select-search-wrap {
 	padding: 4px 4px 6px;
-	border-bottom: 1px solid var(--background-modifier-border);
+	border-bottom: 1px solid var(--ff-border-default);
 	margin-bottom: 4px;
 }
 
@@ -734,17 +739,17 @@
 	width: 100%;
 	height: 26px !important;
 	padding: 3px 8px !important;
-	border-radius: 6px !important;
-	border: 1px solid var(--background-modifier-border) !important;
-	background: var(--background-secondary) !important;
-	color: var(--text-normal) !important;
-	font-size: 12px !important;
+	border-radius: var(--ff-radius-sm) !important;
+	border: 1px solid var(--ff-border-default) !important;
+	background: var(--ff-bg-raised) !important;
+	color: var(--ff-text-primary) !important;
+	font-size: var(--ff-text-label) !important;
 	box-shadow: none !important;
 }
 
 .ff-select-search-input:focus {
 	outline: none !important;
-	border-color: var(--interactive-accent) !important;
+	border-color: var(--ff-border-focus) !important;
 }
 
 .ff-select-menu-list {
@@ -758,11 +763,11 @@
 
 .ff-select-group-label {
 	padding: 6px 8px 3px;
-	font-size: 10px;
-	font-weight: 700;
+	font-size: var(--ff-text-micro);
+	font-weight: 600;
 	letter-spacing: 0.07em;
 	text-transform: uppercase;
-	color: var(--text-faint);
+	color: var(--ff-text-muted);
 }
 
 .ff-select-option {
@@ -772,10 +777,10 @@
 	width: 100%;
 	padding: 6px 8px;
 	border: none;
-	border-radius: 6px;
+	border-radius: var(--ff-radius-sm);
 	background: transparent;
-	color: var(--text-normal);
-	font-size: 12.5px;
+	color: var(--ff-text-primary);
+	font-size: var(--ff-text-body);
 	font-weight: 500;
 	text-align: left;
 	cursor: pointer;
@@ -783,12 +788,12 @@
 }
 
 .ff-select-option:hover {
-	background: var(--background-modifier-hover);
+	background: var(--ff-bg-hover);
 }
 
 .ff-select-option.is-selected {
-	background: color-mix(in srgb, var(--interactive-accent) 16%, var(--background-secondary));
-	color: var(--text-normal);
+	background: var(--ff-bg-selected);
+	color: var(--ff-accent);
 	font-weight: 600;
 }
 
@@ -1031,20 +1036,20 @@
 }
 
 .ff-modal-sec-title {
-	font-size: 11px;
-	font-weight: 700;
+	font-size: var(--ff-text-micro);
+	font-weight: 600;
 	letter-spacing: 0.07em;
 	text-transform: uppercase;
-	color: var(--text-muted);
+	color: var(--ff-text-secondary);
 }
 
 .ff-modal-sec-counter {
-	font-size: 11px;
+	font-size: var(--ff-text-micro);
 	font-weight: 600;
-	color: var(--text-faint);
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 999px;
+	color: var(--ff-text-secondary);
+	background: var(--ff-bg-raised);
+	border: 1px solid var(--ff-border-default);
+	border-radius: var(--ff-radius-full);
 	padding: 0 7px;
 	line-height: 18px;
 }
@@ -1056,57 +1061,60 @@
 }
 
 .ff-modal-sec-btn {
-	padding: 3px 10px;
-	border-radius: 6px;
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-secondary);
-	color: var(--text-normal);
-	font-size: 11.5px;
+	height: var(--ff-btn-height);
+	padding: 0 10px;
+	border-radius: var(--ff-btn-radius);
+	border: 1px solid var(--ff-border-default);
+	background: var(--ff-bg-raised);
+	color: var(--ff-text-primary);
+	font-size: var(--ff-text-label);
+	font-weight: 500;
 	cursor: pointer;
 }
 
 .ff-modal-sec-btn:hover {
-	background: var(--background-modifier-hover);
+	background: var(--ff-bg-hover);
+	border-color: var(--ff-border-strong);
 }
 
 .ff-modal-root input.ff-modal-sec-search {
-	height: 28px;
+	height: var(--ff-control-height);
 	padding: 3px 10px;
-	border-radius: 7px;
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-secondary);
-	color: var(--text-normal);
-	font-size: 12px;
+	border-radius: var(--ff-radius-sm);
+	border: 1px solid var(--ff-border-default);
+	background: var(--ff-bg-raised);
+	color: var(--ff-text-primary);
+	font-size: var(--ff-text-label);
 	width: 185px;
 	box-shadow: none;
 }
 
 .ff-modal-root input.ff-modal-sec-search:focus {
 	outline: none;
-	border-color: var(--interactive-accent);
+	border-color: var(--ff-border-focus);
 }
 
 .ff-modal-narrative-area {
 	width: 100%;
 	padding: 8px 10px;
-	border-radius: 8px;
+	border-radius: var(--ff-radius-md);
 	border: 1px solid transparent;
-	background: color-mix(in srgb, var(--background-secondary) 45%, transparent);
-	color: var(--text-normal);
-	font-size: var(--font-ui-small);
+	background: var(--ff-bg-raised);
+	color: var(--ff-text-primary);
+	font-size: var(--ff-text-body);
 	line-height: 1.5;
 	resize: vertical;
 	transition: border-color 0.12s ease, background 0.12s ease;
 }
 
 .ff-modal-narrative-area:hover {
-	border-color: var(--background-modifier-border);
+	border-color: var(--ff-border-default);
 }
 
 .ff-modal-narrative-area:focus {
 	outline: none;
-	background: var(--background-secondary);
-	border-color: var(--interactive-accent);
+	background: var(--ff-bg-panel);
+	border-color: var(--ff-border-focus);
 }
 
 .ff-qe-narrative-grid {
@@ -1229,8 +1237,8 @@
 	gap: 12px;
 	padding: 10px 14px;
 	border-radius: 8px;
-	border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--background-modifier-border));
-	background: color-mix(in srgb, #f59e0b 10%, var(--background-secondary));
+	border: 1px solid color-mix(in srgb, var(--ff-state-lie) 45%, var(--ff-border-default));
+	background: color-mix(in srgb, var(--ff-state-lie) 10%, var(--ff-bg-panel));
 	font-size: var(--font-ui-smaller);
 	color: var(--text-normal);
 }
@@ -1459,53 +1467,7 @@
 	flex-shrink: 0;
 }
 
-.ff-modal-btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 6px;
-	height: 32px;
-	padding: 0 14px;
-	border-radius: 7px;
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-secondary);
-	color: var(--text-normal);
-	font-size: 12.5px;
-	font-weight: 500;
-	cursor: pointer;
-	transition: background 0.12s ease, border-color 0.12s ease, filter 0.12s ease;
-}
-
-.ff-modal-btn:hover:not(:disabled) {
-	background: var(--background-modifier-hover);
-	border-color: color-mix(in srgb, var(--text-muted) 40%, var(--background-modifier-border));
-}
-
-.ff-modal-btn.mod-cta {
-	background: var(--interactive-accent);
-	border-color: var(--interactive-accent);
-	color: var(--text-on-accent);
-	font-weight: 600;
-}
-
-.ff-modal-btn.mod-cta:hover:not(:disabled) {
-	filter: brightness(1.08);
-	background: var(--interactive-accent);
-}
-
-.ff-modal-btn.mod-warning {
-	color: var(--text-error, #ef4444);
-	border-color: color-mix(in srgb, var(--text-error, #ef4444) 40%, var(--background-modifier-border));
-}
-
-.ff-modal-btn.mod-warning:hover:not(:disabled) {
-	background: color-mix(in srgb, var(--text-error, #ef4444) 14%, var(--background-secondary));
-}
-
-.ff-modal-btn:disabled {
-	opacity: 0.55;
-	cursor: not-allowed;
-}
+/* .ff-modal-btn przeniesione do src/styles/ui-components.css */
 
 /* Entry lists inside unified modals (TaskNotes subtask-row polish) */
 .ff-modal-body .ff-pg-entry-group {

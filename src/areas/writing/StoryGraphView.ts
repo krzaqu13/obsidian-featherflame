@@ -13,16 +13,15 @@ import { createButton } from '../../ui/button';
 // ── Stałe układu SVG ─────────────────────────────────────────────────────────
 
 const MARGIN = { top: 48, right: 24, bottom: 36, left: 52 };
-const STORY_LINE_COLOR = '#E7C978';
-const BEAT_NODE_FILL = '#16120E';
+const STORY_LINE_COLOR = 'var(--ff-accent)';
+const BEAT_NODE_FILL = 'var(--ff-bg-panel)';
 const SCENE_BAR_GAP = 6;
 const SCENE_BAR_FIXED_HEIGHT_RATIO = 0.32;
 
-// Kolory tła aktów — zgodne z designem Figma
 const ACT_COLORS: Record<number, string> = {
-	1: '#1C1914',
-	2: '#282117',
-	3: '#373125',
+	1: 'var(--ff-bg-page)',
+	2: 'var(--ff-bg-panel)',
+	3: 'var(--ff-bg-raised)',
 };
 
 type LayerFlag = 'bars' | 'storyLine' | 'subplots' | 'nodes';
@@ -803,9 +802,9 @@ export class StoryGraphView {
 			id: 'sg-story-area-gradient',
 			x1: '0', y1: '0', x2: '0', y2: '1',
 		});
-		this.svgAppend(grad, 'stop', { offset: '0%', 'stop-color': '#d4b483', 'stop-opacity': '0.14' });
-		this.svgAppend(grad, 'stop', { offset: '70%', 'stop-color': '#d4b483', 'stop-opacity': '0.03' });
-		this.svgAppend(grad, 'stop', { offset: '100%', 'stop-color': '#d4b483', 'stop-opacity': '0' });
+		this.svgAppend(grad, 'stop', { offset: '0%', 'stop-color': STORY_LINE_COLOR, 'stop-opacity': '0.14' });
+		this.svgAppend(grad, 'stop', { offset: '70%', 'stop-color': STORY_LINE_COLOR, 'stop-opacity': '0.03' });
+		this.svgAppend(grad, 'stop', { offset: '100%', 'stop-color': STORY_LINE_COLOR, 'stop-opacity': '0' });
 
 		const gActZones   = this.makeGroup(svgEl, 'sg-layer-act-zones');
 		const gGrid       = this.makeGroup(svgEl, 'sg-layer-grid');
@@ -848,7 +847,7 @@ export class StoryGraphView {
 		this.guideLine = this.svgAppend(gGuide, 'line', {
 			x1: '0', x2: '0',
 			y1: String(MARGIN.top), y2: String(yBase),
-			stroke: '#5D3D40',
+			stroke: 'var(--ff-accent)',
 			'stroke-width': '2',
 			'stroke-dasharray': '2 3',
 			opacity: '0',
@@ -1031,14 +1030,14 @@ export class StoryGraphView {
 			x2: String(MARGIN.left + W),
 			y1: '48',
 			y2: '48',
-			stroke: '#55595C',
+			stroke: 'var(--ff-border-default)',
 			'stroke-width': '1',
 			opacity: '0.46',
 		});
 
 		// Jeden rect na każdy beat — kolor zależy od aktu, odstęp BEAT_GAP między blokami
 		for (const seg of realSegments) {
-			const actColor = ACT_COLORS[seg.act] ?? ACT_COLORS[3] ?? '#373125';
+			const actColor = ACT_COLORS[seg.act] ?? ACT_COLORS[3] ?? 'var(--ff-bg-page)';
 			const rawX = xOf(seg.xStart);
 			const rawEnd = xOf(seg.xEnd);
 			const halfGap = BEAT_GAP / 2;
@@ -1075,7 +1074,7 @@ export class StoryGraphView {
 				y: '24',
 				'text-anchor': 'middle',
 				'dominant-baseline': 'middle',
-				fill: '#CCD0D2',
+				fill: 'var(--ff-text-primary)',
 				'font-size': '10',
 				'font-weight': '700',
 				'font-family': 'var(--font-interface)',
@@ -1100,7 +1099,7 @@ export class StoryGraphView {
 			this.svgAppend(g, 'line', {
 				x1: String(MARGIN.left), x2: String(MARGIN.left + W),
 				y1: String(yOf(y)), y2: String(yOf(y)),
-				stroke: '#55595C',
+				stroke: 'var(--ff-border-default)',
 				'stroke-width': '1',
 				'stroke-dasharray': '4 4',
 				opacity: '0.28',
@@ -1111,7 +1110,7 @@ export class StoryGraphView {
 			this.svgAppend(g, 'line', {
 				x1: String(MARGIN.left), x2: String(MARGIN.left + W),
 				y1: String(yOf(1)), y2: String(yOf(1)),
-				stroke: '#34373A',
+				stroke: 'var(--ff-border-default)',
 				'stroke-width': '1',
 				opacity: '0.46',
 			});
@@ -1311,7 +1310,7 @@ export class StoryGraphView {
 				'font-size': '9',
 				'font-weight': isActive ? '700' : '500',
 				'font-family': 'var(--font-interface)',
-				fill: isActive ? STORY_LINE_COLOR : '#CCD0D2',
+				fill: isActive ? STORY_LINE_COLOR : 'var(--ff-text-primary)',
 				opacity: isActive ? '1' : '0.75',
 				cursor: 'pointer',
 				'data-beat-path': seg.beat.filePath,
@@ -1345,7 +1344,7 @@ export class StoryGraphView {
 				y1: String(pillBottomY),
 				x2: String(pt.x),
 				y2: String(endY),
-				stroke: isActive ? STORY_LINE_COLOR : '#55595C',
+				stroke: isActive ? STORY_LINE_COLOR : 'var(--ff-border-default)',
 				'stroke-width': isActive ? '1' : '0.7',
 				opacity: isActive ? '0.9' : '0.46',
 				cursor: 'pointer',
@@ -1385,7 +1384,7 @@ export class StoryGraphView {
 		if (!this.guideLine) return;
 		this.guideLine.setAttribute('x1', String(cx));
 		this.guideLine.setAttribute('x2', String(cx));
-		this.guideLine.setAttribute('stroke', '#5D3D40');
+		this.guideLine.setAttribute('stroke', 'var(--ff-accent)');
 		this.guideLine.style.opacity = '0.9';
 	}
 
@@ -1472,8 +1471,8 @@ export class StoryGraphView {
 				const outer = this.svgAppend(g, 'circle', {
 					cx: String(pt.x), cy: String(pt.y),
 					r: '8.5',
-					fill: '#16120E',
-					stroke: '#5D3D40',
+					fill: BEAT_NODE_FILL,
+					stroke: STORY_LINE_COLOR,
 					'stroke-width': '2',
 					cursor: 'pointer',
 					class: 'sg-beat-node is-active',
@@ -1481,7 +1480,7 @@ export class StoryGraphView {
 				const inner = this.svgAppend(g, 'circle', {
 					cx: String(pt.x), cy: String(pt.y),
 					r: '4.5',
-					fill: '#5D3D40',
+					fill: STORY_LINE_COLOR,
 					cursor: 'pointer',
 					class: 'sg-beat-node is-active',
 				});
@@ -1524,7 +1523,7 @@ export class StoryGraphView {
 				y: String(yOf(y)),
 				'text-anchor': 'end',
 				'dominant-baseline': 'middle',
-				fill: '#CCD0D2',
+				fill: 'var(--ff-text-primary)',
 				'font-size': '10',
 				'font-family': 'var(--font-interface)',
 				opacity: '0.7',
@@ -1539,7 +1538,7 @@ export class StoryGraphView {
 			x: '16',
 			y: String(midY),
 			'text-anchor': 'middle',
-			fill: '#CCD0D2',
+			fill: 'var(--ff-text-primary)',
 			'font-size': '10',
 			'font-weight': '700',
 			'font-family': 'var(--font-interface)',
@@ -1554,7 +1553,7 @@ export class StoryGraphView {
 		this.svgAppend(g, 'line', {
 			x1: String(MARGIN.left), x2: String(MARGIN.left + W),
 			y1: String(MARGIN.top + H), y2: String(MARGIN.top + H),
-			stroke: '#34373A',
+			stroke: 'var(--ff-border-default)',
 			'stroke-width': '1',
 			opacity: '0.46',
 		});
@@ -1892,10 +1891,10 @@ export class StoryGraphView {
 
 	private statusColor(status: string): string {
 		const map: Record<string, string> = {
-			todo: '#607D8B', working: '#FF9800', complete: '#4CAF50',
-			draft: '#FF9800', written: '#4CAF50', final: '#F44336', idea: '#9E9E9E',
+			todo: 'var(--ff-text-muted)', working: 'var(--ff-status-blocked)', complete: 'var(--ff-status-resolved)',
+			draft: 'var(--ff-state-lie)', written: 'var(--ff-status-resolved)', final: 'var(--ff-status-info)', idea: 'var(--ff-text-muted)',
 		};
-		return map[status.toLowerCase()] ?? '#888';
+		return map[status.toLowerCase()] ?? 'var(--ff-text-muted)';
 	}
 
 	private statusLabel(status: string): string {

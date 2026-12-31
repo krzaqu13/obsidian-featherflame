@@ -18,11 +18,14 @@ używaj zmiennych CSS Obsidiana i edytuj pliki w `src/styles/` (nie rootowy `sty
 | Pigułka wyboru (dropdown) w wierszu właściwości | `renderPropSelect(slot, options)` z `src/ui/select.ts` | `FieldMappingModal.ts` |
 | Zamknięcie wszystkich otwartych menu rozwijanych | `closeActiveSelectMenus()` z `src/ui/select.ts` | Wywoływane w `buildModalShell` przy zamykaniu modala |
 | Edytor wielolinijkowy w stylu sekcji OPIS (auto-wysokość, zapis po blur / Ctrl+Enter) | `renderNarrativeTextarea(container, options)` z `src/ui/textarea.ts` | `QuickEditModal.ts` |
-| Każdy przycisk, także z ikoną. Rodzaje: `modal`, `modal-sec`, `pg-action`, `base` (jednorazowy: wygląd z `cls`) | `createButton(parent, kind, options)` z `src/ui/button.ts` | `CreateAreaModal.ts`, `QuickEditModal.ts`, `PlotGridDrawer.ts`, `src/areas/writing/` |
+| Każdy przycisk, także z ikoną. Rodzaje: `modal`, `modal-sec`, `pg-action`, `ghost`, `icon`, `danger`, `base` (jednorazowy: wygląd z `cls`). Warianty: `default`, `cta`, `warning` / `danger` | `createButton(parent, kind, options)` z `src/ui/button.ts` | `CreateAreaModal.ts`, `QuickEditModal.ts`, `PlotGridDrawer.ts`, `src/areas/writing/` |
+| Jednolity stan pusty / placeholder (karta lub kompaktowy tekst kursywą) | `renderEmptyState(parent, options)` z `src/ui/emptyState.ts` | Wspólne placeholdery i puste listy |
+| Znacznik statusu (`open`/`partial`/`resolved`/`blocked`), etykieta typu (`arc`/`subplot`/`mechanic`/`secret`), licznik (`neutral`/`highlighted`) | `renderStatusBadge`, `renderTypeLabel`, `renderCounter` z `src/ui/badges.ts` | PlotGrid, Decisions, listy |
+| Segmentowy przełącznik widoków w pigułce (`role="tablist"`) | `renderViewSwitcher(parent, options)` z `src/ui/viewSwitcher.ts` | Przełączanie trybów (np. Columns / Table / Graph) |
 
 ## Zasady
 
 - Nie twórz nowego komponentu bez zapytania — najpierw sprawdź powyższą tabelę.
-- Brak nowych kolorów hex ani wartości `border-radius`/`font-size` w px w TS/CSS. Używaj `var(--*)` Obsidiana.
+- Brak nowych kolorów hex ani wartości `border-radius`/`font-size` w px w TS/CSS. Używaj tokenów `--ff-*` z `src/styles/tokens.css` (opartych na zmiennych Obsidiana).
 - Edytuj pliki w `src/styles/`; plik `styles.css` w katalogu głównym jest nadpisywany przy buildzie.
 - Uruchom `npm run gates` przed zakończeniem pracy.

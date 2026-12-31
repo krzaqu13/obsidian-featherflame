@@ -16,6 +16,7 @@ import { PlotGridArea } from '../areas/plotgrid/PlotGridArea';
 import { PlotlinesView } from '../areas/connections/PlotlinesView';
 import { StoryGraphView } from '../areas/writing/StoryGraphView';
 import { createButton } from '../ui/button';
+import { renderEmptyState } from '../ui/emptyState';
 
 export class FeatherFlameMainView extends ItemView {
 	private plugin: FeatherFlamePlugin;
@@ -299,9 +300,6 @@ export class FeatherFlameMainView extends ItemView {
 	}
 
 	private renderPlaceholder(el: HTMLElement, icon: string, title: string, subtitle: string): void {
-		const ph = el.createDiv('feather-flame-placeholder');
-		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), icon);
-		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: title });
-		ph.createEl('p',  { cls: 'feather-flame-placeholder-subtitle', text: subtitle });
+		renderEmptyState(el, { icon, title, subtitle });
 	}
 }
