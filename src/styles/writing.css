@@ -961,11 +961,11 @@
 }
 
 .feather-flame-inspector-intensity-val.is-positive {
-	color: var(--text-success, #4caf50);
+	color: var(--ff-status-resolved);
 }
 
 .feather-flame-inspector-intensity-val.is-negative {
-	color: var(--text-error, #f44336);
+	color: var(--ff-danger);
 }
 
 .feather-flame-inspector-intensity-val.is-neutral {
@@ -1225,7 +1225,7 @@
 	border-radius: 6px;
 	border: 1px solid var(--background-modifier-border);
 	background: transparent;
-	color: var(--text-error, #f44336);
+	color: var(--ff-danger);
 	font-size: var(--font-ui-small);
 	font-weight: 500;
 	cursor: pointer;
@@ -1429,7 +1429,7 @@ button.feather-flame-beat-mini-tab.is-active {
 }
 
 .feather-flame-beat-mini-tab-close:hover {
-	color: var(--color-red, #ff5555);
+	color: var(--ff-danger);
 	background-color: var(--background-modifier-hover);
 }
 
@@ -1745,7 +1745,7 @@ button.feather-flame-beat-stage-btn.is-active {
 }
 
 .feather-flame-beat-icon-btn.is-danger:hover {
-	color: var(--color-red, #ff5555);
+	color: var(--ff-danger);
 }
 
 .feather-flame-beat-icon-btn svg {
