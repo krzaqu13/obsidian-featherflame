@@ -14,9 +14,9 @@ export function openColumnMenuFromHeader(
   sub: string | null,
   onColumnMenu: ColumnMenuCallback | undefined,
   event: MouseEvent,
-  cols?: GridCol[],
+  cols?: readonly GridCol[],
 ): boolean {
-  const col = (cols ?? state.data.cols).find(item => item.source.id === colId);
+  const col = (cols ?? state.readGridView().data.cols).find(item => item.source.id === colId);
   if (!col || !onColumnMenu) return false;
   event.preventDefault();
   event.stopPropagation();

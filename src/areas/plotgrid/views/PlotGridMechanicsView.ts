@@ -35,23 +35,24 @@ export function renderPlotGridMechanicsView(
 	callbacks: PlotGridMechanicsViewCallbacks,
 ): HTMLElement {
 	const layout = container.createDiv('ff-pg-two-col-layout');
-	const visibleMechs = state.data.mechanics.filter(mech => !state.hiddenCols.has(mech.id));
-	const activeMech = visibleMechs.find(m => m.id === state.selectedMechanicId) ?? visibleMechs[0];
+	const selection = state.readNavigation().selection;
+	const visibleMechs = state.readGridView().data.mechanics.filter(mech => !state.readGridView().hiddenCols.has(mech.id));
+	const activeMech = visibleMechs.find(m => m.id === state.readColumnView().selectedMechanicId) ?? visibleMechs[0];
 
 	const mainContent = layout.createDiv('ff-pg-main-column');
 
 	if (!activeMech) {
 		mainContent.createDiv({
 			cls: 'ff-pg-empty-panel',
-			text: state.data.mechanics.length === 0
+			text: state.readGridView().data.mechanics.length === 0
 				? 'No mechanics defined (Class: Mechanic).'
 				: 'All mechanics are hidden. Turn them on in “View” → “Column visibility”.',
 		});
 		return layout;
 	}
 
-	if (!state.selectedMechanicId) {
-		state.selectedMechanicId = activeMech.id;
+	if (!state.readColumnView().selectedMechanicId) {
+		state.setActiveMechanicId(activeMech.id);
 	}
 
 	const toolbar = mainContent.createDiv('ff-pg-column-toolbar');
@@ -80,7 +81,7 @@ export function renderPlotGridMechanicsView(
 			{ slug: 'not-allowed', label: 'Not allowed' },
 			{ slug: 'note', label: 'Note' },
 		];
-	} else if (leaves.length > 0 && hasUnassignedSectionEntries(state.data.beats, activeMech.id, 'mechanic')) {
+	} else if (leaves.length > 0 && hasUnassignedSectionEntries(state.readGridView().data.beats, activeMech.id, 'mechanic')) {
 		leaves.push({ slug: null, label: '(no subcolumn)' });
 	}
 	if (leaves.length === 0) {
@@ -93,8 +94,8 @@ export function renderPlotGridMechanicsView(
 	renderNotionTh(trHead, { cls: 'ff-pg-th-num', label: '#', icon: 'hash' });
 	renderNotionTh(trHead, { cls: 'ff-pg-th-beat', label: 'Beat', icon: 'type' });
 
-	const selectedColumn = state.selection?.kind === 'column' && state.selection.colId === activeMech.id
-		? state.selection
+	const selectedColumn = selection?.kind === 'column' && selection.colId === activeMech.id
+		? selection
 		: null;
 	for (const leaf of leaves) {
 		const isSelected = !!selectedColumn && (selectedColumn.sub === undefined || selectedColumn.sub === leaf.slug);
@@ -116,7 +117,7 @@ export function renderPlotGridMechanicsView(
 
 	// TBODY
 	const tbody = table.createEl('tbody');
-	for (const beat of state.data.beats) {
+	for (const beat of state.readGridView().data.beats) {
 		const tr = tbody.createEl('tr', { cls: 'ff-pg-arc-tr' });
 		tr.createEl('td', { cls: 'ff-pg-td-num', text: String(beat.order) });
 		const tdBeat = tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
@@ -125,15 +126,15 @@ export function renderPlotGridMechanicsView(
 			e.stopPropagation();
 			callbacks.onEditBeat?.(beat.filePath);
 		});
-		const isBeatSelected = state.selection?.kind === 'beat'
-			&& state.selection.beatFilePath === beat.filePath;
+		const isBeatSelected = selection?.kind === 'beat'
+			&& selection.beatFilePath === beat.filePath;
 
 		for (const leaf of leaves) {
 			const values = cellValue(beat, activeMech.id, leaf.slug, 'mechanic');
-			const isCellSelected = state.selection?.kind === 'cell'
-				&& state.selection.beatFilePath === beat.filePath
-				&& state.selection.colId === activeMech.id
-				&& state.selection.sub === leaf.slug;
+			const isCellSelected = selection?.kind === 'cell'
+				&& selection.beatFilePath === beat.filePath
+				&& selection.colId === activeMech.id
+				&& selection.sub === leaf.slug;
 			const isColumnActive = !!selectedColumn
 				&& (selectedColumn.sub === undefined || selectedColumn.sub === leaf.slug);
 

@@ -36,16 +36,17 @@ export function renderPlotGridBeatsView(
 	callbacks: PlotGridBeatsViewCallbacks,
 ): HTMLElement {
 	const scrollWrap = container.createDiv('ff-pg-scroll-wrap');
+	const selection = state.readNavigation().selection;
 
-	if (state.detectedBeatFields.length > 0 && callbacks.onMapFields) {
+	if (state.readBeatView().detectedBeatFields.length > 0 && callbacks.onMapFields) {
 		const banner = scrollWrap.createDiv('ff-pg-detected-banner');
-		const preview = state.detectedBeatFields.slice(0, 5).join(', ');
-		const rest = state.detectedBeatFields.length > 5
-			? ` (+${state.detectedBeatFields.length - 5})`
+		const preview = state.readBeatView().detectedBeatFields.slice(0, 5).join(', ');
+		const rest = state.readBeatView().detectedBeatFields.length > 5
+			? ` (+${state.readBeatView().detectedBeatFields.length - 5})`
 			: '';
 		banner.createSpan({
 			cls: 'ff-pg-detected-banner-text',
-			text: `Found ${plural(state.detectedBeatFields.length, 'unmapped field')} in Beat files: ${preview}${rest}.`,
+			text: `Found ${plural(state.readBeatView().detectedBeatFields.length, 'unmapped field')} in Beat files: ${preview}${rest}.`,
 		});
 		createButton(banner, 'pg-action', {
 			text: 'Map fields…',
@@ -53,14 +54,14 @@ export function renderPlotGridBeatsView(
 		});
 	}
 
-	const beats = state.data.beats;
+	const beats = state.readGridView().data.beats;
 	const hasRange = beats.some(b => Boolean(b.range));
 	const hasTensionPacing = beats.some(b => b.tension != null || b.pacing != null);
 
 	// Collect visible mapped attribute columns in book config order
 	const attrCols: Array<{ key: string; label: string }> = [];
 	const seenAttr = new Set<string>();
-	for (const mapping of state.fieldMappings) {
+	for (const mapping of state.readBeatView().fieldMappings) {
 		if (mapping.type !== 'attribute' || mapping.showInTable === false) continue;
 		if (seenAttr.has(mapping.source)) continue;
 		seenAttr.add(mapping.source);
@@ -94,11 +95,11 @@ export function renderPlotGridBeatsView(
 
 	// TBODY
 	const tbody = table.createEl('tbody');
-	const visibleCols = state.data.cols.filter(col => !state.hiddenCols.has(col.source.id));
+	const visibleCols = state.readGridView().data.cols.filter(col => !state.readGridView().hiddenCols.has(col.source.id));
 	const totalCols = visibleCols.length;
 
 	for (const beat of beats) {
-		const isSelected = state.selection?.kind === 'beat' && state.selection.beatFilePath === beat.filePath;
+		const isSelected = selection?.kind === 'beat' && selection.beatFilePath === beat.filePath;
 		const tr = tbody.createEl('tr', {
 			cls: `ff-pg-list-tr${isSelected ? ' is-selected' : ''}`,
 		});

@@ -28,7 +28,7 @@ export function renderDecisionDrawerView(
 	decisionId: string,
 	callbacks: PlotGridDrawerCallbacks,
 ): void {
-	const decision = findDecisionById(state.data.decisions, decisionId);
+	const decision = findDecisionById(state.readGridView().data.decisions, decisionId);
 	if (!decision) {
 		body.createDiv({
 			cls: 'ff-pg-drawer-empty',
@@ -38,14 +38,14 @@ export function renderDecisionDrawerView(
 	}
 
 	const impact = computeDecisionImpact(decision, {
-		decisions: state.data.decisions,
-		beats: state.data.beats,
-		secrets: state.data.secrets,
-		arcs: state.data.arcs,
+		decisions: state.readGridView().data.decisions,
+		beats: state.readGridView().data.beats,
+		secrets: state.readGridView().data.secrets,
+		arcs: state.readGridView().data.arcs,
 	});
 
 	const root = body.createDiv('ff-dd-root');
-	const activeTab: DecisionDrawerTab = state.decisionDrawerTab;
+	const activeTab: DecisionDrawerTab = state.readDecisionView().decisionDrawerTab;
 
 	// Summary card
 	const card = root.createDiv('ff-dd-summary-card');
@@ -109,8 +109,8 @@ export function renderDecisionDrawerView(
 		tile.createDiv({ cls: 'ff-dd-metric-val', text: String(item.val) });
 		tile.createDiv({ cls: 'ff-dd-metric-label', text: item.label });
 		tile.addEventListener('click', () => {
-			if (state.decisionDrawerTab === item.key) return;
-			state.decisionDrawerTab = item.key;
+			if (state.readDecisionView().decisionDrawerTab === item.key) return;
+			state.setDecisionDrawerTab(item.key);
 			body.empty();
 			renderDecisionDrawerView(body, state, decisionId, callbacks);
 		});

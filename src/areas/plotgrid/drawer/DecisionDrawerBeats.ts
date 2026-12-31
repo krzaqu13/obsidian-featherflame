@@ -20,7 +20,7 @@ export function renderBeatRelatedDecisions(
 	beat: { id?: string; name: string },
 	callbacks: PlotGridDrawerCallbacks,
 ): void {
-	const related = state.data.decisions.filter(decision =>
+	const related = state.readGridView().data.decisions.filter(decision =>
 		decision.relatedBeats?.some(ref => {
 			const trimmed = ref.trim().toLowerCase();
 			return (beat.id && trimmed === beat.id.toLowerCase()) || trimmed === beat.name.toLowerCase();

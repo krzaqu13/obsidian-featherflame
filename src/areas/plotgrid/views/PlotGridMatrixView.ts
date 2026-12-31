@@ -38,12 +38,12 @@ export function renderPlotGridMatrixView(
 	callbacks: PlotGridMatrixViewCallbacks,
 ): HTMLElement {
 	const scrollWrap = container.createDiv('ff-pg-scroll-wrap');
-	const selectedColumn = state.selection?.kind === 'column' ? state.selection : null;
-	const selectedBeat = state.selection?.kind === 'beat' ? state.selection.beatFilePath : null;
+	const selection = state.readNavigation().selection, selectedColumn = selection?.kind === 'column' ? selection : null;
+	const selectedBeat = selection?.kind === 'beat' ? selection.beatFilePath : null;
 
 	// Filtruj ukryte kolumny
-	const visibleCols = state.data.cols.filter(c => !state.hiddenCols.has(c.source.id));
-	const showSecrets = !state.hiddenSecrets && state.data.secrets.length > 0;
+	const visibleCols = state.readGridView().data.cols.filter(c => !state.readGridView().hiddenCols.has(c.source.id));
+	const showSecrets = !state.readGridView().hiddenSecrets && state.readGridView().data.secrets.length > 0;
 	const columnSpecs: ResizableColumn[] = [
 		{ key: 'beat', defaultWidth: 150, minWidth: 125, maxWidth: 360 },
 		...visibleCols.flatMap(col => (col.leaves.length > 0 ? col.leaves : [null]).map(sub => ({
@@ -52,7 +52,7 @@ export function renderPlotGridMatrixView(
 			minWidth: 100,
 			maxWidth: 600,
 		}))),
-		...(showSecrets ? state.data.secrets.map(secret => ({
+		...(showSecrets ? state.readGridView().data.secrets.map(secret => ({
 			key: `secret:${secret.id}`,
 			defaultWidth: 72,
 			minWidth: 56,
@@ -137,12 +137,12 @@ export function renderPlotGridMatrixView(
 	if (showSecrets) {
 		const secretGroup = trGroup.createEl('th', {
 			cls: 'ff-pg-th-group ff-pg-group-secrets',
-			attr: { colspan: String(state.data.secrets.length) },
+			attr: { colspan: String(state.readGridView().data.secrets.length) },
 		});
 		const secHeaderInner = secretGroup.createDiv('ff-pg-group-inner');
 		setIcon(secHeaderInner.createSpan({ cls: 'ff-pg-th-prop-icon' }), 'lock');
 		secHeaderInner.createSpan({ cls: 'ff-pg-group-title', text: 'Secrets' });
-		const secretBindings = state.data.secrets.flatMap(secret => resizeBinding(`secret:${secret.id}`));
+		const secretBindings = state.readGridView().data.secrets.flatMap(secret => resizeBinding(`secret:${secret.id}`));
 		addColumnResizeHandle(secretGroup, secretBindings, state);
 	}
 
@@ -229,7 +229,7 @@ export function renderPlotGridMatrixView(
 
 	// Kolumny pojedynczych sekretów
 	if (showSecrets) {
-		for (const secret of state.data.secrets) {
+		for (const secret of state.readGridView().data.secrets) {
 			const thSec = trSub.createEl('th', {
 				cls: 'ff-pg-th-secret-leaf',
 				text: secret.id,
@@ -250,10 +250,10 @@ export function renderPlotGridMatrixView(
 	const hasTrailingActionsCol = Boolean(callbacks.onCreateFile || callbacks.onFilterColumns);
 	const totalColsCount = 1
 		+ visibleCols.reduce((acc, c) => acc + (c.leaves.length || 1), 0)
-		+ (showSecrets ? state.data.secrets.length : 0)
+		+ (showSecrets ? state.readGridView().data.secrets.length : 0)
 		+ (hasTrailingActionsCol ? 1 : 0);
 
-	if (state.data.beats.length === 0) {
+	if (state.readGridView().data.beats.length === 0) {
 		const trEmpty = tbody.createEl('tr', { cls: 'ff-pg-tr-empty-beats' });
 		const tdEmpty = trEmpty.createEl('td', {
 			cls: 'ff-pg-td-empty-beats',
@@ -269,7 +269,7 @@ export function renderPlotGridMatrixView(
 		});
 	}
 
-	for (const beat of state.data.beats) {
+	for (const beat of state.readGridView().data.beats) {
 		// Act separator
 		if (beat.act !== currentAct) {
 			currentAct = beat.act;
@@ -349,10 +349,10 @@ export function renderPlotGridMatrixView(
 
 			for (const sub of leaves) {
 				const values = cellValue(beat, col.source.id, sub, colType);
-				const isSelected = state.selection?.kind === 'cell'
-					&& state.selection.beatFilePath === beat.filePath
-					&& state.selection.colId === col.source.id
-					&& state.selection.sub === sub;
+				const isSelected = selection?.kind === 'cell'
+					&& selection.beatFilePath === beat.filePath
+					&& selection.colId === col.source.id
+					&& selection.sub === sub;
 				const isColumnActive = selectedColumn?.colId === col.source.id
 					&& (selectedColumn.sub === undefined || selectedColumn.sub === sub);
 
@@ -383,7 +383,7 @@ export function renderPlotGridMatrixView(
 
 		// Secret columns
 		if (showSecrets) {
-			for (const secret of state.data.secrets) {
+			for (const secret of state.readGridView().data.secrets) {
 				const kinds: SecretEventKind[] = [];
 				if (beat.secretSeed.includes(secret.id)) kinds.push('seed');
 				if (beat.secretPartial.includes(secret.id)) kinds.push('partial');

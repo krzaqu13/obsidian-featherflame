@@ -28,12 +28,12 @@ export function renderArcMirrorTable(
 ): HTMLElement {
 	const wrap = container.createDiv('ff-pg-arc-mirror-wrap');
 
-	const arcA = visibleArcs.find(a => a.id === state.mirrorArcAId) ?? visibleArcs[0]!;
-	const arcB = visibleArcs.find(a => a.id === state.mirrorArcBId && a.id !== arcA.id)
+	const arcA = visibleArcs.find(a => a.id === state.readColumnView().mirrorArcAId) ?? visibleArcs[0]!;
+	const arcB = visibleArcs.find(a => a.id === state.readColumnView().mirrorArcBId && a.id !== arcA.id)
 		?? visibleArcs.find(a => a.id !== arcA.id)
 		?? visibleArcs[0]!;
-	state.mirrorArcAId = arcA.id;
-	state.mirrorArcBId = arcB.id;
+	state.setMirrorArcAId(arcA.id);
+	state.setMirrorArcBId(arcB.id);
 
 	const controls = wrap.createDiv('ff-pg-arc-mirror-controls');
 	const pickers = controls.createDiv('ff-pg-arc-mirror-pickers');
@@ -52,8 +52,8 @@ export function renderArcMirrorTable(
 		});
 	};
 
-	makePicker('Arc A:', arcA.id, id => { state.mirrorArcAId = id; });
-	makePicker('Arc B:', arcB.id, id => { state.mirrorArcBId = id; });
+	makePicker('Arc A:', arcA.id, id => { state.setMirrorArcAId(id); });
+	makePicker('Arc B:', arcB.id, id => { state.setMirrorArcBId(id); });
 
 	const filters = controls.createDiv('ff-pg-arc-defs-filters');
 	for (const [id, label] of [
@@ -62,18 +62,18 @@ export function renderArcMirrorTable(
 		['uncertain', 'Uncertain'],
 	] as const) {
 		createButton(filters, 'base', {
-			cls: `ff-pg-pill-btn${state.arcsDefFilter === id ? ' is-active' : ''}`,
+			cls: `ff-pg-pill-btn${state.readColumnView().arcsDefFilter === id ? ' is-active' : ''}`,
 			text: label,
 			onClick: () => {
-				state.arcsDefFilter = id;
+				state.setArcsDefinitionFilter(id);
 				callbacks.onFilterOrSelectionChange();
 			},
 		});
 	}
 
 	const rows = buildArcMirrorRows(arcA, arcB).filter(row => {
-		if (state.arcsDefFilter === 'questions') return row.hasOpenQuestion;
-		if (state.arcsDefFilter === 'uncertain') return isUncertainStatus(row.statusA) || isUncertainStatus(row.statusB);
+		if (state.readColumnView().arcsDefFilter === 'questions') return row.hasOpenQuestion;
+		if (state.readColumnView().arcsDefFilter === 'uncertain') return isUncertainStatus(row.statusA) || isUncertainStatus(row.statusB);
 		return true;
 	});
 

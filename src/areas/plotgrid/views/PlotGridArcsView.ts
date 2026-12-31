@@ -44,15 +44,16 @@ export function renderPlotGridArcsView(
 	callbacks: PlotGridArcsViewCallbacks,
 ): HTMLElement {
 	const layout = container.createDiv('ff-pg-two-col-layout');
-	const visibleArcs = state.data.arcs.filter(arc => !state.hiddenCols.has(arc.id));
-	const activeArc = visibleArcs.find(a => a.id === state.selectedArcId) ?? visibleArcs[0];
+	const selection = state.readNavigation().selection;
+	const visibleArcs = state.readGridView().data.arcs.filter(arc => !state.readGridView().hiddenCols.has(arc.id));
+	const activeArc = visibleArcs.find(a => a.id === state.readColumnView().selectedArcId) ?? visibleArcs[0];
 
 	const mainContent = layout.createDiv('ff-pg-main-column');
 
 	if (!activeArc) {
 		const emptyPanel = mainContent.createDiv({ cls: 'ff-pg-empty-panel' });
 		emptyPanel.createDiv({
-			text: state.data.arcs.length === 0
+			text: state.readGridView().data.arcs.length === 0
 				? 'No arcs defined (Class: Arc).'
 				: 'All arcs are hidden. Turn them on in “View” → “Column visibility”.',
 		});
@@ -68,8 +69,8 @@ export function renderPlotGridArcsView(
 		return layout;
 	}
 
-	if (!state.selectedArcId) {
-		state.selectedArcId = activeArc.id;
+	if (!state.readColumnView().selectedArcId) {
+		state.setActiveArcId(activeArc.id);
 	}
 
 	// Arc title bar with owner link, button to Worldbuilding → Characters, and Mirror toggle
@@ -109,27 +110,27 @@ export function renderPlotGridArcsView(
 	if (visibleArcs.length >= 2) {
 		const modeToggle = rightActions.createDiv('ff-pg-arc-mode-toggle');
 		createButton(modeToggle, 'base', {
-			cls: `ff-pg-pill-btn${state.arcsViewMode === 'single' ? ' is-active' : ''}`,
+			cls: `ff-pg-pill-btn${state.readColumnView().arcsViewMode === 'single' ? ' is-active' : ''}`,
 			text: 'Single arc',
 			onClick: () => {
-				if (state.arcsViewMode === 'single') return;
-				state.arcsViewMode = 'single';
+				if (state.readColumnView().arcsViewMode === 'single') return;
+				state.setArcsViewMode('single');
 				callbacks.onRefreshView?.();
 			},
 		});
 
 		createButton(modeToggle, 'base', {
-			cls: `ff-pg-pill-btn${state.arcsViewMode === 'mirror' ? ' is-active' : ''}`,
+			cls: `ff-pg-pill-btn${state.readColumnView().arcsViewMode === 'mirror' ? ' is-active' : ''}`,
 			text: 'Comparison (Mirror)',
 			onClick: () => {
-				if (state.arcsViewMode === 'mirror') return;
-				state.arcsViewMode = 'mirror';
+				if (state.readColumnView().arcsViewMode === 'mirror') return;
+				state.setArcsViewMode('mirror');
 				callbacks.onRefreshView?.();
 			},
 		});
 	}
 
-	if (state.arcsViewMode === 'mirror' && visibleArcs.length >= 2 && callbacks.onEditDefinition) {
+	if (state.readColumnView().arcsViewMode === 'mirror' && visibleArcs.length >= 2 && callbacks.onEditDefinition) {
 		renderArcMirrorTable(mainContent, visibleArcs, state, {
 			onEditDefinition: callbacks.onEditDefinition,
 			onFilterOrSelectionChange: () => callbacks.onRefreshView?.(),
@@ -149,7 +150,7 @@ export function renderPlotGridArcsView(
 
 	const visibleDefs = visibleColumnSubcolumns(activeArc);
 	const hasUnassigned = visibleDefs.length > 0
-		&& hasUnassignedSectionEntries(state.data.beats, activeArc.id, 'arc');
+		&& hasUnassignedSectionEntries(state.readGridView().data.beats, activeArc.id, 'arc');
 	const leaves: Array<{ slug: string | null; label: string }> = visibleDefs.length > 0
 		? [
 			...visibleDefs.map(s => ({
@@ -159,8 +160,8 @@ export function renderPlotGridArcsView(
 			...(hasUnassigned ? [{ slug: null, label: '(no subcolumn)' }] : []),
 		]
 		: [{ slug: null, label: activeArc.name }];
-	const selectedColumn = state.selection?.kind === 'column' && state.selection.colId === activeArc.id
-		? state.selection
+	const selectedColumn = selection?.kind === 'column' && selection.colId === activeArc.id
+		? selection
 		: null;
 	for (const leaf of leaves) {
 		const isSelected = !!selectedColumn && (selectedColumn.sub === undefined || selectedColumn.sub === leaf.slug);
@@ -181,7 +182,7 @@ export function renderPlotGridArcsView(
 	}
 
 	const tbody = table.createEl('tbody');
-	for (const beat of state.data.beats) {
+	for (const beat of state.readGridView().data.beats) {
 		const tr = tbody.createEl('tr', { cls: 'ff-pg-arc-tr' });
 		tr.createEl('td', { cls: 'ff-pg-td-num', text: String(beat.order) });
 		const tdBeat = tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
@@ -190,15 +191,15 @@ export function renderPlotGridArcsView(
 			e.stopPropagation();
 			callbacks.onEditBeat?.(beat.filePath);
 		});
-		const isBeatSelected = state.selection?.kind === 'beat'
-			&& state.selection.beatFilePath === beat.filePath;
+		const isBeatSelected = selection?.kind === 'beat'
+			&& selection.beatFilePath === beat.filePath;
 
 		for (const leaf of leaves) {
 			const values = cellValue(beat, activeArc.id, leaf.slug, 'arc');
-			const isCellSelected = state.selection?.kind === 'cell'
-				&& state.selection.beatFilePath === beat.filePath
-				&& state.selection.colId === activeArc.id
-				&& state.selection.sub === leaf.slug;
+			const isCellSelected = selection?.kind === 'cell'
+				&& selection.beatFilePath === beat.filePath
+				&& selection.colId === activeArc.id
+				&& selection.sub === leaf.slug;
 			const isColumnActive = !!selectedColumn
 				&& (selectedColumn.sub === undefined || selectedColumn.sub === leaf.slug);
 

@@ -55,10 +55,10 @@ export interface DecisionWarning {
 }
 
 export interface DecisionImpactData {
-	decisions: Decision[];
-	beats: Beat[];
-	secrets: Secret[];
-	arcs: Arc[];
+	decisions: readonly Decision[];
+	beats: readonly Beat[];
+	secrets: readonly Secret[];
+	arcs: readonly Arc[];
 }
 
 export interface DecisionImpactView {

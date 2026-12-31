@@ -74,8 +74,8 @@ export const globalEdgeKey = (fromId: string, toId: string): string =>
  * Positions decision trees loosely with no distance-band headers or dividers.
  */
 export function buildGlobalDecisionGraph(
-	visibleDecisions: Decision[],
-	allDecisions: Decision[] = visibleDecisions,
+	visibleDecisions: readonly Decision[],
+	allDecisions: readonly Decision[] = visibleDecisions,
 	cfg: GlobalGraphLayoutConstants = GLOBAL_GRAPH_LAYOUT,
 ): GlobalGraphModel {
 	const supersededMap = computeSupersededMap(allDecisions);

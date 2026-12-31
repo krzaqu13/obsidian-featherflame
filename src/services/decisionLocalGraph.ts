@@ -41,7 +41,7 @@ export interface LocalGraphModel {
 	hiddenDownstreamCount: number;
 }
 
-function sortDecisions(list: Decision[]): Decision[] {
+function sortDecisions(list: readonly Decision[]): Decision[] {
 	return list.slice().sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
 }
 
@@ -50,7 +50,7 @@ function compareNodeIds(a: string, b: string): number {
 }
 
 /** Picks a default center decision: selectedId if valid, otherwise one with both upstream and downstream links. */
-export function pickDefaultCenterDecision(decisions: Decision[], selectedId?: string | null): Decision | undefined {
+export function pickDefaultCenterDecision(decisions: readonly Decision[], selectedId?: string | null): Decision | undefined {
 	if (selectedId) {
 		const selected = findDecisionById(decisions, selectedId);
 		if (selected) return selected;
@@ -84,7 +84,7 @@ export function pickDefaultCenterDecision(decisions: Decision[], selectedId?: st
 /** Pure read-only local upstream/downstream impact graph centered on one decision. */
 export function buildLocalDecisionGraph(
 	center: Decision,
-	decisions: Decision[],
+	decisions: readonly Decision[],
 	depth: LocalGraphDepth,
 ): LocalGraphModel {
 	const supersededMap = computeSupersededMap(decisions);

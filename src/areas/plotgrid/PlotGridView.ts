@@ -124,14 +124,14 @@ export class PlotGridView {
 	render(targetTab?: PlotGridTabId): void {
 		const pendingArcId = this.plugin.consumePendingPlotGridArcId();
 		if (pendingArcId) {
-			this.state.selectedArcId = pendingArcId;
-			this.state.arcsViewMode = 'single';
+			this.state.setActiveArcId(pendingArcId);
+			this.state.setArcsViewMode('single');
 		}
 		if (targetTab) {
 			this.state.switchTab(targetTab);
 			// Świeże otwarcie PlotGridu zawsze zaczyna się od przeglądu.
-			if (!this.isLoaded && this.state.selection) {
-				this.state.selection = null;
+			if (!this.isLoaded && this.state.readNavigation().selection) {
+				this.state.clearSelection();
 				this.state.closeDrawer();
 			}
 		}
@@ -180,26 +180,26 @@ export class PlotGridView {
 			return;
 		}
 
-		const arc = this.state.data.arcs.find(item => item.filePath === filePath);
+		const arc = this.state.readGridView().data.arcs.find(item => item.filePath === filePath);
 		if (arc) {
-			this.state.selectedArcId = arc.id;
-			if (this.state.arcsViewMode === 'mirror') this.state.arcsViewMode = 'single';
+			this.state.setActiveArcId(arc.id);
+			if (this.state.readColumnView().arcsViewMode === 'mirror') this.state.setArcsViewMode('single');
 			this.state.selectColumn(arc.id, 'arc', undefined);
 			this.renderShell();
 			return;
 		}
 
-		const subplot = this.state.data.subplots.find(item => item.filePath === filePath);
+		const subplot = this.state.readGridView().data.subplots.find(item => item.filePath === filePath);
 		if (subplot) {
-			this.state.selectedSubplotId = subplot.id;
+			this.state.setActiveSubplotId(subplot.id);
 			this.state.selectColumn(subplot.id, 'subplot', undefined);
 			this.renderShell();
 			return;
 		}
 
-		const mechanic = this.state.data.mechanics.find(item => item.filePath === filePath);
+		const mechanic = this.state.readGridView().data.mechanics.find(item => item.filePath === filePath);
 		if (mechanic) {
-			this.state.selectedMechanicId = mechanic.id;
+			this.state.setActiveMechanicId(mechanic.id);
 			this.state.selectColumn(mechanic.id, 'mechanic', undefined);
 			this.renderShell();
 		}
@@ -219,8 +219,7 @@ export class PlotGridView {
 		const bookFile = this.plugin.bookConfigService.getBookFile(project.filePath);
 		const bookConfig = bookFile ? this.plugin.bookConfigService.getConfigFromCache(bookFile) : null;
 		if (bookConfig) {
-			this.state.hiddenCols = new Set(bookConfig.hiddenColumns ?? []);
-			this.state.hiddenSecrets = bookConfig.hiddenSecrets ?? false;
+			this.state.setColumnVisibility(bookConfig.hiddenColumns ?? [], bookConfig.hiddenSecrets ?? false);
 		}
 
 		// Foldery i mapowania z pliku książki — użytkownik może nazwać pola
@@ -230,50 +229,49 @@ export class PlotGridView {
 			const folder = bookConfig?.folders?.[role];
 			if (folder) folders[role] = [folder];
 		}
-		this.state.fieldMappings = bookConfig?.fieldMappings ?? [];
+		this.state.setFieldMappings(bookConfig?.fieldMappings ?? []);
 		// Własne zakładki (Etap 8.6) — definicje żyją w pliku książki.
-		this.state.customAreas = (bookConfig?.customAreas ?? []).map(id => ({
+		this.state.setCustomAreas((bookConfig?.customAreas ?? []).map(id => ({
 			id,
 			name: bookConfig?.customAreaNames?.[id] ?? id,
 			folder: bookConfig?.customAreaFolders?.[id] ?? `${root}/${id}`,
 			color: bookConfig?.customAreaColors?.[id],
-		}));
+		})));
 		const reader = new PlotGridReader(this.plugin.app, root, {
 			folders,
 			systemFieldMap: bookConfig?.systemFieldMap,
-			fieldMappings: this.state.fieldMappings,
+			fieldMappings: [...this.state.readBeatView().fieldMappings],
 		});
 		const sceneReader = new SceneReader(this.plugin.app);
 
 		// Read all data
-		this.state.data.beats = await reader.readBeats();
-		this.state.detectedBeatFields = reader.detectBeatFields(
-			this.state.fieldMappings.map(mapping => mapping.source),
-		);
-		this.state.data.arcs = await reader.readArcs();
-		this.state.data.subplots = reader.readSubplots();
-		this.state.data.mechanics = reader.readMechanics();
-		this.state.data.secrets = reader.readSecrets();
-		this.state.data.decisions = reader.readDecisions();
-		this.state.data.characters = reader.readCharacters();
-		this.state.data.scenes = sceneReader.getAllScenes(this.plugin);
+		this.state.setBeats(await reader.readBeats());
+		this.state.setDetectedBeatFields(reader.detectBeatFields(
+			this.state.readBeatView().fieldMappings.map(mapping => mapping.source),
+		));
+		this.state.setArcs(await reader.readArcs());
+		this.state.setSubplots(reader.readSubplots());
+		this.state.setMechanics(reader.readMechanics());
+		this.state.setSecrets(reader.readSecrets());
+		this.state.setDecisions(reader.readDecisions());
+		this.state.setCharacters(reader.readCharacters());
+		this.state.setScenes(sceneReader.getAllScenes(this.plugin));
 
 		// Właściciele własnych obszarów to pliki Class: Arc w folderze zakładki.
 		// Czytając je osobnym readerem, trzymamy siatkę główną w czystości.
-		this.state.customOwners.clear();
-		this.state.customCols.clear();
-		for (const area of this.state.customAreas) {
+		this.state.clearCustomAreaGrids();
+		for (const area of this.state.readNavigation().customAreas) {
 			const areaReader = new PlotGridReader(this.plugin.app, root, {
 				folders: { arcs: [area.folder] },
 				systemFieldMap: bookConfig?.systemFieldMap,
-				fieldMappings: this.state.fieldMappings,
+				fieldMappings: [...this.state.readBeatView().fieldMappings],
 			});
 			const prefix = `${area.folder.replace(/\\/g, '/').replace(/\/$/, '').toLowerCase()}/`;
 			const owners = (await areaReader.readArcs())
 				.filter(owner => owner.filePath.toLowerCase().startsWith(prefix));
-			this.state.customOwners.set(area.id, owners);
-			this.state.customCols.set(
+			this.state.setCustomAreaGrid(
 				area.id,
+				owners,
 				owners.map(owner => this.makeGridCol('Arc', 'arc', owner))
 					.sort((a, b) => a.source.columnOrder - b.source.columnOrder),
 			);
@@ -283,13 +281,13 @@ export class PlotGridView {
 		const legendFile = this.plugin.app.vault.getMarkdownFiles().find(file =>
 			file.path.toLowerCase().startsWith(normalizedRoot)
 			&& ['legenda', 'legend'].includes(file.basename.toLowerCase()));
-		this.state.legendFilePath = legendFile?.path ?? null;
+		this.state.setLegendFilePath(legendFile?.path ?? null);
 
 		// Update friendly label map for beat section decorations.
 		this.refreshSectionLabelMap();
 
 		this.isLoaded = true;
-		this.state.data.cols = this.buildCols();
+		this.state.setColumns(this.buildCols());
 		this.runValidation();
 		// Kliknięcie karty w panelu plików przed zakończeniem ładowania
 		// zostaje zastosowane, gdy dane kolumn są już dostępne.
@@ -308,7 +306,7 @@ export class PlotGridView {
 		const project = this.plugin.projectManager.getActiveProject();
 		if (!project) return;
 		const spec = getEntitySpec(className, {
-			order: this.state.data.beats.length + 1,
+			order: this.state.readGridView().data.beats.length + 1,
 			beatModel: this.plugin.structureManager.getActiveProfile()?.name ?? 'Story Beat',
 		});
 		if (!spec) {
@@ -338,7 +336,7 @@ export class PlotGridView {
 
 	private async afterEntityCreated(path: string, className: string): Promise<void> {
 		await this.loadData();
-		const data = this.state.data;
+		const data = this.state.readGridView().data;
 		switch (className) {
 			case 'Beat':
 				this.state.selectBeat(path);
@@ -397,7 +395,7 @@ export class PlotGridView {
 		}
 		const config = this.plugin.bookConfigService.getConfigFromCache(bookFile);
 		new CreateAreaModal(this.plugin.app, {
-			existingNames: this.state.customAreas.map(area => area.name),
+			existingNames: this.state.readNavigation().customAreas.map(area => area.name),
 			onSubmit: async (name, color) => {
 				const base = slugifyAreaName(name);
 				const used = new Set(config?.customAreas ?? []);
@@ -425,7 +423,7 @@ export class PlotGridView {
 
 	/** Moves a beat in the list and updates `Order` fields. */
 	private async reorderBeats(sourcePath: string, targetPath: string): Promise<void> {
-		const beats = [...this.state.data.beats];
+		const beats = [...this.state.readGridView().data.beats];
 		const from = beats.findIndex(beat => beat.filePath === sourcePath);
 		const to = beats.findIndex(beat => beat.filePath === targetPath);
 		if (from < 0 || to < 0 || from === to) return;
@@ -462,9 +460,9 @@ export class PlotGridView {
 				);
 			}
 		};
-		for (const arc of this.state.data.arcs) register('arc', arc);
-		for (const sub of this.state.data.subplots) register('subplot', sub);
-		for (const mech of this.state.data.mechanics) register('mechanic', mech);
+		for (const arc of this.state.readGridView().data.arcs) register('arc', arc);
+		for (const sub of this.state.readGridView().data.subplots) register('subplot', sub);
+		for (const mech of this.state.readGridView().data.mechanics) register('mechanic', mech);
 	}
 
 	/** Tworzy `GridCol` z encji — współdzielone przez siatkę i własne obszary. */
@@ -479,7 +477,7 @@ export class PlotGridView {
 		const leaves: Array<string | null> = visible.length > 0
 			? visible.map(s => s.slug)
 			: [null];
-		if (hasSubcolumns && hasUnassignedSectionEntries(this.state.data.beats, source.id, kind)) {
+		if (hasSubcolumns && hasUnassignedSectionEntries(this.state.readGridView().data.beats, source.id, kind)) {
 			leaves.push(null);
 		}
 		const leafLabels = new Map(allSubs.map(s => [s.slug, s.label]));
@@ -495,25 +493,25 @@ export class PlotGridView {
 
 	private buildCols(): GridCol[] {
 		const cols: GridCol[] = [];
-		for (const arc of this.state.data.arcs) cols.push(this.makeGridCol('Arc', 'arc', arc));
-		for (const sub of this.state.data.subplots) cols.push(this.makeGridCol('Subplot', 'subplot', sub));
-		for (const mech of this.state.data.mechanics) cols.push(this.makeGridCol('Mechanic', 'mechanic', mech));
+		for (const arc of this.state.readGridView().data.arcs) cols.push(this.makeGridCol('Arc', 'arc', arc));
+		for (const sub of this.state.readGridView().data.subplots) cols.push(this.makeGridCol('Subplot', 'subplot', sub));
+		for (const mech of this.state.readGridView().data.mechanics) cols.push(this.makeGridCol('Mechanic', 'mechanic', mech));
 
 		return cols.sort((a, b) => a.source.columnOrder - b.source.columnOrder);
 	}
 
 	private runValidation(): void {
-		this.state.data.validation = validatePlotGrid(
-			this.state.data.beats,
-			this.state.data.arcs,
-			this.state.data.subplots,
-			this.state.data.mechanics,
-			this.state.data.secrets,
-			this.state.data.scenes,
-			this.state.fieldMappings,
-			this.state.data.characters,
-			this.state.data.decisions,
-		);
+		this.state.setValidation(validatePlotGrid(
+			this.state.readGridView().data.beats,
+			this.state.readGridView().data.arcs,
+			this.state.readGridView().data.subplots,
+			this.state.readGridView().data.mechanics,
+			this.state.readGridView().data.secrets,
+			this.state.readGridView().data.scenes,
+			this.state.readBeatView().fieldMappings,
+			this.state.readGridView().data.characters,
+			this.state.readGridView().data.decisions,
+		));
 	}
 
 	// =========================================================================
@@ -531,7 +529,7 @@ export class PlotGridView {
 
 	/** Adds a subcolumn to an existing Arc/Subplot/Mechanic file (with owner picker). */
 	private addColumn(): void {
-		const cols = this.state.data.cols;
+		const cols = this.state.readGridView().data.cols;
 		if (cols.length === 0) {
 			new Notice('Create an Arc, Subplot, or Mechanic file first.');
 			return;
@@ -556,8 +554,8 @@ export class PlotGridView {
 	/**
 	 * Adds a subcolumn directly to the active owner in Arcs / Subplots / Mechanics views.
 	 */
-	private addColumnToActive(ownerId: string, cols?: GridCol[]): void {
-		const col = (cols ?? this.state.data.cols).find(item => item.source.id === ownerId);
+	private addColumnToActive(ownerId: string, cols?: readonly GridCol[]): void {
+		const col = (cols ?? this.state.readGridView().data.cols).find(item => item.source.id === ownerId);
 		if (!col) {
 			new Notice('Column owner not found.');
 			return;
@@ -582,13 +580,13 @@ export class PlotGridView {
 		}
 
 		const ref = this.columnRef(col);
-		const hasExistingUnassigned = hasUnassignedSectionEntries(this.state.data.beats, col.source.id, ref.kind);
+		const hasExistingUnassigned = hasUnassignedSectionEntries(this.state.readGridView().data.beats, col.source.id, ref.kind);
 
 		const runAdd = (moveEntries: boolean): void => {
 			void this.writer.addSubcolumn(
 				ref,
 				name,
-				moveEntries ? { moveUnassignedFromBeats: this.state.data.beats } : undefined,
+				moveEntries ? { moveUnassignedFromBeats: [...this.state.readGridView().data.beats] } : undefined,
 			)
 				.then(() => this.reload())
 				.catch(err => new Notice(err instanceof Error ? err.message : String(err)));
@@ -627,7 +625,7 @@ export class PlotGridView {
 			return;
 		}
 		const targets = columnSubcolumns(col.source);
-		const beats = this.state.data.beats.flatMap(beat => {
+		const beats = this.state.readGridView().data.beats.flatMap(beat => {
 			const entryCount = cellValue(
 				beat,
 				col.source.id,
@@ -650,7 +648,7 @@ export class PlotGridView {
 				const result = await this.writer.moveUnassignedEntries(
 					this.columnRef(col),
 					targetSlug,
-					this.state.data.beats,
+					[...this.state.readGridView().data.beats],
 				);
 				await this.reload();
 				return result.affectedBeats;
@@ -659,12 +657,12 @@ export class PlotGridView {
 	}
 
 	private openSecretBeatLinkProposal(secretId: string): void {
-		const secret = this.state.data.secrets.find(item => item.id === secretId);
+		const secret = this.state.readGridView().data.secrets.find(item => item.id === secretId);
 		if (!secret) {
 			new Notice(`Secret “${secretId}” not found.`);
 			return;
 		}
-		const proposal = proposeSecretBeatLinks(secret, this.state.data.beats);
+		const proposal = proposeSecretBeatLinks(secret, this.state.readGridView().data.beats);
 		new LinkSecretBeatsModal(
 			this.plugin.app,
 			secret.id,
@@ -691,15 +689,15 @@ export class PlotGridView {
 		}
 
 		new FieldMappingModal(this.plugin.app, {
-			mappings: this.state.fieldMappings,
-			detectedFields: this.state.detectedBeatFields,
-			columns: this.state.data.cols.map(col => ({
+			mappings: [...this.state.readBeatView().fieldMappings],
+			detectedFields: [...this.state.readBeatView().detectedBeatFields],
+			columns: this.state.readGridView().data.cols.map(col => ({
 				id: col.source.id,
 				label: col.source.name,
 				kind: col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic',
 				subs: col.leaves.filter((sub): sub is string => !!sub),
 			})),
-			secrets: this.state.data.secrets.map(secret => ({
+			secrets: this.state.readGridView().data.secrets.map(secret => ({
 				id: secret.id,
 				label: secret.title || secret.id,
 			})),
@@ -713,14 +711,14 @@ export class PlotGridView {
 
 	/** Editor or creator for a custom subcolumn/arc aspect definition. */
 	private openArcDefinitionModal(arcId: string, sub?: string, mirrorPartnerId?: string): void {
-		const arc = this.state.data.arcs.find(item => item.id === arcId);
+		const arc = this.state.readGridView().data.arcs.find(item => item.id === arcId);
 		if (!arc?.filePath) {
 			new Notice('Arc file not found.');
 			return;
 		}
 		const isCreate = !sub;
 		const partner = mirrorPartnerId
-			? this.state.data.arcs.find(item => item.id === mirrorPartnerId)
+			? this.state.readGridView().data.arcs.find(item => item.id === mirrorPartnerId)
 			: undefined;
 		const meta = sub ? arc.definitionMeta?.[sub] : undefined;
 		const existingNames = collectArcAspectNames(arc);
@@ -829,7 +827,7 @@ export class PlotGridView {
 						initialValue: subLabel,
 						onSubmit: next => {
 							if (next === subLabel) return;
-							void this.writer.renameSubcolumn(ref, sub, next, this.state.data.beats, true)
+							void this.writer.renameSubcolumn(ref, sub, next, [...this.state.readGridView().data.beats], true)
 								.then(result => {
 									new Notice(`Renamed subcolumn. Updated headings in ${result.affectedBeats} ${result.affectedBeats === 1 ? 'beat' : 'beats'}.`);
 									return this.reload();
@@ -863,7 +861,7 @@ export class PlotGridView {
 							choices: otherSubs.map(s => ({ value: s.slug, label: s.label })),
 							submitLabel: 'Merge',
 							onSubmit: targetSlug => {
-								void this.writer.mergeSubcolumn(ref, sub, targetSlug, this.state.data.beats)
+								void this.writer.mergeSubcolumn(ref, sub, targetSlug, [...this.state.readGridView().data.beats])
 									.then(result => {
 										new Notice(`Merged subcolumn (updated ${result.affectedBeats} ${result.affectedBeats === 1 ? 'beat' : 'beats'}).`);
 										return this.reload();
@@ -882,7 +880,7 @@ export class PlotGridView {
 					const secId = buildSectionId(ref.kind, ref.id, sub);
 					let beatCount = 0;
 					let entryCount = 0;
-					for (const beat of this.state.data.beats) {
+					for (const beat of this.state.readGridView().data.beats) {
 						const vals = cellValue(beat, ref.id, sub, ref.kind);
 						if (vals.length > 0 || beat.bodySectionIds?.includes(secId)) {
 							beatCount++;
@@ -894,7 +892,7 @@ export class PlotGridView {
 						message: `Delete “${subLabel}”? ${entryCount} ${entryCount === 1 ? 'entry' : 'entries'} across ${beatCount} ${beatCount === 1 ? 'beat' : 'beats'} will be removed. Backups will be created in .feather-flame/backups/.`,
 						confirmLabel: 'Delete',
 						onConfirm: () => {
-							void this.writer.removeSubcolumn(ref, sub, this.state.data.beats)
+							void this.writer.removeSubcolumn(ref, sub, [...this.state.readGridView().data.beats])
 								.then(result => {
 									new Notice(`Removed subcolumn from ${result.affectedBeats} ${result.affectedBeats === 1 ? 'beat' : 'beats'}.`);
 									return this.reload();
@@ -921,7 +919,7 @@ export class PlotGridView {
 				.setTitle('Hide entire column')
 				.setIcon('eye-off')
 				.onClick(() => {
-					this.state.hiddenCols.add(col.source.id);
+					this.state.setColumnHidden(col.source.id, true);
 					this.persistViewState();
 					this.renderShell();
 				}));
@@ -982,7 +980,7 @@ export class PlotGridView {
 		const workspace = this.container.createDiv('ff-pg-workspace');
 		const viewContainer = workspace.createDiv('ff-pg-active-view-container');
 
-		switch (this.state.activeTab) {
+		switch (this.state.readNavigation().activeTab) {
 			case 'plotgrid':
 				renderPlotGridMatrixView(viewContainer, this.state, {
 					onSelectCell: (beatFilePath, colId, sub, colType) =>
@@ -1047,7 +1045,7 @@ export class PlotGridView {
 			case 'arcs':
 				renderPlotGridArcsView(viewContainer, this.state, {
 					onSelectColumn: (arcId, sub) => {
-						this.state.selectedArcId = arcId;
+						this.state.setActiveArcId(arcId);
 						this.state.selectColumn(arcId, 'arc', sub);
 						this.renderShell();
 					},
@@ -1075,7 +1073,7 @@ export class PlotGridView {
 			case 'subplots':
 				renderPlotGridSubplotsView(viewContainer, this.state, {
 					onSelectColumn: (subplotId, sub) => {
-						this.state.selectedSubplotId = subplotId;
+						this.state.setActiveSubplotId(subplotId);
 						this.state.selectColumn(subplotId, 'subplot', sub);
 						this.renderShell();
 					},
@@ -1097,7 +1095,7 @@ export class PlotGridView {
 			case 'mechanics':
 				renderPlotGridMechanicsView(viewContainer, this.state, {
 					onSelectColumn: (mechanicId, sub) => {
-						this.state.selectedMechanicId = mechanicId;
+						this.state.setActiveMechanicId(mechanicId);
 						this.state.selectColumn(mechanicId, 'mechanic', sub);
 						this.renderShell();
 					},
@@ -1130,7 +1128,7 @@ export class PlotGridView {
 						this.renderShell();
 					},
 					onToggleSecretEvent: async (beatFilePath, secretId, kind) => {
-						const secret = this.state.data.secrets.find(s => s.id === secretId);
+						const secret = this.state.readGridView().data.secrets.find(s => s.id === secretId);
 						const added = await this.writer.toggleSecretEvent(
 							beatFilePath,
 							{ id: secretId, filePath: secret?.filePath },
@@ -1165,7 +1163,7 @@ export class PlotGridView {
 					onEditDecision: (filePath) => this.editDecision(filePath),
 					onOpenFile: (filePath) => void this.plugin.app.workspace.openLinkText(filePath, '', false),
 					onOpenDecision: (id) => {
-						const decision = findDecisionById(this.state.data.decisions, id);
+						const decision = findDecisionById(this.state.readGridView().data.decisions, id);
 						if (decision) { this.state.selectDecision(decision.id); this.renderShell(); }
 						else new Notice(`No decision with id “${id}”.`);
 					},
@@ -1187,15 +1185,15 @@ export class PlotGridView {
 				break;
 
 			default: {
-				const areaId = fromCustomTabId(this.state.activeTab);
-				const area = this.state.customAreas.find(item => item.id === areaId);
+				const areaId = fromCustomTabId(this.state.readNavigation().activeTab);
+				const area = this.state.readNavigation().customAreas.find(item => item.id === areaId);
 				if (!area) break;
-				const cols = this.state.customCols.get(area.id) ?? [];
+				const cols = this.state.getCustomAreaCols(area.id);
 				renderPlotGridCustomAreaView(viewContainer, this.state, {
 					area,
 					cols,
 					onSelectColumn: (colId, sub) => {
-						this.state.selectedArcId = colId;
+						this.state.setActiveArcId(colId);
 						this.state.selectColumn(colId, 'arc', sub);
 						this.renderShell();
 					},
@@ -1223,15 +1221,15 @@ export class PlotGridView {
 		this.container.onclick = (event: MouseEvent) => {
 			const target = event.target as HTMLElement;
 			if (target.closest('table, button, input, select, textarea, a, .ff-pg-cell-more-indicator')) return;
-			if (!this.state.selection) return;
-			this.state.selection = null;
+			if (!this.state.readNavigation().selection) return;
+			this.state.clearSelection();
 			this.state.closeDrawer();
 			this.plugin.getPlotGridDetailsView()?.clearContent();
 			this.renderShell();
 		};
 
 		// 3. Przywróć pozycję przewijania i zaktualizuj szczegóły
-		this.renderedTab = this.state.activeTab;
+		this.renderedTab = this.state.readNavigation().activeTab;
 		this.restoreScroll();
 		this.updateDetailsSidebar();
 	}
@@ -1248,7 +1246,7 @@ export class PlotGridView {
 
 	/** Odtwarza pozycję przewijania dla aktywnej zakładki po przebudowie DOM. */
 	private restoreScroll(): void {
-		const saved = this.scrollPositions.get(this.state.activeTab);
+		const saved = this.scrollPositions.get(this.state.readNavigation().activeTab);
 		if (!saved) return;
 		const wraps = Array.from(this.container.querySelectorAll<HTMLElement>('.ff-pg-scroll-wrap'));
 		saved.forEach((pos, index) => {
@@ -1274,11 +1272,11 @@ export class PlotGridView {
 	/** Otwiera zaznaczenie (lub element wskazany z menu kolumny) w wyskakującym edytorze. */
 	private openQuickEdit(selection?: PlotGridSelection): void {
 		if (selection) {
-			this.state.selection = selection;
-			this.state.drawerMode = selection.kind === 'column' ? 'column' : 'cell';
-			this.state.drawerOpen = true;
+			this.state.restoreSelection(selection);
+			this.state.setDrawerMode(selection.kind === 'column' ? 'column' : 'cell');
+			this.state.openDrawer();
 		}
-		if (!this.state.selection) {
+		if (!this.state.readNavigation().selection) {
 			new Notice('Select a cell, column, or another PlotGrid item first.');
 			return;
 		}
@@ -1307,21 +1305,22 @@ export class PlotGridView {
 		return {
 			onClose: () => {
 				this.state.closeDrawer();
-				this.state.selection = null;
+				this.state.clearSelection();
 				this.plugin.getPlotGridDetailsView()?.clearContent();
 				this.renderShell();
 			},
 			onModeChange: (mode) => {
-				if (mode === 'column' && this.state.selection?.kind === 'cell') {
-					const sel = this.state.selection;
-					this.state.selection = {
+				const selection = this.state.readNavigation().selection;
+				if (mode === 'column' && selection?.kind === 'cell') {
+					const sel = selection;
+					this.state.restoreSelection({
 						kind: 'column',
 						colId: sel.colId,
 						colType: sel.colType,
 						sub: sel.sub,
-					};
-				} else if (mode === 'cell' && this.state.selection?.kind === 'column') {
-					const sel = this.state.selection;
+					});
+				} else if (mode === 'cell' && selection?.kind === 'column') {
+					const sel = selection;
 					const colId = sel.colId;
 					const colType = sel.colType;
 					const col = this.state.findGridCol(colId);
@@ -1329,29 +1328,30 @@ export class PlotGridView {
 						? sel.sub
 						: (col ? defaultSubcolumnSlugFor(col.source) : null);
 
-					let targetBeat = (this.state.lastSelectedCell && this.state.lastSelectedCell.colId.toLowerCase() === colId.toLowerCase())
-						? this.state.data.beats.find(b => b.filePath === this.state.lastSelectedCell!.beatFilePath)
+					const lastSelectedCell = this.state.readGridView().lastSelectedCell;
+					let targetBeat = (lastSelectedCell && lastSelectedCell.colId.toLowerCase() === colId.toLowerCase())
+						? this.state.readGridView().data.beats.find(b => b.filePath === lastSelectedCell.beatFilePath)
 						: null;
 
 					if (!targetBeat && col) {
-						targetBeat = this.state.data.beats.find(b => cellValue(b, col.source.id, sub, colType).length > 0);
+						targetBeat = this.state.readGridView().data.beats.find(b => cellValue(b, col.source.id, sub, colType).length > 0);
 					}
 					if (!targetBeat) {
-						targetBeat = this.state.data.beats[0];
+						targetBeat = this.state.readGridView().data.beats[0];
 					}
 
 					if (targetBeat && col) {
-						this.state.selection = {
+						const cellSelection = {
 							kind: 'cell',
 							beatFilePath: targetBeat.filePath,
 							colId: col.source.id,
 							sub,
 							colType,
-						};
-						this.state.lastSelectedCell = { ...this.state.selection };
+						} as const;
+						this.state.restoreCellSelection(cellSelection);
 					}
 				}
-				this.state.drawerMode = mode;
+				this.state.setDrawerMode(mode);
 				this.renderShell();
 			},
 			onOpenFile: (filePath) => {
@@ -1382,7 +1382,7 @@ export class PlotGridView {
 			onMoveUnassignedEntries: colId => this.openMoveUnassignedEntries(colId),
 			onLinkSecretBeats: secretId => this.openSecretBeatLinkProposal(secretId),
 			onOpenDecision: id => {
-				const decision = findDecisionById(this.state.data.decisions, id);
+				const decision = findDecisionById(this.state.readGridView().data.decisions, id);
 				if (decision) { this.state.selectDecision(decision.id); this.renderShell(); }
 				else new Notice(`No decision with id “${id}”.`);
 			},
@@ -1410,7 +1410,7 @@ export class PlotGridView {
 		const subLabel = parsed.subSlug && col
 			? (subcolumnLabelFor(col.source, parsed.subSlug) ?? parsed.subSlug)
 			: parsed.subSlug ?? undefined;
-		const beat = this.state.data.beats.find(b => b.filePath === beatFilePath);
+		const beat = this.state.readGridView().data.beats.find(b => b.filePath === beatFilePath);
 		const seedEntries = beat && col
 			? cellValue(beat, col.source.id, parsed.subSlug, parsed.kind)
 			: undefined;
@@ -1479,7 +1479,7 @@ export class PlotGridView {
 			onMapFields: () => this.openFieldMappingModal(),
 			onCreateArea: () => this.createArea(),
 			onCreateOwner: (areaId) => {
-				const area = this.state.customAreas.find(item => item.id === areaId);
+				const area = this.state.readNavigation().customAreas.find(item => item.id === areaId);
 				if (area) this.createFileOfClass('Arc', area.folder);
 			},
 			onNewDecision: () => this.editDecision(),
@@ -1523,8 +1523,8 @@ export class PlotGridView {
 		const file = this.plugin.bookConfigService.getBookFile(project.filePath);
 		if (!file) return;
 		void this.plugin.bookConfigService.patchConfig(file, {
-			hiddenColumns: [...this.state.hiddenCols],
-			hiddenSecrets: this.state.hiddenSecrets,
+			hiddenColumns: [...this.state.readGridView().hiddenCols],
+			hiddenSecrets: this.state.readGridView().hiddenSecrets,
 		});
 	}
 
@@ -1548,9 +1548,9 @@ export class PlotGridView {
 		popover.createDiv({ cls: 'ff-pg-popover-title', text: 'Column visibility' });
 
 		const list = popover.createDiv('ff-pg-popover-list');
-		for (const col of this.state.data.cols) {
+		for (const col of this.state.readGridView().data.cols) {
 			const id = col.source.id;
-			const isHidden = this.state.hiddenCols.has(id);
+			const isHidden = this.state.readGridView().hiddenCols.has(id);
 
 			const item = list.createEl('label', { cls: 'ff-pg-popover-item' });
 			const cb = item.createEl('input', { attr: { type: 'checkbox' } });
@@ -1561,11 +1561,7 @@ export class PlotGridView {
 			item.createSpan({ text: col.source.name });
 
 			cb.addEventListener('change', () => {
-				if (cb.checked) {
-					this.state.hiddenCols.delete(id);
-				} else {
-					this.state.hiddenCols.add(id);
-				}
+				this.state.setColumnHidden(id, !cb.checked);
 				this.persistViewState();
 				this.renderShell();
 				this.onStateChange?.();
@@ -1575,12 +1571,12 @@ export class PlotGridView {
 		// Toggle for Secrets
 		const secItem = list.createEl('label', { cls: 'ff-pg-popover-item' });
 		const secCb = secItem.createEl('input', { attr: { type: 'checkbox' } });
-		secCb.checked = !this.state.hiddenSecrets;
+		secCb.checked = !this.state.readGridView().hiddenSecrets;
 		const secDot = secItem.createSpan({ cls: 'ff-pg-col-dot' });
 		secDot.style.background = 'var(--interactive-accent)';
 		secItem.createSpan({ text: 'Secrets' });
 		secCb.addEventListener('change', () => {
-			this.state.hiddenSecrets = !secCb.checked;
+			this.state.setSecretsHidden(!secCb.checked);
 			this.persistViewState();
 			this.renderShell();
 			this.onStateChange?.();
@@ -1605,19 +1601,19 @@ export class PlotGridView {
 		sub: string | null;
 		colType: 'arc' | 'subplot' | 'mechanic';
 	}>> {
-		const columns = this.state.data.cols.flatMap(col => {
+		const columns = this.state.readGridView().data.cols.flatMap(col => {
 			const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
 			const leaves = col.leaves.length > 0 ? col.leaves : [null];
 			return leaves.map(sub => ({ colId: col.source.id, sub, colType }));
 		});
-		return this.state.data.beats.map(beat => columns.map(col => ({
+		return this.state.readGridView().data.beats.map(beat => columns.map(col => ({
 			beatFilePath: beat.filePath,
 			...col,
 		})));
 	}
 
 	private currentGridPosition(cells: ReturnType<PlotGridView['gridCells']>): { row: number; col: number } {
-		const selection = this.state.selection;
+		const selection = this.state.readNavigation().selection;
 		if (selection?.kind === 'cell') {
 			const row = cells.findIndex(items => items.some(item => item.beatFilePath === selection.beatFilePath));
 			const col = row >= 0
@@ -1631,7 +1627,7 @@ export class PlotGridView {
 		}
 		if (selection?.kind === 'column') {
 			const col = cells[0]?.findIndex(item => item.colId === selection.colId && item.sub === selection.sub) ?? 0;
-			const remembered = this.state.lastSelectedCell;
+			const remembered = this.state.readGridView().lastSelectedCell;
 			const row = remembered
 				? cells.findIndex(items => items.some(item => item.beatFilePath === remembered.beatFilePath))
 				: 0;
@@ -1642,7 +1638,7 @@ export class PlotGridView {
 
 	/** Przesuwa zaznaczenie o wiersz/kolumnę w macierzy. */
 	private moveSelection(dRow: number, dCol: number): void {
-		if (this.state.activeTab !== 'plotgrid') return;
+		if (this.state.readNavigation().activeTab !== 'plotgrid') return;
 		const cells = this.gridCells();
 		if (cells.length === 0 || cells[0]!.length === 0) return;
 
@@ -1660,7 +1656,7 @@ export class PlotGridView {
 
 	/** Enter otwiera plik odpowiadający aktualnemu zaznaczeniu. */
 	private openCurrentSelection(): void {
-		const selection = this.state.selection;
+		const selection = this.state.readNavigation().selection;
 		if (!selection) return;
 		let path: string | undefined;
 		switch (selection.kind) {
@@ -1675,7 +1671,7 @@ export class PlotGridView {
 				path = this.state.findGridCol(selection.colId)?.source.filePath;
 				break;
 			case 'secret':
-				path = this.state.data.secrets.find(secret => secret.id === selection.secretId)?.filePath;
+				path = this.state.readGridView().data.secrets.find(secret => secret.id === selection.secretId)?.filePath;
 				break;
 			case 'character':
 				path = selection.characterFilePath;
@@ -1687,9 +1683,9 @@ export class PlotGridView {
 	private setupKeyboardShortcuts(): void {
 		if (this.keyHandler) return;
 		this.keyHandler = (e: KeyboardEvent) => {
-			if (e.key === 'Escape' && this.state.selection) {
+			if (e.key === 'Escape' && this.state.readNavigation().selection) {
 				this.state.closeDrawer();
-				this.state.selection = null;
+				this.state.clearSelection();
 				this.plugin.getPlotGridDetailsView()?.clearContent();
 				this.renderShell();
 				return;
@@ -1706,7 +1702,7 @@ export class PlotGridView {
 				this.openQuickEdit();
 				return;
 			}
-			if (this.state.activeTab !== 'plotgrid') return;
+			if (this.state.readNavigation().activeTab !== 'plotgrid') return;
 
 			const active = document.activeElement as HTMLElement | null;
 			if (active && (
@@ -1746,7 +1742,7 @@ export class PlotGridView {
 	/** Decision creator / editor in the Decisions journal tab. */
 	private editDecision(filePath?: string): void {
 		const existing = filePath
-			? this.state.data.decisions.find(item => item.filePath === filePath)
+			? this.state.readGridView().data.decisions.find(item => item.filePath === filePath)
 			: undefined;
 		const form: DecisionForm = existing
 			? {
@@ -1763,7 +1759,7 @@ export class PlotGridView {
 				supersedes: [...existing.supersedes],
 			}
 			: {
-				id: `D${this.state.data.decisions.length + 1}`,
+				id: `D${this.state.readGridView().data.decisions.length + 1}`,
 				question: '',
 				dependsOn: [],
 				unlocks: [],
@@ -1778,9 +1774,9 @@ export class PlotGridView {
 				: next;
 			if (existing) await this.decisionWriter.update(existing.filePath, submitted);
 			else await this.decisionWriter.create(submitted);
-			await this.decisionWriter.syncBidirectionalLinks(existing, submitted, this.state.data.decisions);
+			await this.decisionWriter.syncBidirectionalLinks(existing, submitted, [...this.state.readGridView().data.decisions]);
 			await this.reload();
-		}, this.state.data.decisions).open();
+		}, [...this.state.readGridView().data.decisions]).open();
 	}
 
 	// =========================================================================

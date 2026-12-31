@@ -17,7 +17,7 @@ import { createGridTable } from '../components/GridTable';
 
 export interface PlotGridCustomAreaViewOptions {
 	area: PlotGridCustomArea;
-	cols: GridCol[];
+	cols: readonly GridCol[];
 	onSelectColumn: (colId: string, sub: string | null) => void;
 	onSelectCell: (beatFilePath: string, colId: string, sub: string | null) => void;
 	/** Podwójne kliknięcie komórki otwiera edytor w oknie. */
@@ -73,8 +73,9 @@ export function renderPlotGridCustomAreaView(
 		return layout;
 	}
 
-	const activeCol = cols.find(col => col.source.id === state.selectedArcId) ?? cols[0]!;
-	state.selectedArcId = activeCol.source.id;
+	const selection = state.readNavigation().selection;
+	const activeCol = cols.find(col => col.source.id === state.readColumnView().selectedArcId) ?? cols[0]!;
+	state.setActiveArcId(activeCol.source.id);
 
 	const scrollWrap = main.createDiv('ff-pg-scroll-wrap');
 	const { table, enableColumnResize } = createGridTable(scrollWrap, state, 'ff-pg-arc-table', `area:${area.id}:${activeCol.source.id}`);
@@ -86,7 +87,7 @@ export function renderPlotGridCustomAreaView(
 
 	const visible = visibleColumnSubcolumns(activeCol.source);
 	const hasUnassigned = visible.length > 0
-		&& hasUnassignedSectionEntries(state.data.beats, activeCol.source.id, 'arc');
+		&& hasUnassignedSectionEntries(state.readGridView().data.beats, activeCol.source.id, 'arc');
 	const leaves: Array<{ slug: string | null; label: string }> = visible.length > 0
 		? [
 			...visible.map(sub => ({
@@ -96,8 +97,8 @@ export function renderPlotGridCustomAreaView(
 			...(hasUnassigned ? [{ slug: null, label: '(no subcolumn)' }] : []),
 		]
 		: [{ slug: null, label: activeCol.source.name }];
-	const selectedColumn = state.selection?.kind === 'column' && state.selection.colId === activeCol.source.id
-		? state.selection
+	const selectedColumn = selection?.kind === 'column' && selection.colId === activeCol.source.id
+		? selection
 		: null;
 
 	for (const leaf of leaves) {
@@ -122,7 +123,7 @@ export function renderPlotGridCustomAreaView(
 	}
 
 	const tbody = table.createEl('tbody');
-	for (const beat of state.data.beats) {
+	for (const beat of state.readGridView().data.beats) {
 		const tr = tbody.createEl('tr', { cls: 'ff-pg-arc-tr' });
 		tr.createEl('td', { cls: 'ff-pg-td-num', text: String(beat.order) });
 		const tdBeat = tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
@@ -131,14 +132,14 @@ export function renderPlotGridCustomAreaView(
 			event.stopPropagation();
 			options.onEditBeat?.(beat.filePath);
 		});
-		const isBeatSelected = state.selection?.kind === 'beat' && state.selection.beatFilePath === beat.filePath;
+		const isBeatSelected = selection?.kind === 'beat' && selection.beatFilePath === beat.filePath;
 
 		for (const leaf of leaves) {
 			const values = cellValue(beat, activeCol.source.id, leaf.slug, 'arc');
-			const isCellSelected = state.selection?.kind === 'cell'
-				&& state.selection.beatFilePath === beat.filePath
-				&& state.selection.colId === activeCol.source.id
-				&& state.selection.sub === leaf.slug;
+			const isCellSelected = selection?.kind === 'cell'
+				&& selection.beatFilePath === beat.filePath
+				&& selection.colId === activeCol.source.id
+				&& selection.sub === leaf.slug;
 			const isColumnActive = !!selectedColumn
 				&& (selectedColumn.sub === undefined || selectedColumn.sub === leaf.slug);
 			const td = tr.createEl('td', {

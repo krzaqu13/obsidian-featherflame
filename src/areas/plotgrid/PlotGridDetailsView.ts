@@ -64,7 +64,7 @@ export class PlotGridDetailsView extends ItemView {
 		this.lastCallbacks = callbacks;
 		this.bodyEl.empty();
 
-		if (!state.selection) {
+		if (!state.readNavigation().selection) {
 			renderPlotGridOverview(this.bodyEl, this.plugin.app, state, {
 				onOpenSource: source => callbacks.onOpenFile(source),
 				onShowBeat: callbacks.onShowBeat,
