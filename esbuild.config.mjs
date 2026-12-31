@@ -13,6 +13,7 @@ const prod = process.argv[2] === 'production';
 
 // Części, z których powstaje styles.css (kolejność ma znaczenie).
 const styleParts = [
+	'src/styles/tokens.css',
 	'src/styles/base.css',
 	'src/styles/layout.css',
 	'src/styles/settings.css',
