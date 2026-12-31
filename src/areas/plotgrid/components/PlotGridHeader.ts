@@ -49,7 +49,7 @@ function showOptionsMenu(
 	});
 	menu.addSeparator();
 
-	if (state.activeTab === 'plotgrid') {
+	if (state.readNavigation().activeTab === 'plotgrid') {
 		menu.addItem(item => {
 			item.setTitle('+ Column…')
 				.setIcon('plus')
@@ -144,7 +144,7 @@ export function renderPlotGridTopbarControls(
 	project: FeatherFlameProject,
 	callbacks: PlotGridHeaderCallbacks,
 ): void {
-	if (state.activeTab === 'beats') {
+	if (state.readNavigation().activeTab === 'beats') {
 		const beatModelName = project.beatModelName ?? 'Hero\'s Journey';
 		rightCol.createDiv({
 			cls: 'ff-pg-pill-btn is-static ff-pg-header-meta-pill',
@@ -154,7 +154,7 @@ export function renderPlotGridTopbarControls(
 
 	const iconsRow = rightCol.createDiv('ff-pg-toolbar-icons');
 
-	const hasHidden = state.hiddenCols.size > 0 || state.hiddenSecrets;
+	const hasHidden = state.readGridView().hiddenCols.size > 0 || state.readGridView().hiddenSecrets;
 	const filterBtn = createButton(iconsRow, 'base', {
 		cls: `ff-pg-icon-btn${hasHidden ? ' is-active' : ''}`,
 		attr: {
@@ -196,13 +196,13 @@ export function renderPlotGridTopbarControls(
 	setIcon(optionsBtn, 'sliders-horizontal');
 
 	// Blue split button with dropdown (Notion-style "New ▾")
-	const primarySpec = isCustomTabId(state.activeTab)
+	const primarySpec = isCustomTabId(state.readNavigation().activeTab)
 		? {
 			label: '+ Owner',
 			run: (c: import('../tabRegistry').PrimaryActionCallbacks & { onCreateOwner?: (id: string) => void }) =>
-				c.onCreateOwner?.(fromCustomTabId(state.activeTab) ?? ''),
+				c.onCreateOwner?.(fromCustomTabId(state.readNavigation().activeTab) ?? ''),
 		}
-		: PRIMARY_ACTIONS[state.activeTab as CorePlotGridTabId]
+		: PRIMARY_ACTIONS[state.readNavigation().activeTab as CorePlotGridTabId]
 			?? PRIMARY_ACTIONS.plotgrid
 			?? { label: 'New', run: (c: import('../tabRegistry').PrimaryActionCallbacks) => c.onNewBeat?.() };
 	const splitWrap = rightCol.createDiv('ff-pg-new-split-btn');
@@ -239,8 +239,8 @@ export function renderPlotGridHeader(
 
 	// 1. Left: tab bar with icons
 	const nav = header.createEl('nav', { cls: 'ff-pg-tabs-bar', attr: { role: 'tablist' } });
-	for (const tab of buildPlotGridTabs(state.customAreas)) {
-		const isActive = tab.id === state.activeTab;
+	for (const tab of buildPlotGridTabs(state.readNavigation().customAreas)) {
+		const isActive = tab.id === state.readNavigation().activeTab;
 		const tabBtn = createButton(nav, 'base', {
 			cls: `ff-pg-tab-btn${isActive ? ' is-active' : ''}`,
 			attr: {
@@ -248,7 +248,7 @@ export function renderPlotGridHeader(
 				'aria-selected': String(isActive),
 			},
 			onClick: () => {
-				if (state.activeTab !== tab.id) {
+				if (state.readNavigation().activeTab !== tab.id) {
 					callbacks.onTabChange(tab.id);
 				}
 			},

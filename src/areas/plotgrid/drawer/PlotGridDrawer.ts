@@ -67,24 +67,25 @@ export function renderPlotGridDrawer(
 	options?: PlotGridDrawerOptions,
 ): HTMLElement {
 	const drawer = container.createDiv({
-		cls: `ff-pg-drawer${state.drawerOpen ? ' is-open' : ''}${options?.hideModeToggle ? ' ff-pg-drawer-no-toggle' : ''}`,
+		cls: `ff-pg-drawer${state.readNavigation().drawerOpen ? ' is-open' : ''}${options?.hideModeToggle ? ' ff-pg-drawer-no-toggle' : ''}`,
 	});
 
 	// --- Drawer header: Cell / Column switcher only ---
-	const sel = state.selection;
+	const sel = state.readNavigation().selection;
+	const gridView = state.readGridView(), lastSelectedCell = gridView.lastSelectedCell;
 	const showModeToggle = !options?.hideModeToggle && (sel?.kind === 'cell' || sel?.kind === 'column');
 	if (showModeToggle) {
 		const head = drawer.createDiv('ff-pg-drawer-head');
 		const toggleGroup = head.createDiv('ff-pg-drawer-mode-toggle');
 		const cellBtn = createButton(toggleGroup, 'base', {
 			text: 'Cell',
-			cls: `ff-pg-mode-btn${state.drawerMode === 'cell' ? ' is-active' : ''}`,
+			cls: `ff-pg-mode-btn${state.readNavigation().drawerMode === 'cell' ? ' is-active' : ''}`,
 		});
 		cellBtn.addEventListener('click', () => callbacks.onModeChange('cell'));
 
 		const colBtn = createButton(toggleGroup, 'base', {
 			text: 'Column',
-			cls: `ff-pg-mode-btn${state.drawerMode === 'column' ? ' is-active' : ''}`,
+			cls: `ff-pg-mode-btn${state.readNavigation().drawerMode === 'column' ? ' is-active' : ''}`,
 		});
 		colBtn.addEventListener('click', () => callbacks.onModeChange('column'));
 	}
@@ -108,7 +109,7 @@ export function renderPlotGridDrawer(
 	} else if (sel.kind === 'decision') {
 		renderDecisionDrawerView(body, state, sel.decisionId, callbacks);
 	} else if (sel.kind === 'cell' || sel.kind === 'column') {
-		if (state.drawerMode === 'column') {
+		if (state.readNavigation().drawerMode === 'column') {
 			renderColumnContent(body, state, sel.colId, 'sub' in sel ? sel.sub : undefined, callbacks);
 		} else {
 			// Cell mode
@@ -124,9 +125,9 @@ export function renderPlotGridDrawer(
 				const sub = sel.sub !== undefined
 					? sel.sub
 					: (col ? defaultSubcolumnSlugFor(col.source) : null);
-				const targetBeat = (state.lastSelectedCell && state.lastSelectedCell.colId.toLowerCase() === sel.colId.toLowerCase())
-					? state.data.beats.find(b => b.filePath === state.lastSelectedCell!.beatFilePath)
-					: (state.data.beats.find(b => col ? cellValue(b, col.source.id, sub, sel.colType).length > 0 : false) ?? state.data.beats[0]);
+				const targetBeat = (lastSelectedCell && lastSelectedCell.colId.toLowerCase() === sel.colId.toLowerCase())
+					? gridView.data.beats.find(b => b.filePath === lastSelectedCell.beatFilePath)
+					: (gridView.data.beats.find(b => col ? cellValue(b, col.source.id, sub, sel.colType).length > 0 : false) ?? gridView.data.beats[0]);
 				if (targetBeat && col) {
 					cellSel = {
 						kind: 'cell',
@@ -135,8 +136,7 @@ export function renderPlotGridDrawer(
 						sub,
 						colType: sel.colType,
 					};
-					state.selection = cellSel;
-					state.lastSelectedCell = cellSel;
+					state.restoreCellSelection(cellSel);
 				}
 			}
 
@@ -161,7 +161,7 @@ function renderCellContent(
 	sel: { beatFilePath: string; colId: string; sub: string | null; colType: 'arc' | 'subplot' | 'mechanic' },
 	callbacks: PlotGridDrawerCallbacks,
 ): void {
-	const beat = state.data.beats.find(b => b.filePath === sel.beatFilePath);
+	const beat = state.readGridView().data.beats.find(b => b.filePath === sel.beatFilePath);
 	const col = state.findGridCol(sel.colId);
 	if (!beat || !col) return;
 
@@ -218,12 +218,12 @@ function renderColumnContent(
 	const subsToCheck = sub !== undefined ? [sub] : leaves;
 
 	// Compact one-line counter: beats with entry / total beats.
-	const filledBeats = state.data.beats.filter(b =>
+	const filledBeats = state.readGridView().data.beats.filter(b =>
 		subsToCheck.some(s => cellValue(b, col.source.id, s, colType).length > 0),
 	).length;
 	body.createDiv({
 		cls: 'ff-pg-drawer-fill-inline',
-		text: `${filledBeats}/${state.data.beats.length}`,
+		text: `${filledBeats}/${state.readGridView().data.beats.length}`,
 	});
 
 	// Section: COLUMN DEFINITION — editable fields in ff-pg-def-kv-box style
@@ -295,7 +295,7 @@ function renderColumnContent(
 		}], fieldCb, { className: 'is-definition' });
 	}
 
-	const unassignedEntryCount = state.data.beats.reduce(
+	const unassignedEntryCount = state.readGridView().data.beats.reduce(
 		(total, beat) => total + cellValue(beat, col.source.id, null, colType).length,
 		0,
 	);
@@ -319,7 +319,7 @@ function renderColumnContent(
 	const rangeSection = body.createDiv('ff-pg-drawer-section');
 	const rangeTitleEl = rangeSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: rangeTitle });
 	const rangeGroups: EntryGroupSpec[] = [];
-	for (const beat of state.data.beats) {
+	for (const beat of state.readGridView().data.beats) {
 		const items: EntryGroupSpec['items'] = [];
 		for (const s of subsToCheck) {
 			const values = cellValue(beat, col.source.id, s, colType);
@@ -340,7 +340,7 @@ function renderColumnContent(
 			});
 		}
 	}
-	const firstRangeBeat = state.data.beats[0];
+	const firstRangeBeat = state.readGridView().data.beats[0];
 	renderEntryGroups(rangeSection, rangeGroups, callbacks, {
 		headerEl: rangeTitleEl,
 		emptyText: 'No entries in this scope',
@@ -360,7 +360,7 @@ function renderColumnContent(
 	const valSection = body.createDiv('ff-pg-drawer-section');
 	valSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'VALIDATIONS' });
 	const valBox = valSection.createDiv('ff-pg-val-box');
-	const issues = state.data.validation.issues.filter(i =>
+	const issues = state.readGridView().data.validation.issues.filter(i =>
 		i.title.toLowerCase().includes(source.id.toLowerCase()) ||
 		i.detail.toLowerCase().includes(source.id.toLowerCase()) ||
 		i.title.toLowerCase().includes(source.name.toLowerCase())
@@ -377,7 +377,7 @@ function renderColumnContent(
 	valBox.createDiv({ cls: 'ff-pg-val-item is-ok', text: 'id is unique in the book' });
 
 	// Section: SCENES WITH THIS SUBPLOT
-	const relatedScenes = state.data.scenes.filter(s => {
+	const relatedScenes = state.readGridView().data.scenes.filter(s => {
 		const subs = s.subplots ?? [];
 		return subs.some(sp => sp.toLowerCase() === source.name.toLowerCase() || sp.toLowerCase() === source.id.toLowerCase());
 	});
@@ -414,7 +414,7 @@ function renderBeatContent(
 	beatFilePath: string,
 	callbacks: PlotGridDrawerCallbacks,
 ): void {
-	const beat = state.data.beats.find(b => b.filePath === beatFilePath);
+	const beat = state.readGridView().data.beats.find(b => b.filePath === beatFilePath);
 	if (!beat) return;
 
 	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: beat.name });
@@ -474,7 +474,7 @@ function renderBeatContent(
 	const entriesSection = body.createDiv('ff-pg-drawer-section');
 	const entriesTitleEl = entriesSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'ROW ENTRIES' });
 	const beatGroups: EntryGroupSpec[] = [];
-	for (const col of state.data.cols) {
+	for (const col of state.readGridView().data.cols) {
 		const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
 		const leaves = col.leaves.length > 0 ? col.leaves : [null];
 		const items: EntryGroupSpec['items'] = [];
@@ -497,7 +497,7 @@ function renderBeatContent(
 			});
 		}
 	}
-	const firstBeatCol = state.data.cols[0];
+	const firstBeatCol = state.readGridView().data.cols[0];
 	renderEntryGroups(entriesSection, beatGroups, callbacks, {
 		headerEl: entriesTitleEl,
 		emptyText: 'No entries in this row',
@@ -514,7 +514,7 @@ function renderBeatContent(
 	});
 
 	// SCENES IN BEAT
-	const beatScenes = state.data.scenes.filter(s => s.beat && s.beat.toLowerCase() === beat.name.toLowerCase());
+	const beatScenes = state.readGridView().data.scenes.filter(s => s.beat && s.beat.toLowerCase() === beat.name.toLowerCase());
 	if (beatScenes.length > 0) {
 		const scSection = body.createDiv('ff-pg-drawer-section');
 		scSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'SCENES IN BEAT' });
@@ -538,7 +538,7 @@ function renderBeatContent(
 	openBtn.addEventListener('click', () => callbacks.onOpenFile(beat.filePath));
 
 	// "Show in PlotGrid" only makes sense outside the PlotGrid tab
-	if (state.activeTab !== 'plotgrid') {
+	if (state.readNavigation().activeTab !== 'plotgrid') {
 		const showInGridBtn = createButton(actions, 'pg-action', {
 			text: 'Show in PlotGrid',
 			variant: 'cta',
@@ -557,7 +557,7 @@ function renderSceneContent(
 	sceneFilePath: string,
 	callbacks: PlotGridDrawerCallbacks,
 ): void {
-	const scene = state.data.scenes.find(s => s.filePath === sceneFilePath);
+	const scene = state.readGridView().data.scenes.find(s => s.filePath === sceneFilePath);
 	if (!scene) return;
 
 	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: scene.title });
@@ -609,8 +609,8 @@ function renderSceneContent(
 	});
 	openBtn.addEventListener('click', () => callbacks.onOpenFile(scene.filePath));
 
-	if (scene.beat && state.activeTab !== 'plotgrid') {
-		const beatFile = state.data.beats.find(b => b.name.toLowerCase() === scene.beat?.toLowerCase());
+	if (scene.beat && state.readNavigation().activeTab !== 'plotgrid') {
+		const beatFile = state.readGridView().data.beats.find(b => b.name.toLowerCase() === scene.beat?.toLowerCase());
 		const showBeatBtn = createButton(actions, 'pg-action', {
 			text: 'Show beat',
 			variant: 'cta',
@@ -631,7 +631,7 @@ function renderSecretContent(
 	secretId: string,
 	callbacks: PlotGridDrawerCallbacks,
 ): void {
-	const secret = state.data.secrets.find(s => s.id === secretId);
+	const secret = state.readGridView().data.secrets.find(s => s.id === secretId);
 	if (!secret) return;
 
 	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: secret.id });
@@ -663,10 +663,10 @@ function renderSecretContent(
 	const eventsSection = body.createDiv('ff-pg-drawer-section');
 	eventsSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'EVENTS' });
 	const evList = eventsSection.createDiv('ff-pg-drawer-event-timeline');
-	const referencedPaths = resolveSecretReferencedBeatPaths(secret, state.data.beats);
+	const referencedPaths = resolveSecretReferencedBeatPaths(secret, state.readGridView().data.beats);
 	let renderedEvents = 0;
 
-	for (const beat of state.data.beats) {
+	for (const beat of state.readGridView().data.beats) {
 		const kinds: SecretEventKind[] = [];
 		if (beat.secretSeed.includes(secret.id)) kinds.push('seed');
 		if (beat.secretPartial.includes(secret.id)) kinds.push('partial');
@@ -724,7 +724,7 @@ function renderSecretContent(
 	});
 	openBtn.addEventListener('click', () => callbacks.onOpenFile(secret.filePath));
 
-	if (state.activeTab !== 'plotgrid') {
+	if (state.readNavigation().activeTab !== 'plotgrid') {
 		const showInGridBtn = createButton(actions, 'pg-action', {
 			text: 'Show in PlotGrid',
 			variant: 'cta',
@@ -750,7 +750,7 @@ function renderCharacterContent(
 	characterFilePath: string,
 	callbacks: PlotGridDrawerCallbacks,
 ): void {
-	const ch = state.data.characters.find(item => item.filePath === characterFilePath);
+	const ch = state.readGridView().data.characters.find(item => item.filePath === characterFilePath);
 	if (!ch) return;
 
 	body.createEl('h2', { cls: 'ff-pg-drawer-title', text: ch.name });
@@ -768,7 +768,7 @@ function renderCharacterContent(
 	for (const [roleKey, roleText] of Object.entries(ch.arcRoles)) {
 		fields.push({ label: roleKey, fmKey: roleKey, value: roleText, type: 'textarea' });
 	}
-	for (const arc of state.data.arcs) {
+	for (const arc of state.readGridView().data.arcs) {
 		const hasRole = Object.keys(ch.arcRoles).some(k => k.toLowerCase().includes(arc.id.toLowerCase()));
 		if (!hasRole) {
 			const suggestedKey = `arc_role_${arc.id.toLowerCase()}`;
@@ -785,9 +785,9 @@ function renderCharacterContent(
 
 	// Linked arcs / POV beats / scenes
 	const chNorm = ch.name.trim().toLowerCase();
-	const ownedArcs = state.data.arcs.filter(a => a.owner?.trim().toLowerCase() === chNorm);
-	const povBeats = state.data.beats.filter(b => b.pov?.trim().toLowerCase() === chNorm);
-	const relatedScenes = state.data.scenes.filter(s =>
+	const ownedArcs = state.readGridView().data.arcs.filter(a => a.owner?.trim().toLowerCase() === chNorm);
+	const povBeats = state.readGridView().data.beats.filter(b => b.pov?.trim().toLowerCase() === chNorm);
+	const relatedScenes = state.readGridView().data.scenes.filter(s =>
 		s.pov?.trim().toLowerCase() === chNorm
 		|| s.characters?.some(c => c.trim().toLowerCase() === chNorm),
 	);

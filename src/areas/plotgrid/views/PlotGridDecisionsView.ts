@@ -31,7 +31,8 @@ export function renderDecisionsView(
 	callbacks: PlotGridDecisionsViewCallbacks,
 ): HTMLElement {
 	const wrap = container.createDiv('ff-pg-scroll-wrap');
-	const decisions = state.data.decisions;
+	const selection = state.readNavigation().selection;
+	const decisions = state.readGridView().data.decisions;
 	const supersededMap = computeSupersededMap(decisions);
 
 	const openCount = decisions.filter(item => item.status === 'open' && !supersededMap.has(item.id)).length;
@@ -52,7 +53,7 @@ export function renderDecisionsView(
 
 	renderViewSwitcher(toolbar, {
 		ariaLabel: 'Decisions view mode',
-		activeId: state.decisionsViewMode,
+		activeId: state.readDecisionView().decisionsViewMode,
 		items: [
 			{ id: 'graph', label: 'Columns' },
 			{ id: 'table', label: 'Table' },
@@ -60,7 +61,7 @@ export function renderDecisionsView(
 			{ id: 'global', label: 'Global graph' },
 		],
 		onChange: (mode) => {
-			state.decisionsViewMode = mode as typeof state.decisionsViewMode;
+			state.setDecisionsViewMode(mode as 'graph' | 'table' | 'local' | 'global');
 			rerender();
 		},
 	});
@@ -79,11 +80,11 @@ export function renderDecisionsView(
 		['blocked', 'Blocked'],
 	] as const) {
 		const btn = createButton(filterGroup, 'base', {
-			cls: `ff-pg-pill-btn${state.decisionsFilter === id ? ' is-active' : ''}`,
+			cls: `ff-pg-pill-btn${state.readDecisionView().decisionsFilter === id ? ' is-active' : ''}`,
 			text: label,
 		});
 		btn.addEventListener('click', () => {
-			state.decisionsFilter = id;
+			state.setDecisionsFilter(id);
 			if (callbacks.onRefreshView) {
 				callbacks.onRefreshView();
 			} else {
@@ -95,10 +96,10 @@ export function renderDecisionsView(
 
 	const hideSupLabel = toolbar.createEl('label', { cls: 'ff-pg-create-modal-check' });
 	const hideSupCb = hideSupLabel.createEl('input', { attr: { type: 'checkbox' } });
-	hideSupCb.checked = state.decisionsHideSuperseded;
+	hideSupCb.checked = state.readDecisionView().decisionsHideSuperseded;
 	hideSupLabel.createSpan({ text: 'Hide superseded' });
 	hideSupCb.addEventListener('change', () => {
-		state.decisionsHideSuperseded = hideSupCb.checked;
+		state.setDecisionsHideSuperseded(hideSupCb.checked);
 		if (callbacks.onRefreshView) {
 			callbacks.onRefreshView();
 		} else {
@@ -111,9 +112,9 @@ export function renderDecisionsView(
 		cls: 'ff-pg-obsada-search',
 		attr: { type: 'search', placeholder: 'Search decision, option or resolution…' },
 	});
-	search.value = state.decisionsSearch;
+	search.value = state.readDecisionView().decisionsSearch;
 	search.addEventListener('input', () => {
-		state.decisionsSearch = search.value;
+		state.setDecisionsSearch(search.value);
 		if (callbacks.onRefreshView) {
 			callbacks.onRefreshView();
 		} else {
@@ -122,16 +123,16 @@ export function renderDecisionsView(
 		}
 	});
 
-	const query = state.decisionsSearch.trim().toLowerCase();
+	const query = state.readDecisionView().decisionsSearch.trim().toLowerCase();
 	const visible = decisions.filter(item => {
 		const isSuperseded = supersededMap.has(item.id);
-		if (state.decisionsHideSuperseded && isSuperseded) return false;
+		if (state.readDecisionView().decisionsHideSuperseded && isSuperseded) return false;
 		const unresolved = unresolvedDependencies(item, decisions);
 
-		if (state.decisionsFilter === 'open' && item.status !== 'open') return false;
-		if (state.decisionsFilter === 'partial' && item.status !== 'partial') return false;
-		if (state.decisionsFilter === 'ready' && (item.status !== 'open' || unresolved.length > 0 || isSuperseded)) return false;
-		if (state.decisionsFilter === 'blocked' && (item.status !== 'open' || unresolved.length === 0)) return false;
+		if (state.readDecisionView().decisionsFilter === 'open' && item.status !== 'open') return false;
+		if (state.readDecisionView().decisionsFilter === 'partial' && item.status !== 'partial') return false;
+		if (state.readDecisionView().decisionsFilter === 'ready' && (item.status !== 'open' || unresolved.length > 0 || isSuperseded)) return false;
+		if (state.readDecisionView().decisionsFilter === 'blocked' && (item.status !== 'open' || unresolved.length === 0)) return false;
 
 		if (query) {
 			const hay = [
@@ -169,7 +170,7 @@ export function renderDecisionsView(
 		for (const token of items) {
 			const target = resolveUnlockTarget(token, {
 				decisions,
-				beats: state.data.beats,
+				beats: state.readGridView().data.beats,
 			});
 			if (target.kind === 'decision') {
 				const chip = createButton(cell, 'base', {
@@ -202,25 +203,25 @@ export function renderDecisionsView(
 	const formatBeatRefs = (refs: string[]): string => refs.map(ref => {
 		const trimmed = ref.trim();
 		const lower = trimmed.toLowerCase();
-		const beat = state.data.beats.find(b => b.id && b.id.toLowerCase() === lower)
-			?? state.data.beats.find(b => b.name.toLowerCase() === lower);
+		const beat = state.readGridView().data.beats.find(b => b.id && b.id.toLowerCase() === lower)
+			?? state.readGridView().data.beats.find(b => b.name.toLowerCase() === lower);
 		return beat ? beat.name : trimmed;
 	}).join(', ');
 
 	const matchingIds = new Set(visible.map(item => item.id));
-	const hasActiveFilter = state.decisionsFilter !== 'all' || state.decisionsHideSuperseded || query.length > 0;
+	const hasActiveFilter = state.readDecisionView().decisionsFilter !== 'all' || state.readDecisionView().decisionsHideSuperseded || query.length > 0;
 
-	if (state.decisionsViewMode === 'local') {
+	if (state.readDecisionView().decisionsViewMode === 'local') {
 		renderDecisionLocalGraphView(wrap, state, callbacks, rerender, matchingIds, hasActiveFilter);
 		return wrap;
 	}
 
-	if (state.decisionsViewMode === 'global') {
+	if (state.readDecisionView().decisionsViewMode === 'global') {
 		renderDecisionGlobalGraphView(wrap, state, callbacks, rerender, matchingIds, hasActiveFilter);
 		return wrap;
 	}
 
-	if (state.decisionsViewMode === 'graph') {
+	if (state.readDecisionView().decisionsViewMode === 'graph') {
 		const graph = wrap.createDiv('ff-pg-decision-graph');
 		const layers = buildDecisionGraphLayers(visible);
 		for (const layer of layers) {
@@ -228,7 +229,7 @@ export function renderDecisionsView(
 			lane.createEl('h3', { text: layer.label });
 			const nodes = lane.createDiv('ff-pg-decision-graph-nodes');
 			for (const decision of layer.decisions) {
-				const isSelected = state.selection?.kind === 'decision' && state.selection.decisionId === decision.id;
+				const isSelected = selection?.kind === 'decision' && selection.decisionId === decision.id;
 				const node = nodes.createDiv(`ff-pg-decision-node is-${decision.status}${isSelected ? ' is-selected' : ''}`);
 				node.addEventListener('click', (e) => {
 					if ((e.target as HTMLElement | null)?.closest('button')) return;
@@ -295,7 +296,7 @@ export function renderDecisionsView(
 	for (const decision of visible) {
 		const replacedBy = supersededMap.get(decision.id) ?? [];
 		const isSuperseded = replacedBy.length > 0;
-		const isSelected = state.selection?.kind === 'decision' && state.selection.decisionId === decision.id;
+		const isSelected = selection?.kind === 'decision' && selection.decisionId === decision.id;
 		const row = tbody.createEl('tr', {
 			cls: `ff-pg-decision-row is-${decision.status}${isSuperseded ? ' is-superseded' : ''}${isSelected ? ' is-selected' : ''}`,
 		});

@@ -2,29 +2,40 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { openColumnMenuFromHeader } from '../src/areas/plotgrid/components/ColumnHeaderMenu.ts';
-import { PlotGridState } from '../src/areas/plotgrid/state/PlotGridState.ts';
+import type { Arc } from '../src/models/Arc.ts';
+import { PlotGridState, type GridCol } from '../src/areas/plotgrid/state/PlotGridState.ts';
 
 function makeState(): PlotGridState {
 	const state = new PlotGridState();
-	state.data.cols = [
-		{
-			type: 'Arc',
-			source: { id: 'arc1', nazwa: 'Łuk' },
-			leaves: ['rana', null],
-			leafLabels: new Map([['rana', 'Rana']]),
-			color: '#fff',
-		} as any,
-	];
+	const source: Arc = {
+		filePath: 'Arcs/arc1.md',
+		id: 'arc1',
+		name: 'Łuk',
+		color: '#fff',
+		columnOrder: 1,
+		subcolumnNames: ['Rana'],
+		subcolumns: [{ slug: 'rana', label: 'Rana' }],
+		status: 'open',
+		definitions: {},
+	};
+	const col: GridCol = {
+		type: 'Arc',
+		source,
+		leaves: ['rana', null],
+		leafLabels: new Map([['rana', 'Rana']]),
+		color: '#fff',
+	};
+	state.setColumns([col]);
 	return state;
 }
 
 function makeEvent(): MouseEvent & { prevented: boolean; stopped: boolean } {
-	return {
+	return Object.assign(new Event('contextmenu'), {
 		prevented: false,
 		stopped: false,
 		preventDefault() { this.prevented = true; },
 		stopPropagation() { this.stopped = true; },
-	} as any;
+	}) as unknown as MouseEvent & { prevented: boolean; stopped: boolean };
 }
 
 test('openColumnMenuFromHeader resolves GridCol and forwards the subcolumn', () => {

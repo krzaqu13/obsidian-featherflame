@@ -27,7 +27,7 @@ interface RoleColumnSpec {
 	keys: string[];
 }
 
-function buildRoleColumns(state: PlotGridState, characters: Character[]): RoleColumnSpec[] {
+function buildRoleColumns(state: PlotGridState, characters: readonly Character[]): RoleColumnSpec[] {
 	const cols: RoleColumnSpec[] = [];
 	const usedKeys = new Set<string>();
 
@@ -36,7 +36,7 @@ function buildRoleColumns(state: PlotGridState, characters: Character[]): RoleCo
 		for (const key of Object.keys(ch.arcRoles)) allRoleKeys.add(key);
 	}
 
-	for (const arc of state.data.arcs) {
+	for (const arc of state.readGridView().data.arcs) {
 		const arcNorm = normAscii(arc.id);
 		const nameNorm = normAscii(arc.name);
 		const matched = [...allRoleKeys].filter(key => {
@@ -78,7 +78,7 @@ export function renderPlotGridCharactersView(
 	callbacks: PlotGridCharactersViewCallbacks,
 ): HTMLElement {
 	const wrap = container.createDiv('ff-pg-scroll-wrap');
-	const allCharacters = state.data.characters;
+	const allCharacters = state.readGridView().data.characters;
 
 	const toolbar = wrap.createDiv('ff-pg-obsada-toolbar');
 	toolbar.createSpan({
@@ -93,10 +93,10 @@ export function renderPlotGridCharactersView(
 		['uncertain', 'Uncertain'],
 	] as const) {
 		createButton(filterGroup, 'base', {
-			cls: `ff-pg-pill-btn${state.charactersFilter === id ? ' is-active' : ''}`,
+			cls: `ff-pg-pill-btn${state.readCharacterView().charactersFilter === id ? ' is-active' : ''}`,
 			text: label,
 			onClick: () => {
-				state.charactersFilter = id;
+				state.setCharactersFilter(id);
 				callbacks.onRefreshView();
 			},
 		});
@@ -106,9 +106,9 @@ export function renderPlotGridCharactersView(
 		cls: 'ff-pg-obsada-search',
 		attr: { type: 'search', placeholder: 'Search character or fact…' },
 	});
-	search.value = state.charactersSearch;
+	search.value = state.readCharacterView().charactersSearch;
 	search.addEventListener('input', () => {
-		state.charactersSearch = search.value;
+		state.setCharactersSearch(search.value);
 		callbacks.onRefreshView();
 	});
 
@@ -121,15 +121,15 @@ export function renderPlotGridCharactersView(
 	}
 
 	const roleCols = buildRoleColumns(state, allCharacters);
-	const query = state.charactersSearch.trim().toLowerCase();
+	const query = state.readCharacterView().charactersSearch.trim().toLowerCase();
 
 	const filtered = allCharacters.filter(ch => {
-		if (state.charactersFilter === 'questions') {
+		if (state.readCharacterView().charactersFilter === 'questions') {
 			const hasQ = Boolean(ch.openQuestions)
 				|| Object.values(ch.arcRoles).some(v => v.includes('[?]'))
 				|| (ch.approvedFacts?.includes('[?]') ?? false);
 			if (!hasQ) return false;
-		} else if (state.charactersFilter === 'uncertain') {
+		} else if (state.readCharacterView().charactersFilter === 'uncertain') {
 			if (ch.sourceConfidence === 'approved') return false;
 		}
 		if (query) {
@@ -155,17 +155,18 @@ export function renderPlotGridCharactersView(
 	renderNotionTh(trHead, { label: 'Status', icon: 'lock' });
 	renderNotionTh(trHead, { label: 'Open questions [?]', icon: 'help-circle' });
 
+	const selection = state.readNavigation().selection;
 	const tbody = table.createEl('tbody');
 	for (const ch of filtered) {
-		const isSelected = state.selection?.kind === 'character'
-			&& state.selection.characterFilePath === ch.filePath;
+		const isSelected = selection?.kind === 'character'
+			&& selection.characterFilePath === ch.filePath;
 		const tr = tbody.createEl('tr', {
 			cls: `ff-pg-obsada-row${isSelected ? ' is-selected' : ''}`,
 		});
 
 		const tdName = tr.createEl('td', { cls: 'ff-pg-obsada-name' });
 		tdName.createDiv({ cls: 'ff-pg-obsada-name-text', text: ch.name });
-		const isOwnerOf = state.data.arcs.filter(a => a.owner?.toLowerCase() === ch.name.toLowerCase());
+		const isOwnerOf = state.readGridView().data.arcs.filter(a => a.owner?.toLowerCase() === ch.name.toLowerCase());
 		if (isOwnerOf.length > 0) {
 			tdName.createSpan({
 				cls: 'ff-pg-arc-defs-badge',

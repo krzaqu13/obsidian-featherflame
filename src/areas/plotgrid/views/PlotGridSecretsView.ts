@@ -28,7 +28,8 @@ export function renderPlotGridSecretsView(
 	callbacks: PlotGridSecretsViewCallbacks,
 ): HTMLElement {
 	const scrollWrap = container.createDiv('ff-pg-scroll-wrap');
-	if (state.hiddenSecrets) {
+	const selection = state.readNavigation().selection;
+	if (state.readGridView().hiddenSecrets) {
 		scrollWrap.createDiv({
 			cls: 'ff-pg-sidebar-empty',
 			text: 'Secrets are hidden. Turn them on in “View” → “Column visibility”.',
@@ -37,17 +38,17 @@ export function renderPlotGridSecretsView(
 	const viewMode = scrollWrap.createDiv('ff-pg-arc-defs-filters');
 	for (const [mode, label] of [['matrix', 'Secrets'], ['ladder', 'Reveal ladder']] as const) {
 		createButton(viewMode, 'base', {
-			cls: `ff-pg-pill-btn${state.secretsViewMode === mode ? ' is-active' : ''}`,
+			cls: `ff-pg-pill-btn${state.readSecretView().secretsViewMode === mode ? ' is-active' : ''}`,
 			text: label,
 			onClick: () => {
-				state.secretsViewMode = mode;
+				state.setSecretsViewMode(mode);
 				callbacks.onRefreshView?.();
 			},
 		});
 	}
-	if (state.secretsViewMode === 'ladder') {
+	if (state.readSecretView().secretsViewMode === 'ladder') {
 		renderRevealLadder(scrollWrap, state, callbacks);
-		renderValidationBoxList(scrollWrap, state.data.validation);
+		renderValidationBoxList(scrollWrap, state.readGridView().data.validation);
 		return scrollWrap;
 	}
 
@@ -60,7 +61,7 @@ export function renderPlotGridSecretsView(
 	renderNotionTh(trHead, { cls: 'ff-pg-th-secret-id', label: 'ID', icon: 'hash' });
 	renderNotionTh(trHead, { cls: 'ff-pg-th-secret-title', label: 'Secret / Reveal', icon: 'key' });
 
-	for (const beat of state.data.beats) {
+	for (const beat of state.readGridView().data.beats) {
 		const thBeat = trHead.createEl('th', {
 			cls: 'ff-pg-th-beat-num',
 			text: String(beat.order),
@@ -73,8 +74,8 @@ export function renderPlotGridSecretsView(
 
 	// TBODY
 	const tbody = table.createEl('tbody');
-	for (const secret of state.hiddenSecrets ? [] : state.data.secrets) {
-		const isSelected = state.selection?.kind === 'secret' && state.selection.secretId === secret.id;
+	for (const secret of state.readGridView().hiddenSecrets ? [] : state.readGridView().data.secrets) {
+		const isSelected = selection?.kind === 'secret' && selection.secretId === secret.id;
 		const tr = tbody.createEl('tr', {
 			cls: `ff-pg-secret-tr${isSelected ? ' is-selected' : ''}`,
 		});
@@ -105,15 +106,15 @@ export function renderPlotGridSecretsView(
 			tdTitle.createDiv({ cls: 'ff-pg-secret-row-meta', text: metaParts.join(' · ') });
 		}
 		if (secret.revealTarget) {
-			const targetBeat = state.data.beats.find(b => b.name.toLowerCase() === secret.revealTarget?.toLowerCase());
+			const targetBeat = state.readGridView().data.beats.find(b => b.name.toLowerCase() === secret.revealTarget?.toLowerCase());
 			const targetOrderText = targetBeat ? `beat ${targetBeat.order}` : secret.revealTarget;
 			tdTitle.createDiv({ cls: 'ff-pg-secret-row-target', text: `reveal target: ${targetOrderText}` });
 		}
 
-		const referencedPaths = resolveSecretReferencedBeatPaths(secret, state.data.beats);
+		const referencedPaths = resolveSecretReferencedBeatPaths(secret, state.readGridView().data.beats);
 
 		// Beat columns 1..N
-		for (const beat of state.data.beats) {
+		for (const beat of state.readGridView().data.beats) {
 			const isTargetBeat = secret.revealTarget?.toLowerCase() === beat.name.toLowerCase();
 			const isReferenced = referencedPaths.has(beat.filePath);
 
@@ -187,7 +188,7 @@ export function renderPlotGridSecretsView(
 	footnote.setText('Click a beat cell to assign S (Seed), P (Partial), R (Reveal) or U (Undermine). “ref”/“target” marks a link from the beats / reveal_target fields in the secret file.');
 
 	// 3. Validation section
-	renderValidationBoxList(scrollWrap, state.data.validation);
+	renderValidationBoxList(scrollWrap, state.readGridView().data.validation);
 
 	return scrollWrap;
 }
@@ -202,7 +203,7 @@ function renderRevealLadder(
 	);
 	const head = table.createEl('thead').createEl('tr');
 	renderNotionTh(head, { cls: 'ff-pg-th-secret-title', label: 'Reveal stage', icon: 'layers' });
-	for (const beat of state.data.beats) {
+	for (const beat of state.readGridView().data.beats) {
 		const th = head.createEl('th', {
 			cls: 'ff-pg-th-beat-num',
 			text: String(beat.order),
@@ -213,7 +214,7 @@ function renderRevealLadder(
 
 	const standardStages = ['1', '2', '3', '4', '5', '6', 'Rule', 'Frame'];
 	const knownStages = new Set(standardStages.map(stage => stage.toLowerCase()));
-	const extraStages = Array.from(new Set(state.data.secrets
+	const extraStages = Array.from(new Set(state.readGridView().data.secrets
 		.map(secret => secret.stage?.trim())
 		.filter((stage): stage is string => !!stage && !knownStages.has(stage.toLowerCase()))))
 		.sort((a, b) => a.localeCompare(b));
@@ -222,10 +223,10 @@ function renderRevealLadder(
 	for (const stage of stages) {
 		const row = tbody.createEl('tr');
 		row.createEl('th', { cls: 'ff-pg-td-secret-desc', text: stage });
-		const stageSecrets = state.hiddenSecrets
+		const stageSecrets = state.readGridView().hiddenSecrets
 			? []
-			: state.data.secrets.filter(secret => secret.stage?.trim().toLowerCase() === stage.toLowerCase());
-		for (const beat of state.data.beats) {
+			: state.readGridView().data.secrets.filter(secret => secret.stage?.trim().toLowerCase() === stage.toLowerCase());
+		for (const beat of state.readGridView().data.beats) {
 			const cell = row.createEl('td', { cls: 'ff-pg-secret-event-cell' });
 			for (const secret of stageSecrets) {
 				const kinds: SecretEventKind[] = [];

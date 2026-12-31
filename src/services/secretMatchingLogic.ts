@@ -21,7 +21,7 @@ function normToken(value: string): string {
 		.trim();
 }
 
-function findBeatByToken(token: string, beats: Beat[]): Beat | undefined {
+function findBeatByToken(token: string, beats: readonly Beat[]): Beat | undefined {
 	const needle = normToken(token);
 	if (!needle) return undefined;
 	if (/^\d+\.\d+$/.test(token.trim())) {
@@ -47,7 +47,7 @@ export interface SecretBeatLinkProposal {
 }
 
 /** Proponuje beaty z pola tekstowego Beat; nie zapisuje ani nie mutuje żadnych danych. */
-export function proposeSecretBeatLinks(secret: Secret, beats: Beat[]): SecretBeatLinkProposal {
+export function proposeSecretBeatLinks(secret: Secret, beats: readonly Beat[]): SecretBeatLinkProposal {
 	const tokens = (secret.beatRef ?? '')
 		.split(/[,;]+/)
 		.map(token => token.trim())
@@ -84,7 +84,7 @@ export function proposeSecretBeatLinks(secret: Secret, beats: Beat[]): SecretBea
  * Zwraca zbiór `filePath` beatów powiązanych tekstowo z sekretem przez pole
  * `Beat:` (np. "Prolog" lub "Hook, Calling, 8.01–12.01") lub `reveal_target`.
  */
-export function resolveSecretReferencedBeatPaths(secret: Secret, beats: Beat[]): Set<string> {
+export function resolveSecretReferencedBeatPaths(secret: Secret, beats: readonly Beat[]): Set<string> {
 	const paths = new Set<string>();
 	if (secret.revealTarget) {
 		const target = findBeatByToken(secret.revealTarget, beats);

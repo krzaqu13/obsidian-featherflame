@@ -13,8 +13,8 @@ export type ConfidenceCounts = Record<EntryConfidence, number>;
 /** Counts cell entries by confidence level. */
 export function computeConfidenceCounts(state: PlotGridState): ConfidenceCounts {
 	const counts: ConfidenceCounts = { approved: 0, partial: 0, proposed: 0, open: 0 };
-	for (const beat of state.data.beats) {
-		for (const col of state.data.cols) {
+	for (const beat of state.readGridView().data.beats) {
+		for (const col of state.readGridView().data.cols) {
 			const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
 			const leaves = col.leaves.length > 0 ? col.leaves : [null];
 			for (const sub of leaves) {

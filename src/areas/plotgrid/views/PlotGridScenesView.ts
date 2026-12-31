@@ -29,9 +29,10 @@ export function renderPlotGridScenesView(
 	// TBODY
 	const tbody = table.createEl('tbody');
 
+	const selection = state.readNavigation().selection;
 	let index = 1;
-	for (const scene of state.data.scenes) {
-		const isSelected = state.selection?.kind === 'scene' && state.selection.sceneFilePath === scene.filePath;
+	for (const scene of state.readGridView().data.scenes) {
+		const isSelected = selection?.kind === 'scene' && selection.sceneFilePath === scene.filePath;
 		const tr = tbody.createEl('tr', {
 			cls: `ff-pg-list-tr${isSelected ? ' is-selected' : ''}`,
 		});

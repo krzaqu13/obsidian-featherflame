@@ -35,7 +35,7 @@ export function renderDecisionGlobalGraphView(
 	hasActiveFilter = false,
 ): void {
 	const root = host.createDiv('ff-dgg-root');
-	const allDecisions = state.data.decisions;
+	const allDecisions = state.readGridView().data.decisions;
 
 	if (allDecisions.length === 0) {
 		root.createDiv({
@@ -74,7 +74,7 @@ export function renderDecisionGlobalGraphView(
 	setIcon(zoomOutBtn, 'zoom-out');
 	const zoomResetBtn = createButton(zoomGroup, 'base', {
 		cls: 'ff-pg-pill-btn ff-dgg-zoom-val',
-		text: `${Math.round(clampZoom(state.decisionsGlobalZoom) * 100)}%`,
+		text: `${Math.round(clampZoom(state.readDecisionView().decisionsGlobalZoom) * 100)}%`,
 		title: 'Reset zoom to 100%',
 	});
 	const zoomInBtn = createButton(zoomGroup, 'base', {
@@ -85,9 +85,9 @@ export function renderDecisionGlobalGraphView(
 	setIcon(zoomInBtn, 'zoom-in');
 
 	const jumpToLocal = (decisionId: string) => {
-		state.decisionsLocalCenterId = decisionId;
-		state.decisionsLocalPinnedId = null;
-		state.decisionsViewMode = 'local';
+		state.setDecisionsLocalCenter(decisionId);
+		state.setDecisionsLocalPinned(null);
+		state.setDecisionsViewMode('local');
 		callbacks.onOpenDecision(decisionId);
 		rerender();
 	};
@@ -95,7 +95,8 @@ export function renderDecisionGlobalGraphView(
 	const nodeEls = new Map<string, HTMLElement>();
 
 	const makeCard = (parent: HTMLElement, node: GlobalGraphNode, positioned: boolean): HTMLElement => {
-		const isSelected = state.selection?.kind === 'decision' && state.selection.decisionId === node.decision.id;
+		const selection = state.readNavigation().selection;
+		const isSelected = selection?.kind === 'decision' && selection.decisionId === node.decision.id;
 		const isFilterDim = hasActiveFilter && !activeMatches.has(node.decision.id);
 		const cls = [
 			'ff-pg-decision-node',
@@ -124,7 +125,7 @@ export function renderDecisionGlobalGraphView(
 		card.addEventListener('click', (e) => {
 			if ((e.target as HTMLElement | null)?.closest('button')) return;
 			e.stopPropagation();
-			state.decisionsGlobalPinnedId = node.decision.id;
+			state.setDecisionsGlobalPinned(node.decision.id);
 			callbacks.onOpenDecision(node.decision.id);
 		});
 		card.addEventListener('dblclick', (e) => {
@@ -185,7 +186,7 @@ export function renderDecisionGlobalGraphView(
 
 	const applyZoom = (next: number) => {
 		const z = clampZoom(next);
-		state.decisionsGlobalZoom = z;
+		state.setDecisionsGlobalZoom(z);
 		zoomResetBtn.setText(`${Math.round(z * 100)}%`);
 		if (!sizer || !canvas) return;
 		sizer.setCssProps({
@@ -197,8 +198,8 @@ export function renderDecisionGlobalGraphView(
 		});
 	};
 
-	zoomOutBtn.addEventListener('click', () => applyZoom(state.decisionsGlobalZoom - ZOOM_STEP));
-	zoomInBtn.addEventListener('click', () => applyZoom(state.decisionsGlobalZoom + ZOOM_STEP));
+	zoomOutBtn.addEventListener('click', () => applyZoom(state.readDecisionView().decisionsGlobalZoom - ZOOM_STEP));
+	zoomInBtn.addEventListener('click', () => applyZoom(state.readDecisionView().decisionsGlobalZoom + ZOOM_STEP));
 	zoomResetBtn.addEventListener('click', () => applyZoom(1));
 
 	const applyHighlight = (activeId: string | null, isPinned = false) => {
@@ -239,38 +240,39 @@ export function renderDecisionGlobalGraphView(
 		for (const node of model.nodes) {
 			const el = makeCard(canvas, node, true);
 			el.addEventListener('mouseenter', () => {
-				if (state.decisionsGlobalPinnedId) return;
+				if (state.readDecisionView().decisionsGlobalPinnedId) return;
 				applyHighlight(node.decision.id, false);
 			});
 			el.addEventListener('mouseleave', () => {
-				if (state.decisionsGlobalPinnedId) return;
+				if (state.readDecisionView().decisionsGlobalPinnedId) return;
 				applyHighlight(null, false);
 			});
 		}
 
 		stage.addEventListener('click', (e) => {
 			if ((e.target as HTMLElement | null)?.closest('.ff-dgg-node, button')) return;
-			if (!state.decisionsGlobalPinnedId) return;
-			state.decisionsGlobalPinnedId = null;
+			if (!state.readDecisionView().decisionsGlobalPinnedId) return;
+			state.setDecisionsGlobalPinned(null);
 			applyHighlight(null, false);
 		});
 
 		stage.addEventListener('wheel', (e) => {
 			if (!e.ctrlKey && !e.metaKey) return;
 			e.preventDefault();
-			applyZoom(state.decisionsGlobalZoom + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
+			applyZoom(state.readDecisionView().decisionsGlobalZoom + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
 		}, { passive: false });
 
-		applyZoom(state.decisionsGlobalZoom);
+		applyZoom(state.readDecisionView().decisionsGlobalZoom);
 
 		requestAnimationFrame(() => {
 			if (!canvas || !svg || !canvas.isConnected) return;
 			reflowComponentHeights(canvas, model, nodeEls);
-			applyZoom(state.decisionsGlobalZoom);
-			const pinned = state.decisionsGlobalPinnedId && nodeEls.has(normalizeDecisionKey(state.decisionsGlobalPinnedId))
-				? state.decisionsGlobalPinnedId
+			applyZoom(state.readDecisionView().decisionsGlobalZoom);
+			const pinnedId = state.readDecisionView().decisionsGlobalPinnedId;
+			const pinned = pinnedId && nodeEls.has(normalizeDecisionKey(pinnedId))
+				? pinnedId
 				: null;
-			if (!pinned) state.decisionsGlobalPinnedId = null;
+			if (!pinned) state.setDecisionsGlobalPinned(null);
 			applyHighlight(pinned, Boolean(pinned));
 		});
 	}

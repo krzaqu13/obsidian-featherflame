@@ -935,7 +935,7 @@ export function subcolumnSlugFor(
 
 /** Sprawdza, czy kolumna ma w beatach wpisy w sekcji bez podkolumny (`<kind>_<id>`). */
 export function hasUnassignedSectionEntries(
-	beats: Beat[],
+	beats: readonly Beat[],
 	columnId: string,
 	columnType: PlotGridSectionKind,
 ): boolean {

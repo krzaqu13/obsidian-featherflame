@@ -89,9 +89,9 @@ export class QuickEditModal extends Modal {
 
 	onOpen(): void {
 		if (this.options.selection) {
-			this.options.state.selection = this.options.selection;
-			this.options.state.drawerMode = this.options.selection.kind === 'column' ? 'column' : 'cell';
-			this.options.state.drawerOpen = true;
+			this.options.state.restoreSelection(this.options.selection);
+			this.options.state.setDrawerMode(this.options.selection.kind === 'column' ? 'column' : 'cell');
+			this.options.state.openDrawer();
 		}
 		this.setupShortcuts();
 		this.render();
@@ -134,7 +134,7 @@ export class QuickEditModal extends Modal {
 	private render(): void {
 		this.isRendering = true;
 		const prevScroll = this.shell?.bodyEl.scrollTop ?? 0;
-		const sel = this.options.state.selection;
+		const sel = this.options.state.readNavigation().selection;
 		const meta = this.describeSelectionMeta(sel);
 
 		const headerActions: ModalHeaderButton[] = [];
@@ -241,7 +241,7 @@ export class QuickEditModal extends Modal {
 			});
 		}
 
-		if (sel?.kind === 'beat' && this.options.state.activeTab !== 'plotgrid' && this.options.callbacks.onShowInPlotGrid) {
+		if (sel?.kind === 'beat' && this.options.state.readNavigation().activeTab !== 'plotgrid' && this.options.callbacks.onShowInPlotGrid) {
 			const gridBtn = createButton(footerActionsEl, 'modal', {
 				text: 'Show in grid',
 			});
@@ -275,13 +275,13 @@ export class QuickEditModal extends Modal {
 					icon: 'columns',
 					active: false,
 					onClick: () => {
-						this.options.state.selection = {
+						this.options.state.restoreSelection({
 							kind: 'column',
 							colId: sel.colId,
 							colType: sel.colType,
 							sub: sel.sub,
-						};
-						this.options.state.drawerMode = 'column';
+						});
+						this.options.state.setDrawerMode('column');
 						this.render();
 					},
 				},
@@ -291,10 +291,10 @@ export class QuickEditModal extends Modal {
 					icon: 'file-text',
 					active: false,
 					onClick: () => {
-						this.options.state.selection = {
+						this.options.state.restoreSelection({
 							kind: 'beat',
 							beatFilePath: sel.beatFilePath,
-						};
+						});
 						this.render();
 					},
 				},
@@ -313,7 +313,7 @@ export class QuickEditModal extends Modal {
 					label: 'Whole column',
 					active: sel.sub === undefined,
 					onClick: () => {
-						this.options.state.selection = { ...sel, sub: undefined };
+						this.options.state.restoreSelection({ ...sel, sub: undefined });
 						this.render();
 					},
 				},
@@ -324,7 +324,7 @@ export class QuickEditModal extends Modal {
 					label: s.label,
 					active: sel.sub === s.slug,
 					onClick: () => {
-						this.options.state.selection = { ...sel, sub: s.slug };
+						this.options.state.restoreSelection({ ...sel, sub: s.slug });
 						this.render();
 					},
 				});
@@ -362,7 +362,7 @@ export class QuickEditModal extends Modal {
 				};
 			}
 			case 'beat': {
-				const beat = state.data.beats.find(b => b.filePath === sel.beatFilePath);
+				const beat = state.readGridView().data.beats.find(b => b.filePath === sel.beatFilePath);
 				return {
 					icon: 'file-text',
 					contextLabel: beat ? `Beat · Act ${beat.act}` : 'Beat',
@@ -371,7 +371,7 @@ export class QuickEditModal extends Modal {
 				};
 			}
 			case 'cell': {
-				const beat = state.data.beats.find(b => b.filePath === sel.beatFilePath);
+				const beat = state.readGridView().data.beats.find(b => b.filePath === sel.beatFilePath);
 				const col = state.findGridCol(sel.colId);
 				const sub = sel.sub && col ? (subcolumnLabelFor(col.source, sel.sub) ?? sel.sub) : '';
 				return {
@@ -383,7 +383,7 @@ export class QuickEditModal extends Modal {
 				};
 			}
 			case 'secret': {
-				const secret = state.data.secrets.find(s => s.id === sel.secretId);
+				const secret = state.readGridView().data.secrets.find(s => s.id === sel.secretId);
 				return {
 					icon: 'key',
 					contextLabel: 'Secret',
@@ -392,7 +392,7 @@ export class QuickEditModal extends Modal {
 				};
 			}
 			case 'character': {
-				const ch = state.data.characters.find(c => c.filePath === sel.characterFilePath);
+				const ch = state.readGridView().data.characters.find(c => c.filePath === sel.characterFilePath);
 				return {
 					icon: 'user',
 					contextLabel: 'Cast · Character',
@@ -401,11 +401,11 @@ export class QuickEditModal extends Modal {
 				};
 			}
 			case 'scene': {
-				const sc = state.data.scenes.find(s => s.filePath === sel.sceneFilePath);
+				const sc = state.readGridView().data.scenes.find(s => s.filePath === sel.sceneFilePath);
 				return { icon: 'clapperboard', contextLabel: sc ? `Scene · Act ${sc.act ?? 1}` : 'Scene', subLabel: sc?.beat ? `Beat: ${sc.beat}` : undefined, filePath: sc?.filePath };
 			}
 			case 'decision': {
-				const dec = state.data.decisions.find(d => d.id === sel.decisionId);
+				const dec = state.readGridView().data.decisions.find(d => d.id === sel.decisionId);
 				return { icon: 'git-branch', contextLabel: 'Decision', subLabel: `#${dec?.id ?? sel.decisionId}`, filePath: dec?.filePath };
 			}
 		}
@@ -417,7 +417,7 @@ export class QuickEditModal extends Modal {
 
 	private canNavigateSibling(sel: PlotGridSelection): boolean {
 		if (!sel) return false;
-		const d = this.options.state.data;
+		const d = this.options.state.readGridView().data;
 		if (sel.kind === 'beat') return d.beats.length > 1;
 		if (sel.kind === 'column') return d.cols.length > 1;
 		if (sel.kind === 'secret') return d.secrets.length > 1;
@@ -427,47 +427,47 @@ export class QuickEditModal extends Modal {
 	}
 
 	private navigateSibling(delta: number): void {
-		const sel = this.options.state.selection;
+		const sel = this.options.state.readNavigation().selection;
 		if (!sel) return;
-		const d = this.options.state.data;
+		const d = this.options.state.readGridView().data;
 		if (sel.kind === 'beat' && d.beats.length > 1) {
 			const idx = d.beats.findIndex(b => b.filePath === sel.beatFilePath);
 			const next = d.beats[(idx + delta + d.beats.length) % d.beats.length];
 			if (next) {
-				this.options.state.selection = { kind: 'beat', beatFilePath: next.filePath };
+				this.options.state.restoreSelection({ kind: 'beat', beatFilePath: next.filePath });
 				this.render();
 			}
 		} else if (sel.kind === 'column' && d.cols.length > 1) {
 			const idx = d.cols.findIndex(c => c.source.id === sel.colId);
 			const next = d.cols[(idx + delta + d.cols.length) % d.cols.length];
 			if (next) {
-				this.options.state.selection = {
+				this.options.state.restoreSelection({
 					kind: 'column',
 					colId: next.source.id,
 					colType: next.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic',
 					sub: undefined,
-				};
+				});
 				this.render();
 			}
 		} else if (sel.kind === 'secret' && d.secrets.length > 1) {
 			const idx = d.secrets.findIndex(s => s.id === sel.secretId);
 			const next = d.secrets[(idx + delta + d.secrets.length) % d.secrets.length];
 			if (next) {
-				this.options.state.selection = { kind: 'secret', secretId: next.id };
+				this.options.state.restoreSelection({ kind: 'secret', secretId: next.id });
 				this.render();
 			}
 		} else if (sel.kind === 'character' && d.characters.length > 1) {
 			const idx = d.characters.findIndex(c => c.filePath === sel.characterFilePath);
 			const next = d.characters[(idx + delta + d.characters.length) % d.characters.length];
 			if (next) {
-				this.options.state.selection = { kind: 'character', characterFilePath: next.filePath };
+				this.options.state.restoreSelection({ kind: 'character', characterFilePath: next.filePath });
 				this.render();
 			}
 		} else if (sel.kind === 'scene' && d.scenes.length > 1) {
 			const idx = d.scenes.findIndex(s => s.filePath === sel.sceneFilePath);
 			const next = d.scenes[(idx + delta + d.scenes.length) % d.scenes.length];
 			if (next) {
-				this.options.state.selection = { kind: 'scene', sceneFilePath: next.filePath };
+				this.options.state.restoreSelection({ kind: 'scene', sceneFilePath: next.filePath });
 				this.render();
 			}
 		}
@@ -606,10 +606,10 @@ export class QuickEditModal extends Modal {
 
 		titleRow.createSpan({ cls: 'ff-qe-type-badge', text: col.type });
 
-		const filledBeats = state.data.beats.filter(b =>
+		const filledBeats = state.readGridView().data.beats.filter(b =>
 			subsToCheck.some(s => cellValue(b, col.source.id, s, colType).length > 0),
 		).length;
-		const totalBeats = state.data.beats.length;
+		const totalBeats = state.readGridView().data.beats.length;
 		const pct = totalBeats > 0 ? Math.round((filledBeats / totalBeats) * 100) : 0;
 		const progressRow = hero.createDiv('ff-qe-progress-row');
 		progressRow.createSpan({ cls: 'ff-qe-progress-label', text: `Beat coverage: ${filledBeats}/${totalBeats} (${pct}%)` });
@@ -648,7 +648,7 @@ export class QuickEditModal extends Modal {
 		);
 
 		if (col.type === 'Arc') {
-			const ownerChoices = state.data.characters.map(ch => ({
+			const ownerChoices = state.readGridView().data.characters.map(ch => ({
 				value: ch.name,
 				label: ch.name,
 			}));
@@ -688,12 +688,12 @@ export class QuickEditModal extends Modal {
 				cls: `ff-qe-tag-pill${sub === s.slug ? ' is-active' : ''}`,
 			});
 			chip.addEventListener('click', () => {
-				this.options.state.selection = {
+				this.options.state.restoreSelection({
 					kind: 'column',
 					colId: col.source.id,
 					colType,
 					sub: sub === s.slug ? undefined : s.slug,
-				};
+				});
 				this.render();
 			});
 		}
@@ -768,7 +768,7 @@ export class QuickEditModal extends Modal {
 		}
 
 		// Unassigned entries banner
-		const unassignedCount = state.data.beats.reduce(
+		const unassignedCount = state.readGridView().data.beats.reduce(
 			(acc, b) => acc + cellValue(b, col.source.id, null, colType).length,
 			0,
 		);
@@ -789,7 +789,7 @@ export class QuickEditModal extends Modal {
 		let totalEntries = 0;
 		const q = this.entrySearchQuery.trim().toLowerCase();
 
-		for (const beat of state.data.beats) {
+		for (const beat of state.readGridView().data.beats) {
 			const items: EntryGroupSpec['items'] = [];
 			for (const s of subsToCheck) {
 				const values = cellValue(beat, col.source.id, s, colType);
@@ -837,7 +837,7 @@ export class QuickEditModal extends Modal {
 		});
 
 		// Quick add entry to selected beat
-		if (state.data.beats.length > 0 && this.options.callbacks.onAddEntry) {
+		if (state.readGridView().data.beats.length > 0 && this.options.callbacks.onAddEntry) {
 			this.renderColumnQuickAddBar(entriesSec.sectionEl, col, colType, sub);
 		}
 
@@ -856,7 +856,7 @@ export class QuickEditModal extends Modal {
 		colType: 'arc' | 'subplot' | 'mechanic',
 		sub: string | null | undefined,
 	): void {
-		const beats = this.options.state.data.beats;
+		const beats = this.options.state.readGridView().data.beats;
 		const bar = container.createDiv('ff-qe-quick-add-bar');
 
 		const beatSelect = renderStyledSelect(bar, {
@@ -919,7 +919,7 @@ export class QuickEditModal extends Modal {
 		const state = this.options.state;
 		const source = col.source as any;
 
-		const issues = state.data.validation.issues.filter(i =>
+		const issues = state.readGridView().data.validation.issues.filter(i =>
 			i.title.toLowerCase().includes(source.id.toLowerCase()) ||
 			i.detail.toLowerCase().includes(source.id.toLowerCase()) ||
 			i.title.toLowerCase().includes(source.name.toLowerCase()),
@@ -937,7 +937,7 @@ export class QuickEditModal extends Modal {
 			valBox.createDiv({ cls: 'ff-pg-val-item is-ok', text: 'All consistency rules pass.' });
 		}
 
-		const relatedScenes = state.data.scenes.filter(s => {
+		const relatedScenes = state.readGridView().data.scenes.filter(s => {
 			const subs = s.subplots ?? [];
 			return subs.some(sp => sp.toLowerCase() === source.name.toLowerCase() || sp.toLowerCase() === source.id.toLowerCase());
 		});
@@ -952,7 +952,7 @@ export class QuickEditModal extends Modal {
 					cls: 'ff-qe-link-pill',
 				});
 				btn.addEventListener('click', () => {
-					this.options.state.selection = { kind: 'scene', sceneFilePath: sc.filePath };
+					this.options.state.restoreSelection({ kind: 'scene', sceneFilePath: sc.filePath });
 					this.render();
 				});
 			}
@@ -965,7 +965,7 @@ export class QuickEditModal extends Modal {
 
 	private renderBeatEditor(body: HTMLElement, beatFilePath: string): void {
 		const state = this.options.state;
-		const beat = state.data.beats.find(b => b.filePath === beatFilePath);
+		const beat = state.readGridView().data.beats.find(b => b.filePath === beatFilePath);
 		if (!beat) {
 			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Beat not found.' });
 			return;
@@ -1054,7 +1054,7 @@ export class QuickEditModal extends Modal {
 			createPropertyRow(grid, { icon: 'user', label: 'POV' }),
 			{
 				value: beat.pov ?? '',
-				choices: state.data.characters.map(c => ({ value: c.name, label: c.name })),
+				choices: state.readGridView().data.characters.map(c => ({ value: c.name, label: c.name })),
 				allowEmpty: true,
 				emptyLabel: '+ Assign POV',
 				onChange: (next) => this.saveField(beat.filePath, 'POV', next),
@@ -1089,7 +1089,7 @@ export class QuickEditModal extends Modal {
 					secretId: sk.id,
 					interactive: true,
 					onClick: () => {
-						this.options.state.selection = { kind: 'secret', secretId: sk.id };
+						this.options.state.restoreSelection({ kind: 'secret', secretId: sk.id });
 						this.render();
 					},
 				});
@@ -1111,7 +1111,7 @@ export class QuickEditModal extends Modal {
 		// Section: ROW ENTRIES (with quick add to selected column!)
 		const beatGroups: EntryGroupSpec[] = [];
 		let totalEntries = 0;
-		for (const col of state.data.cols) {
+		for (const col of state.readGridView().data.cols) {
 			const colType = col.type.toLowerCase() as 'arc' | 'subplot' | 'mechanic';
 			const leaves = col.leaves.length > 0 ? col.leaves : [null];
 			const items: EntryGroupSpec['items'] = [];
@@ -1137,7 +1137,7 @@ export class QuickEditModal extends Modal {
 		}
 
 		const entriesSec = createModalSection(body, 'ROW ENTRIES', { counter: totalEntries });
-		if (state.data.cols.length > 0 && this.options.callbacks.onAddEntry) {
+		if (state.readGridView().data.cols.length > 0 && this.options.callbacks.onAddEntry) {
 			this.renderBeatQuickAddBar(entriesSec.sectionEl, beat.filePath);
 		}
 		renderEntryGroups(entriesSec.sectionEl, beatGroups, this.buildEntryCallbacks(), {
@@ -1169,8 +1169,8 @@ export class QuickEditModal extends Modal {
 		}
 
 		// Scenes and decisions linked to this beat
-		const beatScenes = state.data.scenes.filter(s => s.beat && s.beat.toLowerCase() === beat.name.toLowerCase());
-		const relatedDecisions = state.data.decisions.filter(decision =>
+		const beatScenes = state.readGridView().data.scenes.filter(s => s.beat && s.beat.toLowerCase() === beat.name.toLowerCase());
+		const relatedDecisions = state.readGridView().data.decisions.filter(decision =>
 			decision.relatedBeats?.some(name => name.trim().toLowerCase() === beat.name.toLowerCase()),
 		);
 		if (beatScenes.length > 0 || relatedDecisions.length > 0) {
@@ -1186,7 +1186,7 @@ export class QuickEditModal extends Modal {
 					cls: 'ff-qe-link-pill',
 				});
 				btn.addEventListener('click', () => {
-					this.options.state.selection = { kind: 'scene', sceneFilePath: sc.filePath };
+					this.options.state.restoreSelection({ kind: 'scene', sceneFilePath: sc.filePath });
 					this.render();
 				});
 			}
@@ -1203,7 +1203,7 @@ export class QuickEditModal extends Modal {
 	}
 
 	private renderBeatQuickAddBar(container: HTMLElement, beatFilePath: string): void {
-		const cols = this.options.state.data.cols;
+		const cols = this.options.state.readGridView().data.cols;
 		const bar = container.createDiv('ff-qe-quick-add-bar');
 
 		const targets: Array<{ value: string; label: string; group: string; dotColor: string }> = [];
@@ -1347,7 +1347,7 @@ export class QuickEditModal extends Modal {
 		sel: { beatFilePath: string; colId: string; sub: string | null; colType: 'arc' | 'subplot' | 'mechanic' },
 	): void {
 		const state = this.options.state;
-		const beat = state.data.beats.find(b => b.filePath === sel.beatFilePath);
+		const beat = state.readGridView().data.beats.find(b => b.filePath === sel.beatFilePath);
 		const col = state.findGridCol(sel.colId);
 		if (!beat || !col) {
 			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Cell not found.' });
@@ -1437,7 +1437,7 @@ export class QuickEditModal extends Modal {
 
 	private renderSecretEditor(body: HTMLElement, secretId: string): void {
 		const state = this.options.state;
-		const secret = state.data.secrets.find(s => s.id === secretId);
+		const secret = state.readGridView().data.secrets.find(s => s.id === secretId);
 		if (!secret) {
 			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Secret not found.' });
 			return;
@@ -1529,9 +1529,9 @@ export class QuickEditModal extends Modal {
 			linkBtn.addEventListener('click', () => this.options.callbacks.onLinkSecretBeats?.(secret.id));
 		}
 		const evList = evSec.sectionEl.createDiv('ff-pg-drawer-event-timeline');
-		const referencedPaths = resolveSecretReferencedBeatPaths(secret, state.data.beats);
+		const referencedPaths = resolveSecretReferencedBeatPaths(secret, state.readGridView().data.beats);
 		let rendered = 0;
-		for (const beat of state.data.beats) {
+		for (const beat of state.readGridView().data.beats) {
 			const kinds: SecretEventKind[] = [];
 			if (beat.secretSeed.includes(secret.id)) kinds.push('seed');
 			if (beat.secretPartial.includes(secret.id)) kinds.push('partial');
@@ -1557,7 +1557,7 @@ export class QuickEditModal extends Modal {
 
 	private renderCharacterEditor(body: HTMLElement, characterFilePath: string): void {
 		const state = this.options.state;
-		const ch = state.data.characters.find(c => c.filePath === characterFilePath);
+		const ch = state.readGridView().data.characters.find(c => c.filePath === characterFilePath);
 		if (!ch) {
 			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Character not found.' });
 			return;
@@ -1606,7 +1606,7 @@ export class QuickEditModal extends Modal {
 
 		// Arc roles
 		const roleKeys = new Map<string, string>(Object.entries(ch.arcRoles));
-		for (const arc of state.data.arcs) {
+		for (const arc of state.readGridView().data.arcs) {
 			const hasRole = Array.from(roleKeys.keys()).some(k => k.toLowerCase().includes(arc.id.toLowerCase()));
 			if (!hasRole) {
 				roleKeys.set(`arc_role_${arc.id.toLowerCase()}`, '');
@@ -1630,7 +1630,7 @@ export class QuickEditModal extends Modal {
 
 	private renderSceneEditor(body: HTMLElement, sceneFilePath: string): void {
 		const state = this.options.state;
-		const scene = state.data.scenes.find(s => s.filePath === sceneFilePath);
+		const scene = state.readGridView().data.scenes.find(s => s.filePath === sceneFilePath);
 		if (!scene) {
 			body.createDiv({ cls: 'ff-pg-drawer-empty', text: 'Scene not found.' });
 			return;

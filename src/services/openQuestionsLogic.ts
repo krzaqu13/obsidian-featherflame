@@ -48,7 +48,7 @@ function normDecisionId(raw: string): string {
 }
 
 /** Finds a decision by ID, tolerating `16` vs `16.0` and `#16`. */
-export function findDecisionById(decisions: Decision[], id: string): Decision | undefined {
+export function findDecisionById(decisions: readonly Decision[], id: string): Decision | undefined {
 	const trimmed = id.trim();
 	if (!trimmed) return undefined;
 	const exact = decisions.find(d => d.id.toLowerCase() === trimmed.toLowerCase());
@@ -59,7 +59,7 @@ export function findDecisionById(decisions: Decision[], id: string): Decision | 
 }
 
 /** Returns a map of `supersededDecisionId -> supersedingDecisionIds`. */
-export function computeSupersededMap(decisions: Decision[]): Map<string, string[]> {
+export function computeSupersededMap(decisions: readonly Decision[]): Map<string, string[]> {
 	const map = new Map<string, string[]>();
 	for (const d of decisions) {
 		for (const oldId of d.supersedes) {
@@ -75,7 +75,7 @@ export function computeSupersededMap(decisions: Decision[]): Map<string, string[
 }
 
 /** Returns IDs of unresolved dependencies listed in `depends_on`. */
-export function unresolvedDependencies(decision: Decision, decisions: Decision[]): string[] {
+export function unresolvedDependencies(decision: Decision, decisions: readonly Decision[]): string[] {
 	return decision.dependsOn.filter(depId => {
 		const target = findDecisionById(decisions, depId);
 		return !target || target.status !== 'resolved';
@@ -97,7 +97,7 @@ export interface DecisionGraphLayer {
 }
 
 /** Groups decisions by dependency depth; cycles and missing IDs are placed in the unresolved layer. */
-export function buildDecisionGraphLayers(decisions: Decision[]): DecisionGraphLayer[] {
+export function buildDecisionGraphLayers(decisions: readonly Decision[]): DecisionGraphLayer[] {
 	const dependents = new Map<string, Decision[]>();
 	const remainingDependencies = new Map<string, number>();
 	const depths = new Map<string, number>();
@@ -162,7 +162,7 @@ export function buildDecisionGraphLayers(decisions: Decision[]): DecisionGraphLa
 }
 
 /** Returns each dependency cycle once, with IDs ordered along its path. */
-export function findDecisionDependencyCycles(decisions: Decision[]): string[][] {
+export function findDecisionDependencyCycles(decisions: readonly Decision[]): string[][] {
 	const byId = new Map(decisions.map(decision => [normDecisionId(decision.id), decision]));
 	const state = new Map<string, 'visiting' | 'done'>();
 	const stack: string[] = [];
@@ -203,7 +203,7 @@ export type UnlockTarget =
 /** Resolves the target of an `unlocks` entry (decision, beat, tab, or plain label). */
 export function resolveUnlockTarget(
 	token: string,
-	data: { decisions: Decision[]; beats: Beat[] },
+	data: { decisions: readonly Decision[]; beats: readonly Beat[] },
 ): UnlockTarget {
 	const trimmed = token.trim();
 	const norm = trimmed.toLowerCase();
@@ -237,11 +237,11 @@ export function resolveUnlockTarget(
 
 /** Computes aggregate confidence counts across all entity classes. */
 export function computeLegendSummary(data: {
-	arcs: Arc[];
-	beats: Beat[];
-	characters: Character[];
-	secrets: Secret[];
-	decisions: Decision[];
+	arcs: readonly Arc[];
+	beats: readonly Beat[];
+	characters: readonly Character[];
+	secrets: readonly Secret[];
+	decisions: readonly Decision[];
 }): LegendSummary {
 	const arcs = emptyConfidence();
 	for (const arc of data.arcs) {
@@ -312,11 +312,11 @@ export function computeLegendSummary(data: {
 
 /** Collects all open questions and `[?]` markers across the entire book. */
 export function collectOpenQuestions(data: {
-	arcs: Arc[];
-	beats: Beat[];
-	characters: Character[];
-	secrets: Secret[];
-	decisions: Decision[];
+	arcs: readonly Arc[];
+	beats: readonly Beat[];
+	characters: readonly Character[];
+	secrets: readonly Secret[];
+	decisions: readonly Decision[];
 }): OpenQuestionItem[] {
 	const items: OpenQuestionItem[] = [];
 

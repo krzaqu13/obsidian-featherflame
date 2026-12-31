@@ -35,23 +35,24 @@ export function renderPlotGridSubplotsView(
 	callbacks: PlotGridSubplotsViewCallbacks,
 ): HTMLElement {
 	const layout = container.createDiv('ff-pg-two-col-layout');
-	const visibleSubs = state.data.subplots.filter(sub => !state.hiddenCols.has(sub.id));
-	const activeSub = visibleSubs.find(s => s.id === state.selectedSubplotId) ?? visibleSubs[0];
+	const selection = state.readNavigation().selection;
+	const visibleSubs = state.readGridView().data.subplots.filter(sub => !state.readGridView().hiddenCols.has(sub.id));
+	const activeSub = visibleSubs.find(s => s.id === state.readColumnView().selectedSubplotId) ?? visibleSubs[0];
 
 	const mainContent = layout.createDiv('ff-pg-main-column');
 
 	if (!activeSub) {
 		mainContent.createDiv({
 			cls: 'ff-pg-empty-panel',
-			text: state.data.subplots.length === 0
+			text: state.readGridView().data.subplots.length === 0
 				? 'No subplots defined (Class: Subplot).'
 				: 'All subplots are hidden. Turn them on in “View” → “Column visibility”.',
 		});
 		return layout;
 	}
 
-	if (!state.selectedSubplotId) {
-		state.selectedSubplotId = activeSub.id;
+	if (!state.readColumnView().selectedSubplotId) {
+		state.setActiveSubplotId(activeSub.id);
 	}
 
 	const toolbar = mainContent.createDiv('ff-pg-column-toolbar');
@@ -83,7 +84,7 @@ export function renderPlotGridSubplotsView(
 
 	const visibleDefs = visibleColumnSubcolumns(activeSub);
 	const hasUnassigned = visibleDefs.length > 0
-		&& hasUnassignedSectionEntries(state.data.beats, activeSub.id, 'subplot');
+		&& hasUnassignedSectionEntries(state.readGridView().data.beats, activeSub.id, 'subplot');
 	const leaves: Array<{ slug: string | null; label: string }> = visibleDefs.length > 0
 		? [
 			...visibleDefs.map(s => ({
@@ -93,8 +94,8 @@ export function renderPlotGridSubplotsView(
 			...(hasUnassigned ? [{ slug: null, label: '(no subcolumn)' }] : []),
 		]
 		: [{ slug: null, label: activeSub.name }];
-	const selectedColumn = state.selection?.kind === 'column' && state.selection.colId === activeSub.id
-		? state.selection
+	const selectedColumn = selection?.kind === 'column' && selection.colId === activeSub.id
+		? selection
 		: null;
 	for (const leaf of leaves) {
 		const isSelected = !!selectedColumn && (selectedColumn.sub === undefined || selectedColumn.sub === leaf.slug);
@@ -116,7 +117,7 @@ export function renderPlotGridSubplotsView(
 
 	// TBODY
 	const tbody = table.createEl('tbody');
-	for (const beat of state.data.beats) {
+	for (const beat of state.readGridView().data.beats) {
 		const tr = tbody.createEl('tr', { cls: 'ff-pg-arc-tr' });
 		tr.createEl('td', { cls: 'ff-pg-td-num', text: String(beat.order) });
 		const tdBeat = tr.createEl('td', { cls: 'ff-pg-td-beat', text: beat.name });
@@ -125,15 +126,15 @@ export function renderPlotGridSubplotsView(
 			e.stopPropagation();
 			callbacks.onEditBeat?.(beat.filePath);
 		});
-		const isBeatSelected = state.selection?.kind === 'beat'
-			&& state.selection.beatFilePath === beat.filePath;
+		const isBeatSelected = selection?.kind === 'beat'
+			&& selection.beatFilePath === beat.filePath;
 
 		for (const leaf of leaves) {
 			const values = cellValue(beat, activeSub.id, leaf.slug, 'subplot');
-			const isCellSelected = state.selection?.kind === 'cell'
-				&& state.selection.beatFilePath === beat.filePath
-				&& state.selection.colId === activeSub.id
-				&& state.selection.sub === leaf.slug;
+			const isCellSelected = selection?.kind === 'cell'
+				&& selection.beatFilePath === beat.filePath
+				&& selection.colId === activeSub.id
+				&& selection.sub === leaf.slug;
 			const isColumnActive = !!selectedColumn
 				&& (selectedColumn.sub === undefined || selectedColumn.sub === leaf.slug);
 

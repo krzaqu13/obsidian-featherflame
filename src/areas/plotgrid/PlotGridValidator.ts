@@ -34,7 +34,7 @@ export interface ValidationResult {
 type AnyColumn = Arc | Subplot | Mechanic;
 
 /** Returns all unique secret IDs referenced in beats. */
-function allSecretIds(beats: Beat[]): Set<string> {
+function allSecretIds(beats: readonly Beat[]): Set<string> {
 	const ids = new Set<string>();
 	for (const b of beats) {
 		for (const id of [
@@ -65,15 +65,15 @@ function kindsOfSecret(beat: Beat, secretId: string): string[] {
  * PlotGrid Validator.
  */
 export function validatePlotGrid(
-	beats: Beat[],
-	arcs: Arc[],
-	subplots: Subplot[],
-	mechanics: Mechanic[],
-	secrets: Secret[],
-	scenes: Scene[],
-	mappings: PlotGridFieldMapping[] = [],
-	characters: Character[] = [],
-	decisions: Decision[] = [],
+	beats: readonly Beat[],
+	arcs: readonly Arc[],
+	subplots: readonly Subplot[],
+	mechanics: readonly Mechanic[],
+	secrets: readonly Secret[],
+	scenes: readonly Scene[],
+	mappings: readonly PlotGridFieldMapping[] = [],
+	characters: readonly Character[] = [],
+	decisions: readonly Decision[] = [],
 ): ValidationResult {
 	const issues: ValidationIssue[] = [];
 	const ok: Array<{ title: string; detail: string }> = [];

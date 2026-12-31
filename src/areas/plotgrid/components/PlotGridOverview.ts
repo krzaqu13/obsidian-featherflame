@@ -44,11 +44,12 @@ export function renderPlotGridOverview(
 	const wrap = container.createDiv('ff-pg-overview');
 	const headRow = wrap.createDiv('ff-pg-overview-header-row');
 	headRow.createEl('h2', { cls: 'ff-pg-overview-title', text: 'PlotGrid — overview' });
-	if (state.legendFilePath && callbacks.onOpenSource) {
+	const legendFilePath = state.readOverview().legendFilePath;
+	if (legendFilePath && callbacks.onOpenSource) {
 		createButton(headRow, 'pg-action', {
 			text: 'Open legend',
-			title: state.legendFilePath,
-			onClick: () => callbacks.onOpenSource!(state.legendFilePath!),
+			title: legendFilePath,
+			onClick: () => callbacks.onOpenSource!(legendFilePath),
 		});
 	}
 
@@ -58,18 +59,18 @@ export function renderPlotGridOverview(
 	});
 
 	const stats = wrap.createDiv('ff-pg-overview-stats');
-	stats.createSpan({ cls: 'ff-pg-badge', text: plural(state.data.cols.length, 'column') });
-	stats.createSpan({ cls: 'ff-pg-badge', text: plural(state.data.secrets.length, 'secret') });
-	stats.createSpan({ cls: 'ff-pg-badge', text: plural(state.data.characters.length, 'character') });
+	stats.createSpan({ cls: 'ff-pg-badge', text: plural(state.readGridView().data.cols.length, 'column') });
+	stats.createSpan({ cls: 'ff-pg-badge', text: plural(state.readGridView().data.secrets.length, 'secret') });
+	stats.createSpan({ cls: 'ff-pg-badge', text: plural(state.readGridView().data.characters.length, 'character') });
 	renderConfidenceCounters(stats, computeConfidenceCounts(state));
 
 	// Aggregate confidence overview
 	const legend = computeLegendSummary({
-		arcs: state.data.arcs,
-		beats: state.data.beats,
-		characters: state.data.characters,
-		secrets: state.data.secrets,
-		decisions: state.data.decisions,
+		arcs: state.readGridView().data.arcs,
+		beats: state.readGridView().data.beats,
+		characters: state.readGridView().data.characters,
+		secrets: state.readGridView().data.secrets,
+		decisions: state.readGridView().data.decisions,
 	});
 	const legendSection = wrap.createDiv('ff-pg-legend-section');
 	legendSection.createDiv({ cls: 'ff-pg-drawer-section-title', text: 'CONFIDENCE OVERVIEW (LEGEND)' });
@@ -115,15 +116,15 @@ export function renderPlotGridOverview(
 		}
 	}
 
-	if (state.detectedBeatFields.length > 0) {
+	if (state.readBeatView().detectedBeatFields.length > 0) {
 		const alert = wrap.createDiv('ff-pg-detected-banner');
-		const preview = state.detectedBeatFields.slice(0, 4).join(', ');
-		const rest = state.detectedBeatFields.length > 4
-			? ` (+${state.detectedBeatFields.length - 4})`
+		const preview = state.readBeatView().detectedBeatFields.slice(0, 4).join(', ');
+		const rest = state.readBeatView().detectedBeatFields.length > 4
+			? ` (+${state.readBeatView().detectedBeatFields.length - 4})`
 			: '';
 		alert.createSpan({
 			cls: 'ff-pg-detected-banner-text',
-			text: `Found ${plural(state.detectedBeatFields.length, 'unmapped field')} in beats: ${preview}${rest}.`,
+			text: `Found ${plural(state.readBeatView().detectedBeatFields.length, 'unmapped field')} in beats: ${preview}${rest}.`,
 		});
 		if (callbacks.onMapFields) {
 			createButton(alert, 'pg-action', {
@@ -135,11 +136,11 @@ export function renderPlotGridOverview(
 
 	// Open questions queue [?]
 	const allQuestions = collectOpenQuestions({
-		arcs: state.data.arcs,
-		beats: state.data.beats,
-		characters: state.data.characters,
-		secrets: state.data.secrets,
-		decisions: state.data.decisions,
+		arcs: state.readGridView().data.arcs,
+		beats: state.readGridView().data.beats,
+		characters: state.readGridView().data.characters,
+		secrets: state.readGridView().data.secrets,
+		decisions: state.readGridView().data.decisions,
 	});
 	if (allQuestions.length > 0) {
 		const qSection = wrap.createDiv('ff-pg-questions-section');
@@ -154,18 +155,18 @@ export function renderPlotGridOverview(
 				: allQuestions.filter(item => item.kind === kind).length;
 			if (kind !== 'all' && count === 0) continue;
 			createButton(qFilters, 'base', {
-				cls: `ff-pg-pill-btn${state.overviewQuestionsFilter === kind ? ' is-active' : ''}`,
+				cls: `ff-pg-pill-btn${state.readOverview().overviewQuestionsFilter === kind ? ' is-active' : ''}`,
 				text: `${QUESTION_KIND_LABELS[kind]} (${count})`,
 				onClick: () => {
-					state.overviewQuestionsFilter = kind;
+					state.setOverviewQuestionsFilter(kind);
 					callbacks.onRefreshOverview?.();
 				},
 			});
 		}
 
-		const visibleQuestions = state.overviewQuestionsFilter === 'all'
+		const visibleQuestions = state.readOverview().overviewQuestionsFilter === 'all'
 			? allQuestions
-			: allQuestions.filter(item => item.kind === state.overviewQuestionsFilter);
+			: allQuestions.filter(item => item.kind === state.readOverview().overviewQuestionsFilter);
 		const qList = qSection.createDiv('ff-pg-questions-list');
 		for (const item of visibleQuestions.slice(0, 25)) {
 			const qRow = qList.createDiv('ff-pg-question-row');
@@ -197,7 +198,7 @@ export function renderPlotGridOverview(
 		}
 	}
 
-	const validation = state.data.validation;
+	const validation = state.readGridView().data.validation;
 	const warns = validation.issues.filter(issue => issue.severity === 'warn').length;
 	const infos = validation.issues.length - warns;
 	wrap.createDiv({

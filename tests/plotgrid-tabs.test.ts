@@ -1,22 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PlotGridState } from '../src/areas/plotgrid/state/PlotGridState.ts';
+import type { Arc } from '../src/models/Arc.ts';
+import type { Beat } from '../src/models/Beat.ts';
+import { PlotGridState, type GridCol } from '../src/areas/plotgrid/state/PlotGridState.ts';
+
+function makeBeat(filePath: string, name: string, order: number, cells: Beat['cells'] = {}): Beat {
+	return {
+		filePath,
+		id: filePath,
+		name,
+		act: 1,
+		order,
+		status: 'open',
+		secretSeed: [],
+		secretPartial: [],
+		secretReveal: [],
+		secretUndermine: [],
+		cells,
+		entryStatuses: {},
+	};
+}
+
+function makeColumn(): GridCol {
+	const source: Arc = {
+		filePath: 'Arcs/arc1.md',
+		id: 'arc1',
+		name: 'Łuk',
+		color: '#fff',
+		columnOrder: 1,
+		subcolumnNames: [],
+		status: 'open',
+		definitions: {},
+	};
+	return { type: 'Arc', source, leaves: [null], color: '#fff' };
+}
 
 function makeState(): PlotGridState {
 	const state = new PlotGridState();
-	state.data.beats = [
-		{ filePath: 'Beaty/01.md', name: 'Pierwszy', cells: {}, act: 1, order: 1 } as any,
-		{ filePath: 'Beaty/02.md', name: 'Drugi', cells: {}, act: 1, order: 2 } as any,
-	];
-	state.data.cols = [
-		{
-			type: 'Arc',
-			source: { id: 'arc1', nazwa: 'Łuk' },
-			leaves: [null],
-			color: '#fff',
-		} as any,
-	];
+	state.setBeats([
+		makeBeat('Beaty/01.md', 'Pierwszy', 1),
+		makeBeat('Beaty/02.md', 'Drugi', 2),
+	]);
+	state.setColumns([makeColumn()]);
 	return state;
 }
 
@@ -25,13 +51,32 @@ test('switchTab selects the first cell when the tab has no saved selection', () 
 
 	state.switchTab('beats');
 
-	assert.deepEqual(state.selection, {
+	assert.deepEqual(state.readNavigation().selection, {
 		kind: 'cell',
 		beatFilePath: 'Beaty/01.md',
 		colId: 'arc1',
 		sub: null,
 		colType: 'arc',
 	});
+});
+
+test('auto-select prefers the first filled cell and does not open the drawer itself', () => {
+	const state = makeState();
+	state.setBeats([
+		makeBeat('Beaty/01.md', 'Pierwszy', 1),
+		makeBeat('Beaty/02.md', 'Drugi', 2, { arc_arc1: ['Wpis'] }),
+	]);
+
+	state.autoSelectFirst();
+
+	assert.deepEqual(state.readNavigation().selection, {
+		kind: 'cell',
+		beatFilePath: 'Beaty/02.md',
+		colId: 'arc1',
+		sub: null,
+		colType: 'arc',
+	});
+	assert.equal(state.readNavigation().drawerOpen, false);
 });
 
 test('switchTab restores the cell the user picked before leaving the tab', () => {
@@ -42,8 +87,9 @@ test('switchTab restores the cell the user picked before leaving the tab', () =>
 	state.switchTab('scenes');
 	state.switchTab('beats');
 
-	assert.equal(state.selection?.kind, 'cell');
-	assert.equal((state.selection as any).beatFilePath, 'Beaty/02.md');
+	const selection = state.readNavigation().selection;
+	assert.equal(selection?.kind, 'cell');
+	if (selection?.kind === 'cell') assert.equal(selection.beatFilePath, 'Beaty/02.md');
 });
 
 test('each tab keeps its own selection', () => {
@@ -55,10 +101,45 @@ test('each tab keeps its own selection', () => {
 	state.selectScene('Sceny/01.md');
 
 	state.switchTab('beats');
-	assert.equal((state.selection as any).beatFilePath, 'Beaty/02.md');
+	const beatSelection = state.readNavigation().selection;
+	assert.equal(beatSelection?.kind, 'cell');
+	if (beatSelection?.kind === 'cell') assert.equal(beatSelection.beatFilePath, 'Beaty/02.md');
 
 	state.switchTab('scenes');
-	assert.deepEqual(state.selection, { kind: 'scene', sceneFilePath: 'Sceny/01.md' });
+	assert.deepEqual(state.readNavigation().selection, { kind: 'scene', sceneFilePath: 'Sceny/01.md' });
+});
+
+test('restoring a column selection also restores column drawer mode', () => {
+	const state = makeState();
+	state.selectColumn('arc1', 'arc');
+
+	state.switchTab('beats');
+	state.switchTab('plotgrid');
+
+	assert.deepEqual(state.readNavigation().selection, {
+		kind: 'column',
+		colId: 'arc1',
+		colType: 'arc',
+		sub: undefined,
+	});
+	assert.equal(state.readNavigation().drawerMode, 'column');
+	assert.equal(state.readNavigation().drawerOpen, true);
+});
+
+test('tab zoom levels remain independent and zoom is clamped', () => {
+	const state = makeState();
+	state.setZoom(3);
+	assert.equal(state.getZoom(), 2);
+
+	state.switchTab('beats');
+	assert.equal(state.getZoom(), 1);
+	state.zoomIn();
+	assert.equal(state.getZoom(), 1.1);
+
+	state.switchTab('plotgrid');
+	assert.equal(state.getZoom(), 2);
+	state.setZoom(0);
+	assert.equal(state.getZoom(), 0.5);
 });
 
 test('column widths are retained and clamped to their allowed range', () => {
@@ -69,4 +150,15 @@ test('column widths are retained and clamped to their allowed range', () => {
 
 	state.setColumnWidth('grid:["arc1",null]', 40, 100, 600);
 	assert.equal(state.getColumnWidth('grid:["arc1",null]', 200), 100);
+});
+
+test('each incremental data operation preserves the other loaded slices', () => {
+	const state = makeState();
+	const replacement = makeBeat('Beaty/03.md', 'Trzeci', 3);
+
+	state.setBeats([replacement]);
+
+	const data = state.readGridView().data;
+	assert.deepEqual(data.beats, [replacement]);
+	assert.equal(data.cols[0]?.source.id, 'arc1');
 });

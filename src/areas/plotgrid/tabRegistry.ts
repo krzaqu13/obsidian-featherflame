@@ -75,7 +75,7 @@ export const PRIMARY_ACTIONS: Partial<Record<CorePlotGridTabId, PrimaryActionSpe
 	decisions:  { label: 'New Decision', run: c => c.onNewDecision?.() },
 };
 
-export function buildPlotGridTabs(areas: PlotGridCustomArea[] = []): PlotGridTabDef[] {
+export function buildPlotGridTabs(areas: readonly PlotGridCustomArea[] = []): PlotGridTabDef[] {
 	return [
 		...CORE_TAB_DEFS,
 		...areas.map(area => ({

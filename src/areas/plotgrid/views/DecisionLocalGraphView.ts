@@ -69,7 +69,7 @@ export function renderDecisionLocalGraphView(
 	hasActiveFilter = false,
 ): void {
 	const root = host.createDiv('ff-dlg-root');
-	const decisions = state.data.decisions;
+	const decisions = state.readGridView().data.decisions;
 
 	if (decisions.length === 0) {
 		root.createDiv({
@@ -79,12 +79,13 @@ export function renderDecisionLocalGraphView(
 		return;
 	}
 
-	const selectedId = state.selection?.kind === 'decision' ? state.selection.decisionId : null;
-	const center = pickDefaultCenterDecision(decisions, state.decisionsLocalCenterId ?? selectedId);
+	const selection = state.readNavigation().selection;
+	const selectedId = selection?.kind === 'decision' ? selection.decisionId : null;
+	const center = pickDefaultCenterDecision(decisions, state.readDecisionView().decisionsLocalCenterId ?? selectedId);
 	if (!center) return;
-	state.decisionsLocalCenterId = center.id;
+	state.setDecisionsLocalCenter(center.id);
 
-	const depth: LocalGraphDepth = state.decisionsLocalDepth;
+	const depth: LocalGraphDepth = state.readDecisionView().decisionsLocalDepth;
 	const model = buildLocalDecisionGraph(center, decisions, depth);
 
 	// Top controls bar
@@ -105,8 +106,8 @@ export function renderDecisionLocalGraphView(
 		if (d.id === center.id) opt.selected = true;
 	}
 	selectEl.addEventListener('change', () => {
-		state.decisionsLocalCenterId = selectEl.value;
-		state.decisionsLocalPinnedId = null;
+		state.setDecisionsLocalCenter(selectEl.value);
+		state.setDecisionsLocalPinned(null);
 		callbacks.onOpenDecision(selectEl.value);
 	});
 
@@ -123,7 +124,7 @@ export function renderDecisionLocalGraphView(
 			text: label,
 		});
 		btn.addEventListener('click', () => {
-			state.decisionsLocalDepth = val;
+			state.setDecisionsLocalDepth(val);
 			rerender();
 		});
 	}
@@ -145,7 +146,8 @@ export function renderDecisionLocalGraphView(
 	const nodeEls = new Map<string, HTMLElement>();
 
 	const makeCard = (parent: HTMLElement, node: LocalGraphNode): HTMLElement => {
-		const isSelected = state.selection?.kind === 'decision' && state.selection.decisionId === node.decision.id;
+		const selection = state.readNavigation().selection;
+		const isSelected = selection?.kind === 'decision' && selection.decisionId === node.decision.id;
 		const isCenter = node.side === 'center';
 		const isMulti = node.pathCount > 1;
 		const isFilterDim = hasActiveFilter && matchingIds !== undefined && !matchingIds.has(node.decision.id);
@@ -168,14 +170,14 @@ export function renderDecisionLocalGraphView(
 		card.addEventListener('click', (e) => {
 			if ((e.target as HTMLElement | null)?.closest('button')) return;
 			e.stopPropagation();
-			state.decisionsLocalPinnedId = node.decision.id;
+			state.setDecisionsLocalPinned(node.decision.id);
 			callbacks.onOpenDecision(node.decision.id);
 		});
 		card.addEventListener('dblclick', (e) => {
 			if ((e.target as HTMLElement | null)?.closest('button')) return;
 			e.stopPropagation();
-			state.decisionsLocalCenterId = node.decision.id;
-			state.decisionsLocalPinnedId = null;
+			state.setDecisionsLocalCenter(node.decision.id);
+			state.setDecisionsLocalPinned(null);
 			callbacks.onOpenDecision(node.decision.id);
 		});
 
@@ -211,8 +213,8 @@ export function renderDecisionLocalGraphView(
 			setIcon(centerBtn, 'crosshair');
 			centerBtn.addEventListener('click', (e) => {
 				e.stopPropagation();
-				state.decisionsLocalCenterId = node.decision.id;
-				state.decisionsLocalPinnedId = null;
+				state.setDecisionsLocalCenter(node.decision.id);
+				state.setDecisionsLocalPinned(null);
 				callbacks.onOpenDecision(node.decision.id);
 			});
 		}
@@ -293,38 +295,39 @@ export function renderDecisionLocalGraphView(
 		});
 	};
 
-	if (state.decisionsLocalPinnedId && nodeEls.has(state.decisionsLocalPinnedId)) {
-		applyHighlight(state.decisionsLocalPinnedId, true);
-	} else if (state.decisionsLocalPinnedId) {
-		state.decisionsLocalPinnedId = null;
+	const pinnedId = state.readDecisionView().decisionsLocalPinnedId;
+	if (pinnedId && nodeEls.has(pinnedId)) {
+		applyHighlight(pinnedId, true);
+	} else if (pinnedId) {
+		state.setDecisionsLocalPinned(null);
 	}
 
 	stage.addEventListener('click', (e) => {
 		if ((e.target as HTMLElement | null)?.closest('.ff-dlg-node, button')) return;
-		if (!state.decisionsLocalPinnedId) return;
-		state.decisionsLocalPinnedId = null;
+		if (!state.readDecisionView().decisionsLocalPinnedId) return;
+		state.setDecisionsLocalPinned(null);
 		applyHighlight(null, false);
 	});
 
 	for (const [id, el] of nodeEls) {
 		el.addEventListener('mouseenter', () => {
-			if (state.decisionsLocalPinnedId) return;
+			if (state.readDecisionView().decisionsLocalPinnedId) return;
 			applyHighlight(id, false);
 		});
 		el.addEventListener('mouseleave', () => {
-			if (state.decisionsLocalPinnedId) return;
+			if (state.readDecisionView().decisionsLocalPinnedId) return;
 			applyHighlight(null, false);
 		});
 	}
 
-	requestAnimationFrame(() => drawVerticalEdges(canvas, svg, model, nodeEls, state.decisionsLocalPinnedId));
+	requestAnimationFrame(() => drawVerticalEdges(canvas, svg, model, nodeEls, state.readDecisionView().decisionsLocalPinnedId));
 	if (typeof ResizeObserver !== 'undefined') {
 		const ro = new ResizeObserver(() => {
 			if (!canvas.isConnected) {
 				ro.disconnect();
 				return;
 			}
-			drawVerticalEdges(canvas, svg, model, nodeEls, state.decisionsLocalPinnedId);
+			drawVerticalEdges(canvas, svg, model, nodeEls, state.readDecisionView().decisionsLocalPinnedId);
 		});
 		ro.observe(canvas);
 	}
