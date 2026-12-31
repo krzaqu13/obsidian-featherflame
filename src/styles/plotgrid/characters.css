@@ -48,18 +48,18 @@
 
 .ff-wb-search-input {
   width: 100%;
-  height: 30px;
+  height: var(--ff-control-height);
   padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid var(--background-modifier-border);
-  background: var(--background-primary);
-  color: var(--text-normal);
-  font-size: var(--font-ui-small);
+  border-radius: var(--ff-radius-sm);
+  border: 1px solid var(--ff-border-default);
+  background: var(--ff-bg-page);
+  color: var(--ff-text-primary);
+  font-size: var(--ff-text-body);
 }
 
 .ff-wb-search-input:focus {
   outline: none;
-  border-color: var(--interactive-accent);
+  border-color: var(--ff-border-focus);
 }
 
 .ff-wb-roster-filter-row {
@@ -80,11 +80,11 @@
 
 .ff-wb-roster-section-title {
   margin: 10px 6px 4px;
-  font-size: 11px;
+  font-size: var(--ff-text-micro);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--text-muted);
+  color: var(--ff-text-muted);
 }
 
 .ff-wb-roster-item {
@@ -92,19 +92,19 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--ff-radius-sm);
   border: 1px solid transparent;
   cursor: pointer;
   transition: background 120ms ease, border-color 120ms ease;
 }
 
 .ff-wb-roster-item:hover {
-  background: var(--background-modifier-hover);
+  background: var(--ff-bg-hover);
 }
 
 .ff-wb-roster-item.is-active {
-  background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-primary));
-  border-color: color-mix(in srgb, var(--interactive-accent) 45%, transparent);
+  background: var(--ff-bg-selected);
+  border-color: color-mix(in srgb, var(--ff-accent) 32%, var(--ff-border-default));
 }
 
 .ff-wb-roster-item-top {
@@ -146,12 +146,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--background-primary);
-  border: 1px solid var(--background-modifier-border);
-  color: var(--text-muted);
+  font-size: var(--ff-text-label);
+  padding: 1px 8px;
+  border-radius: var(--ff-radius-full);
+  background: var(--ff-bg-raised);
+  border: 1px solid var(--ff-border-default);
+  color: var(--ff-text-secondary);
 }
 
 .ff-wb-characters-detail {
@@ -183,9 +183,9 @@
 
 .ff-wb-detail-title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text-normal);
+  font-size: var(--ff-text-title-lg);
+  font-weight: 600;
+  color: var(--ff-text-primary);
 }
 
 .ff-wb-detail-subtitle {
@@ -218,9 +218,9 @@
 }
 
 .ff-wb-section-title {
-  font-size: 13px;
+  font-size: var(--ff-text-body);
   font-weight: 600;
-  color: var(--text-normal);
+  color: var(--ff-text-primary);
 }
 
 .ff-wb-subsection {
@@ -230,9 +230,9 @@
 }
 
 .ff-wb-subsection-label {
-  font-size: 12px;
+  font-size: var(--ff-text-label);
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--ff-text-secondary);
 }
 
 .ff-wb-arc-switcher {
@@ -262,9 +262,9 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px 16px;
-  border-radius: 8px;
-  border: 1px dashed var(--background-modifier-border);
-  background: var(--background-secondary);
+  border-radius: var(--ff-radius-md);
+  border: 1px dashed var(--ff-border-default);
+  background: var(--ff-bg-panel);
 }
 
 .ff-wb-empty-actions {
