@@ -6,6 +6,7 @@ import { BOOK_ROLES } from '../../models/BookConfig';
 import type { Character } from '../../models/Character';
 import type { ArcElementDef, StructureProfile } from '../../models/StructureProfile';
 import { createButton } from '../../ui/button';
+import { renderEmptyState } from '../../ui/emptyState';
 import {
 	FEATHER_FLAME_EVENT_ARC_STUDIO_CHANGED,
 	FEATHER_FLAME_EVENT_DATA_CHANGED,
@@ -583,12 +584,13 @@ export class CharactersView {
 	}
 
 	private renderSetupNotice(message: string): void {
-		const box = this.container.createDiv('feather-flame-placeholder');
-		setIcon(box.createDiv({ cls: 'feather-flame-placeholder-icon' }), 'users');
-		box.createEl('h2', { cls: 'feather-flame-placeholder-title', text: 'Worldbuilding — Characters' });
-		box.createEl('p', { cls: 'feather-flame-placeholder-subtitle', text: message });
+		const box = renderEmptyState(this.container, {
+			icon: 'users',
+			title: 'Worldbuilding — Characters',
+			subtitle: message,
+		});
 
-		createButton(box, 'base', {
+		createButton(box, 'modal', {
 			variant: 'cta',
 			text: 'Go to book settings',
 			onClick: () => {

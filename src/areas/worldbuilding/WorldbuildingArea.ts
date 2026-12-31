@@ -1,6 +1,6 @@
-import { setIcon } from 'obsidian';
 import type FeatherFlamePlugin from '../../main';
 import { TABS_BY_AREA } from '../AreaRouter';
+import { renderEmptyState } from '../../ui/emptyState';
 import { CharactersView } from './CharactersView';
 
 export class WorldbuildingArea {
@@ -42,12 +42,10 @@ export class WorldbuildingArea {
 		const tab = TABS_BY_AREA.worldbuilding.find(t => t.id === tabId);
 		const label = tab?.label ?? tabId;
 		const icon = tab?.icon ?? 'globe-2';
-		const ph = container.createDiv('feather-flame-placeholder');
-		setIcon(ph.createDiv({ cls: 'feather-flame-placeholder-icon' }), icon);
-		ph.createEl('h2', { cls: 'feather-flame-placeholder-title', text: label });
-		ph.createEl('p', {
-			cls: 'feather-flame-placeholder-subtitle',
-			text: `"${label}" tab is not implemented yet.`,
+		renderEmptyState(container, {
+			icon,
+			title: label,
+			subtitle: `"${label}" tab is not implemented yet.`,
 		});
 	}
 

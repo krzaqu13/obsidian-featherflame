@@ -1,0 +1,223 @@
+/* ═══════════════════════════════════════════════════════
+   FEATHERFLAME — Nawigacja boczna i selektor projektu
+   Figma: 105:771 (Sidebar item, Tab, Navigation)
+   Kolory i wymiary wyłącznie przez tokeny --ff-*.
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Selektor projektu (nagłówek lewego panelu) ────────── */
+
+.feather-flame-project-selector {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: var(--ff-space-10);
+	padding: var(--ff-space-10) var(--ff-space-12);
+	cursor: pointer;
+	flex-shrink: 0;
+	border-bottom: 1px solid var(--ff-border-default);
+	transition: background-color 120ms ease;
+	user-select: none;
+}
+
+.feather-flame-project-selector:hover {
+	background-color: var(--ff-bg-hover);
+}
+
+.feather-flame-project-selector:active {
+	background-color: var(--ff-bg-selected);
+}
+
+.feather-flame-project-selector .feather-flame-settings-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--ff-btn-height);
+	height: var(--ff-btn-height);
+	padding: 0;
+	border-radius: var(--ff-radius-full);
+	color: var(--ff-text-secondary);
+	cursor: pointer;
+	flex-shrink: 0;
+	transition: background-color 120ms ease, color 120ms ease;
+}
+
+.feather-flame-project-selector .feather-flame-settings-btn:hover {
+	background-color: var(--ff-bg-hover);
+	color: var(--ff-text-primary);
+}
+
+.feather-flame-project-selector-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: var(--ff-radius-md);
+	background-color: var(--ff-accent-soft);
+	border: 1px solid color-mix(in srgb, var(--ff-accent) 28%, var(--ff-border-default));
+	color: var(--ff-accent);
+	font-size: var(--ff-text-title-md);
+	flex-shrink: 0;
+}
+
+.feather-flame-project-selector-icon svg {
+	width: 16px;
+	height: 16px;
+	stroke-width: 1.5;
+}
+
+.feather-flame-project-selector-text {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ff-space-2);
+	flex: 1;
+	min-width: 0;
+}
+
+.feather-flame-project-selector-title {
+	font-size: var(--ff-text-body);
+	font-weight: 600;
+	color: var(--ff-text-primary);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.feather-flame-project-selector-subtitle {
+	font-size: var(--ff-text-micro);
+	color: var(--ff-text-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.feather-flame-project-selector-chevron {
+	display: flex;
+	align-items: center;
+	color: var(--ff-text-muted);
+	flex-shrink: 0;
+}
+
+.feather-flame-project-selector-chevron svg {
+	width: 14px;
+	height: 14px;
+	stroke-width: 1.5;
+}
+
+/* ── Pasek ikon obszarów (pod selectorem) ──────────────── */
+
+.feather-flame-area-sidebar {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--ff-space-4);
+	padding: var(--ff-space-8);
+	flex-shrink: 0;
+	border-bottom: 1px solid var(--ff-border-default);
+}
+
+.feather-flame-area-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	border-radius: var(--ff-radius-md);
+	border: 1px solid transparent;
+	cursor: pointer;
+	color: var(--ff-text-secondary);
+	transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.feather-flame-area-btn:hover {
+	background-color: var(--ff-bg-hover);
+	color: var(--ff-text-primary);
+}
+
+.feather-flame-area-btn.is-active {
+	background-color: var(--ff-bg-selected);
+	border-color: color-mix(in srgb, var(--ff-accent) 32%, var(--ff-border-default));
+	color: var(--ff-accent);
+}
+
+.feather-flame-area-btn:focus-visible {
+	outline: 2px solid var(--ff-border-focus);
+	outline-offset: 1px;
+}
+
+.feather-flame-area-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.feather-flame-area-icon svg {
+	width: 17px;
+	height: 17px;
+	stroke-width: 1.5;
+}
+
+/* ── Zakładki obszaru (Figma 105:944 Sidebar item) ─────── */
+
+.feather-flame-inner-sidebar-tabs {
+	display: flex;
+	flex-direction: column;
+	padding: var(--ff-space-6) var(--ff-space-8);
+	gap: var(--ff-space-2);
+	overflow-y: auto;
+	flex-shrink: 0;
+	max-height: 240px;
+}
+
+.feather-flame-inner-tab {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: var(--ff-space-10);
+	min-height: 30px;
+	padding: var(--ff-space-6) var(--ff-space-10);
+	border-radius: var(--ff-radius-sm);
+	border: 1px solid transparent;
+	cursor: pointer;
+	color: var(--ff-text-secondary);
+	font-size: var(--ff-text-body);
+	font-weight: 500;
+	user-select: none;
+	transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.feather-flame-inner-tab:hover {
+	background-color: var(--ff-bg-hover);
+	color: var(--ff-text-primary);
+}
+
+.feather-flame-inner-tab.is-active {
+	background-color: var(--ff-bg-selected);
+	border-color: color-mix(in srgb, var(--ff-accent) 26%, transparent);
+	color: var(--ff-accent);
+	font-weight: 600;
+}
+
+.feather-flame-inner-tab:focus-visible {
+	outline: 2px solid var(--ff-border-focus);
+	outline-offset: 1px;
+}
+
+.feather-flame-inner-tab-icon {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.feather-flame-inner-tab-icon svg {
+	width: 15px;
+	height: 15px;
+	stroke-width: 1.5;
+}
+
+.feather-flame-inner-tab-label {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: var(--ff-text-body);
+}

@@ -16,6 +16,7 @@ const styleParts = [
 	'src/styles/tokens.css',
 	'src/styles/ui-components.css',
 	'src/styles/base.css',
+	'src/styles/navigation.css',
 	'src/styles/layout.css',
 	'src/styles/settings.css',
 	'src/styles/timeline.css',

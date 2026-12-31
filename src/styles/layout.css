@@ -310,19 +310,19 @@
 	align-items: center;
 	gap: 5px;
 	padding: 4px 10px;
-	font-size: var(--font-ui-small);
-	font-weight: 600;
-	color: var(--text-muted);
+	font-size: var(--ff-text-body);
+	font-weight: 500;
+	color: var(--ff-text-secondary);
 	cursor: pointer;
-	border-radius: 6px;
+	border-radius: var(--ff-radius-sm);
 	margin: 1px 6px;
 	user-select: none;
-	transition: background-color 80ms ease;
+	transition: background-color 120ms ease, color 120ms ease;
 }
 
 .feather-flame-folder-item:hover {
-	background-color: var(--background-modifier-hover);
-	color: var(--text-normal);
+	background-color: var(--ff-bg-hover);
+	color: var(--ff-text-primary);
 }
 
 .feather-flame-folder-chevron {
@@ -348,21 +348,23 @@
 	gap: 6px;
 	padding: 4px 10px;
 	margin: 1px 6px;
-	border-radius: 6px;
+	border-radius: var(--ff-radius-sm);
 	cursor: pointer;
-	font-size: var(--font-ui-small);
-	color: var(--text-normal);
-	transition: background-color 80ms ease;
+	font-size: var(--ff-text-body);
+	color: var(--ff-text-secondary);
+	transition: background-color 120ms ease, color 120ms ease;
 	user-select: none;
 }
 
 .feather-flame-file-item:hover {
-	background-color: var(--background-modifier-hover);
+	background-color: var(--ff-bg-hover);
+	color: var(--ff-text-primary);
 }
 
 .feather-flame-file-item.is-active {
-	background-color: var(--background-modifier-active-hover);
-	color: var(--interactive-accent);
+	background-color: var(--ff-bg-selected);
+	color: var(--ff-accent);
+	font-weight: 500;
 }
 
 .feather-flame-file-icon svg {
@@ -399,13 +401,13 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 18px;
-	height: 18px;
+	width: 20px;
+	height: 20px;
 	padding: 0;
 	background: none;
 	border: none;
-	border-radius: 4px;
-	color: var(--text-muted);
+	border-radius: var(--ff-radius-full);
+	color: var(--ff-text-secondary);
 	cursor: pointer;
 	flex-shrink: 0;
 }
@@ -416,8 +418,8 @@
 }
 
 .feather-flame-browser-back:hover {
-	background-color: var(--background-modifier-hover);
-	color: var(--text-normal);
+	background-color: var(--ff-bg-hover);
+	color: var(--ff-text-primary);
 }
 
 .feather-flame-browser-back-chevron svg {
@@ -457,8 +459,8 @@
 
 .feather-flame-folder-count {
 	margin-left: auto;
-	font-size: 10px;
-	color: var(--text-faint);
+	font-size: var(--ff-text-micro);
+	color: var(--ff-text-muted);
 }
 
 /* Karty plików w podglądzie folderu */
@@ -466,21 +468,21 @@
 	display: block;
 	padding: 10px 12px;
 	margin: 6px;
-	border: 1px solid transparent;
-	border-radius: 6px;
-	background: var(--background-primary);
+	border: 1px solid var(--ff-border-default);
+	border-radius: var(--ff-radius-md);
+	background: var(--ff-bg-raised);
 	cursor: pointer;
-	transition: border-color 0.15s ease, background-color 0.15s ease;
+	transition: border-color 120ms ease, background-color 120ms ease;
 }
 
 .feather-flame-file-card:hover {
-	border-color: var(--background-modifier-border);
-	background: var(--background-modifier-hover);
+	border-color: var(--ff-border-strong);
+	background: var(--ff-bg-hover);
 }
 
 .feather-flame-file-card.is-active {
-	border-color: var(--interactive-accent);
-	background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
+	border-color: color-mix(in srgb, var(--ff-accent) 45%, var(--ff-border-default));
+	background: var(--ff-bg-selected);
 }
 
 .feather-flame-file-card-head {
@@ -513,9 +515,7 @@
 }
 
 .feather-flame-file-card-progress {
-	font-size: 11px;
-	color: var(--text-faint);
+	font-size: var(--ff-text-micro);
+	color: var(--ff-text-muted);
 	margin-top: 4px;
 }
-
-
