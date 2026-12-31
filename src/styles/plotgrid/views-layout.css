@@ -168,25 +168,28 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 6px;
-	color: var(--text-muted);
-	padding: 4px 10px;
-	font-size: var(--font-ui-smaller);
+	height: 26px;
+	background: var(--ff-bg-raised);
+	border: 1px solid var(--ff-border-default);
+	border-radius: var(--ff-radius-full);
+	color: var(--ff-text-secondary);
+	padding: 0 10px;
+	font-size: var(--ff-text-label);
+	line-height: 1;
 	cursor: pointer;
-	transition: all 0.15s ease;
+	transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .ff-pg-pill-btn:hover {
-	color: var(--text-normal);
-	border-color: var(--interactive-accent);
+	color: var(--ff-text-primary);
+	background: var(--ff-bg-hover);
+	border-color: var(--ff-border-strong);
 }
 
 .ff-pg-pill-btn.is-active {
-	background: color-mix(in srgb, var(--interactive-accent) 15%, var(--background-secondary));
-	border-color: var(--interactive-accent);
-	color: var(--text-normal);
+	background: var(--ff-bg-selected);
+	border-color: color-mix(in srgb, var(--ff-accent) 32%, var(--ff-border-default));
+	color: var(--ff-accent);
 	font-weight: 600;
 }
 
